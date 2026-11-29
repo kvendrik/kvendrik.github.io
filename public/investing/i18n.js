@@ -366,7 +366,7 @@ window.I18N = (function () {
     "v4play@aria-label": "Afspelen: Legendary John Bogle Shares the Investment Lessons of a Lifetime",
 
     endBig: "Houd koers.",
-    endSmall: "Dit is uitleg, geen financieel advies. De verdelingen zijn bij benadering en veranderen dagelijks. Kijk voor je koopt naar de kosten van een fonds en hoe het belast wordt. Waar een fonds gevestigd is, bepaalt hoeveel dividendlekkage er is: het deel van het dividend dat aan belasting verloren gaat.",
+    endSmall: "Dit is algemene informatie, geen financieel advies: het houdt geen rekening met jouw situatie, en ik ben geen erkend adviseur. Let op! Beleggen brengt risico’s met zich mee. Je kunt (een deel van) je inleg verliezen. In het verleden behaalde rendementen bieden geen garantie voor de toekomst; de rekenvoorbeelden zijn illustraties, geen voorspellingen. Ik word niet betaald door en ben niet verbonden aan een fonds, broker of bedrijf dat hier genoemd wordt. De verdelingen zijn bij benadering en veranderen dagelijks. Kijk voor je koopt naar de kosten van een fonds en hoe het belast wordt. Waar een fonds gevestigd is, bepaalt hoeveel dividendlekkage er is: het deel van het dividend dat aan belasting verloren gaat.",
   } };
 
   return { en, nl, events, own, html };
