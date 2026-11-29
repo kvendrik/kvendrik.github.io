@@ -437,7 +437,10 @@ html:not([lang="nl"]) .nl-only{display:none}
 .end .big{font-family:var(--f-display);font-size:var(--t-display);line-height:1}
 .read-lede{margin-top:var(--s-3)}
 .end-lede{margin-top:var(--s-5);font-family:var(--f-display);font-size:var(--t-lede);line-height:1.3;color:var(--ink-2);max-width:30ch;text-wrap:pretty}
-.end small{display:block;margin-top:var(--s-7);color:var(--muted);font-size:var(--t-sm);line-height:1.6;max-width:68ch}
+.end .fine{margin-top:var(--s-7);color:var(--muted);font-size:var(--t-sm);line-height:1.6;max-width:68ch}
+.end .fine p+p{margin-top:var(--s-3)}
+.end .fine a{color:inherit;text-decoration-color:var(--rule);text-underline-offset:3px}
+.end .fine a:hover{text-decoration-color:var(--ink)}
 
 /* the page arrives once */
 @keyframes rise{from{opacity:0;transform:translateY(16px)}}
@@ -773,12 +776,12 @@ html:not([lang="nl"]) .nl-only{display:none}
   <footer class="end">
     <p class="big" data-t="endBig">Stay the course.</p>
     <p class="end-lede" data-t="endLede">You don’t need to be clever, lucky or early. A world fund, a monthly transfer and a lot of patience quietly beat most of the professionals trying very hard.</p>
-    <small data-t="endSmall">This is general information, not financial advice: it doesn’t know your situation, and I’m not a licensed adviser. Investing carries risk, and you can lose some or all of what you put in. Past returns are no guarantee for the future; the calculators show illustrations, not predictions. I’m not paid by or affiliated with any fund, broker or company named here. Holdings are approximate and change daily. Before you buy, check a fund’s costs and how it is taxed where you live: the country a fund is based in changes how much it loses to tax on dividends.</small>
+    <div class="fine" data-t="endSmall"><p>This is general information, not financial advice: it doesn’t take your situation into account, and I’m not a financial adviser. Investing involves risk: you can lose some or all of the money you put in. Past returns are no guarantee of future returns, and the 10,000 futures in the calculator are built from past market years: they can’t predict yours.</p><p>I’m not paid by or affiliated with any fund, broker or company named on this page. Written by <a href="/">Koen Vendrik</a>, last updated November 2026.</p><p>Holdings are approximate and change daily. Before you buy, check a fund’s costs and how it is taxed where you live: the country a fund is based in changes how much it loses to tax on dividends.</p></div>
   </footer>
 </main>
 
 <script src="/investing/returns.js?v=4"></script>
-<script src="/investing/i18n.js?v=60"></script>
+<script src="/investing/i18n.js?v=61"></script>
 <script src="/investing/app.js?v=27"></script>
 </body>
 </html>
