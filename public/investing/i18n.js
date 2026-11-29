@@ -366,7 +366,9 @@ window.I18N = (function () {
     "v4play@aria-label": "Afspelen: Legendary John Bogle Shares the Investment Lessons of a Lifetime",
 
     endBig: "Houd koers.",
-    endSmall: "<p>Dit is algemene informatie, geen financieel advies: het houdt geen rekening met jouw situatie, en ik ben geen financieel adviseur. Beleggen brengt risico’s met zich mee: je kunt (een deel van) je inleg verliezen. In het verleden behaalde resultaten bieden geen garantie voor de toekomst, en de 10.000 toekomsten in de rekentool zijn gemaakt van oude beursjaren: jouw toekomst voorspellen ze niet.</p><p>Ik word niet betaald door en ben niet verbonden aan een fonds, broker of bedrijf op deze pagina. Geschreven door <a href=\"/\">Koen Vendrik</a>, bijgewerkt op 29 november 2026.</p><p>De verdelingen zijn bij benadering en veranderen dagelijks. Kijk voor je koopt naar de kosten van een fonds en hoe het belast wordt. Waar een fonds gevestigd is, bepaalt hoeveel dividendlekkage er is: het deel van het dividend dat aan belasting verloren gaat.</p>",
+    endCore: "Algemene informatie, geen financieel advies. Beleggen brengt risico’s met zich mee: je kunt geld verliezen. Ik word niet betaald door en ben niet verbonden aan een fonds, broker of bedrijf op deze pagina. Geschreven door <a href=\"/\">Koen Vendrik</a>, 29 november 2026.",
+    endMoreSum: "Toelichting",
+    endSmall: "<p>Deze pagina houdt geen rekening met jouw situatie, en ik ben geen financieel adviseur. Je kunt (een deel van) je inleg verliezen. In het verleden behaalde resultaten bieden geen garantie voor de toekomst, en de 10.000 toekomsten in de rekentool zijn gemaakt van oude beursjaren: jouw toekomst voorspellen ze niet.</p><p>De verdelingen zijn bij benadering en veranderen dagelijks. Kijk voor je koopt naar de kosten van een fonds en hoe het belast wordt. Waar een fonds gevestigd is, bepaalt hoeveel dividendlekkage er is: het deel van het dividend dat aan belasting verloren gaat.</p>",
   } };
 
   return { en, nl, events, own, html };
