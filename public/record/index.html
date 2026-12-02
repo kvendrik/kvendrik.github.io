@@ -334,10 +334,25 @@ function trimUI() {
   saveLabel();
 }
 const edited = () => opt.out !== 'orig' || +tA.value > 0.05 || +tB.value < dur - 0.05;
+// What a download will be: size, bitrate and length. Re-encoding follows the recording's own
+// bitrate (never a fixed target), so a trim or a smaller size always makes a smaller file.
+function plan() {
+  const pv = $('pv'), sw = pv.videoWidth, sh = pv.videoHeight;
+  const a = +tA.value, b = +tB.value, len = b - a;
+  const srcBps = Math.max(3e5, blob.size * 8 / dur - 2e5);
+  let w = sw, h = sh, bps = srcBps;
+  if (opt.out !== 'orig') {
+    const [W, H] = opt.out === '1080' ? [1920, 1080] : [1280, 720];
+    const k = Math.min(W / sw, H / sh, 1);
+    w = even(sw * k); h = even(sh * k);
+    bps = Math.min(srcBps * Math.pow((w * h) / (sw * sh), 0.75), opt.out === '1080' ? 12e6 : 6e6, srcBps * 0.85);
+  }
+  bps = Math.max(Math.round(bps), 2e5);
+  return { a, b, len, w, h, bps, trimmed: a > 0.05 || b < dur - 0.05, est: (bps + 2e5) * len / 8 };
+}
 function saveLabel() {
   if (busy || !blob) return;
-  const est = blob.size * ((+tB.value - +tA.value) / dur || 1);
-  $('save').textContent = opt.out === 'orig' ? `Download video · ${edited() ? '~' : ''}${mb(est)}` : 'Download video';
+  $('save').textContent = edited() ? `Download video · up to ${mb(plan().est)}` : `Download video · ${mb(blob.size)}`;
 }
 tA.oninput = () => { trimUI(); $('pv').pause(); $('pv').currentTime = +tA.value; };
 tB.oninput = () => { trimUI(); $('pv').pause(); $('pv').currentTime = +tB.value; };
@@ -353,14 +368,10 @@ document.querySelector('[data-k=out]').addEventListener('click', () => setTimeou
 
 async function render() {
   if (!edited()) return blob;
-  const MB = await loadMB(), pv = $('pv');
-  const a = +tA.value, b = +tB.value, trimmed = a > 0.05 || b < dur - 0.05;
-  const video = { forceTranscode: true, quality: opt.out === '720' ? MB.QUALITY_MEDIUM : MB.QUALITY_HIGH };
-  if (opt.out !== 'orig') {
-    const [W, H] = opt.out === '1080' ? [1920, 1080] : [1280, 720];
-    const k = Math.min(W / pv.videoWidth, H / pv.videoHeight, 1);
-    video.width = even(pv.videoWidth * k); video.height = even(pv.videoHeight * k); video.fit = 'contain';
-  }
+  const MB = await loadMB(), pl = plan();
+  const video = { forceTranscode: true, quality: new MB.Quality({ bitrate: pl.bps, bitrateMode: 'variable' }) };
+  if (opt.out !== 'orig') { video.width = pl.w; video.height = pl.h; video.fit = 'contain'; }
+  const a = pl.a, b = pl.b, trimmed = pl.trimmed;
   const target = new MB.BufferTarget();
   const format = fmt[1] === 'mp4' ? new MB.Mp4OutputFormat({ fastStart: false }) : new MB.WebMOutputFormat();
   const conv = await MB.Conversion.init({
