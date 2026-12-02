@@ -8,4 +8,5 @@ public/**/*.html
 !public/philosophy/index.html
 !public/investing/index.html
 !public/box3/index.html
+!public/record/index.html
 __pycache__/

@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#F3EDE1">
+<title>Record a tab in 4K</title>
+<meta name="description" content="Record any Chrome tab in up to 4K with its sound. It all happens in your browser; the video never leaves your computer.">
+<link rel="canonical" href="https://kvendrik.com/record/">
+<link rel="icon" href="/investing/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/investing/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/investing/apple-touch-icon.png" sizes="180x180">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kvendrik.com/record/">
+<meta property="og:title" content="Record a tab in 4K">
+<meta property="og:description" content="Record any Chrome tab in up to 4K with its sound. The video never leaves your computer.">
+<meta name="twitter:site" content="@kvendrik">
+<link rel="preload" href="/bodega/fonts/AlloVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/investing/fonts/fonts.css?v=1">
+<style>
+/* VOICE everyday tool, quiet and confident
+   IDEA a printed field guide page: big serif statement, mono labels, ink buttons
+   PICTURE the live preview frame itself, black screen in an ink-bordered card
+   COLOUR paper #F3EDE1, ink #141312, card #EAE3D5, red only for recording
+   TYPE Instrument Serif display + Allo text, Space Mono labels
+   LAYOUT one 760px column: title, preview, settings row, button, notes */
+@font-face{font-family:"Allo";src:url("/bodega/fonts/AlloVariable.woff2") format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:light;--paper:#F3EDE1;--card:#EAE3D5;--fill:#DDD3C1;--rule:#D5CCBB;--muted:#69635A;--ink-2:#3B3833;--ink:#141312;--rec:#C8341F;--f-display:"Instrument Serif",Didot,Georgia,serif;--f-body:"Allo",system-ui,-apple-system,"Segoe UI",sans-serif;--f-mono:"Space Mono",ui-monospace,Menlo,monospace;--shadow:3px 3px 0 0 var(--ink);--shadow-lg:6px 6px 0 0 var(--ink);--ease:cubic-bezier(.23,1,.32,1)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{background:var(--paper)}
+body{margin:0;color:var(--ink);font:400 18px/1.7 var(--f-body);-webkit-font-smoothing:antialiased;padding-left:max(16px,5vw,env(safe-area-inset-left,0px));padding-right:max(16px,5vw,env(safe-area-inset-right,0px))}
+.wrap{max-width:760px;margin:0 auto;padding-block:clamp(32px,7vw,80px) 64px}
+h1{font:400 clamp(52px,11vw,104px)/1 var(--f-display);letter-spacing:-.01em;margin:0;text-wrap:balance}
+h1 em{font-style:italic}
+.lede{font:400 clamp(22px,3.4vw,28px)/1.3 var(--f-display);color:var(--ink-2);margin:16px 0 40px;max-width:30ch}
+.lab{font:700 11px/16px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.screen{position:relative;aspect-ratio:16/9;background:var(--ink);border:2px solid var(--ink);box-shadow:var(--shadow-lg);overflow:hidden}
+.screen video{width:100%;height:100%;object-fit:contain;display:block}
+.idle{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:16px;color:#A39A8B;font:400 clamp(22px,4vw,34px)/1.2 var(--f-display)}
+.idle i{font-style:italic;color:var(--paper)}
+.rec{position:absolute;top:12px;left:12px;display:flex;align-items:center;gap:8px;background:var(--rec);color:#fff;padding:4px 10px;font:700 11px/16px var(--f-mono);letter-spacing:.12em}
+.rec b{width:8px;height:8px;border-radius:50%;background:#fff;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.rec b{animation:none}}
+.meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--rule);margin-top:24px}
+.meta div{padding:10px 0}
+.meta strong{display:block;font:400 clamp(24px,4vw,32px)/1.1 var(--f-display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin:32px 0}
+@media(max-width:560px){.opts{grid-template-columns:minmax(0,1fr)}}
+.seg{display:flex;border:2px solid var(--ink);margin-top:8px}
+.seg button{flex:1;min-height:44px;border:0;background:transparent;font:700 12px/16px var(--f-mono);letter-spacing:.06em;cursor:pointer;color:var(--ink)}
+.seg button+button{border-left:2px solid var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.seg button:disabled{cursor:default;opacity:.55}
+button:focus-visible{outline:2px solid var(--rec);outline-offset:2px}
+.actions{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 24px;background:var(--ink);color:var(--paper);border:2px solid var(--ink);border-radius:0;box-shadow:var(--shadow);font:700 12px/16px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;cursor:pointer;transition:transform 120ms var(--ease),box-shadow 120ms var(--ease)}
+.btn:hover{box-shadow:var(--shadow-lg);transform:translate(-3px,-3px)}
+.btn:active{box-shadow:none;transform:translate(3px,3px);transition-duration:40ms}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.stop{background:var(--rec);border-color:var(--ink)}
+.btn:disabled{opacity:.5;cursor:default;transform:none;box-shadow:var(--shadow)}
+.msg{margin:24px 0 0;padding:14px 16px;background:var(--card);border-left:3px solid var(--ink);font-size:16px}
+.msg.warn{border-color:var(--rec)}
+.notes{margin-top:56px;border-top:1px solid var(--ink);padding-top:16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;font-size:15px;line-height:1.6;color:var(--ink-2)}
+@media(max-width:640px){.notes{grid-template-columns:minmax(0,1fr)}}
+.notes h3{font:400 24px/1.1 var(--f-display);color:var(--ink);margin:6px 0 8px}
+.notes p{margin:0}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <h1>Record a tab <em>in 4K.</em></h1>
+  <p class="lede">Pick a tab, press record, keep the file. It never leaves your computer.</p>
+
+  <div class="screen">
+    <video id="pv" muted playsinline></video>
+    <div class="idle" id="idle"><span>Your tab shows up <i>here.</i></span></div>
+    <div class="rec" id="badge" hidden><b></b><span id="bt">REC 0:00</span></div>
+  </div>
+
+  <div class="meta">
+    <div><span class="lab">Resolution</span><strong id="sRes">—</strong></div>
+    <div><span class="lab">Time</span><strong id="sTime">0:00</strong></div>
+    <div><span class="lab">Size</span><strong id="sSize">0 MB</strong></div>
+  </div>
+
+  <div class="opts">
+    <div><span class="lab">Quality</span>
+      <div class="seg" data-k="res"><button data-v="3840x2160" aria-pressed="true">4K</button><button data-v="2560x1440" aria-pressed="false">1440p</button><button data-v="1920x1080" aria-pressed="false">1080p</button></div></div>
+    <div><span class="lab">Sound</span>
+      <div class="seg" data-k="aud"><button data-v="tab" aria-pressed="true">Tab</button><button data-v="mic" aria-pressed="false">+ Mic</button><button data-v="off" aria-pressed="false">Off</button></div></div>
+  </div>
+
+  <div class="actions">
+    <button class="btn" id="go">● Start recording</button>
+    <button class="btn ghost" id="save" hidden>Save video</button>
+  </div>
+  <p class="msg" id="msg" hidden></p>
+
+  <div class="notes">
+    <div><span class="lab">01</span><h3>Stays local</h3><p>Recording happens in your browser. Nothing is uploaded; the file goes straight to your downloads.</p></div>
+    <div><span class="lab">02</span><h3>Sharp 4K</h3><p>Chrome captures a tab at its real pixel size. A full-width window on a Retina or 4K screen gives true 3840×2160.</p></div>
+    <div><span class="lab">03</span><h3>Chrome or Edge</h3><p>Needs a desktop Chromium browser: Chrome, Edge, Arc or Brave. Phones can’t record tabs.</p></div>
+  </div>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const FORMATS = [
+  ['video/mp4;codecs=avc1.640033,mp4a.40.2', 'mp4'],
+  ['video/mp4;codecs=avc1.640033,opus', 'mp4'],
+  ['video/mp4;codecs=avc1.640033', 'mp4'],
+  ['video/webm;codecs=vp9,opus', 'webm'],
+  ['video/webm;codecs=vp8,opus', 'webm'],
+  ['video/webm', 'webm'],
+];
+const fmt = window.MediaRecorder ? FORMATS.find(f => MediaRecorder.isTypeSupported(f[0])) : null;
+const BITRATE = { 3840: 45e6, 2560: 20e6, 1920: 10e6 };
+const FPS = 60;
+const opt = { res: '3840x2160', aud: 'tab' };
+
+let rec = null, streams = [], actx = null, chunks = [], bytes = 0, t0 = 0, timer = 0, blob = null;
+
+const say = (t, warn) => { $('msg').textContent = t; $('msg').className = 'msg' + (warn ? ' warn' : ''); $('msg').hidden = !t; };
+const clock = ms => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const mb = n => (n / 1048576).toFixed(n > 1e9 ? 0 : 1) + ' MB';
+function tick() { const t = clock(Date.now() - t0); $('sTime').textContent = t; $('bt').textContent = 'REC ' + t; $('sSize').textContent = mb(bytes); }
+
+document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || rec) return;
+  seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  opt[seg.dataset.k] = b.dataset.v;
+}));
+const lock = on => document.querySelectorAll('.seg button').forEach(b => b.disabled = on);
+
+if (!navigator.mediaDevices?.getDisplayMedia || !fmt) {
+  $('go').disabled = true;
+  say('This browser can’t record tabs. Open this page in desktop Chrome or Edge.', true);
+}
+
+$('go').onclick = () => rec ? rec.state !== 'inactive' && rec.stop() : start();
+
+async function start() {
+  say(''); $('save').hidden = true;
+  const [w, h] = opt.res.split('x').map(Number);
+  const fps = FPS;
+  const video = { width: { ideal: w, max: w }, height: { ideal: h, max: h }, frameRate: { ideal: fps, max: fps }, displaySurface: 'browser' };
+  const audio = opt.aud === 'off' ? false : { suppressLocalAudioPlayback: false, echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+  const base = { video, selfBrowserSurface: 'exclude', surfaceSwitching: 'include', monitorTypeSurfaces: 'exclude' };
+  let display;
+  try {
+    try { display = await navigator.mediaDevices.getDisplayMedia({ ...base, audio }); }
+    catch (e) {
+      if (e.name === 'NotAllowedError' || !audio) throw e;
+      display = await navigator.mediaDevices.getDisplayMedia({ ...base, audio: false });
+      say('Tab sound wasn’t available, so this recording is video only.', true);
+    }
+  } catch (e) {
+    return say(e.name === 'NotAllowedError' ? 'No tab picked. Press start to try again.' : 'Couldn’t start: ' + e.message, true);
+  }
+  streams = [display];
+  const v = display.getVideoTracks()[0];
+  v.contentHint = 'detail';
+
+  let audioTracks = display.getAudioTracks();
+  if (opt.aud === 'mic') {
+    try {
+      const mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streams.push(mic);
+      actx = new AudioContext();
+      const dest = actx.createMediaStreamDestination();
+      actx.createMediaStreamSource(mic).connect(dest);
+      if (audioTracks.length) actx.createMediaStreamSource(new MediaStream(audioTracks)).connect(dest);
+      audioTracks = dest.stream.getAudioTracks();
+    } catch { say('Microphone unavailable, recording tab sound only.', true); }
+  }
+
+  chunks = []; bytes = 0; blob = null;
+  try { rec = new MediaRecorder(new MediaStream([v, ...audioTracks]), { mimeType: fmt[0], videoBitsPerSecond: BITRATE[w], audioBitsPerSecond: 192000 }); }
+  catch (e) { cleanup(); return say('Recorder failed: ' + e.message, true); }
+  rec.ondataavailable = e => { if (e.data.size) { chunks.push(e.data); bytes += e.data.size; } };
+  rec.onstop = () => {
+    blob = new Blob(chunks, { type: fmt[0].split(';')[0] }); chunks = [];
+    cleanup();
+    $('save').hidden = false; $('save').textContent = 'Save video · ' + mb(blob.size); 
+    say('Done. Save it now: the video lives only in this tab until you do.');
+  };
+  v.onended = () => rec && rec.state !== 'inactive' && rec.stop();
+  rec.start(1000);
+
+  const s = v.getSettings();
+  $('sRes').textContent = s.width + '×' + s.height;
+  if (s.width < w) say(`Chrome is giving ${s.width}×${s.height}. For full ${w}×${h}, make the tab’s window bigger or use a higher-density screen.`, true);
+  $('pv').srcObject = display; $('pv').play().catch(() => {});
+  $('idle').hidden = true; $('badge').hidden = false;
+  $('go').textContent = '■ Stop recording'; $('go').classList.add('stop'); lock(true);
+  t0 = Date.now(); tick(); timer = setInterval(tick, 500);
+}
+
+function cleanup() {
+  clearInterval(timer); if (t0) tick();
+  streams.forEach(s => s.getTracks().forEach(t => t.stop())); streams = [];
+  if (actx) actx.close(); actx = null; rec = null;
+  $('pv').srcObject = null; $('idle').hidden = false; $('badge').hidden = true;
+  $('go').textContent = '● Start recording'; $('go').classList.remove('stop'); lock(false);
+}
+
+$('save').onclick = async () => {
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+  const data = blob, name = `tab-${stamp}.${fmt[1]}`;
+  if (!data) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(data);
+  a.download = name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+};
+window.addEventListener('beforeunload', e => { if (rec || blob) e.preventDefault(); });
+}
+</script>
+</body>
+</html>
