@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#F3EDE1">
+<title>Brand</title>
+<meta name="description" content="What every long read on kvendrik.com is made of: two papers, one ink, three typefaces, the parts and the rules for making one. With one llms.txt any AI agent can follow.">
+<link rel="canonical" href="https://kvendrik.com/brand/">
+<link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/brand/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" sizes="180x180">
+<link rel="alternate" type="text/plain" href="/brand/llms.txt" title="llms.txt">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kvendrik.com/brand/">
+<meta property="og:title" content="Brand">
+<meta property="og:description" content="Paper, ink and one good serif. What every long read on kvendrik.com is made of, and how to make one.">
+<meta property="og:image" content="https://kvendrik.com/brand/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Brand. Paper, ink and one good serif, with the Cream and Night palettes.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@kvendrik">
+<link rel="preload" href="/bodega/fonts/AlloVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/investing/fonts/fonts.css?v=1">
+<style>
+@font-face{font-family:"Allo";src:url("/bodega/fonts/AlloVariable.woff2") format("woff2");font-weight:100 900;font-display:swap}
+/* The brand's own page: one narrow column on Cream, every part shown working. Night is a preview, not a theme switch. */
+:root{
+  --paper:#F3EDE1; --card:#EAE3D5; --fill:#DDD3C1; --band:#E6DECD; --rule:#D5CCBB; --down:#A39A8B; --muted:#69635A; --ink-2:#3B3833; --ink:#141312;
+  --f-display:"Instrument Serif","Bodoni Moda",Didot,Georgia,serif;
+  --f-body:"Allo",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"Space Mono",ui-monospace,Menlo,monospace;
+  --ease:cubic-bezier(0.23,1,0.32,1); --ease-drawer:cubic-bezier(0.32,0.72,0,1);
+  --shadow:3px 3px 0 0 var(--ink); --shadow-lg:6px 6px 0 0 var(--ink);
+  --t-mono:11px; --t-xs:12px; --t-sm:13px; --t-ui:15px; --t-card:16px; --t-body:18px; --t-lg:20px;
+  --t-xl:clamp(22px,2.6vw,26px); --t-2xl:clamp(26px,3vw,30px); --t-lede:clamp(24px,3.8vw,32px);
+  --t-3xl:clamp(30px,4.6vw,42px); --t-h2:clamp(40px,7vw,60px); --t-display:clamp(44px,9vw,84px); --t-hero:clamp(60px,13vw,124px);
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:32px; --s-7:48px; --s-8:64px; --s-9:96px; --s-10:128px; --s-11:160px;
+  color-scheme:light;
+}
+:root[data-theme="night"]{--paper:#0F0E0D; --card:#191816; --fill:#26241F; --band:#211F1C; --rule:#2E2B27; --down:#5E5950; --muted:#8F8A80; --ink-2:#CFCAC0; --ink:#F2EEE5; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;scroll-padding-top:20px;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;interpolate-size:allow-keywords}
+a,button,summary,.slider,.sw{touch-action:manipulation}
+button,summary,.seg,.slider{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 var(--t-body)/1.7 var(--f-body);font-variation-settings:"ROND" 0;-webkit-font-smoothing:antialiased;
+  padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(16px,env(safe-area-inset-left,0px));
+  transition:background-color .4s var(--ease),color .4s var(--ease)}
+p,h1,h2,h3,h4,ul,ol,figure{margin:0}
+h1,h2,h3,h4{font-family:var(--f-display);font-weight:400;line-height:1.05;text-wrap:balance}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+button{font:inherit;color:inherit}
+code{font:var(--t-xs)/1.5 var(--f-mono);color:var(--ink)}
+.wrap{max-width:760px;margin:0 auto}
+.mono{font-family:var(--f-mono);font-size:var(--t-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+section{padding-block:var(--s-11) 0}
+h2{font-size:var(--t-h2);margin:var(--s-4) 0 var(--s-6)}
+.lede{font-family:var(--f-display);font-size:var(--t-lede);line-height:1.3;color:var(--ink-2);text-wrap:pretty;max-width:34ch}
+.prose{display:grid;gap:var(--s-5);color:var(--ink-2);max-width:60ch}
+.prose p{text-wrap:pretty}
+.note{margin-top:var(--s-4);color:var(--muted);font-size:var(--t-sm);line-height:1.5}
+main a:not([class]){color:inherit;text-decoration:underline;text-decoration-color:var(--rule);text-decoration-thickness:1px;text-underline-offset:3px;transition:text-decoration-color .2s}
+@media (hover:hover) and (pointer:fine){main a:not([class]):hover{text-decoration-color:var(--ink)}}
+@media (max-width:700px){.prose,.note,.ssum,.rules p{hyphens:auto;-webkit-hyphens:auto;hyphenate-limit-chars:8 4 3}}
+
+/* top bar + hero */
+.top{position:absolute;z-index:5;top:calc(env(safe-area-inset-top,0px) + 16px);right:max(16px,env(safe-area-inset-right,0px))}
+.hero{padding-block:var(--s-10) 0}
+.hero h1{font-size:var(--t-hero);letter-spacing:-.01em}
+.hero .lede{margin-top:var(--s-5);max-width:30ch}
+.agent{margin-top:var(--s-8);padding:var(--s-5);border:2px solid var(--ink);box-shadow:var(--shadow);background:var(--paper)}
+.agent p.say{margin-top:var(--s-3);font:400 var(--t-ui)/1.6 var(--f-mono);color:var(--ink);overflow-wrap:anywhere;-webkit-user-select:all;user-select:all}
+.btns{display:flex;flex-wrap:wrap;gap:var(--s-4);margin-top:var(--s-5);align-items:center}
+.toc{display:flex;flex-wrap:wrap;gap:0 var(--s-5);margin-top:var(--s-7);padding:0;list-style:none}
+.toc a{display:inline-flex;align-items:center;min-height:44px;color:var(--ink-2);text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:4px;font:700 var(--t-mono)/1 var(--f-mono);letter-spacing:.1em;text-transform:uppercase}
+@media (hover:hover) and (pointer:fine){.toc a:hover{text-decoration-color:var(--ink);color:var(--ink)}}
+
+/* segmented control: a dark thumb glides inside the frame */
+.seg{--pad:3px;position:relative;isolation:isolate;display:inline-flex;padding:var(--pad);border:2px solid var(--ink);background:var(--paper);box-shadow:var(--shadow)}
+.seg button{all:unset;position:relative;z-index:1;cursor:pointer;padding:7px calc(14px - .1em) 7px 14px;font:700 11px/16px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;text-align:center;white-space:nowrap;color:var(--ink-2);transition:color .2s var(--ease),transform 160ms var(--ease)}
+.seg button::after{content:"";position:absolute;inset:-8px -2px}
+.seg button[aria-pressed="true"]{color:var(--paper)}
+.seg:not(.has-thumb) button[aria-pressed="true"]{background:var(--ink)}
+@media (hover:hover) and (pointer:fine){.seg button[aria-pressed="false"]:hover{color:var(--ink)}}
+.seg button:active{transform:scale(.95)}
+.seg button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.seg-thumb{position:absolute;z-index:0;top:var(--pad);bottom:var(--pad);left:0;width:0;background:var(--ink);pointer-events:none;transition:transform .38s var(--ease-drawer),width .38s var(--ease-drawer)}
+.seg-thumb.instant{transition:none}
+.seg.small{--pad:2px}
+.seg.small button{padding:4px calc(10px - .1em) 4px 10px}
+@media (pointer:coarse){.seg button{padding:12px calc(15px - .1em) 12px 15px}.seg.small button{padding:10px calc(12px - .1em) 10px 12px}}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);padding:12px 20px;background:var(--ink);color:var(--paper);border:2px solid var(--ink);border-radius:0;box-shadow:var(--shadow);
+  font:700 12px/16px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;text-decoration:none;cursor:pointer;transition:transform 120ms var(--ease),box-shadow 120ms var(--ease)}
+@media (hover:hover) and (pointer:fine){.btn:hover{box-shadow:var(--shadow-lg);transform:translate(-3px,-3px)}}
+.btn:active{box-shadow:none;transform:translate(3px,3px);transition-duration:40ms}
+.btn--quiet{background:var(--paper);color:var(--ink)}
+@media (pointer:coarse){.btn{min-height:48px;padding:14px 20px}}
+.linkbtn{all:unset;cursor:pointer;color:var(--ink);text-decoration:underline;text-underline-offset:4px;padding:6px 0}
+.linkbtn:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+
+/* colors */
+.pal+.pal{margin-top:var(--s-8)}
+.pal-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:var(--s-2) var(--s-4);padding-top:var(--s-4);border-top:1px solid var(--ink)}
+.pal-h h3{font-size:var(--t-2xl)}
+.pal-h p{font-size:var(--t-card);color:var(--ink-2)}
+.swatches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-4);margin-top:var(--s-5)}
+@media (max-width:480px){.swatches{gap:var(--s-2)}.sw span{padding:8px 8px 10px}.sw em{font-size:var(--t-xs)}}
+.sw{all:unset;cursor:pointer;display:grid;grid-template-rows:72px auto;border:2px solid var(--ink);background:var(--paper);transition:transform 120ms var(--ease),box-shadow 120ms var(--ease)}
+.sw i{display:block;border-bottom:2px solid var(--ink)}
+.sw span{display:grid;gap:2px;padding:10px 12px 12px;min-width:0}
+.sw b{font:700 var(--t-sm)/1.3 var(--f-mono)}
+.sw small{font:400 var(--t-xs)/1.3 var(--f-mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.sw em{font-style:normal;font-size:var(--t-sm);line-height:1.35;color:var(--ink-2)}
+@media (hover:hover) and (pointer:fine){.sw:hover{box-shadow:var(--shadow);transform:translate(-2px,-2px)}}
+.sw:active{transform:translate(1px,1px);box-shadow:none;transition-duration:40ms}
+.sw:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+
+/* type */
+.face{display:grid;gap:var(--s-2);padding:var(--s-5) 0 var(--s-6);border-top:1px solid var(--rule)}
+.face:first-of-type{border-top-color:var(--ink)}
+.face .spec{line-height:1.05;overflow-wrap:anywhere}
+.face p{font-size:var(--t-card);color:var(--ink-2)}
+.scale{display:grid}
+.scale>div{display:grid;grid-template-columns:minmax(0,1fr) 9.5em;gap:var(--s-2) var(--s-5);align-items:baseline;padding:var(--s-4) 0;border-top:1px solid var(--rule)}
+.scale>div:first-child{border-top-color:var(--ink)}
+.scale .s{min-width:0;overflow-wrap:anywhere}
+.scale .k{display:grid;gap:2px;text-align:right}
+.scale .k code{font-size:var(--t-xs)}
+
+/* space */
+.space{display:grid;gap:var(--s-2)}
+.space>div{display:grid;grid-template-columns:4.5em 3em minmax(0,1fr);gap:var(--s-3);align-items:center}
+.space i{display:block;height:12px;background:var(--ink);max-width:100%}
+
+/* surfaces */
+.surf{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:var(--s-6) var(--s-5)}
+.surf>div{display:grid;gap:var(--s-3)}
+.surf .demo{height:96px;background:var(--paper)}
+.surf p{font-size:var(--t-sm);color:var(--ink-2);line-height:1.45}
+
+/* motion */
+.curve{display:grid;gap:var(--s-3);padding:var(--s-5) 0;border-top:1px solid var(--rule)}
+.curve:first-of-type{border-top-color:var(--ink)}
+.curve .hd{display:flex;justify-content:space-between;align-items:center;gap:var(--s-4);flex-wrap:wrap}
+.curve h3{font-size:var(--t-xl)}
+.curve p{font-size:var(--t-card);color:var(--ink-2)}
+.track{position:relative;height:40px;background:var(--card);border-radius:2px;overflow:hidden}
+.dot{position:absolute;top:8px;left:8px;width:24px;height:24px;background:var(--ink)}
+
+/* parts */
+.part{padding:var(--s-6) 0 var(--s-7);border-top:1px solid var(--rule)}
+.part:first-of-type{border-top-color:var(--ink)}
+.part>.mono{display:block;margin-bottom:var(--s-5)}
+.calc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-4) var(--s-5)}
+.slider{position:relative;display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);height:64px;padding:0 16px;border:2px solid var(--ink);background:var(--paper);box-shadow:var(--shadow);
+  overflow:hidden;cursor:ew-resize;touch-action:pan-y;transition:transform .45s var(--ease-drawer),box-shadow .16s var(--ease)}
+.slider.pressed{transform:translate(2px,2px);box-shadow:1px 1px 0 0 var(--ink);transition-duration:80ms}
+.slider.dragging{transition:none;box-shadow:1px 1px 0 0 var(--ink)}
+.slider:focus-within{transform:translate(-3px,-3px);box-shadow:var(--shadow-lg)}
+.slider-fill{position:absolute;inset:0;background:var(--fill);clip-path:inset(0 100% 0 0);pointer-events:none}
+.slider-grip{position:absolute;left:0;top:50%;width:3px;height:26px;margin:-13px 0 0 -9px;border-radius:2px;background:var(--ink);opacity:0;pointer-events:none;transition:opacity .16s var(--ease)}
+.slider.dragging .slider-grip{opacity:.8}
+.slider-label{position:relative;font:700 11px/16px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;pointer-events:none;white-space:nowrap}
+.slider-val{position:relative;display:flex;align-items:baseline;gap:2px;font-family:var(--f-display);font-size:var(--t-2xl);line-height:1;cursor:text}
+.slider-val .cur,.slider-val .suf{font-size:var(--t-lg);color:var(--ink-2)}
+.slider-val .suf{margin-left:4px}
+.slider input{width:6ch;field-sizing:content;min-width:1ch;margin:0;padding:6px 0;border:0;border-radius:0;outline:0;background:transparent;color:var(--ink);font:inherit;text-align:right;font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none;cursor:text}
+@supports (field-sizing:content){.slider input{width:auto}}
+.slider:not(:focus-within) input{pointer-events:none}
+.slider input:focus{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:6px}
+.calc-out{margin-top:var(--s-5);font-family:var(--f-display);font-size:var(--t-xl);line-height:1.3;color:var(--ink-2)}
+.calc-out b{font-weight:400;color:var(--ink);font-variant-numeric:tabular-nums}
+
+.term{all:unset;position:relative;cursor:help;text-decoration:underline dotted;text-decoration-color:var(--muted);text-decoration-thickness:1.5px;text-underline-offset:.2em;-webkit-tap-highlight-color:transparent}
+.term::after{content:"";position:absolute;inset:-10px 0}
+.term[aria-expanded="true"]{text-decoration-style:solid;text-decoration-color:var(--ink)}
+.term:focus{outline:none}
+.term:focus-visible{text-decoration-style:solid;text-decoration-color:var(--ink);background:var(--band)}
+.term-pop{position:absolute;z-index:30;width:max-content;max-width:min(320px,calc(100vw - 32px));padding:14px 16px;background:var(--ink);color:var(--paper);font:400 15px/1.5 var(--f-body);border-radius:2px;box-shadow:0 10px 30px -12px rgba(20,19,18,.55);transform-origin:var(--ox,50%) top;animation:term-in .18s var(--ease)}
+.term-pop a{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--paper) 45%,transparent);text-underline-offset:3px}
+.term-pop a:hover{text-decoration-color:var(--paper)}
+@keyframes term-in{from{opacity:0;transform:translateY(-4px) scale(.98)}}
+.seg-q{display:inline-flex;align-items:center;gap:var(--s-3)}
+.term.term-q{position:relative;display:inline-grid;place-items:center;width:30px;height:30px;border:1.5px solid var(--ink);border-radius:50%;font:700 13px/1 var(--f-mono);text-decoration:none;cursor:pointer}
+.term.term-q::before{content:"";position:absolute;inset:-8px}
+.term.term-q[aria-expanded="true"]{background:var(--ink);color:var(--paper)}
+
+details{border-top:1px solid var(--rule)}
+summary{cursor:pointer;list-style:none;padding:18px 0;min-height:52px;display:flex;justify-content:space-between;align-items:center;gap:var(--s-4)}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-family:var(--f-mono);font-size:16px;line-height:1;transition:transform .3s var(--ease)}
+details[open] summary::after{transform:rotate(45deg)}
+summary:active{opacity:.6}
+details::details-content{block-size:0;overflow:clip;transition:block-size .4s var(--ease-drawer),content-visibility .4s allow-discrete}
+details[open]::details-content{block-size:auto}
+details+details{margin-top:0}
+details>p{padding-bottom:var(--s-5);color:var(--ink-2);font-size:var(--t-card);max-width:60ch}
+details.fn{margin-top:var(--s-5);border-top:0}
+details.fn>summary{display:inline-flex;gap:var(--s-2);justify-content:flex-start;min-height:44px;padding:0;font-family:var(--f-mono);font-size:var(--t-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+details.fn>summary::after{font-size:13px}
+details.fn>.note{margin-top:0;padding-bottom:var(--s-2)}
+@media (hover:hover) and (pointer:fine){details.fn>summary:hover{color:var(--ink)}}
+
+.pull{padding-top:var(--s-5);border-top:1px solid var(--ink)}
+.pull blockquote{margin:0;text-indent:-.42em;font-family:var(--f-display);font-style:italic;font-size:var(--t-lede);line-height:1.25;text-wrap:balance}
+.pull figcaption{margin-top:var(--s-3)}
+
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--ink)}
+.stats>div{padding:20px 20px 8px 0;min-width:0;display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:0}
+.stats>div>.mono{align-self:end}
+.stats>div+div{padding-left:20px;border-left:1px solid var(--rule)}
+.stats .n{font-family:var(--f-display);font-size:var(--t-3xl);line-height:1;margin-top:var(--s-2);overflow-wrap:anywhere}
+.stats p{font-size:var(--t-sm);color:var(--ink-2);margin-top:var(--s-2);line-height:1.4;text-wrap:pretty}
+
+.reading{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 var(--s-7)}
+.reading>*{display:block;padding:24px 0 36px;border-top:1px solid var(--ink);color:inherit;text-decoration:none}
+.reading h3{font-size:var(--t-2xl);line-height:1.1;margin-top:var(--s-3)}
+.reading .by{font-family:var(--f-display);font-style:italic;font-size:var(--t-lg);color:var(--ink-2);margin-top:var(--s-1)}
+.reading p:not(.by){font-size:var(--t-card);color:var(--ink-2);margin-top:var(--s-3)}
+.reading a{transition:transform 160ms var(--ease)}
+.reading a h3{text-decoration:underline;text-decoration-color:var(--rule);text-decoration-thickness:1px;text-underline-offset:5px;transition:text-decoration-color .2s}
+.reading a:active{transform:scale(.98)}
+.reading a:active h3{text-decoration-color:var(--ink)}
+@media (hover:hover) and (pointer:fine){.reading a:hover h3{text-decoration-color:var(--ink)}}
+
+/* skills, read from llms.txt */
+.skills{display:grid}
+.skill{border-top:1px solid var(--rule)}
+.skill:first-child{border-top-color:var(--ink)}
+.skill summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s-2) var(--s-4);align-items:baseline;padding:var(--s-5) 0}
+.skill summary::after{grid-column:2;grid-row:1}
+.skill h3{font-size:var(--t-3xl);grid-column:1;grid-row:1}
+.ssum{grid-column:1/3;font-size:var(--t-card);color:var(--ink-2);max-width:56ch}
+.skill .body{padding:0 0 var(--s-7)}
+.when{padding:var(--s-4) var(--s-5);background:var(--card);border-radius:2px;font-size:var(--t-card);color:var(--ink-2)}
+.when .mono{display:block;margin-bottom:var(--s-1)}
+.rules{list-style:none;padding:0;margin-top:var(--s-6);display:grid;gap:var(--s-5);counter-reset:r}
+.rules li{counter-increment:r;display:grid;grid-template-columns:2em minmax(0,1fr);gap:0 var(--s-3)}
+.rules li::before{content:counter(r);font-family:var(--f-display);font-size:var(--t-xl);line-height:1.1}
+.rules h4{font-family:var(--f-body);font-weight:600;font-size:var(--t-body);line-height:1.4}
+.rules p{font-size:var(--t-card);color:var(--ink-2);margin-top:var(--s-1);max-width:58ch}
+.rules .eg{font-family:var(--f-display);font-style:italic;font-size:var(--t-lg);color:var(--muted)}
+.raw{margin-top:var(--s-5);max-height:420px;overflow:auto;border:2px solid var(--ink);background:var(--card)}
+.raw pre{margin:0;padding:var(--s-4);font:400 var(--t-xs)/1.6 var(--f-mono);white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* the end */
+.end{padding-block:var(--s-11) var(--s-10)}
+.end .big{font-family:var(--f-display);font-size:var(--t-display);line-height:1}
+.end .fine{margin-top:var(--s-7);color:var(--muted);font-size:var(--t-sm);line-height:1.6;max-width:68ch}
+.end .fine p+p{margin-top:var(--s-3)}
+.end .fine a{color:inherit;text-decoration-color:var(--rule);text-underline-offset:3px}
+
+.toast{position:fixed;left:50%;bottom:calc(var(--s-5) + env(safe-area-inset-bottom,0px));z-index:40;transform:translate(-50%,160%);padding:12px 18px;background:var(--ink);color:var(--paper);
+  font:700 11px/16px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;pointer-events:none;visibility:hidden;
+  transition:transform .45s var(--ease-drawer),visibility 0s linear .45s}
+.toast.show{transform:translate(-50%,0);visibility:visible;transition:transform .45s var(--ease-drawer),visibility 0s}
+
+@media (max-width:700px){
+  section{padding-top:var(--s-9)}
+  .hero{padding-top:var(--s-9)}
+  .calc,.reading{grid-template-columns:minmax(0,1fr)}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stats>div:nth-child(3){padding-left:0;border-left:0}
+  .stats>div:nth-child(n+3){border-top:1px solid var(--rule)}
+  .scale>div{grid-template-columns:minmax(0,1fr)}
+  .scale .k{text-align:left;grid-row:1}
+  .end{padding-top:var(--s-9)}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="seg small" role="group" aria-label="Preview a theme">
+    <button type="button" data-theme-set="cream" aria-pressed="true">Cream</button>
+    <button type="button" data-theme-set="night" aria-pressed="false">Night</button>
+  </div>
+</div>
+<main class="wrap">
+  <header class="hero">
+    <h1>Brand</h1>
+    <p class="lede">Paper, ink and one good serif. What every long read here is made of, and the rules for making one.</p>
+    <div class="agent">
+      <span class="mono">Give this to your agent</span>
+      <p class="say" id="say">Read https://kvendrik.com/brand/llms.txt before you start, and follow it for everything you build or write for kvendrik.com.</p>
+      <div class="btns">
+        <button type="button" class="btn" id="copySay">Copy prompt</button>
+        <button type="button" class="btn btn--quiet" id="copyLlms">Copy llms.txt</button>
+        <a class="linkbtn" href="/brand/llms.txt">Open llms.txt</a>
+      </div>
+    </div>
+    <ul class="toc" aria-label="On this page">
+      <li><a href="#color">Color</a></li><li><a href="#type">Type</a></li><li><a href="#space">Space</a></li><li><a href="#surface">Surfaces</a></li>
+      <li><a href="#motion">Motion</a></li><li><a href="#parts">Parts</a></li><li><a href="#skills">Skills</a></li>
+    </ul>
+  </header>
+
+  <section id="color" aria-labelledby="h-color">
+    <span class="mono">Color</span>
+    <h2 id="h-color">Two papers, one ink</h2>
+    <div class="prose"><p>A page picks one theme and commits to it. Cream for calm, bookish reads like <a href="/investing/">Buy the Haystack</a>. Night for quiet, reflective ones like <a href="/philosophy/">Philosophy</a>. There is no accent color: emphasis comes from size, the serif and ink on paper.</p></div>
+    <div class="pal" style="margin-top:var(--s-7)">
+      <div class="pal-h"><h3>Cream</h3><p>Light, warm, for daytime reading.</p></div>
+      <div class="swatches" data-pal="cream"></div>
+    </div>
+    <div class="pal">
+      <div class="pal-h"><h3>Night</h3><p>Dark and soft, never pure black.</p></div>
+      <div class="swatches" data-pal="night"></div>
+    </div>
+    <p class="note">Tap a swatch to copy its token. Use the switch at the top to see the whole page in Night.</p>
+  </section>
+
+  <section id="type" aria-labelledby="h-type">
+    <span class="mono">Type</span>
+    <h2 id="h-type">Three faces, three jobs</h2>
+    <div class="face"><p class="spec" style="font:400 var(--t-display)/1 var(--f-display)">Buy the haystack.</p><span class="mono">Instrument Serif · the voice</span><p>Headings, ledes, quotes and big numbers. Italic for quotes and bylines.</p></div>
+    <div class="face"><p class="spec" style="font:400 var(--t-2xl)/1.3 var(--f-body)">Own a small piece of every company in the world.</p><span class="mono">Allo · the explanation</span><p>Running text and UI copy, at 18px with generous line height. By Josh Puckett.</p></div>
+    <div class="face"><p class="spec" style="font:700 var(--t-lg)/1.3 var(--f-mono);letter-spacing:.1em;text-transform:uppercase">0.12% a year</p><span class="mono">Space Mono · the label</span><p>Eyebrows, buttons, data and small print. Always caps with wide spacing.</p></div>
+
+    <h3 style="font-size:var(--t-3xl);margin:var(--s-9) 0 var(--s-5)" id="scale">The scale</h3>
+    <div class="scale" id="scaleRows"></div>
+    <p class="note">The top six grow with the screen. Running text stays put, at most 60 characters wide.</p>
+  </section>
+
+  <section id="space" aria-labelledby="h-space">
+    <span class="mono">Space</span>
+    <h2 id="h-space">Small inside, big between</h2>
+    <div class="prose"><p>A 4px base that doubles as it grows. Small steps go inside things, big steps between them. Sections start 160px apart, and the column is 760px wide.</p></div>
+    <div class="space" id="spaceRows" style="margin-top:var(--s-7)"></div>
+  </section>
+
+  <section id="surface" aria-labelledby="h-surface">
+    <span class="mono">Surfaces</span>
+    <h2 id="h-surface">Square, inked, pressable</h2>
+    <div class="surf">
+      <div><div class="demo" style="border-top:1px solid var(--rule)"></div><span class="mono">Hairline</span><p>1px rule between rows. Ink above the first row of a group.</p></div>
+      <div><div class="demo" style="background:var(--card);border-radius:2px"></div><span class="mono">Card</span><p>A quiet panel set into the page. No border, 2px radius.</p></div>
+      <div><div class="demo" style="border:2px solid var(--ink);box-shadow:var(--shadow)"></div><span class="mono">Control</span><p>2px ink border and a hard shadow. A shadow means you can press it.</p></div>
+      <div><div class="demo" style="border:2px solid var(--ink);box-shadow:var(--shadow-lg);transform:translate(-3px,-3px)"></div><span class="mono">Lifted</span><p>Hover and focus lift it 3px onto the large shadow. A press sinks it flat.</p></div>
+    </div>
+  </section>
+
+  <section id="motion" aria-labelledby="h-motion">
+    <span class="mono">Motion</span>
+    <h2 id="h-motion">Fast out, soft landing</h2>
+    <div class="curve"><div class="hd"><h3>Ease</h3><button type="button" class="btn btn--quiet" data-play="ease">Play</button></div>
+      <p>Presses, hovers and color changes, in 120 to 200ms.</p><div class="track"><span class="dot" id="dot-ease"></span></div></div>
+    <div class="curve"><div class="hd"><h3>Drawer</h3><button type="button" class="btn btn--quiet" data-play="drawer">Play</button></div>
+      <p>Anything that opens, slides or springs back, in 380 to 450ms.</p><div class="track"><span class="dot" id="dot-drawer"></span></div></div>
+    <p class="note">Nothing bounces, and everything turns off when someone asks for reduced motion.</p>
+  </section>
+
+  <section id="parts" aria-labelledby="h-parts">
+    <span class="mono">Parts</span>
+    <h2 id="h-parts">Built once, tested on a phone</h2>
+
+    <div class="part"><span class="mono">Words that explain themselves</span>
+      <div class="prose"><p>A world fund holds about 9,000 companies, each weighted by its <button type="button" class="term" data-term="cap" aria-expanded="false">market capitalization</button>. Over fifteen years, about nine in ten <button type="button" class="term" data-term="active" aria-expanded="false">actively managed funds</button> trail it after costs.</p></div>
+      <p class="note">Hover with a mouse, tap on a phone. The bubble carries the evidence and its source.</p>
+    </div>
+
+    <div class="part"><span class="mono">Sliders · drag anywhere, tap to type</span>
+      <div class="calc" id="calc">
+        <div class="slider"><span class="slider-fill"></span><span class="slider-grip"></span><label class="slider-label" for="bMonthly">Each month</label><span class="slider-val"><span class="cur">$</span><input id="bMonthly" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" value="300"></span></div>
+        <div class="slider"><span class="slider-fill"></span><span class="slider-grip"></span><label class="slider-label" for="bYears">For</label><span class="slider-val"><input id="bYears" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" value="30"><span class="suf">yrs</span></span></div>
+      </div>
+      <p class="calc-out" id="calcOut"></p>
+    </div>
+
+    <div class="part"><span class="mono">Segmented control and buttons</span>
+      <div class="btns" style="margin-top:0">
+        <div class="seg" role="group" aria-label="Show values"><button type="button" aria-pressed="true">Real</button><button type="button" aria-pressed="false">Nominal</button><button type="button" aria-pressed="false">Both</button></div>
+        <span class="seg-q"><button type="button" class="term term-q" data-term="real" aria-expanded="false" aria-label="What does real mean?">?</button></span>
+      </div>
+      <div class="btns"><button type="button" class="btn">Start over</button><button type="button" class="btn btn--quiet">Pick again</button><button type="button" class="linkbtn">Show the table</button></div>
+    </div>
+
+    <div class="part"><span class="mono">Numbers in a row</span>
+      <div class="stats">
+        <div><span class="mono">Per year, after inflation</span><span class="n">5.0%</span><p>The world's stock market, 1900 to 2025.</p></div>
+        <div><span class="mono">Worst year</span><span class="n">−37%</span><p>2008. It came back within five years.</p></div>
+        <div><span class="mono">Companies</span><span class="n">9,000</span><p>In about 50 countries, in one fund.</p></div>
+        <div><span class="mono">Cost a year</span><span class="n">0.12%</span><p>About €12 on every €10,000.</p></div>
+      </div>
+    </div>
+
+    <div class="part"><span class="mono">Pull quote</span>
+      <figure class="pull"><blockquote>“Don’t look for the needle in the haystack. Just buy the haystack!”</blockquote><figcaption class="mono">John C. Bogle, who started the first index fund for ordinary investors in 1976</figcaption></figure>
+    </div>
+
+    <div class="part"><span class="mono">Open in place, with sources folded away</span>
+      <details><summary class="mono">What happened in the bad years</summary><p>Every crash in the record recovered, but some took more than a decade after inflation. That is why the plan is to hold for decades, not years.</p></details>
+      <details><summary class="mono">Why the whole world</summary><p>No one knows which country will lead the next fifty years. Owning all of them means you own whoever does.</p></details>
+      <details class="fn"><summary>Notes &amp; sources</summary><p class="note">Returns: Dimson, Marsh and Staunton, UBS Global Investment Returns Yearbook 2025. Active funds: S&amp;P Dow Jones Indices, <a href="https://www.spglobal.com/spdji/en/research-insights/spiva/">SPIVA scorecard</a>.</p></details>
+    </div>
+
+    <div class="part"><span class="mono">Watch, read, listen</span>
+      <div class="reading">
+        <a href="https://www.wiley.com/en-us/The+Little+Book+of+Common+Sense+Investing%2C+10th+Anniversary+Edition-p-9781119404507"><span class="mono">Book</span><h3>The Little Book of Common Sense Investing</h3><p class="by">John C. Bogle</p><p>The whole idea, from the man who made it possible, in an afternoon.</p></a>
+        <a href="https://rationalreminder.ca/podcast"><span class="mono">Podcast</span><h3>The Rational Reminder</h3><p class="by">Ben Felix and Cameron Passmore</p><p>Calm, evidence-first conversations for when you want more.</p></a>
+      </div>
+    </div>
+  </section>
+
+  <section id="skills" aria-labelledby="h-skills">
+    <span class="mono">Skills</span>
+    <h2 id="h-skills">How to make a long read</h2>
+    <div class="prose"><p>The rules I'd otherwise repeat in every session. Each one says why, so it still works on a page it has never seen. They live in <a href="/brand/llms.txt">llms.txt</a> together with everything above, so an agent gets all of it in one read.</p></div>
+    <div class="skills" id="skillList" style="margin-top:var(--s-7)"><p class="note">Loading the skills from llms.txt…</p></div>
+    <div class="btns"><button type="button" class="btn btn--quiet" id="showLlms" aria-expanded="false">Show llms.txt</button></div>
+    <div class="raw" id="llmsRaw" hidden><pre id="llmsPre"></pre></div>
+  </section>
+
+  <footer class="end">
+    <p class="big">Teach it once.</p>
+    <div class="fine">
+      <p>A correction made twice becomes a rule here, and every page after it starts from that rule.</p>
+      <p>Allo is by Josh Puckett, Instrument Serif by Rodrigo Fuenzalida and Jordan Egstad, Space Mono by Colophon Foundry. All three are under the SIL Open Font License.</p>
+    </div>
+  </footer>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const COARSE = matchMedia("(pointer: coarse)").matches;
+const HOVER = matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+/* Haptics on touch screens. Android: the Vibration API. iOS Safari 18+: clicking a hidden switch
+   control plays the system tick. At most one tick every 35ms, so a fast drag doesn't buzz. */
+const haptic = (() => {
+  let last = 0;
+  const tick = () => {
+    if (typeof navigator.vibrate === "function") return void navigator.vibrate(6);
+    const label = document.createElement("label"), input = document.createElement("input");
+    label.setAttribute("aria-hidden", "true"); label.style.display = "none";
+    input.type = "checkbox"; input.setAttribute("switch", "");
+    label.appendChild(input); document.head.appendChild(label); label.click(); label.remove();
+  };
+  return (strong) => {
+    if (!COARSE) return;
+    const now = performance.now();
+    if (now - last < 35) return;
+    last = now;
+    try {
+      if (strong && typeof navigator.vibrate === "function") navigator.vibrate(14);
+      else { tick(); if (strong) setTimeout(tick, 70); }
+    } catch {}
+  };
+})();
+
+// links that leave the site open in a new tab
+function externalLinks(root = document) {
+  root.querySelectorAll('a[href^="http"]').forEach((a) => { if (a.host === location.host) return; a.target = "_blank"; a.rel = "noopener"; });
+}
+// a <button> lays out as one rigid box, so a longer phrase can't wrap with its sentence: swap each term for an inline span that acts like a button
+function inlineTerms(root = document) {
+  root.querySelectorAll("button.term:not(.term-q)").forEach((b) => {
+    const s = document.createElement("span");
+    for (const a of b.attributes) if (a.name !== "type") s.setAttribute(a.name, a.value);
+    s.setAttribute("role", "button"); s.tabIndex = 0; s.innerHTML = b.innerHTML;
+    b.replaceWith(s);
+  });
+}
+document.addEventListener("keydown", (e) => {
+  const t = e.target.closest && e.target.closest('span.term[role="button"]');
+  if (t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); t.click(); }
+});
+
+const toast = $("#toast"); let toastT = 0;
+const say = (t) => { toast.textContent = t; toast.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove("show"), 1700); };
+async function copy(text, done) {
+  try { await navigator.clipboard.writeText(text); say(done); haptic(); }
+  catch { say("Couldn't copy. Select it instead"); }
+}
+
+/* ---------- tokens ---------- */
+const PAL = {
+  cream: [["paper","#F3EDE1","The page"],["card","#EAE3D5","A quiet panel"],["fill","#DDD3C1","The filled part of a slider"],["band","#E6DECD","Highlights, keyboard focus"],["rule","#D5CCBB","Hairlines, links at rest"],["down","#A39A8B","Losses in charts"],["muted","#69635A","Labels, small print"],["ink-2","#3B3833","Running text"],["ink","#141312","Headings, borders, buttons"]],
+  night: [["paper","#0F0E0D","The page"],["card","#191816","A quiet panel"],["fill","#26241F","The filled part of a slider"],["band","#211F1C","Highlights, keyboard focus"],["rule","#2E2B27","Hairlines, links at rest"],["down","#5E5950","Losses in charts"],["muted","#8F8A80","Labels, small print"],["ink-2","#CFCAC0","Running text"],["ink","#F2EEE5","Headings, borders, buttons"]]
+};
+$$(".swatches").forEach((el) => {
+  el.innerHTML = PAL[el.dataset.pal].map(([k, hex, use]) =>
+    `<button type="button" class="sw" data-copy="var(--${k})"><i style="background:${hex}"></i><span><b>--${k}</b><small>${hex}</small><em>${use}</em></span></button>`).join("");
+});
+document.addEventListener("click", (e) => { const sw = e.target.closest(".sw"); if (sw) copy(sw.dataset.copy, "Copied " + sw.dataset.copy); });
+
+const SCALE = [
+  ["hero","60–124","The page title","font:400 var(--t-hero)/1 var(--f-display)","Brand"],
+  ["display","44–84","The send-off","font:400 var(--t-display)/1 var(--f-display)","Stay the course."],
+  ["h2","40–60","Section titles","font:400 var(--t-h2)/1.05 var(--f-display)","What you own"],
+  ["3xl","30–42","Numbers, sub-sections","font:400 var(--t-3xl)/1.1 var(--f-display)","$25.7 million"],
+  ["lede","24–32","Openings, pull quotes","font:400 var(--t-lede)/1.3 var(--f-display);color:var(--ink-2)","Boring, slow and proven."],
+  ["2xl","26–30","Card titles","font:400 var(--t-2xl)/1.15 var(--f-display)","The Four Pillars of Investing"],
+  ["xl","22–26","Small headings","font:400 var(--t-xl)/1.2 var(--f-display)","Pick one fund"],
+  ["lg","20","Bylines, units","font:italic 400 var(--t-lg)/1.3 var(--f-display);color:var(--ink-2)","William J. Bernstein"],
+  ["body","18","Running text","font:400 var(--t-body)/1.7 var(--f-body);color:var(--ink-2)","Own a small piece of every company, pay almost nothing for it, and wait."],
+  ["card","16","Text in cards and lists","font:400 var(--t-card)/1.55 var(--f-body);color:var(--ink-2)","A world fund holds about 9,000 companies."],
+  ["ui","15","Bubbles, list rows","font:400 var(--t-ui)/1.5 var(--f-body)","What a company is worth on the stock market."],
+  ["sm","13","Notes and sources","font:400 var(--t-sm)/1.5 var(--f-body);color:var(--muted)","Source: SPIVA U.S. Scorecard, 2024."],
+  ["xs","12","Data","font:400 var(--t-xs)/1.5 var(--f-mono)","1929  −8.9%  1930  −25.3%"],
+  ["mono","11","Labels, eyebrows","font:400 var(--t-mono)/1.5 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)","Notes & sources"]
+];
+$("#scaleRows").innerHTML = SCALE.map(([k, px, use, css, sample]) =>
+  `<div><span class="s" style="${css}">${esc(sample)}</span><span class="k"><code>--t-${k}</code><span class="mono">${px}px · ${use}</span></span></div>`).join("");
+$("#spaceRows").innerHTML = [4,8,12,16,24,32,48,64,96,128,160].map((px, i) =>
+  `<div><code>--s-${i + 1}</code><span class="mono">${px}</span><i style="width:${px}px"></i></div>`).join("");
+
+/* ---------- theme preview ---------- */
+const meta = $('meta[name="theme-color"]');
+function setTheme(t) {
+  if (t === "night") document.documentElement.dataset.theme = "night"; else delete document.documentElement.dataset.theme;
+  meta.content = t === "night" ? "#0F0E0D" : "#F3EDE1";
+  $$("[data-theme-set]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeSet === t)));
+}
+$$("[data-theme-set]").forEach((b) => b.addEventListener("click", () => setTheme(b.dataset.themeSet)));
+
+/* ---------- segmented controls: a thumb glides to the chosen option ---------- */
+$$(".seg").forEach((seg) => {
+  const thumb = document.createElement("span");
+  thumb.className = "seg-thumb instant"; thumb.setAttribute("aria-hidden", "true");
+  seg.prepend(thumb); seg.classList.add("has-thumb");
+  const place = () => {
+    const btn = seg.querySelector('[aria-pressed="true"]'); if (!btn) return;
+    const r = btn.getBoundingClientRect(), sr = seg.getBoundingClientRect();
+    thumb.style.width = r.width + "px";
+    thumb.style.transform = `translateX(${r.left - sr.left - seg.clientLeft}px)`;
+  };
+  const jump = () => { thumb.classList.add("instant"); place(); requestAnimationFrame(() => requestAnimationFrame(() => thumb.classList.remove("instant"))); };
+  jump();
+  new MutationObserver(place).observe(seg, { subtree: true, attributes: true, attributeFilter: ["aria-pressed"] });
+  if ("ResizeObserver" in window) new ResizeObserver(jump).observe(seg);
+  if (document.fonts) document.fonts.ready.then(jump);
+  seg.addEventListener("click", (e) => {
+    const btn = e.target.closest("button"); if (!btn || btn.getAttribute("aria-pressed") === "true") return;
+    haptic();
+    if (!btn.dataset.themeSet) $$("button", seg).forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+  });
+});
+
+/* ---------- sliders: drag the box sideways, tap the number to type ---------- */
+const SL = {
+  bMonthly: { min: 25, max: 3000, from: (v) => Math.sqrt((v - 25) / 2975), to: (x) => { const v = 25 + x * x * 2975; const s = v < 200 ? 5 : v < 1000 ? 25 : 50; return Math.round(v / s) * s; }, tick: (v) => (v < 200 ? 5 : v < 1000 ? 25 : 50), fmt: (v) => Math.round(v).toLocaleString("en-US") },
+  bYears: { min: 1, max: 50, from: (v) => (v - 1) / 49, to: (x) => Math.round(1 + x * 49), tick: () => 1, fmt: (v) => String(Math.round(v)) }
+};
+const num = (el, fb) => { const n = parseFloat(String(el.value).replace(/[^\d.]/g, "")); return isFinite(n) ? n : fb; };
+const measure = document.createElement("canvas").getContext("2d");
+function calcOut() {
+  const m = num($("#bMonthly"), 300), y = num($("#bYears"), 30), r = 0.05 / 12;
+  const fv = m * ((Math.pow(1 + r, y * 12) - 1) / r);
+  const fmt = (v) => "$" + (v >= 1e6 ? (v / 1e6).toFixed(1) + " million" : Math.round(v / 100) * 100 >= 1000 ? Math.round(v / 1000).toLocaleString("en-US") + ",000" : Math.round(v).toLocaleString("en-US"));
+  $("#calcOut").innerHTML = `At 5% a year after inflation, that grows to about <b>${fmt(fv)}</b> in today’s money.`;
+}
+const SLIDERS = [];
+$$(".slider").forEach((el) => {
+  const input = el.querySelector("input"), cfg = SL[input.id];
+  const fill = el.querySelector(".slider-fill"), grip = el.querySelector(".slider-grip");
+  let x = 0, id = null, x0 = 0, s0 = 0, w = 1, dragging = false, dragged = false, bucket = null, edge = null, val = null;
+  const paint = () => { fill.style.clipPath = `inset(0 ${((1 - x) * 100).toFixed(2)}% 0 0)`; grip.style.transform = `translateX(${(x * w).toFixed(1)}px)`; };
+  const fit = () => { if (CSS.supports("field-sizing", "content")) return; measure.font = getComputedStyle(input).font; input.style.width = Math.ceil(measure.measureText(input.value || "0").width) + 2 + "px"; };
+  const sync = () => { w = el.clientWidth; x = clamp(cfg.from(clamp(num(input, cfg.min), cfg.min, cfg.max)), 0, 1); paint(); fit(); };
+  SLIDERS.push(sync); sync();
+  el.addEventListener("pointerdown", (e) => {
+    if (id !== null || e.button > 0) return; // one finger at a time
+    id = e.pointerId; x0 = e.clientX; s0 = x; w = el.clientWidth; dragging = false;
+    el.classList.add("pressed");
+  });
+  el.addEventListener("pointermove", (e) => {
+    if (e.pointerId !== id) return;
+    if (!dragging) {
+      if (Math.abs(e.clientX - x0) < 4) return;
+      dragging = true; x0 = e.clientX; // count from here, so the dead zone doesn't make the value jump
+      try { el.setPointerCapture(id); } catch {}
+      el.classList.remove("pressed"); el.classList.add("dragging");
+      if (document.activeElement === input) input.blur();
+      bucket = null; edge = null;
+    }
+    const raw = s0 + (e.clientX - x0) / w;
+    x = clamp(raw, 0, 1);
+    const over = raw - x, stretch = 0.05 * (1 - Math.exp(-Math.abs(over) * 5));
+    el.style.transformOrigin = over < 0 ? "right center" : "left center";
+    el.style.transform = `translate(2px,2px) scaleX(${(1 + stretch).toFixed(4)})`;
+    paint();
+    const v = cfg.to(x), bk = Math.floor(v / cfg.tick(v) + 1e-6), atEdge = x === 0 ? 0 : x === 1 ? 1 : null;
+    if (atEdge !== null && atEdge !== edge) haptic(true);
+    else if (bucket !== null && bk !== bucket) haptic();
+    bucket = bk; edge = atEdge;
+    if (v !== val) { val = v; input.value = cfg.fmt(v); fit(); calcOut(); }
+  });
+  const end = (e) => {
+    if (e.pointerId !== id) return;
+    id = null;
+    el.classList.remove("pressed", "dragging");
+    el.style.transform = ""; // the CSS transition springs the stretch back
+    dragged = dragging; dragging = false;
+  };
+  el.addEventListener("pointerup", end);
+  el.addEventListener("pointercancel", end);
+  // a tap opens the number for typing (a click, so iOS lets the keyboard open); a drag doesn't
+  el.addEventListener("click", () => { if (dragged) { dragged = false; return; } input.focus(); input.select(); });
+  // once a horizontal drag has started, the page must not scroll too
+  el.addEventListener("touchmove", (e) => { if (dragging) e.preventDefault(); }, { passive: false });
+  input.addEventListener("input", () => { sync(); calcOut(); });
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { input.blur(); return; }
+    const d = { ArrowUp: 1, ArrowDown: -1 }[e.key]; if (!d) return;
+    e.preventDefault();
+    const v = num(input, cfg.min), step = cfg.tick(v);
+    input.value = cfg.fmt(clamp(Math.round((v + d * step) / step) * step, cfg.min, cfg.max)); sync(); calcOut();
+  });
+  input.addEventListener("blur", () => { input.value = cfg.fmt(clamp(num(input, cfg.min), cfg.min, cfg.max)); sync(); calcOut(); });
+});
+if ("ResizeObserver" in window) new ResizeObserver(() => SLIDERS.forEach((f) => f())).observe($("#calc"));
+if (document.fonts) document.fonts.ready.then(() => SLIDERS.forEach((f) => f()));
+calcOut();
+
+/* ---------- words you can hover or tap for their meaning: one bubble for the whole page ---------- */
+const TERMS = {
+  cap: 'What a company is worth on the stock market: its share price times the number of shares. The bigger the company, the bigger its slice of your money. <a href="https://en.wikipedia.org/wiki/Market_capitalization">More on Wikipedia</a>',
+  active: 'Funds where managers pick which stocks to buy. Over 15 years, about nine in ten US ones trailed their index after costs. <a href="https://www.spglobal.com/spdji/en/research-insights/spiva/">SPIVA scorecard</a>',
+  real: "Real means after inflation: what the money could actually buy. Nominal is the number on the statement."
+};
+function bindTerms() {
+  const pop = document.createElement("div");
+  pop.className = "term-pop"; pop.id = "termPop"; pop.setAttribute("role", "tooltip"); pop.hidden = true;
+  document.body.appendChild(pop);
+  let open = null;
+  const close = () => {
+    if (!open) return;
+    open.setAttribute("aria-expanded", "false"); open.removeAttribute("aria-describedby");
+    pop.hidden = true; open = null;
+  };
+  const show = (btn) => {
+    close();
+    pop.innerHTML = TERMS[btn.dataset.term] || "";
+    externalLinks(pop);
+    pop.hidden = false;
+    const r = btn.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight, pad = 16;
+    const left = clamp(r.left + r.width / 2 - pw / 2, pad, innerWidth - pw - pad);
+    const below = r.bottom + 10 + ph < innerHeight || r.top < ph + 20;
+    pop.style.left = left + scrollX + "px";
+    pop.style.top = (below ? r.bottom + 10 : r.top - ph - 10) + scrollY + "px";
+    pop.style.setProperty("--ox", (r.left + r.width / 2 - left) + "px");
+    btn.setAttribute("aria-expanded", "true"); btn.setAttribute("aria-describedby", "termPop");
+    open = btn;
+    haptic();
+  };
+  document.addEventListener("click", (e) => {
+    if (!document.body.contains(e.target)) return; // the haptic tick clicks a hidden checkbox in <head>
+    const btn = e.target.closest(".term");
+    if (btn) { e.preventDefault(); e.stopPropagation(); open === btn && !HOVER ? close() : show(btn); return; }
+    if (!e.target.closest(".term-pop")) close();
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && open) { const b = open; close(); b.focus(); } });
+  if (HOVER) {
+    let hideT = 0;
+    const later = () => { clearTimeout(hideT); hideT = setTimeout(close, 180); };
+    document.addEventListener("pointerover", (e) => {
+      const t = e.target.closest && e.target.closest(".term");
+      if (t) { clearTimeout(hideT); if (open !== t) show(t); return; }
+      if (e.target.closest && e.target.closest(".term-pop")) clearTimeout(hideT);
+    });
+    document.addEventListener("pointerout", (e) => {
+      const from = e.target.closest && (e.target.closest(".term") || e.target.closest(".term-pop"));
+      const to = e.relatedTarget && e.relatedTarget.closest && (e.relatedTarget.closest(".term") || e.relatedTarget.closest(".term-pop"));
+      if (from && !to) later();
+    });
+  }
+  let vw = innerWidth;
+  addEventListener("resize", () => { if (innerWidth !== vw) { vw = innerWidth; close(); } }); // iOS resizes on scroll as the toolbar moves
+}
+inlineTerms();
+bindTerms();
+
+/* ---------- motion demos ---------- */
+$$("[data-play]").forEach((b) => b.addEventListener("click", () => {
+  const dot = $("#dot-" + b.dataset.play), track = dot.parentElement, out = dot.dataset.out !== "1";
+  const dist = track.clientWidth - 40;
+  dot.style.transition = reduced ? "none" : b.dataset.play === "ease" ? "transform 200ms var(--ease)" : "transform 450ms var(--ease-drawer)";
+  dot.style.transform = out ? `translateX(${dist}px)` : "";
+  dot.dataset.out = out ? "1" : "";
+}));
+
+/* ---------- skills and the prompt: llms.txt is the one source ---------- */
+let LLMS = "";
+const inline = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+function parseSkills(txt) {
+  const part = (txt.split(/\n## Skills\n/)[1] || "").split(/\n## /)[0];
+  return part.split(/\n### /).slice(1).map((blk) => {
+    const lines = blk.split("\n"), name = lines[0].trim();
+    const rest = lines.slice(1).filter((l) => l.trim());
+    const when = (rest.find((l) => l.startsWith("Use when:")) || "").replace("Use when:", "").trim();
+    const sum = rest.find((l) => !l.startsWith("Use when:") && !/^\d+\./.test(l)) || "";
+    const rules = rest.filter((l) => /^\d+\./.test(l)).map((l) => {
+      const m = l.match(/^\d+\.\s+\*\*(.+?)\*\*\s*(.*)$/) || [null, l, ""];
+      const [body, eg] = m[2].split(/\s+Example:\s+/);
+      return { h: m[1].replace(/\.$/, ""), d: body || "", eg: eg || "" };
+    });
+    return { name, sum, when, rules };
+  });
+}
+function renderSkills(list) {
+  $("#skillList").innerHTML = list.map((s) => `
+    <details class="skill" id="skill-${esc(s.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"))}">
+      <summary><h3>${esc(s.name)}</h3><span class="ssum">${esc(s.sum)}</span></summary>
+      <div class="body">
+        <div class="when"><span class="mono">Use when</span>${inline(s.when)}</div>
+        <ol class="rules">${s.rules.map((r) => `<li><div><h4>${inline(r.h)}</h4><p>${inline(r.d)}</p>${r.eg ? `<p class="eg">${inline(r.eg)}</p>` : ""}</div></li>`).join("")}</ol>
+      </div>
+    </details>`).join("");
+  const id = location.hash.slice(1), d = id && document.getElementById(id);
+  if (d && d.matches("details.skill")) { d.open = true; d.scrollIntoView(); }
+}
+$("#skillList").addEventListener("toggle", (e) => {
+  const d = e.target; if (!d.matches || !d.matches("details.skill")) return;
+  try { if (d.open) history.replaceState(null, "", "#" + d.id); else if (location.hash === "#" + d.id) history.replaceState(null, "", location.pathname); } catch {}
+}, true);
+fetch("/brand/llms.txt", { cache: "no-cache" }).then((r) => (r.ok ? r.text() : Promise.reject())).then((t) => {
+  LLMS = t; $("#llmsPre").textContent = t; renderSkills(parseSkills(t));
+}).catch(() => { $("#skillList").innerHTML = '<p class="note">The skills are in <a href="/brand/llms.txt">llms.txt</a>.</p>'; });
+
+$("#copySay").addEventListener("click", () => copy($("#say").textContent, "Copied the prompt"));
+$("#copyLlms").addEventListener("click", () => LLMS ? copy(LLMS, "Copied llms.txt") : say("Still loading"));
+$("#showLlms").addEventListener("click", (e) => {
+  const r = $("#llmsRaw"); r.hidden = !r.hidden;
+  e.currentTarget.setAttribute("aria-expanded", String(!r.hidden));
+  e.currentTarget.textContent = r.hidden ? "Show llms.txt" : "Hide llms.txt";
+});
+externalLinks();
+</script>
+</body>
+</html>
