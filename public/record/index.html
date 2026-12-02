@@ -54,6 +54,11 @@ h1 em{font-style:italic}
 .seg button+button{border-left:2px solid var(--ink)}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .seg button:disabled{cursor:default;opacity:.55}
+.pick{display:block;position:relative;margin-top:12px}
+.pick select{width:100%;min-height:44px;padding:0 40px 0 12px;border:2px solid var(--ink);border-radius:0;background:var(--paper);color:var(--ink);font:700 12px/16px var(--f-mono);letter-spacing:.06em;-webkit-appearance:none;appearance:none;cursor:pointer;text-overflow:ellipsis}
+.pick select:focus-visible{outline:2px solid var(--rec);outline-offset:2px}
+.pick select:disabled{cursor:default;opacity:.55}
+.pick::after{content:"";position:absolute;right:16px;top:50%;width:8px;height:8px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:translateY(-70%) rotate(45deg);pointer-events:none}
 button:focus-visible{outline:2px solid var(--rec);outline-offset:2px}
 .actions{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 24px;background:var(--ink);color:var(--paper);border:2px solid var(--ink);border-radius:0;box-shadow:var(--shadow);font:700 12px/16px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;cursor:pointer;transition:transform 120ms var(--ease),box-shadow 120ms var(--ease)}
@@ -81,7 +86,8 @@ button:focus-visible{outline:2px solid var(--rec);outline-offset:2px}
     <div><span class="lab">Quality</span>
       <div class="seg" data-k="res"><button data-v="3840x2160" aria-pressed="true">4K</button><button data-v="2560x1440" aria-pressed="false">1440p</button><button data-v="1920x1080" aria-pressed="false">1080p</button></div></div>
     <div><span class="lab">Sound</span>
-      <div class="seg" data-k="aud"><button data-v="tab" aria-pressed="true">Tab</button><button data-v="mic" aria-pressed="false">+ Mic</button><button data-v="off" aria-pressed="false">Off</button></div></div>
+      <div class="seg" data-k="aud"><button data-v="tab" aria-pressed="true">Tab</button><button data-v="mic" aria-pressed="false">+ Mic</button><button data-v="off" aria-pressed="false">Off</button></div>
+      <label class="pick" id="pick" hidden><select id="micSel" aria-label="Microphone"><option value="">Default microphone</option></select></label></div>
   </div>
 
   <div class="actions">
@@ -137,8 +143,28 @@ document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e
   const b = e.target.closest('button'); if (!b || rec) return;
   seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
   opt[seg.dataset.k] = b.dataset.v;
+  if (seg.dataset.k === 'aud') { $('pick').hidden = b.dataset.v !== 'mic'; if (b.dataset.v === 'mic') listMics(true); }
 }));
-const lock = on => document.querySelectorAll('.seg button').forEach(b => b.disabled = on);
+const lock = on => { document.querySelectorAll('.seg button').forEach(b => b.disabled = on); $('micSel').disabled = on; };
+
+// Microphones: names only show once the browser has mic permission, so ask the first time.
+let askedMic = false;
+async function listMics(ask) {
+  const sel = $('micSel'), keep = sel.value;
+  try {
+    let devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
+    if (ask && !askedMic && !devs.some(d => d.label)) {
+      askedMic = true;
+      const tmp = await navigator.mediaDevices.getUserMedia({ audio: true });
+      tmp.getTracks().forEach(t => t.stop());
+      devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
+    }
+    devs = devs.filter(d => d.deviceId !== 'default' && d.deviceId !== 'communications');
+    sel.replaceChildren(new Option('Default microphone', ''), ...devs.map((d, i) => new Option(d.label || 'Microphone ' + (i + 1), d.deviceId)));
+    if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
+  } catch { say('Allow microphone access to pick a mic.', true); }
+}
+navigator.mediaDevices?.addEventListener?.('devicechange', () => { if (!$('pick').hidden) listMics(false); });
 
 if (!navigator.mediaDevices?.getDisplayMedia || !fmt) {
   $('go').disabled = true;
@@ -174,7 +200,8 @@ async function start() {
   let audioTracks = display.getAudioTracks();
   if (opt.aud === 'mic') {
     try {
-      const mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const id = $('micSel').value;
+      const mic = await navigator.mediaDevices.getUserMedia({ audio: id ? { deviceId: { exact: id } } : true });
       streams.push(mic);
       actx = new AudioContext();
       const dest = actx.createMediaStreamDestination();
