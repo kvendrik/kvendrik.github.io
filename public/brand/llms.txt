@@ -36,8 +36,22 @@ Use when: Building or reviewing any page or component someone will see.
 5. **Get the typography right.** No widows, consistent punctuation, one quiet link style, no focus ring on a mouse click or tap.
 6. **Finish the page.** Every state worth sharing has a URL. Add a favicon and a social image. Links that leave the site open in a new tab.
 7. **Look at the reference before building.** When one is named, study it first. If you can't open it, say so instead of guessing.
-8. **Build parts the way this file specifies them.** The tooltip, slider, segmented control and disclosures below carry fixes found by testing on real phones. Copy their behaviour, not just their look.
+8. **Make small targets big for fingers.** Every tap target is at least 44px, even when what you see is smaller: grow it with an invisible area that doesn't stick out sideways.
 9. **QA it like a user would.** Use real touch input on a phone, tap targets of at least 44px and readable font sizes. Check both widths and every language. Then review it as a principal designer.
+
+### Brand
+
+Every page on kvendrik.com is built from one small system.
+
+Use when: Designing or building any page or part for kvendrik.com.
+
+1. **Start from the tokens.** Use only the colors, fonts, sizes and spacing in this file. If a page needs something new, add it here first.
+2. **Pick one theme and commit to it.** Cream for calm, bookish reads, Night for quiet, reflective ones. No theme switch on a long read: set color-scheme and theme-color to match.
+3. **No accent color.** Emphasis comes from size, the serif and ink on paper.
+4. **Three faces, three jobs.** Instrument Serif speaks, Allo explains, Space Mono labels. Never a fourth.
+5. **A shadow means you can press it.** Controls are square with a 2px ink border and a hard offset shadow. Nothing else gets a shadow except the term bubble.
+6. **Build the parts as specified below.** The term bubble, slider, segmented control and disclosures carry fixes found on real phones. Copy their behaviour, not just their look.
+7. **Read a reference page first.** /investing for Cream, /philosophy for Night. When in doubt, do what they do.
 
 ### Dutch copy
 
@@ -74,13 +88,14 @@ How to build and ship anything for kvendrik.com, from first file to live page.
 
 Use when: Working in the kvendrik.github.io repo, or on any page that will live on kvendrik.com.
 
-1. **Start from this file.** Use only the colors, fonts, sizes, spacing and parts below. If a page needs something new, add it here first.
-2. **One page, one folder.** Each page lives in public/<slug>/ as plain HTML, CSS and JS, with its own favicon and og.png. Writing lives in public/writing/ as Markdown. bun run build runs the build scripts.
+1. **One page, one folder.** Each page lives in public/<slug>/ as plain HTML, CSS and JS, with its own favicon and og.png. Writing lives in public/writing/ as Markdown. bun run build runs the build scripts.
+2. **List a new page in .gitignore.** public/**/*.html is ignored so built pages stay out of git. A hand-written page needs its own !public/<slug>/index.html line, or it never reaches the site.
 3. **Every page has an agent guide.** Next to the page sits an llms.txt that explains it to agents. Change it in the same commit as the page, and change this file when a rule or token changes.
 4. **Every page is complete.** A title, a description, a favicon, a 1200×630 social image, canonical and hreflang links, a URL for each state worth sharing.
 5. **Bust the cache.** When a page's JS or CSS changes, bump its ?v= number so returning visitors get the new file.
 6. **Check what goes public.** Everything in public/ is on the internet. Scan it for project IDs, keys and anything personal before you commit.
-7. **Live means you saw it live.** Push to main. GitHub Pages deploys in about a minute. Open the live URL and confirm the change before saying it's done.
+7. **Pull before you push.** Other sessions ship to main too. Fetch and rebase onto it, never force.
+8. **Live means you saw it live.** Push to main. GitHub Pages deploys in about a minute. Open the live URL and confirm the change before saying it's done.
 
 ## Themes
 
