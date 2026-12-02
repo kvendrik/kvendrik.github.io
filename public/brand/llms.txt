@@ -1,0 +1,250 @@
+# kvendrik.com brand
+
+> What every long read on kvendrik.com is made of, and how to make one: the rules, the tokens and how each part behaves. Read all of it before you start, and follow it for everything you build or write for this site. Examples show one case of a rule; apply the rule, not just the example.
+
+Pages that already follow it: https://kvendrik.com/investing/ (Cream, English), https://kvendrik.com/beleggen/ (Cream, Dutch) and https://kvendrik.com/philosophy/ (Night). When in doubt, read their source and do what they do.
+
+## Skills
+
+### Long reads
+
+Explainers people read to the end and leave wanting to learn more.
+
+Use when: Writing or building an explainer, guide or essay for kvendrik.com.
+
+1. **One thesis, said up front.** The title and the opening line say the whole idea in a few words. Everything after it earns that claim. Example: Buy the haystack.
+2. **Teach in the reader's order.** What it is, why it works, what to watch out for, how to start. Each section answers the question the last one raised.
+3. **Explain a term where it appears.** Hard words get a bubble on hover or tap, with the evidence and a link to the source. The text itself stays short.
+4. **Let people try the idea.** Where a number matters, give a small tool with real data: a slider, a calculator, a chart they can scrub. One per idea, not one per section.
+5. **Every claim has a source.** Name who said it or measured it. Sources go small and folded at the end of each section, so they're there without getting in the way.
+6. **Borrow from the people behind it.** Quote the thinkers the ideas come from, and say who they are the first time they appear.
+7. **Point to the next step.** End with a short list to watch, read or listen to. Pick what a beginner can follow, not what experts admire.
+8. **Close with a send-off.** The last words are a short line in a few beats that the reader can take with them. Example: Stay the course.
+9. **It's an article, not a sales page.** No jump-to-the-end buttons or sign-up pushes. The page persuades by explaining well.
+10. **Encourage without overclaiming.** Leave people inspired and eager, and still tell them honestly what doesn't work.
+
+### UI craft
+
+Interfaces that feel quiet, native and finished on a phone first.
+
+Use when: Building or reviewing any page or component someone will see.
+
+1. **Start minimal.** Show one thing at a time. Remove anything that doesn't serve the reader: headers, extra calls to action, filler.
+2. **Make it feel native.** Use platform patterns: sheets, swipes where the next item peeks in, drag to adjust, haptics. Controls stay put while content moves.
+3. **Nothing jumps.** Every change in size or position animates. Tie motion to state, such as playing when something comes into view. Respect reduced motion, and drop an animation that doesn't feel good.
+4. **Build hierarchy through focus.** The active item takes the space. The rest steps back with lower opacity, a smaller size and text cut off after two lines.
+5. **Get the typography right.** No widows, consistent punctuation, one quiet link style, no focus ring on a mouse click or tap.
+6. **Finish the page.** Every state worth sharing has a URL. Add a favicon and a social image. Links that leave the site open in a new tab.
+7. **Look at the reference before building.** When one is named, study it first. If you can't open it, say so instead of guessing.
+8. **Build parts the way this file specifies them.** The tooltip, slider, segmented control and disclosures below carry fixes found by testing on real phones. Copy their behaviour, not just their look.
+9. **QA it like a user would.** Use real touch input on a phone, tap targets of at least 44px and readable font sizes. Check both widths and every language. Then review it as a principal designer.
+
+### Dutch copy
+
+Write Dutch that reads as if a Dutch writer wrote it, not as a translation.
+
+Use when: Writing or reviewing any Dutch text: a page, a translation, a heading, a button.
+
+1. **Write it in Dutch, don't translate it.** Start from what the sentence has to do and write that in Dutch. A word-for-word match is correct and still sounds stiff.
+2. **Go by the meaning a reader hears first.** If most Dutch readers would first hear another meaning, pick another word. Check this for every word that looks like the English one. Example: "gelukkig" is read as happy, not lucky.
+3. **Name the action plainly.** Say what the person does, with a concrete verb. Leave out phrases that only make sense in English. Example: "Leg automatisch geld in", not "zet het op automatisch".
+4. **Use the phrase people actually say.** Where Dutch has a fixed expression, use it instead of building your own.
+5. **One idea per sentence.** Split a sentence that carries three clauses. Headings and buttons get the shortest natural form. Example: "Begin hier."
+6. **Say je, and keep it everyday.** Friendly and plain. Not slang, not stiff or official.
+7. **Assume the reader knows nothing yet.** Introduce a person or a term the first time it appears, and make clear why each section is there.
+8. **Back a claim with its cause.** Stay encouraging, but never overclaim. When you say A led to B, show how.
+9. **Review in a role, as its own pass.** First as a senior Dutch copywriter, then as a principal editor. When asked for options, give numbered ones to pick from.
+
+### Locales
+
+One page, several languages, each one made for its own readers.
+
+Use when: Adding a language to a page, changing text on a translated page, or shipping one.
+
+1. **Every language gets its own URL.** The path is in that language too, with hreflang links and a visible switch between them. Example: /investing and /beleggen
+2. **All strings live in one place.** Every piece of text has a key. A check fails when a string in another language is still in English.
+3. **Localize what you say, not only the words.** Use examples, providers, tax rules and sources that fit the reader's country. Leave out what doesn't apply instead of translating it. Example: Meesman and box 3 only appear in Dutch.
+4. **Review every language separately.** A good English text doesn't make the Dutch one good. Each language gets its own copy pass.
+5. **Test every language at every size.** Run desktop and phone, per language. Dutch words run longer, so hyphenate running text on phones and look for widows and broken layouts.
+6. **Ship all languages together.** Bump the cache version when strings change, and confirm every language is live.
+
+### kvendrik
+
+How to build and ship anything for kvendrik.com, from first file to live page.
+
+Use when: Working in the kvendrik.github.io repo, or on any page that will live on kvendrik.com.
+
+1. **Start from this file.** Use only the colors, fonts, sizes, spacing and parts below. If a page needs something new, add it here first.
+2. **One page, one folder.** Each page lives in public/<slug>/ as plain HTML, CSS and JS, with its own favicon and og.png. Writing lives in public/writing/ as Markdown. bun run build runs the build scripts.
+3. **Every page has an agent guide.** Next to the page sits an llms.txt that explains it to agents. Change it in the same commit as the page, and change this file when a rule or token changes.
+4. **Every page is complete.** A title, a description, a favicon, a 1200×630 social image, canonical and hreflang links, a URL for each state worth sharing.
+5. **Bust the cache.** When a page's JS or CSS changes, bump its ?v= number so returning visitors get the new file.
+6. **Check what goes public.** Everything in public/ is on the internet. Scan it for project IDs, keys and anything personal before you commit.
+7. **Live means you saw it live.** Push to main. GitHub Pages deploys in about a minute. Open the live URL and confirm the change before saying it's done.
+
+## Themes
+
+Two papers, one system. A page picks one theme and commits to it; there is no theme switch on a long read.
+
+- **Cream** (light): calm, bookish. Used by /investing. Set `color-scheme: light` and `<meta name="theme-color" content="#F3EDE1">`.
+- **Night** (dark): reflective, quiet. Used by /philosophy. Set `color-scheme: dark` and `<meta name="theme-color" content="#0F0E0D">`.
+
+There is no accent color. Emphasis comes from size, the serif and ink on paper.
+
+## Tokens
+
+```css
+@font-face{font-family:"Allo";src:url("/bodega/fonts/AlloVariable.woff2") format("woff2");font-weight:100 900;font-display:swap}
+:root{
+  /* Cream */
+  --paper:#F3EDE1; --card:#EAE3D5; --fill:#DDD3C1; --band:#E6DECD; --rule:#D5CCBB; --down:#A39A8B; --muted:#69635A; --ink-2:#3B3833; --ink:#141312;
+  --f-display:"Instrument Serif","Bodoni Moda",Didot,Georgia,serif;
+  --f-body:"Allo",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"Space Mono",ui-monospace,Menlo,monospace;
+  --ease:cubic-bezier(0.23,1,0.32,1); --ease-drawer:cubic-bezier(0.32,0.72,0,1);
+  --shadow:3px 3px 0 0 var(--ink); --shadow-lg:6px 6px 0 0 var(--ink);
+  --t-mono:11px; --t-xs:12px; --t-sm:13px; --t-ui:15px; --t-card:16px; --t-body:18px; --t-lg:20px;
+  --t-xl:clamp(22px,2.6vw,26px); --t-2xl:clamp(26px,3vw,30px); --t-lede:clamp(24px,3.8vw,32px);
+  --t-3xl:clamp(30px,4.6vw,42px); --t-h2:clamp(40px,7vw,60px); --t-display:clamp(44px,9vw,84px); --t-hero:clamp(60px,13vw,124px);
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:32px; --s-7:48px; --s-8:64px; --s-9:96px; --s-10:128px; --s-11:160px;
+  color-scheme:light;
+}
+/* Night: swap these on a dark page */
+:root{ --paper:#0F0E0D; --card:#191816; --fill:#26241F; --band:#211F1C; --rule:#2E2B27; --down:#5E5950; --muted:#8F8A80; --ink-2:#CFCAC0; --ink:#F2EEE5; color-scheme:dark }
+```
+
+Night's --fill and --down are derived to match Cream's roles; /philosophy calls --band --hl.
+
+### Colors
+
+- `--paper`: the page.
+- `--card`: a quiet panel set into the page.
+- `--fill`: the filled part of a slider or bar.
+- `--band`: a highlight behind text, and keyboard focus on a term.
+- `--rule`: hairlines between rows, and the underline under links at rest.
+- `--down`: losses and muted data in charts.
+- `--muted`: labels, captions, small print.
+- `--ink-2`: running text.
+- `--ink`: headings, borders, shadows, buttons.
+
+### Type
+
+- Instrument Serif (`--f-display`): headings, ledes, quotes, big numbers. Self-hosted in /investing/fonts/fonts.css, or Google Fonts.
+- Allo (`--f-body`): running text and UI copy, by Josh Puckett (SIL Open Font License 1.1), self-hosted at /bodega/fonts/AlloVariable.woff2. Use `font-variation-settings:"ROND" 0`.
+- Space Mono (`--f-mono`): labels, buttons, data. Labels are --t-mono, uppercase, letter-spacing .1em, in --muted.
+- Never more than these three on a page.
+
+### Type scale
+
+| Token | Size | Use |
+|---|---|---|
+| `--t-hero` | 60–124px, line height 1.05 | The page title |
+| `--t-display` | 44–84px, 1.0 | The send-off, a big number |
+| `--t-h2` | 40–60px, 1.05 | Section titles |
+| `--t-3xl` | 30–42px | Stat numbers, sub-section titles |
+| `--t-lede` | 24–32px, 1.3 | The opening line, pull quotes |
+| `--t-2xl` | 26–30px | Card titles, quotes |
+| `--t-xl` | 22–26px | Small headings |
+| `--t-lg` | 20px | Bylines, units next to numbers |
+| `--t-body` | 18px, 1.7 | Running text |
+| `--t-card` | 16px | Text in cards and lists |
+| `--t-ui` | 15px | Bubbles, list rows |
+| `--t-sm` | 13px | Notes and sources |
+| `--t-xs` | 12px | Data in tables and charts |
+| `--t-mono` | 11px caps | Labels and eyebrows |
+
+Running text is at most 60 characters wide; ledes 30–34. Headings use text-wrap: balance, paragraphs text-wrap: pretty. Hyphenate running text on phones.
+
+### Space
+
+A 4px base that doubles as it grows: 4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 160 (`--s-1` to `--s-11`). Small steps inside things, big steps between them. Sections start --s-11 apart; the column is 760px wide with a 16px gutter.
+
+### Surfaces
+
+- Hairlines: 1px --rule between rows, 1px --ink above a section's first row or a pull quote.
+- Controls: square corners, 2px --ink border, --shadow. A shadow means you can press it: it sinks on press and lifts on hover or focus.
+- Panels: --card with a 2px radius and no border.
+- The term bubble is the only soft shadow: 0 10px 30px -12px rgba(20,19,18,.55).
+
+### Motion
+
+- `--ease` for presses, hovers and color changes (120–200ms).
+- `--ease-drawer` for things that open, slide or spring back (380–450ms).
+- Reveals fade up 14px over 700ms with --ease, once, as they scroll into view.
+- Nothing bounces. Everything turns off under prefers-reduced-motion.
+
+## Parts
+
+### Term with a bubble
+
+- Written as `<button type="button" class="term" data-term="key" aria-expanded="false">`, then swapped at load for a `<span role="button" tabindex="0">` with the same attributes, because a button can't wrap across lines. Enter and Space click it.
+- Dotted 1.5px underline in --muted at .2em offset; solid --ink while open.
+- One shared bubble for the page (role="tooltip", aria-describedby on the open term): --ink background, --paper text, --t-ui at 1.5, max 320px wide, 2px radius. It opens under the word, or above it when there's no room, and stays 16px inside the screen. It grows from the word (transform-origin at the word's centre) in 180ms.
+- With a mouse or trackpad it opens on hover and closes 180ms after the pointer leaves both the word and the bubble, so people can move into it and click its link. A click keeps it open.
+- On touch: tap opens, tapping the same word closes, tapping another word moves it, tapping outside closes. Esc closes and returns focus to the word. A light haptic tick on open.
+- The bubble carries evidence: one or two sentences and a source link, which opens in a new tab. Links in it are underlined in paper at 45%.
+- Hit area: an invisible ::after with inset:-10px 0, about 44px tall, with no sideways overhang (that made the page scroll sideways).
+- No focus ring on tap or click. Keyboard focus gets a solid underline on --band.
+- iPhone: ignore clicks whose target isn't inside <body> (the haptic tick clicks a hidden checkbox in <head>), and only close on resize when the width actually changed (iOS resizes while its toolbar slides).
+- A round ? button (30px, 1.5px border, class term term-q) explains a control the same way.
+
+### Slider
+
+- The whole box is the control, like iOS Control Center: 64px tall, 2px --ink border, --shadow. A --fill layer shows the value; a 3px grip appears at the edge while dragging. Mono label on the left, the number in Instrument Serif (--t-2xl) on the right with its unit in --ink-2.
+- Drag anywhere on the box, the number included; touch-action:pan-y keeps vertical scrolling.
+- A 4px dead zone before a drag starts; then the value counts from that point so it never jumps. Capture the pointer only once dragging.
+- A tap without a drag focuses and selects the number (on click, so iOS opens the keyboard). While the box isn't focused the input has pointer-events:none.
+- While dragging sideways, preventDefault on touchmove so the page doesn't scroll too.
+- Past either end it stretches up to 5% and springs back. A haptic tick on every step, a stronger one at the ends.
+- States: pressed sinks 2px with a 1px shadow; dragging has no transition; focus lifts 3px with --shadow-lg; the typed number gets an underline. Arrow keys move one step.
+
+### Segmented control
+
+- A 2px --ink frame with --shadow and 3px inner padding. A dark thumb glides to the chosen option (--ease-drawer, 380ms), no dividers.
+- Options are Space Mono 11px caps; the chosen one is --paper on the thumb. Each press scales to .95. Each option gets an invisible ::after target (inset:-8px -2px), and on touch screens bigger padding.
+- aria-pressed on each option; a haptic tick when the choice changes.
+
+### Buttons
+
+- Primary: --ink fill, --paper text, Space Mono 12px caps at .12em, 12px 20px padding, 2px border, --shadow. Hover lifts 3px to --shadow-lg; press sinks 3px with no shadow in 40ms. 48px tall on touch screens.
+- Quiet: the same on --paper with --ink text.
+- A text button (linkbtn) is ink with an underline at 4px offset.
+
+### Links
+
+- One style in running text: ink with a 1px --rule underline at 3px offset that turns --ink on hover. No color change.
+- Every link that leaves the site opens in a new tab with rel="noopener", including links inside bubbles.
+
+### Disclosures and sources
+
+- A row with a + that turns into × (rotate 45deg). The content's height animates open with ::details-content (--ease-drawer, 400ms). Hairline above, 52px tall row.
+- Sources fold under each section as a small mono "Notes & sources" disclosure with --t-sm text in --muted.
+
+### Pull quote
+
+- Instrument Serif italic at --t-lede, hanging opening quote (text-indent -.42em), a 1px --ink rule above, the person in a mono caption. Introduce who they are the first time they appear.
+
+### Stats row
+
+- Four columns under a 1px --ink rule, divided by --rule hairlines. A mono label on top, the number in --t-3xl serif, a short line in --t-sm. Labels that wrap grow upward so numbers stay level.
+
+### Watch, read, listen
+
+- Two columns of items, each under a 1px --ink rule: a mono kind, a serif title underlined in --rule, the author in italic serif, a line on why. The whole item is the link and scales to .98 on press.
+
+### The end
+
+- A big serif send-off at --t-display, then small print in --t-sm --muted: sources, method, a note on what this isn't.
+
+### Every page
+
+- One column, max 760px, 16px gutters with safe-area insets. Sections start --s-11 apart.
+- touch-action: manipulation on links and controls; no text selection or callouts on controls; body text stays selectable.
+- A title, description, canonical, favicon (SVG and 32px PNG), apple-touch-icon, 1200×630 og.png and twitter card.
+- Respect prefers-reduced-motion. Test with real touch on a phone in every language.
+
+## Also worth loading
+
+- Prototype (aiforui.dev): https://aiforui.dev/
+- Apple design (aiforui.dev): https://aiforui.dev/
+- Design engineering (aiforui.dev): https://aiforui.dev/
