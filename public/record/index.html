@@ -59,7 +59,8 @@ button:focus-visible{outline:2px solid var(--rec);outline-offset:2px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 24px;background:var(--ink);color:var(--paper);border:2px solid var(--ink);border-radius:0;box-shadow:var(--shadow);font:700 12px/16px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;cursor:pointer;transition:transform 120ms var(--ease),box-shadow 120ms var(--ease)}
 .btn:hover{box-shadow:var(--shadow-lg);transform:translate(-3px,-3px)}
 .btn:active{box-shadow:none;transform:translate(3px,3px);transition-duration:40ms}
-.btn.ghost{background:transparent;color:var(--ink)}
+.after{margin-top:24px}
+.after:has(> [hidden]){display:none}
 .btn.stop{background:var(--rec);border-color:var(--ink)}
 .btn:disabled{opacity:.5;cursor:default;transform:none;box-shadow:var(--shadow)}
 .msg{margin:20px 0 0;padding:14px 16px;background:var(--card);border-left:3px solid var(--ink);font-size:16px}
@@ -85,7 +86,6 @@ button:focus-visible{outline:2px solid var(--rec);outline-offset:2px}
 
   <div class="actions">
     <button class="btn" id="go">● Start recording</button>
-    <button class="btn ghost" id="save" hidden>Save video</button>
   </div>
   <p class="msg" id="msg" hidden></p>
 
@@ -100,6 +100,7 @@ button:focus-visible{outline:2px solid var(--rec);outline-offset:2px}
     <div class="idle" id="idle"><span>Your recording shows up <i>here.</i></span></div>
     <div class="rec" id="badge" hidden><b></b><span id="bt">REC 0:00</span></div>
   </div>
+  <div class="after"><button class="btn" id="save" hidden>Download video</button></div>
 
   <div class="meta">
     <div><span class="lab">Resolution</span><strong id="sRes">—</strong></div>
@@ -193,8 +194,8 @@ async function start() {
     playUrl = URL.createObjectURL(blob);
     const pv = $('pv'); pv.muted = false; pv.controls = true; pv.src = playUrl;
     $('idle').hidden = true;
-    $('save').hidden = false; $('save').textContent = 'Save video · ' + mb(blob.size); 
-    say('Done. Save it now: the video lives only in this tab until you do.');
+    $('save').hidden = false; $('save').textContent = 'Download video · ' + mb(blob.size); 
+    say('Done. Download it below: the video lives only in this tab until you do.');
   };
   v.onended = () => rec && rec.state !== 'inactive' && rec.stop();
   rec.start(1000);
