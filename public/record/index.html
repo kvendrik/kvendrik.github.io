@@ -184,7 +184,7 @@ async function start() {
   if (playUrl) { URL.revokeObjectURL(playUrl); playUrl = null; }
   const [w, h] = opt.res.split('x').map(Number);
   const fps = FPS;
-  const video = { width: { ideal: w, max: w }, height: { ideal: h, max: h }, frameRate: { ideal: fps, max: fps }, displaySurface: 'browser' };
+  const video = { width: { ideal: w, max: w }, height: { ideal: h, max: h }, frameRate: { ideal: fps, max: fps }, displaySurface: 'browser', cursor: 'never' };
   const audio = opt.aud === 'off' ? false : { suppressLocalAudioPlayback: false, echoCancellation: false, noiseSuppression: false, autoGainControl: false };
   const base = { video, selfBrowserSurface: 'exclude', surfaceSwitching: 'include', monitorTypeSurfaces: 'exclude' };
   let display;
@@ -220,9 +220,13 @@ async function start() {
   try { rec = new MediaRecorder(new MediaStream([v, ...audioTracks]), { mimeType: fmt[0], videoBitsPerSecond: BITRATE[w], audioBitsPerSecond: 192000 }); }
   catch (e) { cleanup(); return say('Recorder failed: ' + e.message, true); }
   rec.ondataavailable = e => { if (e.data.size) { chunks.push(e.data); bytes += e.data.size; } };
-  rec.onstop = () => {
-    blob = new Blob(chunks, { type: fmt[0].split(';')[0] }); chunks = [];
+  if (fmt[1] === 'mp4') loadMB();
+  rec.onstop = async () => {
+    const raw = new Blob(chunks, { type: fmt[0].split(';')[0] }); chunks = [];
     cleanup();
+    $('go').disabled = true;
+    blob = fmt[1] === 'mp4' ? await tidy(raw) : raw;
+    $('go').disabled = false;
     playUrl = URL.createObjectURL(blob);
     const pv = $('pv'); pv.muted = false; pv.controls = true; pv.src = playUrl;
     $('idle').hidden = true;
@@ -243,6 +247,30 @@ async function start() {
   $('idle').hidden = true; $('badge').hidden = false;
   $('go').textContent = '■ Stop recording'; $('go').classList.add('stop'); lock(true);
   t0 = Date.now(); tick(); timer = setInterval(tick, 500);
+}
+
+// Chrome writes MP4 recordings in fragments with no overall duration, which many players
+// (QuickTime among them) show as one frozen frame. Copy the same audio and video into a
+// regular MP4: no re-encoding, so it's quick and loses nothing.
+let mbP = null;
+const loadMB = () => mbP || (mbP = import('./mediabunny.min.mjs').catch(e => { mbP = null; throw e; }));
+async function tidy(raw) {
+  say('Finishing your video…');
+  try {
+    const MB = await loadMB();
+    const target = new MB.BufferTarget();
+    const conv = await MB.Conversion.init({
+      input: new MB.Input({ source: new MB.BlobSource(raw), formats: MB.ALL_FORMATS }),
+      output: new MB.Output({ format: new MB.Mp4OutputFormat({ fastStart: false }), target }),
+    });
+    if (!conv.isValid) throw new Error('nothing to convert');
+    conv.onProgress = p => say(`Finishing your video… ${Math.round(p * 100)}%`);
+    await conv.execute();
+    return new Blob([target.buffer], { type: 'video/mp4' });
+  } catch (e) {
+    console.warn('Could not tidy the MP4, keeping the original', e);
+    return raw;
+  }
 }
 
 function cleanup() {
