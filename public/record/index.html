@@ -34,6 +34,11 @@ body{margin:0;color:var(--ink);font:400 18px/1.7 var(--f-body);-webkit-font-smoo
 .wrap{max-width:760px;margin:0 auto;padding-block:clamp(32px,7vw,80px) 64px}
 h1{font:400 clamp(52px,11vw,104px)/1 var(--f-display);letter-spacing:-.01em;margin:0;text-wrap:balance}
 h1 em{font-style:italic}
+.term{all:unset;position:relative;cursor:help;text-decoration:underline dotted;text-decoration-color:var(--muted);text-decoration-thickness:.03em;text-underline-offset:.12em;-webkit-tap-highlight-color:transparent}
+.term[aria-expanded="true"],.term:focus-visible{text-decoration-style:solid;text-decoration-color:var(--ink)}
+.term-pop{position:absolute;z-index:30;width:max-content;max-width:min(340px,calc(100vw - 32px));padding:14px 16px;background:var(--ink);color:var(--paper);font:400 15px/1.5 var(--f-body);border-radius:2px;box-shadow:0 10px 30px -12px rgba(20,19,18,.55);transform-origin:var(--ox,50%) top;animation:term-in .18s var(--ease)}
+@keyframes term-in{from{opacity:0;transform:translateY(-4px) scale(.98)}}
+@media(prefers-reduced-motion:reduce){.term-pop{animation:none}}
 .lede{font:400 clamp(22px,3.4vw,28px)/1.3 var(--f-display);color:var(--ink-2);margin:16px 0 0;max-width:30ch}
 .lab{font:700 11px/16px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .screen{position:relative;aspect-ratio:16/9;background:var(--ink);border:2px solid var(--ink);box-shadow:var(--shadow-lg);overflow:hidden}
@@ -79,7 +84,7 @@ button:focus-visible{outline:2px solid var(--rec);outline-offset:2px}
 <body>
 
 <div class="wrap">
-  <h1>Record a tab <em>in 4K.</em></h1>
+  <h1><button type="button" class="term" aria-expanded="false" data-tip="Why this exists: I went looking for a free, good-looking, simple Chrome extension to record my screen with sound. Everything I found was paid. Chrome can already do it on its own, so here it is: free, no sign-up, and nothing gets uploaded.">Record a tab <em>in 4K.</em></button></h1>
   <p class="lede">Pick a tab, press record, keep the file. It never leaves your computer.</p>
 
   <div class="opts">
@@ -257,6 +262,41 @@ $('save').onclick = async () => {
   a.download = name; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 };
+// the title's tooltip: hover on a mouse, tap on a phone, Escape closes
+{
+  const pop = document.createElement('div');
+  pop.className = 'term-pop'; pop.id = 'termPop'; pop.setAttribute('role', 'tooltip'); pop.hidden = true;
+  document.body.append(pop);
+  const HOVER = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  let open = null, hideT = 0;
+  const close = () => { if (!open) return; open.setAttribute('aria-expanded', 'false'); open.removeAttribute('aria-describedby'); pop.hidden = true; open = null; };
+  const show = btn => {
+    pop.textContent = btn.dataset.tip; pop.hidden = false;
+    const r = btn.getBoundingClientRect(), pw = pop.offsetWidth, pad = 16;
+    const left = Math.min(Math.max(r.left + 24, pad), innerWidth - pw - pad);
+    pop.style.left = left + scrollX + 'px'; pop.style.top = r.bottom + 10 + scrollY + 'px';
+    pop.style.setProperty('--ox', '24px');
+    btn.setAttribute('aria-expanded', 'true'); btn.setAttribute('aria-describedby', 'termPop'); open = btn;
+  };
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('.term');
+    if (btn) { open === btn && !HOVER ? close() : show(btn); return; }
+    if (!e.target.closest('.term-pop')) close();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && open) { const b = open; close(); b.focus(); } });
+  if (HOVER) {
+    document.addEventListener('pointerover', e => {
+      if (e.target.closest('.term')) { clearTimeout(hideT); if (!open) show(e.target.closest('.term')); }
+      else if (e.target.closest('.term-pop')) clearTimeout(hideT);
+    });
+    document.addEventListener('pointerout', e => {
+      const from = e.target.closest('.term, .term-pop'), to = e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.term, .term-pop');
+      if (from && !to) { clearTimeout(hideT); hideT = setTimeout(close, 180); }
+    });
+  }
+  let vw = innerWidth;
+  addEventListener('resize', () => { if (innerWidth !== vw) { vw = innerWidth; close(); } });
+}
 window.addEventListener('beforeunload', e => { if (rec || blob) e.preventDefault(); });
 }
 </script>
