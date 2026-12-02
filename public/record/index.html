@@ -34,7 +34,7 @@ body{margin:0;color:var(--ink);font:400 18px/1.7 var(--f-body);-webkit-font-smoo
 .wrap{max-width:760px;margin:0 auto;padding-block:clamp(32px,7vw,80px) 64px}
 h1{font:400 clamp(52px,11vw,104px)/1 var(--f-display);letter-spacing:-.01em;margin:0;text-wrap:balance}
 h1 em{font-style:italic}
-.lede{font:400 clamp(22px,3.4vw,28px)/1.3 var(--f-display);color:var(--ink-2);margin:16px 0 40px;max-width:30ch}
+.lede{font:400 clamp(22px,3.4vw,28px)/1.3 var(--f-display);color:var(--ink-2);margin:16px 0 0;max-width:30ch}
 .lab{font:700 11px/16px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .screen{position:relative;aspect-ratio:16/9;background:var(--ink);border:2px solid var(--ink);box-shadow:var(--shadow-lg);overflow:hidden}
 .screen video{width:100%;height:100%;object-fit:contain;display:block}
@@ -47,7 +47,7 @@ h1 em{font-style:italic}
 .meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--rule);margin-top:24px}
 .meta div{padding:10px 0}
 .meta strong{display:block;font:400 clamp(24px,4vw,32px)/1.1 var(--f-display);font-variant-numeric:tabular-nums;white-space:nowrap}
-.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin:32px 0}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin:32px 0 24px}
 @media(max-width:560px){.opts{grid-template-columns:minmax(0,1fr)}}
 .seg{display:flex;border:2px solid var(--ink);margin-top:8px}
 .seg button{flex:1;min-height:44px;border:0;background:transparent;font:700 12px/16px var(--f-mono);letter-spacing:.06em;cursor:pointer;color:var(--ink)}
@@ -62,9 +62,9 @@ button:focus-visible{outline:2px solid var(--rec);outline-offset:2px}
 .btn.ghost{background:transparent;color:var(--ink)}
 .btn.stop{background:var(--rec);border-color:var(--ink)}
 .btn:disabled{opacity:.5;cursor:default;transform:none;box-shadow:var(--shadow)}
-.msg{margin:24px 0 0;padding:14px 16px;background:var(--card);border-left:3px solid var(--ink);font-size:16px}
+.msg{margin:20px 0 0;padding:14px 16px;background:var(--card);border-left:3px solid var(--ink);font-size:16px}
 .msg.warn{border-color:var(--rec)}
-.notes{margin-top:56px;border-top:1px solid var(--ink);padding-top:16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;font-size:15px;line-height:1.6;color:var(--ink-2)}
+.notes{margin-top:40px;border-top:1px solid var(--ink);padding-top:16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;font-size:15px;line-height:1.6;color:var(--ink-2)}
 @media(max-width:640px){.notes{grid-template-columns:minmax(0,1fr)}}
 .notes h3{font:400 24px/1.1 var(--f-display);color:var(--ink);margin:6px 0 8px}
 .notes p{margin:0}
@@ -75,18 +75,6 @@ button:focus-visible{outline:2px solid var(--rec);outline-offset:2px}
 <div class="wrap">
   <h1>Record a tab <em>in 4K.</em></h1>
   <p class="lede">Pick a tab, press record, keep the file. It never leaves your computer.</p>
-
-  <div class="screen">
-    <video id="pv" muted playsinline></video>
-    <div class="idle" id="idle"><span>Your tab shows up <i>here.</i></span></div>
-    <div class="rec" id="badge" hidden><b></b><span id="bt">REC 0:00</span></div>
-  </div>
-
-  <div class="meta">
-    <div><span class="lab">Resolution</span><strong id="sRes">—</strong></div>
-    <div><span class="lab">Time</span><strong id="sTime">0:00</strong></div>
-    <div><span class="lab">Size</span><strong id="sSize">0 MB</strong></div>
-  </div>
 
   <div class="opts">
     <div><span class="lab">Quality</span>
@@ -106,6 +94,19 @@ button:focus-visible{outline:2px solid var(--rec);outline-offset:2px}
     <div><span class="lab">02</span><h3>Sharp 4K</h3><p>Chrome captures a tab at its real pixel size. A full-width window on a Retina or 4K screen gives true 3840×2160.</p></div>
     <div><span class="lab">03</span><h3>Chrome or Edge</h3><p>Needs a desktop Chromium browser: Chrome, Edge, Arc or Brave. Phones can’t record tabs.</p></div>
   </div>
+
+  <div class="screen" style="margin-top:40px">
+    <video id="pv" muted playsinline></video>
+    <div class="idle" id="idle"><span>Your recording shows up <i>here.</i></span></div>
+    <div class="rec" id="badge" hidden><b></b><span id="bt">REC 0:00</span></div>
+  </div>
+
+  <div class="meta">
+    <div><span class="lab">Resolution</span><strong id="sRes">—</strong></div>
+    <div><span class="lab">Time</span><strong id="sTime">0:00</strong></div>
+    <div><span class="lab">Size</span><strong id="sSize">0 MB</strong></div>
+  </div>
+
 </div>
 
 <script>
@@ -124,7 +125,7 @@ const BITRATE = { 3840: 45e6, 2560: 20e6, 1920: 10e6 };
 const FPS = 60;
 const opt = { res: '3840x2160', aud: 'tab' };
 
-let rec = null, streams = [], actx = null, chunks = [], bytes = 0, t0 = 0, timer = 0, blob = null;
+let rec = null, streams = [], actx = null, chunks = [], bytes = 0, t0 = 0, timer = 0, blob = null, playUrl = null;
 
 const say = (t, warn) => { $('msg').textContent = t; $('msg').className = 'msg' + (warn ? ' warn' : ''); $('msg').hidden = !t; };
 const clock = ms => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -147,6 +148,8 @@ $('go').onclick = () => rec ? rec.state !== 'inactive' && rec.stop() : start();
 
 async function start() {
   say(''); $('save').hidden = true;
+  const pv = $('pv'); pv.pause(); pv.removeAttribute('src'); pv.controls = false; pv.muted = true;
+  if (playUrl) { URL.revokeObjectURL(playUrl); playUrl = null; }
   const [w, h] = opt.res.split('x').map(Number);
   const fps = FPS;
   const video = { width: { ideal: w, max: w }, height: { ideal: h, max: h }, frameRate: { ideal: fps, max: fps }, displaySurface: 'browser' };
@@ -187,15 +190,22 @@ async function start() {
   rec.onstop = () => {
     blob = new Blob(chunks, { type: fmt[0].split(';')[0] }); chunks = [];
     cleanup();
+    playUrl = URL.createObjectURL(blob);
+    const pv = $('pv'); pv.muted = false; pv.controls = true; pv.src = playUrl;
+    $('idle').hidden = true;
     $('save').hidden = false; $('save').textContent = 'Save video · ' + mb(blob.size); 
     say('Done. Save it now: the video lives only in this tab until you do.');
   };
   v.onended = () => rec && rec.state !== 'inactive' && rec.stop();
   rec.start(1000);
 
-  const s = v.getSettings();
-  $('sRes').textContent = s.width + '×' + s.height;
-  if (s.width < w) say(`Chrome is giving ${s.width}×${s.height}. For full ${w}×${h}, make the tab’s window bigger or use a higher-density screen.`, true);
+  pv.onresize = () => {
+    if (!rec) return;
+    const vw = pv.videoWidth, vh = pv.videoHeight;
+    $('sRes').textContent = vw + '×' + vh;
+    if (Math.max(vw, vh) < Math.max(w, h)) say(`Chrome is giving ${vw}×${vh}, the tab’s real size. For full ${w}×${h}, make that window bigger or use a higher-density screen.`, true);
+    else say('');
+  };
   $('pv').srcObject = display; $('pv').play().catch(() => {});
   $('idle').hidden = true; $('badge').hidden = false;
   $('go').textContent = '■ Stop recording'; $('go').classList.add('stop'); lock(true);
