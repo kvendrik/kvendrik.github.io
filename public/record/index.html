@@ -90,6 +90,7 @@ kbd{font:700 11px/1 var(--f-mono);padding:2px 5px;border:1px solid var(--rule);b
 .sizes b{font:700 12px/16px var(--f-mono);letter-spacing:.06em;text-transform:uppercase}
 .sizes i{font:400 13px/1.35 var(--f-body);font-style:normal;color:var(--muted)}
 .sizes .sz{margin-top:auto;padding-top:6px;font:400 28px/1 var(--f-display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sizes .sz.stale{opacity:.4;transition:opacity .2s}
 .sizes .sz.wait{font:400 14px/28px var(--f-body);color:var(--muted)}
 .sizes button[aria-checked=true]{background:var(--ink);color:var(--paper)}
 .sizes button[aria-checked=true] i,.sizes button[aria-checked=true] .sz.wait{color:#A39A8B}
@@ -154,6 +155,7 @@ button:focus-visible{outline:2px solid var(--rec);outline-offset:2px}
           <span class="lab" id="now">0:00.0</span>
           <span class="lab sel" id="selLbl">—</span>
         </div>
+        <div id="cut">
         <div class="tl" id="tl">
           <div class="track" id="track">
             <canvas id="strip" aria-hidden="true"></canvas>
@@ -165,10 +167,11 @@ button:focus-visible{outline:2px solid var(--rec);outline-offset:2px}
           </div>
         </div>
         <p class="hint">Drag the dark handles to cut the start and end. Click the strip to jump. Keys: <kbd>Space</kbd> play, <kbd>[</kbd> <kbd>]</kbd> start or end here, arrows nudge a selected handle.</p>
+        </div>
       </div>
 
       <div class="filehead"><span class="lab">File</span><span class="lab" id="fileNote"></span></div>
-      <div class="sizes" id="sizes" role="radiogroup" aria-label="File">
+      <div class="sizes" id="sizes" role="radiogroup" aria-label="File (arrow keys to choose)">
         <button type="button" role="radio" data-v="orig"><b>Original</b><i>as recorded</i><span class="sz"></span></button>
         <button type="button" role="radio" data-v="cmp"><b>Compressed</b><i>looks the same</i><span class="sz"></span></button>
         <button type="button" role="radio" data-v="1080"><b>1080p</b><i>smaller</i><span class="sz"></span></button>
@@ -216,11 +219,11 @@ const FPS = 60;
 const opt = { res: '3840x2160', aud: 'tab', out: 'cmp' };
 const pv = $('pv');
 
-let rec = null, streams = [], actx = null, chunks = [], bytes = 0, t0 = 0, timer = 0, blob = null, playUrl = null;
+let rec = null, streams = [], actx = null, bytes = 0, t0 = 0, timer = 0, blob = null, playUrl = null;
 
 const say = (t, warn) => { delete $('msg').dataset.res; $('msg').textContent = t; $('msg').className = 'msg' + (warn ? ' warn' : ''); $('msg').hidden = !t; };
 const clock = ms => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-const mb = n => n >= 1073741824 ? (n / 1073741824).toFixed(2) + ' GB' : (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB';
+const mb = n => n < 102400 ? Math.max(1, Math.round(n / 1024)) + ' KB' : n >= 1073741824 ? (n / 1073741824).toFixed(2) + ' GB' : (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB';
 function tick() { const t = clock(Date.now() - t0); $('sTime').textContent = t; $('bt').textContent = 'REC ' + t; $('sSize').textContent = mb(bytes); }
 
 document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e => {
@@ -254,22 +257,28 @@ if (!navigator.mediaDevices?.getDisplayMedia || !fmt) {
   say('This browser can’t record tabs. Open this page in desktop Chrome or Edge.', true);
 }
 
-$('go').onclick = () => rec ? rec.state !== 'inactive' && rec.stop() : start();
+let starting = false, finishing = false;
+$('go').onclick = async () => {
+  if (rec) return rec.state !== 'inactive' && rec.stop();
+  if (starting || finishing || busy) return;
+  starting = true; $('go').disabled = true;
+  try { await start(); } finally { starting = false; if (!finishing && !busy) $('go').disabled = false; }
+};
 
 async function start() {
-  if (busy) return;
   if (blob && !saved && !confirm('Start a new recording? The current one hasn’t been downloaded and will be gone.')) return;
   const [w, h] = opt.res.split('x').map(Number);
   const video = { width: { ideal: w, max: w }, height: { ideal: h, max: h }, frameRate: { ideal: FPS, max: FPS }, displaySurface: 'browser', cursor: 'never' };
   const audio = opt.aud === 'off' ? false : { suppressLocalAudioPlayback: false, echoCancellation: false, noiseSuppression: false, autoGainControl: false };
   const base = { video, selfBrowserSurface: 'exclude', surfaceSwitching: 'include', monitorTypeSurfaces: 'exclude' };
-  let display, note = '';
+  let display, note = '', noTabSound = false;
   try {
     try { display = await navigator.mediaDevices.getDisplayMedia({ ...base, audio }); }
     catch (e) {
       if (e.name === 'NotAllowedError' || !audio) throw e;
       display = await navigator.mediaDevices.getDisplayMedia({ ...base, audio: false });
-      note = 'Tab sound wasn’t available, so this recording is video only.';
+      noTabSound = true;
+      note = opt.aud === 'mic' ? 'Tab sound wasn’t available, so this recording has your mic only.' : 'Tab sound wasn’t available, so this recording is video only.';
     }
   } catch (e) {
     return say(e.name === 'NotAllowedError' ? 'No tab picked. Press start to try again.' : 'Couldn’t start: ' + e.message, true);
@@ -291,25 +300,27 @@ async function start() {
       actx.createMediaStreamSource(mic).connect(dest);
       if (audioTracks.length) actx.createMediaStreamSource(new MediaStream(audioTracks)).connect(dest);
       audioTracks = dest.stream.getAudioTracks();
-    } catch { say('Microphone unavailable, recording tab sound only.', true); }
+    } catch { say(noTabSound ? 'Neither tab sound nor the mic was available, so this recording is video only.' : 'Microphone unavailable, recording tab sound only.', true); }
   }
 
-  chunks = []; bytes = 0;
+  const mine = []; bytes = 0;
   try { rec = new MediaRecorder(new MediaStream([v, ...audioTracks]), { mimeType: fmt[0], videoBitsPerSecond: BITRATE[w], audioBitsPerSecond: 192000, videoKeyFrameIntervalDuration: 2000 }); }
   catch (e) { cleanup(); return say('Recorder failed: ' + e.message, true); }
-  rec.ondataavailable = e => { if (e.data.size) { chunks.push(e.data); bytes += e.data.size; } };
+  rec.ondataavailable = e => { if (e.data.size) { mine.push(e.data); bytes += e.data.size; } };
   loadMB();
   rec.onstop = async () => {
-    const raw = new Blob(chunks, { type: MIME }); chunks = [];
+    const raw = new Blob(mine, { type: MIME }); mine.length = 0;
     cleanup();
+    finishing = true;
     $('idle').textContent = 'Finishing your video…'; $('idle').hidden = false;
     $('go').disabled = true;
-    blob = await tidy(raw);
+    try { blob = await tidy(raw); } finally { finishing = false; }
     $('go').disabled = false; $('idle').hidden = true;
-    playUrl = URL.createObjectURL(blob);
-    pv.muted = false; pv.src = playUrl;
     if ($('msg').dataset.res) say('');
-    pv.addEventListener('loadedmetadata', setupEdit, { once: true });
+    playUrl = URL.createObjectURL(blob);
+    pv.onloadedmetadata = () => { pv.onloadedmetadata = pv.onerror = null; setupEdit(); };
+    pv.onerror = () => { pv.onloadedmetadata = pv.onerror = null; brokenResult(); };
+    pv.muted = false; pv.src = playUrl;
   };
   v.onended = () => rec && rec.state !== 'inactive' && rec.stop();
   rec.start(1000);
@@ -322,7 +333,7 @@ async function start() {
     if (Math.max(vw, vh) < Math.max(w, h)) { if ($('msg').hidden || $('msg').dataset.res) { say(warn, true); $('msg').dataset.res = '1'; } }
     else if ($('msg').dataset.res) say('');
   };
-  pv.srcObject = display; pv.play().catch(() => {});
+  pv.muted = true; pv.srcObject = display; pv.play().catch(() => {});
   document.body.classList.add('has-result');
   $('result').hidden = false; $('meta').hidden = false; $('badge').hidden = false;
   $('opts').hidden = true; $('again').hidden = true;
@@ -365,7 +376,7 @@ function cleanup() {
 
 // ---------- the result: timeline, file size, download ----------
 let busy = false, saved = false, dur = 0, A = 0, B = 0, sw = 0, sh = 0, srcV = 0, srcA = 0;
-let rates = {}, exact = {}, picked = false, job = 0, conv = null, canceled = false, thumbs = [];
+let rates = {}, exact = {}, job = 0, thumbJob = 0, measuring = 0, conv = null, canceled = false, thumbs = [];
 const MIN = 0.2, SAMPLE = 4;
 const tl = $('tl'), hA = $('hA'), hB = $('hB');
 const fine = t => { t = Math.max(0, t); const m = Math.floor(t / 60), x = t - m * 60; return m + ':' + x.toFixed(1).padStart(4, '0'); };
@@ -389,8 +400,8 @@ const sizeBtn = k => document.querySelector(`#sizes [data-v="${k}"]`);
 function estimate(k) {
   if (exact[key(k)]) return [exact[key(k)], true];
   const len = B - A;
-  if (k === 'orig') return trimmed() ? [(srcV + srcA) / 8 * len, false] : [blob.size, true];
-  return rates[k] == null ? null : [(rates[k] + srcA / 8) * len + 4096, false];
+  if (k === 'orig' && !trimmed()) return [blob.size, true];
+  return rates[k] == null ? null : [(rates[k].r + srcA / 8) * len + 4096, false];
 }
 const times = r => (r < 3 ? r.toFixed(1) : Math.round(r)) + '×';
 const fmtSize = e => (e[1] ? '' : '≈ ') + mb(e[0]);
@@ -399,6 +410,7 @@ function sizesUI() {
     const k = b.dataset.v, e = b.classList.contains('na') ? null : estimate(k), sz = b.querySelector('.sz');
     sz.textContent = b.classList.contains('na') ? '—' : e ? fmtSize(e) : 'Measuring…';
     sz.classList.toggle('wait', !e);
+    sz.classList.toggle('stale', !!e && !e[1] && !fresh(k));   // from the previous clip; a new size is on its way
     b.setAttribute('aria-checked', k === opt.out);
   });
   const o = estimate('orig'), c = estimate(opt.out);
@@ -417,7 +429,8 @@ function timelineUI() {
 function headUI(t) { $('ph').style.left = (t / dur * 100) + '%'; $('now').textContent = fine(t); }
 
 function clearResult() {
-  job++; if (conv) conv.cancel().catch(() => {});
+  job++; thumbJob++; if (conv) conv.cancel().catch(() => {});
+  pv.onloadedmetadata = pv.onerror = null;
   pv.pause(); pv.removeAttribute('src'); pv.load();
   if (playUrl) { URL.revokeObjectURL(playUrl); playUrl = null; }
   blob = null; saved = false; thumbs = []; rates = {}; exact = {};
@@ -428,8 +441,8 @@ async function setupEdit() {
   dur = pv.duration; sw = pv.videoWidth; sh = pv.videoHeight;
   A = 0; B = dur; srcA = 0; srcV = Math.max(3e5, blob.size * 8 / dur);
   $('meta').hidden = true; $('edit').hidden = false; $('opts').hidden = false; $('again').hidden = false;
-  $('trim').hidden = !(dur > 1);
-  const my = ++job;
+  $('trim').hidden = false; $('cut').hidden = !(dur > 1);
+  const tj = ++thumbJob;
   let MB, input, vt;
   try {
     MB = await loadMB();
@@ -439,19 +452,28 @@ async function setupEdit() {
     if (at) srcA = (await at.computePacketStats(500)).averageBitrate || 0;
     srcV = Math.max(3e5, blob.size * 8 / dur - srcA);
   } catch (e) { console.warn(e); }
-  if (my !== job) return;
+  if (tj !== thumbJob) return;
   document.querySelectorAll('#sizes button').forEach(b => {
     const k = b.dataset.v, s = spec(k);
     const na = BOX[k] ? s.w >= sw : k === 'cmp' && target(sw, sh) > srcV * 0.8;
-    b.classList.toggle('na', na); b.title = na ? (BOX[k] ? 'Your recording is already this size or smaller' : 'Your recording is already this compact') : '';
+    markNA(b, na); b.title = na ? (BOX[k] ? 'Your recording is already this size or smaller' : 'Your recording is already this compact') : '';
     b.querySelector('i').textContent = BOX[k] ? (na ? 'already smaller' : s.w + '×' + s.h) : k === 'cmp' ? (na ? 'already compact' : 'looks the same') : sw + '×' + sh;
   });
-  picked = false; opt.out = sizeBtn('cmp').classList.contains('na') ? 'orig' : 'cmp';
+  opt.out = sizeBtn('cmp').classList.contains('na') ? 'orig' : 'cmp';
   timelineUI(); headUI(0);
   scrollTo({ top: 0, behavior: 'smooth' });
   if (!vt) return;
-  await makeThumbs(MB, vt, my).catch(e => console.warn('thumbnails', e));
-  measure(my);
+  await makeThumbs(MB, vt, tj).catch(e => console.warn('thumbnails', e));
+  if (tj === thumbJob && !busy) measure(job);
+}
+const markNA = (b, on) => { b.classList.toggle('na', on); b.setAttribute('aria-disabled', on); };
+// the browser couldn't open the finished file: still let it be downloaded as it is
+function brokenResult() {
+  dur = 0; A = B = 0; sw = sh = 1;
+  $('meta').hidden = true; $('edit').hidden = false; $('opts').hidden = false; $('again').hidden = false; $('trim').hidden = true;
+  document.querySelectorAll('#sizes button').forEach(b => { markNA(b, b.dataset.v !== 'orig'); b.querySelector('i').textContent = b.dataset.v === 'orig' ? 'as recorded' : 'can’t open this one'; });
+  opt.out = 'orig'; sizesUI();
+  say('This browser couldn’t open the finished recording, so it can’t be trimmed or shrunk here. You can still download it as it is.', true);
 }
 
 // Filmstrip: decode only key frames, which needs no other frames and is quick even for 4K.
@@ -460,7 +482,7 @@ async function makeThumbs(MB, vt, my) {
   for (let i = 0; i < n; i++) { const p = await keys.getKeyPacket((i + 0.5) / n * dur, { metadataOnly: true }); if (p) ts.add(p.timestamp); }
   const sink = new MB.CanvasSink(vt, { height: 144 });
   for await (const c of sink.canvasesAtTimestamps([...ts].sort((a, b) => a - b))) {
-    if (my !== job) return;
+    if (my !== thumbJob) return;
     if (c) { thumbs.push(c); drawStrip(); }
   }
 }
@@ -483,33 +505,38 @@ function drawStrip() {
 }
 addEventListener('resize', () => { if (!$('edit').hidden) drawStrip(); });
 
-// Sizes: encode a few short stretches exactly as the download would, and scale up. Each stretch
-// is one key-frame interval long, so it holds key and in-between frames in the same mix as the
-// whole file. Runs in the background and steps aside while a download is being prepared.
+// Sizes: encode a few short stretches of the clip exactly as the download would, and scale up.
+// Each stretch is one key-frame interval long, so it holds key and in-between frames in the same
+// mix as the whole file; a short clip is encoded whole. Runs in the background, measures again
+// on the new clip after a trim, and steps aside while a download is being prepared.
+const fresh = k => rates[k] && Math.abs(rates[k].a - A) < 0.05 && Math.abs(rates[k].b - B) < 0.05;
 async function measure(my) {
+  if (measuring === my) return;
+  measuring = my;
   try {
     const MB = await loadMB();
-    for (const k of ['cmp', '1080', '720']) {
-      if (rates[k] != null || sizeBtn(k).classList.contains('na')) continue;
-      const n = Math.min(3, Math.max(1, Math.floor(dur / (SAMPLE * 2))));
-      const wins = dur <= SAMPLE * 1.5 ? [[0, dur]]
-        : Array.from({ length: n }, (_, i) => { const a = Math.min(Math.max(0, (i + 0.5) / n * dur - SAMPLE / 2), dur - SAMPLE); return [a, a + SAMPLE]; });
+    for (const k of [opt.out, 'cmp', '1080', '720', 'orig'].filter((x, i, l) => l.indexOf(x) === i)) {
+      if (fresh(k) || sizeBtn(k).classList.contains('na') || (k === 'orig' && !trimmed())) continue;
+      const a0 = A, b0 = B, len = b0 - a0, n = Math.min(4, Math.max(2, Math.round(len / (SAMPLE * 2))));
+      const wins = len <= 15 ? [[a0, b0]]
+        : Array.from({ length: n }, (_, i) => { const a = Math.min(Math.max(a0, a0 + (i + 0.5) / n * len - SAMPLE / 2), b0 - SAMPLE); return [a, a + SAMPLE]; });
       let got = 0, secs = 0;
       for (const [a, b] of wins) {
         if (my !== job) return;
         got += (await encode(MB, spec(k), a, b, true)).byteLength; secs += b - a;
       }
       if (my !== job) return;
-      rates[k] = got / secs;
+      rates[k] = { r: got / secs, a: a0, b: b0 };
       // some footage (film grain, static) won't compress further; don't offer what doesn't help
-      if ((rates[k] + srcA / 8) * dur > blob.size * 0.9) {
-        const b = sizeBtn(k); b.classList.add('na'); b.title = 'This recording doesn’t get smaller this way';
+      if (k !== 'orig' && len > dur - 0.1 && (got / secs + srcA / 8) * dur > blob.size * 0.9) {
+        const b = sizeBtn(k); markNA(b, true); b.title = 'This recording doesn’t get smaller this way';
         b.querySelector('i').textContent = 'won’t shrink this one';
-        if (opt.out === k) opt.out = picked ? opt.out : 'orig';
+        if (opt.out === k) opt.out = 'orig';
       }
       sizesUI();
     }
   } catch (e) { if (my === job && !(e && e.name === 'ConversionCanceledError')) console.warn('measuring sizes', e); }
+  finally { if (measuring === my) measuring = 0; }
 }
 async function encode(MB, s, a, b, sample, onp) {
   const target = new MB.BufferTarget();
@@ -522,6 +549,7 @@ async function encode(MB, s, a, b, sample, onp) {
     trim: a > 0.05 || b < dur - 0.05 ? { start: a, end: b } : undefined, showWarnings: false,
   });
   if (!c.isValid) throw new Error('this browser can’t re-encode the video');
+  if (!sample && canceled) throw new Error('cancelled');
   conv = c; if (onp) c.onProgress = onp;
   try { await c.execute(); } finally { if (conv === c) conv = null; }
   return target.buffer;
@@ -535,8 +563,17 @@ pv.addEventListener('seeked', () => {
   if (want != null && Math.abs(pv.currentTime - want) > 0.001) { seeking = true; pv.currentTime = want; } else want = null;
 });
 const cur = () => want ?? pv.currentTime;
-const setA = t => { A = Math.max(0, Math.min(t, B - MIN)); timelineUI(); seekTo(A); };
-const setB = t => { B = Math.min(dur, Math.max(t, A + MIN)); timelineUI(); seekTo(B); };
+const setA = t => { A = Math.max(0, Math.min(t, B - MIN)); timelineUI(); seekTo(A); remeasure(); };
+const setB = t => { B = Math.min(dur, Math.max(t, A + MIN)); timelineUI(); seekTo(B); remeasure(); };
+let remeasureT = 0;
+function remeasure() {
+  clearTimeout(remeasureT);
+  remeasureT = setTimeout(() => {
+    if (busy || !blob || $('edit').hidden) return;
+    job++; if (conv) conv.cancel().catch(() => {});
+    measure(job);
+  }, 600);
+}
 
 function playClip() {
   if (busy || $('edit').hidden) return;
@@ -581,6 +618,7 @@ document.addEventListener('keydown', e => {
   if ($('edit').hidden || $('trim').hidden || busy || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.target.closest('input, select, textarea')) return;
   if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); playClip(); }
+  else if ($('cut').hidden) return;
   else if (e.key === '[') { pv.pause(); setA(cur()); }
   else if (e.key === ']') { pv.pause(); setB(cur()); }
 });
@@ -588,43 +626,55 @@ document.addEventListener('keydown', e => {
 $('sizes').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b || busy || b.classList.contains('na')) return;
-  opt.out = b.dataset.v; picked = true; sizesUI();
+  opt.out = b.dataset.v; sizesUI();
+});
+// radio group keys: arrows move the choice, skipping options that don't apply
+$('sizes').addEventListener('keydown', e => {
+  const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+  if (!d || busy) return;
+  e.preventDefault();
+  const bs = [...document.querySelectorAll('#sizes button:not(.na)')], i = bs.findIndex(b => b.dataset.v === opt.out);
+  const nb = bs[(i + d + bs.length) % bs.length]; if (!nb) return;
+  opt.out = nb.dataset.v; sizesUI(); nb.focus();
 });
 const lockEdit = on => {
   document.querySelectorAll('#sizes button, #play').forEach(b => b.disabled = on);
   [hA, hB].forEach(h => h.tabIndex = on ? -1 : 0);
-  $('go').disabled = on;
+  $('go').disabled = on || finishing;
 };
 
 $('save').onclick = async () => {
-  if (busy) { canceled = true; if (conv) conv.cancel().catch(() => {}); return; }
+  if (busy) { if (!canceled) { canceled = true; $('save').textContent = 'Cancelling…'; if (conv) conv.cancel().catch(() => {}); } return; }
   if (!blob) return;
-  job++; if (conv) await conv.cancel().catch(() => {});      // pause the background measuring
   busy = true; canceled = false; lockEdit(true); pv.pause();
-  const k = opt.out, kk = key(k);
+  const k = opt.out, kk = key(k), clip = trimmed();
+  let paused = false;
   try {
     let out = blob;
-    if (k !== 'orig' || trimmed()) {
-      const MB = await loadMB();
+    if (k !== 'orig' || clip) {
       $('save').textContent = 'Preparing… 0% · Cancel';
+      job++; paused = true; const bg = conv; if (bg) await bg.cancel().catch(() => {});      // pause the background measuring
+      const MB = await loadMB();
+      if (canceled) throw new Error('cancelled');
       const buf = await encode(MB, spec(k), A, B, false, p => { if (!canceled) $('save').textContent = `Preparing… ${Math.round(p * 100)}% · Cancel`; });
       out = new Blob([buf], { type: MIME });
       exact[kk] = out.size;
     }
-    const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+    const d = new Date(), z = n => String(n).padStart(2, '0');
+    const stamp = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}-${z(d.getHours())}-${z(d.getMinutes())}`;
     const a = document.createElement('a');
     a.href = URL.createObjectURL(out);
     a.download = `tab-${stamp}${{ orig: '', cmp: '-compressed', 1080: '-1080p', 720: '-720p' }[k]}.${fmt[1]}`;
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     saved = true;
-    say(`Downloaded · ${mb(out.size)}` + (out === blob ? '.' : blob.size / out.size >= 1.5 ? `, ${times(blob.size / out.size)} smaller than the ${mb(blob.size)} original.` : ` (the original is ${mb(blob.size)}).`));
+    say(`Downloaded · ${mb(out.size)}` + (clip ? `, a ${(B - A).toFixed(1)} s clip.` : out === blob ? '.' : blob.size / out.size >= 1.5 ? `, ${times(blob.size / out.size)} smaller than the ${mb(blob.size)} original.` : ` (the original is ${mb(blob.size)}).`));
   } catch (e) {
     if (canceled) say('Cancelled. Nothing was downloaded.');
     else say('Couldn’t prepare that version: ' + (e && e.message || e) + '. Original with no trim always works.', true);
   } finally {
     busy = false; lockEdit(false); sizesUI();
-    measure(++job);
+    if (paused) measure(++job);
   }
 };
 
@@ -646,10 +696,12 @@ $('save').onclick = async () => {
   };
   document.addEventListener('click', e => {
     const btn = e.target.closest('.term');
-    if (btn) { open === btn && !HOVER ? close() : show(btn); return; }
+    if (btn) { open === btn && (!HOVER || e.detail === 0) ? close() : show(btn); return; }
     if (!e.target.closest('.term-pop')) close();
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && open) { const b = open; close(); b.focus(); } });
+  document.addEventListener('focusin', e => { const b = e.target.closest && e.target.closest('.term'); if (b && b.matches(':focus-visible')) show(b); });
+  document.addEventListener('focusout', e => { if (open && e.target === open && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.term-pop'))) close(); });
   if (HOVER) {
     document.addEventListener('pointerover', e => {
       if (e.target.closest('.term')) { clearTimeout(hideT); if (!open) show(e.target.closest('.term')); }
@@ -663,7 +715,7 @@ $('save').onclick = async () => {
   let vw = innerWidth;
   addEventListener('resize', () => { if (innerWidth !== vw) { vw = innerWidth; close(); } });
 }
-window.addEventListener('beforeunload', e => { if (rec || (blob && !saved)) e.preventDefault(); });
+window.addEventListener('beforeunload', e => { if (rec || finishing || busy || (blob && !saved)) e.preventDefault(); });
 }
 </script>
 </body>
