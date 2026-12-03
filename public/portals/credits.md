@@ -2,7 +2,7 @@
 
 A first-person portal game made in the browser. Everything here is credited: code, models, textures, sounds, voice and the work that inspired it.
 
-Portal Rooms is a non-commercial, educational experiment: it is free, has no ads and is not sold or promoted. Its name, its two linked portals and their orange and blue come from Valve's **Portal**; see Valve below.
+Portal Rooms is a non-commercial, educational experiment: it is free, has no ads and is not sold or promoted. Its name, its two linked portals and their orange and blue come from Valve's **Portal**; see Valve below. It is offered as is, without any warranty: see the Disclaimer at the end.
 
 Code: MIT, © 2026 Koen Vendrik; built on Codevember 2026 Day 29 'Portal' © 2026 Adam Chernick (MIT). Assets keep their own licences, listed below.
 
@@ -15,7 +15,6 @@ Code: MIT, © 2026 Koen Vendrik; built on Codevember 2026 Day 29 'Portal' © 202
 - Everything added since (the hands and their animation, the story, the cistern and its rooms, the door loop, wading, sound design, music, carvings): written for this project with Claude.
 
 ## 3D models
-- **Hands:** "Rigged hand" by Elena FF, CC BY-SA 4.0 (Sketchfab) — used with `#scanned`; the default hands are procedural.
 - **Knife:** "Shabby Knife" by Hesoyam (sketchfab.com/soup110), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) — restyled (new blade, engraved silver bolster, carved handle). https://sketchfab.com/3d-models/shabby-knife-c057c08a4d3d4b6aa6f50b39eb1d81ec
 - **Tláloc mask:** "tlaloc mask" by franchus, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) — tried as fountain heads. https://sketchfab.com/3d-models/tlaloc-mask-997aed9787a5445dabfb6ca954cb0de8
 - **Olmec Head** by rmark, CC BY 4.0 (Sketchfab) — the Stair Hall.
@@ -334,3 +333,12 @@ roomtone.mp3     509477  "room tone, big hall, heavy ventilation hum, extremely 
 - **Real places** — cenotes of the Yucatán, the Basilica Cistern in Istanbul, Palenque.
 - **Evan Wallace's WebGL Water** — a reference for the water. https://madebyevan.com/webgl-water/
 - Asset libraries that make this possible: **Poly Haven**, **ambientCG**, **Freesound**, **Sketchfab**.
+
+## Disclaimer
+- **As is.** Portals is a free, non-commercial, educational experiment. It is offered as is, without warranty of any kind, express or implied. You play it, use its code and follow its docs at your own risk. To the fullest extent the law allows, its author is not liable for any loss or damage that comes from using it, including to your computer, browser or data.
+- **Health.** It is a first-person 3D game with camera motion, bright flashes and sudden loud sounds. If you get motion sickness or have photosensitive epilepsy, don't play it; stop if you feel unwell.
+- **Hardware.** It renders a full 3D scene in your browser and can use a lot of graphics memory. On some computers it may run slowly or make the browser stop responding.
+- **Other people's work.** Every third-party asset belongs to its author and is used under the licence named on this page. Those licences, not this page, decide how you may reuse it: check them before you reuse anything. Names and trademarks belong to their owners; mentioning them doesn't imply any affiliation or endorsement.
+- **Made with AI.** Much of the code, the voice and some assets were made with AI tools (Claude, ElevenLabs). They may contain mistakes.
+- **Not advice.** The docs for agents (llms.md and the files it links to) describe how this game was made. They are not professional advice and come with no guarantee that they will work for you. Use your own API keys and follow each service's terms.
+- **Takedown.** If you think something here uses your work without the right permission or credit, open an issue at https://github.com/kvendrik/kvendrik.github.io/issues and it will be fixed or removed.
