@@ -104,7 +104,9 @@ export function stepIntro(dt: number, startYaw: number, target: { yaw: number; p
     pitch = hermite(a.pitch, b.pitch, slope(i, "pitch"), slope(i + 1, "pitch"), u);
   }
   // a breath in it, and the small unsteadiness of a head held still
-  const calm = t > SETTLE ? 0.5 : 1;
+  // QA: the sway eases down to half as he settles (it halved in one frame at SETTLE: a 0.3° snap of the view)
+  const settled = Math.min(1, Math.max(0, (t - SETTLE) / 0.9));
+  const calm = 1 - 0.5 * settled * settled * (3 - 2 * settled);
   pitch += calm * (0.012 * Math.sin(t * 1.25) + 0.004 * Math.sin(t * 3.1 + 1));
   yaw += calm * (0.008 * Math.sin(t * 0.71 + 0.4) + 0.003 * Math.sin(t * 2.3));
 

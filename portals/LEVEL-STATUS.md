@@ -1,8 +1,42 @@
 # The Cistern: level status
 
-The game's first level and default room: a cistern-sanctuary, first built 18 × 16 m and 8 m high (the hall's size), now
-25.2 × 22.4 m and 12 m high (round 4), a three-height portal puzzle. It is the default start, but still **not** in `ROOMS`. It is `CISTERN_ROOM` in `world.ts`, shown by passing it
+The game's first level and default room: a cistern-sanctuary, first built 18 × 16 m and 8 m high (the hall's size),
+25.2 × 22.4 m and 12 m high in round 4, now 22 × 19.6 m and 10.5 m high (playtest of 3 Dec: 1.5x), a three-height
+portal puzzle. It is the default start, but still **not** in `ROOMS`. It is `CISTERN_ROOM` in `world.ts`, shown by passing it
 as `extra` to `Rooms`, `SunShafts` and `Motes` (the workshop and `src/levelTest.tsx` do this).
+
+## Playtest of 3 Dec 2026 (fb/2026-12-03-playtest.md, items 1-8)
+- **Scale:** the hall from 2x down to 1.5x of the first build: 22 × 19.6 m, roof 10.5 (`HALL`, and `K = 0.875` maps every
+  round-4 coordinate: holes, gallery, arcades, ledge, shrine, block, lure, props, puddles, plants, views). The altar room
+  up to 1.5x: inradius 4.9 (9.8 m across), walls to 4.6, crown 7.6. Lure (−0.17, −2.1), block x −6.29…−4.39 z
+  −6.74…−5.34 top 3.2, gallery deck z −7 to −9.8, exit x 5.53–8.13, start `[0, 0.7, 8.8]`. Route sim 56/56 (hand
+  coordinates rescaled; route 2's fling now from mid-parapet, a west arcade pier hid the throw from its west end).
+- **Entry slab:** reads as wall while shut: it laps 8 cm into the jambs and lintel and under the floor, its face 2 mm
+  behind the wall's, the skirting runs on across it, and a shadow-only block stands behind it. It takes a portal while
+  shut (doorLoop.ts refuses it while it moves or stands open); the sim walks through one on it. It is hidden only in the
+  top door's own view now, so through your own portals it is wall too.
+- **Top door's view:** none of your portals, their rims or their light are drawn in it, nor the lure; on arrival your
+  portals go at once and silently (the door never showed them). The side chamber's painted bands, which read through the
+  arch as an orange and blue band (the portals' colours), are now faint earth tones.
+- **Crossing:** the overlay (shafts, dust) fades out over the last 1.5 m to the top door (the door's view has none), so
+  nothing pops off as you cross; frame-by-frame check at an exact 1/60 s: tools/cplay.js (cross) + tools/cflick.py.
+- **Cracks:** shadow-only stone (`shadowBlockers()`, cistern.ts, layer 8, drawn into the sun's map only): a lid over the
+  side chamber and its arch's passage but for its oculus, bands inside the feet of the walls the sun stands behind, and
+  the entry's doorway. Each only where stone already shades, so no light that should land is lost.
+- **Hot spots:** the bounce (from 0.7 m over the lure to 3.5 m, 46 → 57) and the three hall lamps hung higher; the lure's
+  own light 11 → 5 from 1.5 m up with a slow falloff (portals.tsx): peaks 5–15x lower, about the same reach.
+- **The orb in f15:** most likely a puddle, not a light: the puddles' reflection drew one of the hall's fill lamps as a hot orange
+  blob (a lamp that stands for light off sunlit stone, nothing to see), and a bright sky disc under each roof hole, so
+  a puddle at the right angle showed a round hot spot. The cistern's puddles now reflect no lamps and a sky disc at
+  0.4x its old strength with a softer edge (room.tsx). No helper of mine renders: the shadow-only blocks write no colour or depth, and the door pass hides every
+  portal but the door pair.
+- **Black arrival frames:** at an exact 1/60 s two frames after crossing were black: the entry (shut slab behind you)
+  took its door's full-screen mode for a frame. A slabbed door never goes full-screen, and only when you face into it
+  (portals.tsx `near`). The 60 fps crossing now has no black or stand-out frames.
+- **Ivy:** the creeper's red flowers, read as specks on the dark stone, are dull ochre and rose now and fewer
+  (plants.ts; climbs 16 → 10).
+- **C3 (regress.js):** the lure still goes at 3.5 m (inside 3.8, a reach away); the test now starts 4.6 m off at the
+  1.5x layout and allows a slow headless frame rate, so it fails only if the lure is still there.
 
 ## Round 4 (user: "make it awesome"): the door loop, twice the room, walls, moss
 - **The hall is twice the size:** 25.2 × 22.4 m with a 12 m roof (`HALL` in world.ts, `CISTERN.hall`). Everything is set

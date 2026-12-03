@@ -152,6 +152,16 @@ const ACTIONS = {
       { t: 0.60, A: 'sweepOut', d: [-0.01, -0.01, 0, 0, 0.05, 0, 0, 0, 0], S: 'open' }, { t: 0.9 }],
     L: PEEK(0.3, 0.6, 0.9),
   },
+  dismiss: { // (playtest 11) Q lets a portal go: the open hand goes out to it and closes on it; the portal collapses at
+    // the peak, the moment the fist shuts (the host closes it from onPeak), then the fist draws back and lets go
+    dur: 0.95, peak: 0.40, fd: 0.02,
+    R: [{ t: 0 }, { t: 0.10, d: [0, -0.008, 0.016, -0.06, 0, 0, 0.15, 0, 0], S: 'relaxed', sw: 0.6 },
+      { t: 0.27, A: 'reach', d: [-0.04, 0.01, 0, 0, 0, 0, 0, 0, 0], S: 'spread', g: 0.5, te: 0.4, e: 'out' }, // over the portal
+      { t: 0.36, A: 'reach', d: [-0.05, 0.012, -0.008, 0, 0, 0, -0.08, 0, 0], S: 'fist', g: 0.9, tr: 0.4, te: 0.8, e: 'out' },
+      { t: 0.58, A: 'reach', d: [-0.03, -0.004, 0.035, 0.06, 0, 0, 0.10, 0, 0], S: 'fist', g: 0.25, te: 0.5 },
+      { t: 0.75, A: 'reach', aw: 0.5, d: [0, -0.02, 0.04, 0, 0, 0, 0.2, 0, 0], S: 'open', sw: 0.7 }, { t: 0.95 }],
+    L: PEEK(0.25, 0.55, 0.95, 0.6),
+  },
   through: {
     dur: 0.8, fd: 0.015,
     R: [{ t: 0 }, { t: 0.09, A: 'brace', S: 'spread', e: 'out', tr: 0.6, te: 0.8 },
@@ -454,10 +464,10 @@ function chainKnife(parts) {
 ACTIONS.knifeAll = chainKnife([['knifePickup', 3.0], ['knifeInspect', 7.3], ['knifeStow']]); // (round 4) the put-away from the carry, palm toward him
 const KNIFE_ARMS = ['kCarry', 'kRise', 'kInA', 'kInS', 'kInB', 'kInE', 'kInL', 'kInP', 'kDown', 'kPocket', 'kPush', 'kApproach', 'kHover', 'kGrab', 'kLift', 'kTurn', 'kFloorL', 'kFloorUpL', 'kSupL'];
 for (const k of KNIFE_ARMS) ARMS[k] = (k.endsWith('L') ? ARMS.restL : ARMS.rest).slice(); // until solved (createHands)
-const SEQUENCES = ['discover', 'whatA', 'whatB', 'marvel', 'place', 'summon', 'peel', 'shut', 'closeAll', 'jump', 'land', 'through', 'knifePickup', 'knifeInspect', 'knifeStow', 'knifeAll'];
+const SEQUENCES = ['discover', 'whatA', 'whatB', 'marvel', 'place', 'summon', 'dismiss', 'peel', 'shut', 'closeAll', 'jump', 'land', 'through', 'knifePickup', 'knifeInspect', 'knifeStow', 'knifeAll'];
 const DEBUG = {
   rest: null, walk: 'walk', hold: 'hold', fist: ['S', 'fist'], open: ['S', 'open'], point: ['S', 'point'],
-  summon: ['summon', 0.55], throw: ['place', 0.42], 'place-peak': ['place', 0.30], peel: ['peel', 0.40],
+  summon: ['summon', 0.55], dismiss: ['dismiss', 0.40], throw: ['place', 0.42], 'place-peak': ['place', 0.30], peel: ['peel', 0.40],
   shut: ['shut', 0.30], closeAll: ['closeAll', 0.46], through: ['through', 0.22],
   'marvel-surprise': ['marvel', 0.45], 'marvel-curl': ['marvel', 0.9], 'marvel-turn': ['marvel', 1.3], 'marvel-open': ['marvel', 1.8],
   'marvel-holding': ['marvelHold', 0.45],

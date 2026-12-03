@@ -196,16 +196,16 @@ function reachable(fromY: number, starts: THREE.Vector3[], targetTop: number, in
 }
 {
   const onGallery = (p: THREE.Vector3) => p.z < C.gallery.front && p.y > C.gallery.top - 0.05;
-  const onLedge = (p: THREE.Vector3) => p.x > 7.9 && p.z > C.ledgeFrom - 0.3 && p.y > C.ledge - 0.05;
+  const onLedge = (p: THREE.Vector3) => p.x > 7.1 && p.z > C.ledgeFrom - 0.3 && p.y > C.ledge - 0.05;
   const onShrine = (p: THREE.Vector3) => p.x < C.shrine.x[1] + 0.3 && p.z > C.shrine.z[0] - 0.3 && p.z < C.shrine.z[1] + 0.3 && p.y > C.shrine.top - 0.05;
-  const floorStarts = [v3(0, 0, -7.2), v3(5.6, 0, -7.3), v3(7.5, 0, 6.4), v3(7.4, 0, 1.4), v3(-7.4, 0, 4.2), v3(-10.9, 0, 4.6), v3(0, 0, -2.1), v3(-4.4, 0, -7.3)];
-  check("Gallery out of reach from the floor (running jumps)", !reachable(C.walk, floorStarts, C.gallery.top, onGallery), "");
-  check("East ledge out of reach from the floor", !reachable(C.walk, floorStarts, C.ledge, onLedge), "");
+  const floorStarts = [v3(0.0, 0, -6.3), v3(4.9, 0, -6.39), v3(6.56, 0, 5.6), v3(6.48, 0, 1.22), v3(-6.48, 0, 3.68), v3(-9.54, 0, 4.02), v3(0.0, 0, -1.84), v3(-3.85, 0, -6.39)];
+  { const r = reachable(C.walk, floorStarts, C.gallery.top, onGallery); check("Gallery out of reach from the floor (running jumps)", !r, r); }
+  { const r = reachable(C.walk, floorStarts, C.ledge, onLedge); check("East ledge out of reach from the floor", !r, r); }
   check("Shrine out of reach from the floor", !reachable(C.walk, floorStarts, C.shrine.top, onShrine), "");
-  const galleryStarts = [v3(7.0, 0, -9.2), v3(12.0, 0, -9.2), v3(-12.0, 0, -9.2), v3(-7.0, 0, -9.2)];
+  const galleryStarts = [v3(6.12, 0, -8.05), v3(10.5, 0, -8.05), v3(-10.5, 0, -8.05), v3(-6.12, 0, -8.05)];
   check("East ledge out of reach from the gallery", !reachable(C.gallery.top, galleryStarts, C.ledge, onLedge), "");
   check("Shrine out of reach from the gallery", !reachable(C.gallery.top, galleryStarts, C.shrine.top, onShrine), "");
-  const parapetStarts = [v3(-12.0, 0, -8.18), v3(-8.4, 0, -8.18), v3(8.4, 0, -8.18), v3(12.0, 0, -8.18)];
+  const parapetStarts = [v3(-10.5, 0, -7.16), v3(-7.35, 0, -7.16), v3(7.35, 0, -7.16), v3(10.5, 0, -7.16)];
   check("Shrine out of reach from the parapet's top", !reachable(C.parapet, parapetStarts, C.shrine.top, onShrine), "");
   check("East ledge out of reach from the parapet's top", !reachable(C.parapet, parapetStarts, C.ledge, onLedge), "");
   // The fallen block before the gallery (round 3): its top just past a jump from the floor round it, or from the piers'
@@ -213,17 +213,17 @@ function reachable(fromY: number, starts: THREE.Vector3[], targetTop: number, in
   const B = C.block;
   const onBlock = (p: THREE.Vector3) => p.x > B.x[0] - 0.25 && p.x < B.x[1] + 0.25 && p.z > B.z[0] - 0.25 && p.z < B.z[1] + 0.25 && p.y > B.top - 0.05;
   // (On the west side now: these are mirrored from where it first stood.)
-  const blockStarts = [v3(-6.05, 0, -5.4), v3(-4.35, 0, -6.9), v3(-6.15, 0, -7.9), v3(-7.85, 0, -7.0), v3(-7.65, 0, -5.4), v3(-4.75, 0, -4.8), v3(-7.35, 0, -8.2)];
-  check("The fallen block's top out of reach from the floor round it", !reachable(C.walk, blockStarts, B.top, onBlock), "");
-  const baseStarts = [v3(-8.7, 0, -5.2), v3(-8.7, 0, -5.6), v3(-8.2, 0, -5.2), v3(-7.5, 0, -8.1), v3(-4.5, 0, -8.1)];
+  const blockStarts = [v3(-5.29, 0, -4.73), v3(-3.81, 0, -6.04), v3(-5.38, 0, -6.91), v3(-6.87, 0, -6.12), v3(-6.69, 0, -4.73), v3(-4.16, 0, -4.2), v3(-6.43, 0, -7.17)];
+  { const r = reachable(C.walk, blockStarts, B.top, onBlock); check("The fallen block's top out of reach from the floor round it", !r, r); }
+  const baseStarts = [v3(-7.61, 0, -4.55), v3(-7.61, 0, -4.9), v3(-7.17, 0, -4.55), v3(-6.56, 0, -7.09), v3(-3.94, 0, -7.09)];
   check("The fallen block's top out of reach from the piers' bases", !reachable(C.walk + 0.38, baseStarts, B.top, onBlock), "");
-  const topStarts = [v3(-6.1, 0, -6.9), v3(-5.35, 0, -7.4), v3(-6.85, 0, -7.4), v3(-6.1, 0, -6.4)];
-  put(-6.1, B.top + 0.3, -6.9);
+  const topStarts = [v3(-5.34, 0, -6.04), v3(-4.68, 0, -6.48), v3(-5.99, 0, -6.48), v3(-5.34, 0, -5.6)];
+  put((B.x[0] + B.x[1]) / 2, B.top + 0.3, (B.z[0] + B.z[1]) / 2);
   check("Standing on the block's top (set there)", onBlock(state.feet), where().join(","));
-  check("Gallery out of reach from the block's top", !reachable(B.top, topStarts, C.gallery.top, onGallery), "");
+  { const r = reachable(B.top, topStarts, C.gallery.top, onGallery); check("Gallery out of reach from the block's top", !r, r); }
   check("East ledge out of reach from the block's top", !reachable(B.top, topStarts, C.ledge, onLedge), "");
-  const ledgeStarts = [v3(8.7, 0, 3.4), v3(12.0, 0, 3.4), v3(10.5, 0, 10.6)];
-  check("Shrine out of reach from the east ledge", !reachable(C.ledge, ledgeStarts, C.shrine.top, onShrine), "");
+  const ledgeStarts = [v3(7.61, 0, 3.0), v3(7.61, 0, 6.0), v3(7.61, 0, 9.3)];
+  { const r = reachable(C.ledge, ledgeStarts, C.shrine.top, onShrine); check("Shrine out of reach from the east ledge", !r, r); }
 }
 
 // ---- Surfaces: every large face takes a portal (walls, roof, the gallery's face); the small or special parts refuse one
@@ -253,7 +253,8 @@ function reachable(fromY: number, starts: THREE.Vector3[], targetTop: number, in
   check("The floor where the pool was takes one", court.ok, JSON.stringify(court));
   reset();
   const door = throwPortal(0, v3(0, C.walk + EYE, 7.0), v3(0, 2.0, C.hall.z));
-  check("The entry's shut door refuses one", !door.ok, JSON.stringify(door));
+  // (Playtest 2: shut, the slab passes for wall, and takes a portal as wall does: sat down on the floor, to walk into.)
+  check("The entry's shut door takes one, as the wall it passes for", door.ok && Math.abs((door.pos?.[2] ?? 0) - C.hall.z) < 0.05 && (door.pos?.[1] ?? 9) - HALF.y * (door.size ?? 1) < C.walk + 0.1, JSON.stringify(door));
   reset();
   const block = throwPortal(0, v3(-6.1, C.walk + EYE, -1.2), v3(-6.1, 2.0, -6.2));
   check("The fallen block's face takes one", block.ok, JSON.stringify(block));
@@ -267,7 +268,7 @@ function reachable(fromY: number, starts: THREE.Vector3[], targetTop: number, in
 const atDoor = () => state.feet.y > C.gallery.top - 0.05 && state.feet.z < -C.hall.z - 0.15 && state.feet.x > C.door.x[0] && state.feet.x < C.door.x[1];
 function toDoor() {
   const mid = (C.door.x[0] + C.door.x[1]) / 2;
-  const legs = [v3(state.feet.x, 0, -9.6), v3(mid, 0, -9.6), v3(mid, 0, -C.hall.z - 1.6)];
+  const legs = [v3(state.feet.x, 0, -8.6), v3(mid, 0, -8.6), v3(mid, 0, -C.hall.z - 1.6)];
   for (const leg of legs) run(8, () => ({ ahead: 1, yaw: facing(state.feet, leg) }), () => Math.hypot(state.feet.x - leg.x, state.feet.z - leg.z) < 0.3 || atDoor());
   settle();
   return atDoor();
@@ -283,7 +284,7 @@ let galleryOk = false;
   const b = throwPortal(1, eye, v3(-6.2, 6.6, -C.hall.z));
   put(-4.2, C.walk, 7.8);
   const eye2 = state.feet.clone().add(v3(0, EYE, 0));
-  const a = throwPortal(0, eye2, v3(-7.0, 2.0, C.hall.z));
+  const a = throwPortal(0, eye2, v3(-4.6, 2.0, C.hall.z));
   check("Route 1: portal on the north wall over the gallery, seen from the start", b.ok && Math.abs((b.pos?.[2] ?? 0) + C.hall.z) < 0.1, JSON.stringify(b));
   check("Route 1: its twin on the south wall by the way in", a.ok, JSON.stringify(a));
   const target = portals[0].pos.clone().setY(C.walk);
@@ -319,7 +320,7 @@ let galleryOk = false;
   reset();
   put(0, C.walk, -3.4);
   const eye = state.feet.clone().add(v3(0, EYE, 0));
-  const b = throwPortal(1, eye, v3(-3.0, C.roof, -9.8));
+  const b = throwPortal(1, eye, v3(-2.6, C.roof, -8.4));
   put(0, C.walk, -3.6);
   const eye2 = state.feet.clone().add(v3(0, EYE, 0));
   const a = throwPortal(0, eye2, v3(0, C.walk, -1.6));
@@ -339,12 +340,12 @@ let galleryOk = false;
 // the first and come up out of the second fast enough to rise past the lintel, onto the ledge.
 {
   reset();
-  put(-10.4, C.parapet + 0.1, -8.18);
+  put(-2.6, C.parapet + 0.1, -7.18);
   const onParapet = state.feet.y > C.parapet - 0.05;
   const eye = state.feet.clone().add(v3(0, EYE, 0));
-  const a = throwPortal(0, eye, v3(-10.6, C.walk, -6.4));
+  const a = throwPortal(0, eye, v3(-2.6, C.walk, -5.9));
   // The twin made small (two presses of the down arrow), to fit between the pool and the lintel above.
-  const b = throwPortal(1, eye, v3(6.7, C.walk, 5.6), 0.8);
+  const b = throwPortal(1, eye, v3(5.9, C.walk, 5.6), 0.8);
   check("Route 2: standing on the gallery's parapet", onParapet, where().join(","));
   check("Route 2: floor portal on the west walk below, thrown from the parapet", a.ok, JSON.stringify(a));
   check("Route 2: its twin on the walk under the rope, thrown from the parapet", b.ok, JSON.stringify(b));
@@ -355,11 +356,11 @@ let galleryOk = false;
     top = Math.max(top, state.feet.y);
     if (passes > 0 && frame++ % 6 === 0 && process.env.TRACE) console.log("  ", where().join(","), state.vel.toArray().map((v) => v.toFixed(1)).join(","));
     // Step off the parapet; out of the walk, lean east toward the ledge.
-    if (passes > 0) return state.vel.y < 3 ? { ahead: 1, yaw: -Math.PI / 2 } : {};
+    if (passes > 0) return state.vel.y < 3 && state.feet.x < 7.3 ? { ahead: 1, yaw: -Math.PI / 2 } : {};
     return { ahead: state.feet.y > C.parapet - 0.1 ? 0.5 : 0, yaw: facing(state.feet, target) };
   });
   settle();
-  const ok = state.feet.y > C.ledge - 0.05 && state.feet.x > 7.9;
+  const ok = state.feet.y > C.ledge - 0.05 && state.feet.x > 7.1;
   check("Route 2: you come up out of the walk and land on the east ledge", ok, `passes ${passes}, at ${where()}`);
   passes = 0;
 }
@@ -399,7 +400,7 @@ let galleryOk = false;
   const eye = state.feet.clone().add(v3(0, EYE, 0));
   const a = throwPortal(0, eye, v3(eye.x, eye.y, -20));
   // (The twin, called up after the first landed, comes at its size: index.tsx.)
-  const b = throwPortal(1, eye, v3(-6.3, eye.y, C.hall.z), portals[0].size);
+  const b = throwPortal(1, eye, v3(-4.4, eye.y, C.hall.z), portals[0].size);
   check("Tutorial: the first throw, straight ahead, takes (the wall under the gallery)", a.ok, JSON.stringify(a));
   check("Tutorial: the second, behind, takes (the south wall by the door)", b.ok, JSON.stringify(b));
   const target = portals[1].pos.clone().setY(C.walk);
@@ -408,6 +409,22 @@ let galleryOk = false;
   const out = where();
   settle();
   check("Tutorial: step through, walking to it", passes === 1, `passes ${passes}, came out at ${out}, now ${where()}`);
+  passes = 0;
+}
+
+// ---- Playtest 2: a portal on the entry's shut slab (it passes for wall) works as one on the wall: from in front of it,
+// one on the slab and one under the gallery; walk into the slab's and come out under the gallery.
+{
+  reset();
+  put(0, C.walk, 6.8);
+  const eye = state.feet.clone().add(v3(0, EYE, 0));
+  const a = throwPortal(0, eye, v3(0, 1.6, C.hall.z));
+  const b = throwPortal(1, eye, v3(-2.6, 2.0, -C.hall.z), portals[0].size);
+  check("Entry slab: a portal on it and its twin under the gallery", a.ok && a.box === CISTERN_ROOM.boxes.findIndex((x) => x.tag === "entryDoor") && b.ok, JSON.stringify([a, b]));
+  const target = portals[0].pos.clone().setY(C.walk);
+  run(5, () => ({ ahead: 1, yaw: facing(state.feet, target) }), () => passes > 0);
+  settle();
+  check("Entry slab: walk into it, out under the gallery", passes === 1 && state.feet.z < -6, `passes ${passes}, at ${where()}`);
   passes = 0;
 }
 

@@ -275,8 +275,7 @@ function through(x: Ctx) {
 // Port: the portals' effects, a little lower overall (about -4 dB), their hum about -2.5 dB.
 const PORTAL_LEVEL = 0.63;
 const HUM_LEVEL = 0.75;
-// Port: the hum steps back under a voice line (the first portal's "Oh… oh" was lost under it).
-export const humDuck = { until: 0 };
+// (Port: the hum no longer steps back under a voice line; the line fits over it: ours/handsRig.tsx playMarvel.)
 function pplay(make: (x: Ctx) => void, pan = 0, wet = 0.35) {
   play((x) => {
     const g = x.c.createGain();
@@ -424,7 +423,7 @@ export function makeLoop(): Loop {
         src.start(0, Math.random() * recorded.hum.duration);
         nodes.sample = src;
       }
-      const loud = near * (carried ? 1 : 0.6) * (1 + Math.min(speed, 3) * 0.25) * (performance.now() < humDuck.until ? 0.4 : 1);
+      const loud = near * (carried ? 1 : 0.6) * (1 + Math.min(speed, 3) * 0.25);
       nodes.sampleGain.gain.setTargetAtTime(loud * level * HUM_LEVEL, t, 0.08);
       nodes.sample?.playbackRate.setTargetAtTime(1 + Math.min(speed, 6) * 0.025, t, 0.08);
       nodes.sampleLp.frequency.setTargetAtTime(2500 * (1 + Math.min(speed, 6) * 0.5), t, 0.08);

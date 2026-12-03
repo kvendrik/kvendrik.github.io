@@ -45,6 +45,7 @@ export type ModelEntry = {
   rot?: [number, number, number]; // turned to rest as shown
   view?: [number, number]; // the first view: azimuth, elevation (degrees)
   float?: number; // held off the ground (metres)
+  aim?: number; // the first view's aim above the middle (fraction of the half-height in view)
   credit: string;
   licence: string;
   source?: string;
@@ -60,9 +61,9 @@ export const MODELS: ModelEntry[] = [
   { id: "vase", label: "Ceramic vase", group: GROUPS[1], kind: "gltf", file: "assets/cistern/antique_ceramic_vase_01.gltf.json", scale: 1.36, scaleNote: "0.60 m, like the game's jars", credit: "antique_ceramic_vase_01 by James Ray Cock (Poly Haven)", licence: "CC0", source: "https://polyhaven.com/a/antique_ceramic_vase_01", where: "Cistern and stair hall: the jars in the aisles, on the gallery and the shrine, 0.40 to 0.66 m tall (aged and broken in the game)." },
   { id: "columns", label: "Broken column set", group: GROUPS[1], kind: "gltf", file: "assets/cistern/columns.gltf.json", scale: 0.159, scaleNote: "the tallest 2.1 m, as in the cistern", view: [20, 14], credit: '"Broken Medieval column set" by Sousinho', licence: "CC BY 4.0", source: "https://sketchfab.com/3d-models/broken-medieval-column-set-962ed874cf9a4db5bc5405584c29b664", where: "Cistern and stair hall: the broken column at the walk's corner, fallen drums, the stepping stones (one part each)." },
   { id: "brazier", label: "Medieval brazier", group: GROUPS[1], kind: "gltf", file: "assets/cistern/brazier.gltf.json", scale: 0.01, scaleNote: "file in centimetres", credit: '"Medieval Brazier" by Sky_Hunter', licence: "CC BY 4.0", source: "https://sketchfab.com/3d-models/medieval-brazier-cff29e533e3a4298a5d112cf7bb2558c", where: "Earlier versions of the cistern (not placed now)." },
-  { id: "knife", label: "Ceremonial knife", group: GROUPS[2], kind: "knife", file: "models/knife_ceremonial.gltf.json", rot: [0, 0, Math.PI / 2], view: [30, 38], credit: 'Restyle of "Shabby Knife" by Hesoyam; blade, bolster and carvings modelled from code', licence: "CC BY 4.0", source: "https://sketchfab.com/soup110", where: "The found knife: picked up, looked over and pocketed. Shown in its game material (knifeStyle.ts)." },
-  { id: "knife-scan", label: "Shabby knife (the scan)", group: GROUPS[2], kind: "gltf", file: "models/knife.gltf.json", scale: 0.2165, scaleNote: "0.30 m, the game's knife", rot: [0, 0, Math.PI / 2], view: [30, 38], credit: '"Shabby Knife" by Hesoyam', licence: "CC BY 4.0", source: "https://sketchfab.com/soup110", where: "The scan the ceremonial knife restyles (not shown in the game now)." },
-  { id: "dagger", label: "Ornate dagger", group: GROUPS[2], kind: "gltf", file: "assets/cistern/ornate_medieval_dagger.gltf.json", rot: [-Math.PI / 2, 0, 0], view: [30, 38], credit: "ornate_medieval_dagger by Sofia Pahaoja (Poly Haven)", licence: "CC0", source: "https://polyhaven.com/a/ornate_medieval_dagger", where: "Stair hall: on the low altar." },
+  { id: "knife", label: "Ceremonial knife", group: GROUPS[2], kind: "knife", file: "models/knife_ceremonial.gltf.json", rot: [0, 0, Math.PI / 2], view: [30, 34], aim: 0.12, credit: 'Restyle of "Shabby Knife" by Hesoyam; blade, bolster and carvings modelled from code', licence: "CC BY 4.0", source: "https://sketchfab.com/soup110", where: "The found knife: picked up, looked over and pocketed. Shown in its game material (knifeStyle.ts)." },
+  { id: "knife-scan", label: "Shabby knife (the scan)", group: GROUPS[2], kind: "gltf", file: "models/knife.gltf.json", scale: 0.2165, scaleNote: "0.30 m, the game's knife", rot: [0, 0, Math.PI / 2], view: [30, 34], aim: 0.12, credit: '"Shabby Knife" by Hesoyam', licence: "CC BY 4.0", source: "https://sketchfab.com/soup110", where: "The scan the ceremonial knife restyles (not shown in the game now)." },
+  { id: "dagger", label: "Ornate dagger", group: GROUPS[2], kind: "gltf", file: "assets/cistern/ornate_medieval_dagger.gltf.json", rot: [-Math.PI / 2, 0, 0], view: [30, 34], aim: 0.12, credit: "ornate_medieval_dagger by Sofia Pahaoja (Poly Haven)", licence: "CC0", source: "https://polyhaven.com/a/ornate_medieval_dagger", where: "Stair hall: on the low altar." },
   { id: "hands", label: "Procedural hands", group: GROUPS[3], kind: "hands", float: 0.08, view: [18, 24], credit: "Built from code (hands.js)", licence: "the game's own", where: "The player's hands (the default), live: pick a pose or play a gesture." },
 ];
 const byId = (id: string | null) => MODELS.find((m) => m.id === id) ?? null;
@@ -137,7 +138,7 @@ const step = (d: number) => {
   openModel(MODELS[(i + d + MODELS.length) % MODELS.length].id);
 };
 // for checks (tools/): the viewer from outside
-if (typeof window !== "undefined") Object.assign(window, { __viewer: { open: openModel, close: closeViewer, state: () => state, set, frame: () => engine?.frame(true), renders: () => engine?.renders ?? 0, engine: () => engine } });
+if (typeof window !== "undefined") Object.assign(window, { __viewer: { open: openModel, close: closeViewer, state: () => state, set, frame: () => engine?.frame(true), renders: () => engine?.renders ?? 0, engine: () => engine, debugContact: (on: boolean) => engine?.debugContact(on) } });
 
 // ---------------------------------------------------------------------------------------------------- helpers
 const BACKDROPS: Record<Backdrop, { centre: string; edge: string; wire: string; grid: string }> = {
@@ -162,13 +163,14 @@ function meshesOf(root: THREE.Object3D) {
 // The world box of what can be seen (skinned meshes posed as they are; instanced sparks and helpers left out).
 function measure(root: THREE.Object3D, box = new THREE.Box3()) {
   box.makeEmpty();
-  root.updateMatrixWorld(true);
+  root.updateWorldMatrix(true, true); // its parents too (the holder's scale)
   const b = new THREE.Box3();
   for (const m of meshesOf(root)) {
     let hidden = false;
     for (let o: THREE.Object3D | null = m; o; o = o.parent) if (!o.visible) hidden = true;
     if (hidden) continue;
     if ((m as THREE.SkinnedMesh).isSkinnedMesh) {
+      (m as THREE.SkinnedMesh).skeleton.update(); // posed as it is now, not as last drawn
       (m as THREE.SkinnedMesh).computeBoundingBox();
       b.copy((m as THREE.SkinnedMesh).boundingBox as THREE.Box3).applyMatrix4(m.matrixWorld);
     } else {
@@ -304,6 +306,7 @@ class Viewer {
     contactM: uniform(new THREE.Matrix4()),
     contactRange: uniform(1),
     contactBlur: uniform(0.02),
+    debug: uniform(0),
     cell: uniform(0.1),
     gridFade: uniform(4),
     gridColor: uniform(new THREE.Color()),
@@ -341,8 +344,9 @@ class Viewer {
     let dark: ReturnType<typeof float> = float(0);
     let weight = 0;
     const taps: [number, number, number][] = [[0, 0, 1]];
-    for (let i = 0; i < 8; i++) taps.push([0.45, (i / 8) * Math.PI * 2, 0.8]);
-    for (let i = 0; i < 12; i++) taps.push([1, ((i + 0.5) / 12) * Math.PI * 2, 0.55]);
+    for (let i = 0; i < 8; i++) taps.push([0.3, (i / 8) * Math.PI * 2, 0.9]);
+    for (let i = 0; i < 12; i++) taps.push([0.62, ((i + 0.5) / 12) * Math.PI * 2, 0.7]);
+    for (let i = 0; i < 16; i++) taps.push([1, (i / 16) * Math.PI * 2 + 0.2, 0.45]);
     for (const [r, a, w] of taps) {
       const h = texture(this.contactRT.texture, at.add(vec2(Math.cos(a) * r, Math.sin(a) * r).mul(u.contactBlur))).r;
       const o = float(1).sub(h);
@@ -350,8 +354,10 @@ class Viewer {
       weight += w;
     }
     const edge = smoothstep(0, 0.08, at.x).mul(smoothstep(0, 0.08, at.y)).mul(smoothstep(0, 0.08, float(1).sub(at.x))).mul(smoothstep(0, 0.08, float(1).sub(at.y)));
-    cm.colorNode = vec3(0);
-    cm.opacityNode = dark.div(weight).mul(0.72).mul(edge);
+    // (debug, for checks: the raw texture shown opaque)
+    const raw = texture(this.contactRT.texture, at).r;
+    cm.colorNode = mix(vec3(0), vec3(raw), u.debug);
+    cm.opacityNode = mix(dark.div(weight).mul(0.85).mul(edge), float(1), u.debug);
     this.contact = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), cm);
     this.contact.rotation.x = -Math.PI / 2;
     this.contact.renderOrder = 2;
@@ -369,7 +375,7 @@ class Viewer {
     };
     const fade = float(1).sub(smoothstep(u.gridFade.mul(0.35), u.gridFade, length(positionWorld.xz)));
     gm.colorNode = u.gridColor;
-    gm.opacityNode = max(line(p).mul(0.16), line(p.div(10)).mul(0.36)).mul(fade);
+    gm.opacityNode = max(line(p).mul(0.05), line(p.div(10)).mul(0.12)).mul(fade);
     this.grid = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), gm);
     this.grid.rotation.x = -Math.PI / 2;
     this.grid.renderOrder = 3;
@@ -497,17 +503,31 @@ class Viewer {
   frame(keep: boolean, instant = false) {
     if (!this.entry) return;
     const centre = this.box.getCenter(new THREE.Vector3());
-    const r = Math.max(this.box.getSize(new THREE.Vector3()).length() / 2, 0.01);
-    const v = (this.camera.fov * DEG) / 2;
-    const h = Math.atan(Math.tan(v) * this.camera.aspect);
-    const dist = (r / Math.sin(Math.min(v, h))) * 1.04;
+    const tv = Math.tan(((this.camera.fov * DEG) / 2));
+    const th = tv * this.camera.aspect;
     let dir: THREE.Vector3;
     if (keep && this.controls) dir = this.camera.position.clone().sub(this.controls.target).normalize();
     else {
       const [az, el] = this.entry.view ?? [35, 16];
       dir = new THREE.Vector3(Math.sin(az * DEG) * Math.cos(el * DEG), Math.sin(el * DEG), Math.cos(az * DEG) * Math.cos(el * DEG));
     }
-    this.moveTo(centre, centre.clone().addScaledVector(dir, dist), instant);
+    // the box's corners fitted in view from that side, with about 15% to spare on the tighter axis
+    const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), dir);
+    if (right.lengthSq() < 1e-6) right.set(1, 0, 0);
+    right.normalize();
+    const up = new THREE.Vector3().crossVectors(dir, right).normalize();
+    const m = 1.15;
+    let dist = 0;
+    const p = new THREE.Vector3();
+    for (let i = 0; i < 8; i++) {
+      p.set(i & 1 ? this.box.max.x : this.box.min.x, i & 2 ? this.box.max.y : this.box.min.y, i & 4 ? this.box.max.z : this.box.min.z).sub(centre);
+      const z = p.dot(dir);
+      dist = Math.max(dist, z + (Math.abs(p.dot(right)) * m) / th, z + (Math.abs(p.dot(up)) * m) / tv);
+    }
+    dist = Math.max(dist, this.radius * 0.3);
+    // aim a little above the middle (the model sits a little lower, clear of the title)
+    const target = centre.clone().addScaledVector(up, dist * tv * (this.entry.aim ?? 0));
+    this.moveTo(target, target.clone().addScaledVector(dir, dist), instant);
   }
 
   resize() {
@@ -632,13 +652,14 @@ class Viewer {
     this.contactCam.updateProjectionMatrix();
     this.contactCam.updateMatrixWorld();
     this.u.contactM.value.multiplyMatrices(this.contactCam.projectionMatrix, this.contactCam.matrixWorldInverse);
-    this.u.contactBlur.value = 0.022 + Math.min(0.03, (this.u.contactRange.value / span) * 0.02);
+    // a soft spread about a twelfth of its footprint (a few cm for the knife, a hand's width for a statue)
+    this.u.contactBlur.value = Math.min(0.12, (foot * 0.085 + r * 0.02) / (2 * span));
     // the grid's cell: a power of ten (10 cm for the knife, 1 m for a statue)
     const cell = Math.pow(10, Math.floor(Math.log10(Math.max(size.x, size.y, size.z) * 0.6)));
     this.u.cell.value = cell;
     this.grid.scale.setScalar(r * 16);
     this.grid.position.y = r * 0.0008;
-    this.u.gridFade.value = r * 7;
+    this.u.gridFade.value = r * 4;
     this.u.wireLift.value = (r / (e.scale ?? 1)) * 0.0012;
     this.bounds.box = this.box;
     this.lights();
@@ -769,6 +790,12 @@ class Viewer {
       }
     }
     for (const w of this.wires) w.visible = on;
+  }
+
+  debugContact(on: boolean) {
+    this.u.debug.value = on ? 1 : 0;
+    this.contact.position.y = on ? this.box.max.y + this.radius * 0.05 : this.radius * 0.0004;
+    this.dirty = 2;
   }
 
   renderContact() {

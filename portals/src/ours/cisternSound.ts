@@ -1,6 +1,6 @@
 // The cistern's sound, placed in the room (once the lion heads pouring and the brazier crackling; both gone now):
 // gallery, and drops falling from the roof into the pool, each from where it is (HRTF panners, the listener following
-// the camera) and into the hall's reverb. Under them, the level's stereo bed (wind through the doorway, a far wash).
+// the camera) and into the hall's reverb. Under them, the level's stereo bed (wind through the doorway, birds far outside; no water).
 // Recordings: CC0, Freesound (sounds/cistern/CREDITS-cistern-sound.txt).
 import * as THREE from "three/webgpu";
 import { sound } from "../shared/engine/sound";

@@ -20,7 +20,7 @@ type Opts = {
   exit?: Doorway;
   entry?: Doorway;
   setEntryDoor?: (open: number) => void;
-  boxes: { min: THREE.Vector3; max: THREE.Vector3; tag?: string }[];
+  boxes: { min: THREE.Vector3; max: THREE.Vector3; tag?: string; refuse?: boolean }[];
   closePortals: () => void;
 };
 
@@ -90,6 +90,12 @@ function setSlab(o: Pick<Opts, "setEntryDoor" | "boxes">, open: number) {
   doorLoop.open = open;
   o.setEntryDoor?.(open);
   entrySolid(o.boxes, open < 0.5);
+  entryTakes(o.boxes, open < 0.001);
+}
+// Shut, the slab takes a portal as the wall it passes for (playtest 2); moving or open (its box then the unseen wall
+// behind you, or parked out of the way) it takes none.
+function entryTakes(boxes: Opts["boxes"], takes: boolean) {
+  for (const b of boxes) if (b.tag === "entryDoor") b.refuse = !takes;
 }
 
 // While the slab still stands open behind you, an unseen wall a hand's breadth behind your back, in the doorway: it only
@@ -130,6 +136,7 @@ export function doorShake(out: THREE.Vector3) {
 // You came through the top door and out of the bottom one (index.tsx calls this when the pair is crossed).
 export function arrivedThroughDoor(o: Opts) {
   o.closePortals();
+  entryTakes(o.boxes, false);
   // Open where you stand, but no way back: an unseen wall behind you from this moment.
   doorLoop.open = 1;
   o.setEntryDoor?.(1);
@@ -147,7 +154,11 @@ export function arrivedThroughDoor(o: Opts) {
 // Every frame, in the cistern.
 export function stepDoorLoop(feet: THREE.Vector3, dt: number, camera: THREE.Camera, o: Opts) {
   const { entry } = o;
-  if (overlayLevel.value < 1) overlayLevel.value = Math.min(1, overlayLevel.value + dt / 1.8);
+  // (Playtest 4.) The views through portals have no overlay (the shafts, the dust in them). Walking up to the top door,
+  // its view comes to fill the eye: the overlay goes with it, over the last metre and a half, so none of it is left to
+  // drop away the moment you cross; past the door it comes back in gently (arrivedThroughDoor set it to 0).
+  const reach = approach(o.exit, feet);
+  overlayLevel.value = Math.min(reach, overlayLevel.value < 1 ? Math.min(1, overlayLevel.value + dt / 1.8) : 1);
   shake.t += dt;
   stepEntryDust(dt, camera);
   if (!entry) return;
@@ -186,6 +197,20 @@ export function stepDoorLoop(feet: THREE.Vector3, dt: number, camera: THREE.Came
     doorLoop.said = true;
     window.setTimeout(() => voiceLine(VOICE_WEIRD, () => undefined, { gain: 0.6, wet: 0.08, duckFor: 3 }), 450);
   }
+}
+
+// How far the overlay may show as you come up to the top doorway: 1 more than 1.7 m short of it (or off to the side, or
+// not on its floor), down to 0 within 0.25 m of the threshold.
+function approach(exit: Doorway | undefined, feet: THREE.Vector3) {
+  if (!exit || doorLoop.phase === "arrived" || doorLoop.phase === "closing") return 1;
+  const out = flat(exit.normal);
+  const dx = feet.x - exit.pos[0];
+  const dz = feet.z - exit.pos[2];
+  const short = -(dx * out.x + dz * out.z); // metres still to go, before the threshold
+  const aside = Math.abs(dx * -out.z + dz * out.x);
+  if (aside > exit.width / 2 + 0.6 || Math.abs(feet.y - exit.pos[1]) > 0.8 || short > 1.7 || short < -1) return 1;
+  const u = Math.min(1, Math.max(0, (short - 0.25) / 1.45));
+  return u * u * (3 - 2 * u);
 }
 
 // A new visit: the slab shut (you've just come in), nothing pending.

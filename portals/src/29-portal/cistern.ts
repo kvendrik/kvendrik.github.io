@@ -5,6 +5,7 @@ import { atan, float, mix, mx_noise_float, normalWorld, positionLocal, positionW
 import { isTouch } from "./touch";
 import type { Solids } from "../shared/engine/walk";
 import { CISTERN, CISTERN_ROOM } from "./world";
+import { envProps } from "./envprops";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- TSL's node types do not model every operator. */
 
@@ -85,35 +86,35 @@ const C = CISTERN;
 const W = C.walk;
 const PROPS: Placing[] = [
   // Old jars in the aisles and on the gallery, one fallen and broken on its side, some with their rims broken away.
-  { file: "antique_ceramic_vase_01", height: 0.62, at: [11.7, W, -6.6], yaw: 0.3, aged: { seed: 1 } },
-  { file: "antique_ceramic_vase_01", height: 0.47, at: [10.9, W, -7.1], yaw: 2.1, aged: { seed: 2, broken: 0.7 } },
-  { file: "antique_ceramic_vase_01", height: 0.58, at: [-11.8, W, 8.8], yaw: 1.2, aged: { seed: 3, broken: 0.35 } },
-  { file: "antique_ceramic_vase_01", height: 0.55, at: [-10.8, W + 0.15, 7.6], yaw: 0.6, tip: [0, Math.PI / 2 - 0.12], aged: { seed: 4, broken: 1 } },
-  { file: "antique_ceramic_vase_01", height: 0.66, at: [11.6, C.gallery.top, -10.5], yaw: 2.6, aged: { seed: 5 } },
+  { file: "antique_ceramic_vase_01", height: 0.62, at: [10.24, W, -5.77], yaw: 0.3, aged: { seed: 1 } },
+  { file: "antique_ceramic_vase_01", height: 0.47, at: [9.54, W, -6.21], yaw: 2.1, aged: { seed: 2, broken: 0.7 } },
+  { file: "antique_ceramic_vase_01", height: 0.58, at: [-10.33, W, 7.7], yaw: 1.2, aged: { seed: 3, broken: 0.35 } },
+  { file: "antique_ceramic_vase_01", height: 0.55, at: [-9.45, W + 0.15, 6.65], yaw: 0.6, tip: [0, Math.PI / 2 - 0.12], aged: { seed: 4, broken: 1 } },
+  { file: "antique_ceramic_vase_01", height: 0.66, at: [10.15, C.gallery.top, -9.19], yaw: 2.6, aged: { seed: 5 } },
   // A broken column standing at the walk's south-west corner, and drums of others fallen in the water and the aisle.
-  { file: "columns", part: 0, height: 2.1, at: [-5.5, W, 7.8], yaw: 0.5 },
-  { file: "columns", part: 2, height: 0.62, at: [4.7, W, 0.5], yaw: 0.2, tip: [Math.PI / 2, 0], sink: 0.04, wet: 0.2 },
-  { file: "columns", part: 3, height: 0.55, at: [10.4, W, -3.0], yaw: 1.4, tip: [Math.PI / 2, 0], sink: 0.02 },
-  { file: "columns", part: 1, height: 1.1, at: [-10.6, W, -5.5], yaw: -0.4 },
+  { file: "columns", part: 0, height: 2.1, at: [-4.81, W, 6.83], yaw: 0.5 },
+  { file: "columns", part: 2, height: 0.62, at: [4.11, W, 0.44], yaw: 0.2, tip: [Math.PI / 2, 0], sink: 0.04, wet: 0.2 },
+  { file: "columns", part: 3, height: 0.55, at: [9.1, W, -2.62], yaw: 1.4, tip: [Math.PI / 2, 0], sink: 0.02 },
+  { file: "columns", part: 1, height: 1.1, at: [-9.28, W, -4.81], yaw: -0.4 },
   // On the shrine's plinth, in the light from the hole over it: an offering jar.
-  { file: "antique_ceramic_vase_01", height: 0.62, at: [C.shrine.x[0] + 0.55, C.shrine.top + 0.55, 4.65], yaw: 0.7, aged: { seed: 6 } },
+  { file: "antique_ceramic_vase_01", height: 0.62, at: [C.shrine.x[0] + 0.55, C.shrine.top + 0.55, 4.07], yaw: 0.7, aged: { seed: 6 } },
   // On the east ledge: the climber's jars.
-  { file: "antique_ceramic_vase_01", height: 0.5, at: [11.6, C.ledge, 4.3], yaw: 0.9, aged: { seed: 7, broken: 0.5 } },
-  { file: "antique_ceramic_vase_01", height: 0.4, at: [11.8, C.ledge, 9.6], yaw: 2.2, tip: [0, Math.PI / 2 - 0.1], aged: { seed: 8, broken: 0.8 } },
+  { file: "antique_ceramic_vase_01", height: 0.5, at: [10.15, C.ledge, 3.76], yaw: 0.9, aged: { seed: 7, broken: 0.5 } },
+  { file: "antique_ceramic_vase_01", height: 0.4, at: [10.33, C.ledge, 8.4], yaw: 2.2, tip: [0, Math.PI / 2 - 0.1], aged: { seed: 8, broken: 0.8 } },
   // (Coordinator, round 4: the big floor wants things that tell its scale and its story.) Stones fallen from the roof
   // where it gave way (round the collapse's patch of light, east of the way to the lure), and from round the third hole
   // by the block; another drum of a column out in the west nave; a jar toppled by the east arcade. ("Rock Scan - 13" by
   // Loic Norgeot, Sketchfab, CC BY 4.0, scaled up to roof stones.)
-  { file: "fallen_stone", across: 1.05, at: [3.7, W, 3.1], yaw: 0.4, sink: 0.05, wet: 0.15 },
-  { file: "fallen_stone", across: 0.55, at: [1.7, W, 3.6], yaw: 2.2, sink: 0.03 },
-  { file: "fallen_stone", across: 0.42, at: [3.4, W, 1.0], yaw: 1.1, sink: 0.02 },
-  { file: "fallen_stone", across: 0.3, at: [4.4, W, 2.2], yaw: 2.9, sink: 0.02 },
-  { file: "fallen_stone", across: 0.85, at: [-3.7, W, -6.0], yaw: 0.9, sink: 0.04, wet: 0.1 },
-  { file: "fallen_stone", across: 0.38, at: [-4.3, W, -4.9], yaw: 2.4, sink: 0.02 },
-  { file: "fallen_stone", across: 0.6, at: [-7.4, W, 1.6], yaw: 1.7, sink: 0.03 },
-  { file: "fallen_stone", across: 0.5, at: [6.2, W, -5.4], yaw: 0.2, sink: 0.03 },
-  { file: "columns", part: 2, height: 0.6, at: [-4.6, W, 3.4], yaw: 1.2, tip: [Math.PI / 2, 0], sink: 0.03 },
-  { file: "antique_ceramic_vase_01", height: 0.52, at: [6.9, W + 0.16, -2.2], yaw: 0.5, tip: [0, Math.PI / 2 - 0.08], aged: { seed: 9, broken: 0.6 } }
+  { file: "fallen_stone", across: 1.05, at: [3.24, W, 2.71], yaw: 0.4, sink: 0.05, wet: 0.15 },
+  { file: "fallen_stone", across: 0.55, at: [1.49, W, 3.15], yaw: 2.2, sink: 0.03 },
+  { file: "fallen_stone", across: 0.42, at: [2.98, W, 0.88], yaw: 1.1, sink: 0.02 },
+  { file: "fallen_stone", across: 0.3, at: [3.85, W, 1.93], yaw: 2.9, sink: 0.02 },
+  { file: "fallen_stone", across: 0.85, at: [-3.24, W, -5.25], yaw: 0.9, sink: 0.04, wet: 0.1 },
+  { file: "fallen_stone", across: 0.38, at: [-3.76, W, -4.29], yaw: 2.4, sink: 0.02 },
+  { file: "fallen_stone", across: 0.6, at: [-6.48, W, 1.4], yaw: 1.7, sink: 0.03 },
+  { file: "fallen_stone", across: 0.5, at: [5.42, W, -4.73], yaw: 0.2, sink: 0.03 },
+  { file: "columns", part: 2, height: 0.6, at: [-4.02, W, 2.98], yaw: 1.2, tip: [Math.PI / 2, 0], sink: 0.03 },
+  { file: "antique_ceramic_vase_01", height: 0.52, at: [6.04, W + 0.16, -1.93], yaw: 0.5, tip: [0, Math.PI / 2 - 0.08], aged: { seed: 9, broken: 0.6 } }
 ];
 
 const MODELS = ["antique_ceramic_vase_01", "columns", "fallen_stone"];
@@ -182,6 +183,12 @@ export async function cisternProps() {
       }
       if (p.aged) m.material = aged(m, p.aged.seed, p.aged.broken ?? 0, p.at[1]);
     });
+  }
+  // Scanned plants, moss, rubble, chips and twigs, placed by light and damp (env ideas 2, 5, 12, 19, 22).
+  try {
+    group.add(await envProps());
+  } catch (e) {
+    console.warn("envProps not loaded", e);
   }
   cisternLoaded.models = true;
   return group;
@@ -283,25 +290,122 @@ export function doorway(d: Doorway) {
 // `glow` is the daylight the open entry lets in. It is 0: the entry only ever opens behind you as you come in through
 // the door loop, and the room must look then just as it did through the top door a moment before (a lamp switching on
 // there was the "light suddenly changes" on the way through).
-export const ENTRY_DOOR = { open: 0, mesh: null as THREE.Mesh | null, light: null as THREE.PointLight | null, glow: 0 };
-export function entryDoor(material: THREE.Material) {
+export const ENTRY_DOOR = { open: 0, mesh: null as THREE.Mesh | null, skirt: null as THREE.Mesh | null, light: null as THREE.PointLight | null, glow: 0 };
+// (Playtest 2: shut, it must be plain wall: no seam of light at its foot or sides. So the stone runs on past the opening
+// into the jambs, the lintel and down under the floor, its face 2 mm behind the wall's; and the wall's skirting runs on
+// across it, as it does along the rest of the wall, while it is shut.)
+const SLAB_LAP = 0.08;
+export function entryDoor(material: THREE.Material, trim?: THREE.Material) {
   const e = CISTERN.entry;
-  const geometry = new THREE.BoxGeometry(e.width, e.height, 0.55);
+  const geometry = new THREE.BoxGeometry(e.width + 2 * SLAB_LAP, e.height + 2 * SLAB_LAP, 0.55);
   geometry.translate(0, e.height / 2, 0.275);
   const mesh = new THREE.Mesh(geometry, material);
   mesh.castShadow = mesh.receiveShadow = true;
   ENTRY_DOOR.mesh = mesh;
+  if (trim) {
+    // the skirting's run (world.ts: 0.16 high, 8 cm deep, 6 cm off the wall's face), from one end of the gap to the other
+    const skirt = new THREE.BoxGeometry(e.width + 0.004, 0.16, 0.08);
+    skirt.translate(e.pos[0], e.pos[1] + 0.08, e.pos[2] - 0.1);
+    ENTRY_DOOR.skirt = new THREE.Mesh(skirt, trim);
+    ENTRY_DOOR.skirt.receiveShadow = true;
+  }
   setEntryDoor(ENTRY_DOOR.open);
-  return { mesh, geometry };
+  return { mesh, geometry, skirt: ENTRY_DOOR.skirt };
 }
 // 0 shut (flush, the doorway gone), 1 open (slid wholly into the wall). Its daylight comes in as it opens.
 export function setEntryDoor(open: number) {
   const e = CISTERN.entry;
   const k = Math.max(0, Math.min(1, open));
   ENTRY_DOOR.open = k;
-  if (ENTRY_DOOR.mesh) ENTRY_DOOR.mesh.position.set(e.pos[0] + k * (e.width + 0.02), e.pos[1], e.pos[2] + 0.01);
+  if (ENTRY_DOOR.mesh) ENTRY_DOOR.mesh.position.set(e.pos[0] + k * (e.width + 2 * SLAB_LAP + 0.02), e.pos[1], e.pos[2] + 0.002);
+  if (ENTRY_DOOR.skirt) ENTRY_DOOR.skirt.visible = k < 0.001;
   if (ENTRY_DOOR.light) ENTRY_DOOR.light.intensity = ENTRY_DOOR.glow * k;
 }
+// ---- Shadow-only stone (playtest 5 and 7: no light through cracks) ------------------------------------------------
+// The sun's shadow map is a few centimetres a texel, so a crack between two pieces of stone, or the foot of a wall in the
+// sun's way, can let a thread of sunlight through onto the floor: a bright line along the side chamber's arch, light
+// on its corbel steps, a seam at the foot of the entry's slab. These solid blocks are drawn into the sun's shadow and
+// nowhere else (SHADOW_ONLY_LAYER: no camera draws it; room.tsx adds it to the sun's shadow camera). Each stands only
+// where the stone already shades everything (a sun ray through it would hit the wall or vault beyond anyway), so they
+// take no light away that should land: they only close the gaps.
+//   - a lid over the side chamber and the passage of its arch, but for its oculus (the chamber's sun only ever comes
+//     in by that; its vault's courses and the arch's corbels are seams in the sun's map);
+//   - a band inside the foot of each wall the sun stands behind (the hall's south and east walls, the chamber's south,
+//     east and south-east faces), and in the entry's doorway behind its slab.
+export const SHADOW_ONLY_LAYER = 8;
+export function shadowBlockers() {
+  const C = CISTERN;
+  const S = C.side;
+  const W = C.walk;
+  const X = C.hall.x;
+  const Z = C.hall.z;
+  const T = 0.6;
+  const [cx, cz] = S.centre;
+  const R = S.inradius;
+  const parts: THREE.BufferGeometry[] = [];
+  const add = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => {
+    if (x1 - x0 < 1e-3 || y1 - y0 < 1e-3 || z1 - z0 < 1e-3) return;
+    const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0);
+    g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    parts.push(g);
+  };
+  // the lid, round the oculus (a margin round it so its own light is never clipped)
+  const [lx0, lx1, lz0, lz1] = [X, cx + R + T + 2.0, cz - R - T - 0.6, cz + R + T + 3.2];
+  const [ox0, ox1, oz0, oz1] = [S.oculus[0] - 0.3, S.oculus[1] + 0.3, S.oculus[2] - 0.3, S.oculus[3] + 0.3];
+  const [y0, y1] = [S.crown + 0.1, S.crown + 0.5];
+  add(lx0, y0, lz0, lx1, y1, oz0);
+  add(lx0, y0, oz1, lx1, y1, lz1);
+  add(lx0, y0, oz0, ox0, y1, oz1);
+  add(ox1, y0, oz0, lx1, y1, oz1);
+  // the hall's south and east walls' feet (and the east wall's over the gallery's deck)
+  const foot = 0.3;
+  add(-X, W + 0.05, Z - foot, X, 3.2, Z + 0.02);
+  add(X - foot, W + 0.05, -Z, X + 0.02, 3.2, Z);
+  add(X - foot, C.gallery.top + 0.05, -Z, X + 0.02, 6.5, C.gallery.front);
+  // the entry's doorway, behind its slab (lapping the jambs and the lintel)
+  const e = C.entry;
+  add(e.pos[0] - e.width / 2 - 0.15, W + 0.05, Z - foot, e.pos[0] + e.width / 2 + 0.15, W + e.height + 0.1, Z + 0.62);
+  // the side chamber's south, east and south-east faces' feet
+  const half = R * Math.tan(Math.PI / 8);
+  add(cx - half, W + 0.05, cz + R - foot, cx + half, 3.2, cz + R + 0.02);
+  add(cx + R - foot, W + 0.05, cz - half, cx + R + 0.02, 3.2, cz + half);
+  for (let i = 0; i < 8; i++) {
+    // along the south-east diagonal, from the south face's end to the east face's, a run of small blocks just inside it
+    const t = (i + 0.5) / 8;
+    const px = cx + half + (R - half) * t;
+    const pz = cz + R - (R - half) * t;
+    const d = (R - half) / 8 / 2 + 0.05;
+    const inX = -0.707 * (foot / 2), inZ = -0.707 * (foot / 2);
+    add(px + inX - d, W + 0.05, pz + inZ - d, px + inX + d, 3.2, pz + inZ + d);
+  }
+  const geometry = mergeBoxes(parts);
+  const material = new THREE.MeshBasicNodeMaterial({ colorWrite: false, depthWrite: false });
+  material.shadowSide = THREE.DoubleSide;
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.layers.set(SHADOW_ONLY_LAYER);
+  mesh.castShadow = true;
+  mesh.receiveShadow = false;
+  mesh.frustumCulled = false;
+  mesh.name = "shadow-only stone";
+  return { mesh, geometry, material };
+}
+function mergeBoxes(list: THREE.BufferGeometry[]) {
+  let count = 0;
+  for (const g of list) count += g.getIndex()!.count;
+  const pos = new Float32Array(count * 3);
+  let at = 0;
+  for (const g of list) {
+    const p = g.getAttribute("position");
+    const index = g.getIndex()!;
+    for (let i = 0; i < index.count; i++, at++) pos.set([p.getX(index.getX(i)), p.getY(index.getX(i)), p.getZ(index.getX(i))], at * 3);
+    g.dispose();
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  out.computeVertexNormals();
+  return out;
+}
+
 // Dust shaken loose from the entry's lintel as the slab grinds shut: grit that drops, and soft puffs that sink and
 // spread. `puffDust(n, heavy)` lets some go; `stepEntryDust` moves them (doorLoop.ts, every frame in the cistern).
 const DUST_N = 90;
@@ -404,8 +508,9 @@ export function stepEntryDust(dt: number, camera: THREE.Camera) {
 // For checks (tools/cshots.js): the slab, from the page.
 (globalThis as unknown as { __cisternEntry: unknown }).__cisternEntry = { set: setEntryDoor, door: ENTRY_DOOR };
 
-// The room's sound: a quiet 48 s loop (wind moaning through the doorway, drips into the pool, the lion heads pouring,
-// leaves and a bird outside), from CC0 recordings on Freesound (CREDITS-cistern.txt), at -27 LUFS.
+// The room's sound: a quiet 48 s loop (wind moaning through the doorway, leaves and a bird outside), from CC0 recordings
+// on Freesound (CREDITS-cistern.txt). Port (body, 3 Dec): no water in it any more: the drips are placed
+// (ours/cisternSound.ts) and the lion heads' pouring, with no source left in the room, is gone.
 export const CISTERN_AMBIENCE = `${ROOT}/cistern_ambience.mp3`;
 
 // (The brazier is gone; its flicker kept for anything still asking.)
@@ -414,18 +519,18 @@ export const flicker = (t: number) => 0.78 + 0.14 * Math.sin(t * 2.1) + 0.06 * M
 // ---- Looking round --------------------------------------------------------------------------------------------------
 
 // The views to judge the room from (the level test and the workshop): where the eye is, what it looks at, and why.
-export const CISTERN_VIEWS: { id: string; label: string; note: string; position: [number, number, number]; target: [number, number, number]; fov: number }[] = [  { id: "c-start", label: "Coming in", note: "Eye height where you come in: the floor in its shaft of sun, the gallery on its piers, the doorway out up on the right.", position: [0, W + 1.62, 10.2], target: [0, 2.6, -3], fov: 70 },
-  { id: "c-whole", label: "Whole cistern", note: "The room as a whole: two arcades of piers, the side chamber's arch, the gallery along the north wall.", position: [-6.0, 8.4, 10.4], target: [0.8, 1.2, -3.0], fov: 62 },
-  { id: "c-altar", label: "In the light", note: "Where the oculus's light falls on the floor: where the power lies.", position: [3.6, 2.2, 3.2], target: [-0.2, 1.4, -2.4], fov: 55 },
-  { id: "c-shaft", label: "Up the shafts", note: "The oculus and the collapse, ivy and roots hanging into the light, a fig's leaves over the gap.", position: [-2.2, 1.4, 2.4], target: [2.2, 10, 1.4], fov: 65 },
-  { id: "c-gallery", label: "From the gallery", note: "Only a portal gets you up here: the whole room below, the doorway's daylight along the floor.", position: [-3.6, C.parapet + 1.0, -8.6], target: [0.8, 1.0, 2.0], fov: 70 },
-  { id: "c-door", label: "The doorway out", note: "From the gallery, the way on: daylight and trees beyond.", position: [3.8, C.gallery.top + 1.62, -9.0], target: [7.8, 5.8, -16], fov: 65 },
-  { id: "c-water", label: "Under the gallery", note: "The gallery on its row of piers, open floor under it, the north wall's foot.", position: [-2.0, 2.0, -3.4], target: [0.2, 2.0, -10.6], fov: 65 },
-  { id: "c-decay", label: "Stone and moss", note: "A pier of pale limestone, ivy up it, moss and grime at its foot, ferns along the walk.", position: [6.9, 1.9, 7.8], target: [8.7, 1.6, 3.6], fov: 60 },
-  { id: "c-on-ledge", label: "On the east ledge", note: "Reached only by a fling: drop from the gallery's parapet into a portal on the walk, rise out of its twin under the rope.", position: [11.0, C.ledge + 1.62, 10.4], target: [-2.8, 2.2, -2.8], fov: 70 },
-  { id: "c-shrine", label: "In the shrine", note: "The highest place, only by portal: an offering jar on its plinth in a shaft of light from a hole in the roof.", position: [-11.4, C.shrine.top + 1.62, 2.6], target: [-11.8, 6.4, 6.0], fov: 70 },
-  { id: "c-ledge", label: "Rope on the ledge", note: "The east aisle's roof, a ledge out of reach: a rope tied off up there, hanging frayed and short.", position: [2.2, 2.6, 3.4], target: [8.7, 4.0, 7.6], fov: 60 },
-  { id: "c-collapse", label: "Under the collapse", note: "A blade of light through the fallen roof, roots hanging down it, onto the floor.", position: [-0.8, 1.5, 6.2], target: [4.8, 6.4, 5.4], fov: 65 }
+export const CISTERN_VIEWS: { id: string; label: string; note: string; position: [number, number, number]; target: [number, number, number]; fov: number }[] = [  { id: "c-start", label: "Coming in", note: "Eye height where you come in: the floor in its shaft of sun, the gallery on its piers, the doorway out up on the right.", position: [0, W + 1.62, 8.92], target: [0, 2.6, -2.62], fov: 70 },
+  { id: "c-whole", label: "Whole cistern", note: "The room as a whole: two arcades of piers, the side chamber's arch, the gallery along the north wall.", position: [-5.25, 8.4, 9.1], target: [0.7, 1.2, -2.62], fov: 62 },
+  { id: "c-altar", label: "In the light", note: "Where the oculus's light falls on the floor: where the power lies.", position: [3.15, 2.2, 2.8], target: [-0.18, 1.4, -2.1], fov: 55 },
+  { id: "c-shaft", label: "Up the shafts", note: "The oculus and the collapse, ivy and roots hanging into the light, a fig's leaves over the gap.", position: [-1.93, 1.4, 2.1], target: [1.93, 10, 1.22], fov: 65 },
+  { id: "c-gallery", label: "From the gallery", note: "Only a portal gets you up here: the whole room below, the doorway's daylight along the floor.", position: [-3.15, C.parapet + 1.0, -7.52], target: [0.7, 1.0, 1.75], fov: 70 },
+  { id: "c-door", label: "The doorway out", note: "From the gallery, the way on: daylight and trees beyond.", position: [3.32, C.gallery.top + 1.62, -7.88], target: [6.83, 5.8, -14], fov: 65 },
+  { id: "c-water", label: "Under the gallery", note: "The gallery on its row of piers, open floor under it, the north wall's foot.", position: [-1.75, 2.0, -2.98], target: [0.18, 2.0, -9.28], fov: 65 },
+  { id: "c-decay", label: "Stone and moss", note: "A pier of pale limestone, ivy up it, moss and grime at its foot, ferns along the walk.", position: [6.04, 1.9, 6.83], target: [7.61, 1.6, 3.15], fov: 60 },
+  { id: "c-on-ledge", label: "On the east ledge", note: "Reached only by a fling: drop from the gallery's parapet into a portal on the walk, rise out of its twin under the rope.", position: [9.62, C.ledge + 1.62, 9.1], target: [-2.45, 2.2, -2.45], fov: 70 },
+  { id: "c-shrine", label: "In the shrine", note: "The highest place, only by portal: an offering jar on its plinth in a shaft of light from a hole in the roof.", position: [-9.97, C.shrine.top + 1.62, 2.27], target: [-10.33, 6.4, 5.25], fov: 70 },
+  { id: "c-ledge", label: "Rope on the ledge", note: "The east aisle's roof, a ledge out of reach: a rope tied off up there, hanging frayed and short.", position: [1.93, 2.6, 2.98], target: [7.61, 4.0, 6.65], fov: 60 },
+  { id: "c-collapse", label: "Under the collapse", note: "A blade of light through the fallen roof, roots hanging down it, onto the floor.", position: [-0.7, 1.5, 5.42], target: [4.2, 6.4, 4.73], fov: 65 }
 ];
 
 // What a walker (shared/engine/walk.tsx) stands on and walks into, as boxes standing on the ground: everything standing

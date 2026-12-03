@@ -30,12 +30,12 @@ Models from Sketchfab (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/)
   Changes: geometry simplified (meshoptimizer), textures resized and re-encoded, converted to glTF JSON with
   embedded data-URI buffers. CC BY requires this credit to be shown with the work.
 
-Sound: cistern_ambience.mp3, a 48 s loop mixed from four Freesound recordings, all CC0 1.0
+Sound: cistern_ambience.mp3, a 48 s loop mixed from two Freesound recordings, both CC0 1.0
 - 713996 "Wind, window moan howl soft, very slow tonal shifts" by TRP   https://freesound.org/s/713996/
-- 177958 "Water Dripping in Cave.wav"                                https://freesound.org/s/177958/
-- 442539 "Fountain or water tap in monastery.wav"                    https://freesound.org/s/442539/
 - 460178 "forest_ambience_steady_breeze_summer_sweden_leaves_light_wind" https://freesound.org/s/460178/
-  Cut, filtered, levelled, crossfaded into a seamless loop and normalised to -27 LUFS (tools/cistern_amb.py).
+  Cut, filtered, levelled, crossfaded into a seamless loop, about -29.5 LUFS (tools/cistern_amb.py). (Until 3 Dec it
+  also had drips, 177958, and a fountain pouring, 442539; the fountain had no source in the room any more, and the
+  drips are placed sounds now, sounds/cistern/.)
 
 Code: built on Codevember 2026 Day 29 "Portal" by Adam Chernick (MIT, LICENSE-codevember.txt).
 

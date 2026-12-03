@@ -139,3 +139,18 @@ Every decision the user made about the game, in their words, with what it became
 | "if someone is on their mobile phone they can't play the game and we should tell them. prototype that" | Three versions; the user picked "Postcard" | kept |
 | "can you write a skill for creating amazing 3D models like the knife… point to it in the llms.md" | MODELS-SKILL.md | kept |
 | "go through our entire conversation… make sure everything you've learned is stored"; "no PPI in there of course" | This file; no personal data in any doc | kept |
+| "make sure the loading screen is also black. it also crashed my browser when it was done" (the workshop; MacBook Pro M4, Chrome); "no need to take the workshop down" | Memory budget: one room built at a time, pixel cap, 1k normal/rough maps, gradual uploads | kept |
+| "make /portals/credits a reflection of /portals/credits.md… a simple blog post with a black bg and white text (like 90% opacity)"; asked for lower opacity, then "actually its fine" | /portals/credits/ built from credits.md at every release; text stays at 90% | kept |
+| "credits should come with a disclaimer so im not legally on the hook for anything" | Disclaimer section at the end of credits.md (as is, health, hardware, licences, AI, takedown) | kept |
+| "make sure assets have a ? search argument to bust the cache" | ?v=<content hash> on every file (cachebust.mjs + v.js) | kept |
+| "when I said the room needs to be 2x the size I meant the room with the altar… leave this because its kind of nice… 1.5x would have been enough" | Hall back to 1.5×; the altar room up to about 1.5× | open |
+| The start door "should just look like part of the wall and you should be able to place a portal on it"; no light through its bottom | Plain wall until it opens; portal-placeable | open |
+| "when you look through the door on the top floor you see portals you've placed… you shouldn't. the idea is that it looks like you're going to enter the next room but then discover its the same room"; "when you walk through that door there's a flicker… it should feel like you're just entering another room" | Door view hides player portals; seamless crossing | open |
+| "make sure its super polished. no light shining through cracks or flicking anywhere"; "the door has these gaps in the 3D models that shine light through" | Seams closed everywhere | open |
+| "the dust still has these weird specks" | Real dust: only lit in sun shafts, tiny, soft, desaturated | open |
+| "when i press Esc and then click into the game again all of the sudden I'm running" | Clear held keys on pointer-lock change | open |
+| "there's a water streaming sound but its unclear where its coming from" | Audit; leftovers removed, the rest positional | open |
+| "the hint says 'click to place' even when have pressed Q to remove the portal"; Q then Q: "the portal first disappears and then the hand makes a gesture… frame by frame" | Hint follows state; gesture leads, portal collapses on its beat | open |
+| "The light that shines on the portal at the start is so strong that it almost looks like a white circle" | Softer lure light | open |
+| "It would be cool if you could scroll to make the portal smaller or bigger while you're casting it" | Scroll to size while casting | open |
+| "when he casts a portal for the first time you dim the portal sound so we can hear him speak. don't do that because it sounds unrealistic" | No ducking of the portal sound | open |

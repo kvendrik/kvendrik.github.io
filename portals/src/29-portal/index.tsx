@@ -61,6 +61,32 @@ const JUMP = 6.6;
 const STEP = 0.36;
 // A new portal's size: big enough to walk through without ducking.
 const START_SIZE = 1.6;
+// Port (playtest 12): the size, shown under the middle of the view while it changes: the oval's height and where it sits
+// in the range, fading a moment after the last change. Made here, styled like the hint (out/index.html #hint).
+let sizeEl: HTMLDivElement | null = null;
+let sizeFade = 0;
+const showSize = (size: number, atEnd = false) => {
+  if (typeof document === "undefined") return;
+  if (!sizeEl) {
+    sizeEl = document.createElement("div");
+    sizeEl.id = "portal-size";
+    sizeEl.setAttribute("aria-live", "off");
+    sizeEl.style.cssText =
+      "position:fixed;left:50%;top:calc(50% + 46px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;" +
+      "color:rgba(239,226,207,.85);font:12px/1 system-ui,-apple-system,'Segoe UI',sans-serif;letter-spacing:.02em;" +
+      "text-shadow:0 1px 8px rgba(0,0,0,.6);pointer-events:none;z-index:3;opacity:0;transition:opacity .35s ease;white-space:nowrap";
+    sizeEl.innerHTML =
+      '<span data-v></span><span style="position:relative;width:64px;height:3px;border-radius:2px;background:rgba(239,226,207,.22)">' +
+      '<span data-f style="position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:rgba(239,226,207,.8)"></span></span>';
+    document.body.appendChild(sizeEl);
+  }
+  const u = (Math.log(size) - Math.log(SIZES.min)) / (Math.log(SIZES.max) - Math.log(SIZES.min));
+  (sizeEl.querySelector("[data-v]") as HTMLElement).textContent = `${(2 * HALF.y * size).toFixed(1)} m${atEnd ? (u > 0.5 ? " (largest)" : " (smallest)") : ""}`;
+  (sizeEl.querySelector("[data-f]") as HTMLElement).style.width = `${Math.round(Math.max(0.04, Math.min(1, u)) * 100)}%`;
+  sizeEl.style.opacity = "1";
+  window.clearTimeout(sizeFade);
+  sizeFade = window.setTimeout(() => sizeEl && (sizeEl.style.opacity = "0"), 1100);
+};
 // The owner's track, looping under everything (29 Nov).
 const MUSIC = "/codevember/music/tech-glitch.mp3";
 const LOOK = 0.0042;
@@ -118,6 +144,7 @@ function Scene() {
       strideLen: 1.4,
       loops: portals.map(() => makeLoop()),
       lastResize: 0,
+      lastClamp: 0,
       touch: isTouch()
     }),
     []
@@ -279,12 +306,39 @@ function Scene() {
     return best;
   };
 
-  const close = (p: Portal) => {
+  // Port (playtest 4): the portals you left behind, gone at once and silently as you come through the top door: the
+  // door's view never showed them (portals.tsx), so the room you step into mustn't either, not even closing.
+  const gone = (p: Portal) => {
+    p.state = "off";
+    p.goal = null;
+    p.box = -1;
+    p.scale = 0;
+    p.scaleVel = 0;
+    window.dispatchEvent(new CustomEvent("portal:closed", { detail: { index: p.index } }));
+  };
+  const close = (p: Portal, snap = false) => {
     if (p.state === "off" || p.state === "closing") return;
     p.state = "closing";
     p.goal = null;
     p.box = -1;
+    // Port (playtest 11): let go by the hand, it collapses at once, on the fist's beat.
+    if (snap) p.scaleVel = Math.min(p.scaleVel, -4);
     portalSound.close(panOf(p));
+    window.dispatchEvent(new CustomEvent("portal:closed", { detail: { index: p.index } }));
+  };
+  // Port (playtest 11): Q lets portals go by hand: the open hand goes out and closes on them, and they collapse at that
+  // beat (the gesture's peak), the sound and the hint with them. One gone some other way meanwhile is left be.
+  const dismiss = (list: Portal[]) => {
+    const go = list.filter((q) => q.state !== "off" && q.state !== "closing");
+    if (!go.length) return;
+    let done = false;
+    const shut = () => {
+      if (done) return;
+      done = true;
+      for (const q of go) close(q, true);
+    };
+    handsCtl.trigger("dismiss", { onPeak: shut });
+    window.setTimeout(shut, 900); // (the gesture cut short, or the clock stopped)
   };
 
   // A new portal: the twin of one waiting for a partner if there is one, else the first of a new pair.
@@ -296,8 +350,7 @@ function Scene() {
     if (handsCtl.marveling) handsCtl.stopMoment();
     // Port: Q while holding one lets it go.
     if (carried()) {
-      handsCtl.trigger("summon");
-      close(carried()!);
+      dismiss([carried()!]);
       return;
     }
     // Port: one pair only, orange (0) then blue (1). With both out, Q takes both back.
@@ -305,9 +358,7 @@ function Scene() {
     // A portal still closing (shrinking away) counts as free: reused at once, as the orange lure is right after it vanishes.
     const free = (q: Portal) => q.state === "off" || q.state === "closing";
     if (!free(orange) && !free(blue)) {
-      handsCtl.trigger("summon");
-      close(orange);
-      close(blue);
+      dismiss([orange, blue]);
       return;
     }
     const p = free(orange) ? orange : blue;
@@ -369,7 +420,9 @@ function Scene() {
       onPeak: () => {
         cast.casting = false;
         if (p.state !== "carried") return;
-        launch(p, spot, hit);
+        // Port (playtest 12): scrolled while the arm went out, it lands at the size it has now, fitted afresh.
+        const now = hit ? landing(hit, f, p.sizeGoal, portals.filter((q) => q !== p)) : null;
+        launch(p, now ?? spot, hit);
       }
     });
   };
@@ -383,16 +436,21 @@ function Scene() {
     }
     p.state = "flying";
     p.flightTime = 0;
+    window.dispatchEvent(new CustomEvent("portal:thrown", { detail: { index: p.index } }));
     portalSound.throw(panOf(p), hit?.distance ?? 4);
   };
 
   const resize = (factor: number) => {
     const p = carried() ?? aimed();
-    if (!p) return;
+    if (!p) return false;
     const next = Math.min(SIZES.max, Math.max(SIZES.min, p.sizeGoal * factor));
     if (next === p.sizeGoal) {
-      shiver(p, 3);
-      return;
+      // At the end of the range it shivers (once a beat, however fast the wheel or trackpad goes).
+      const t = performance.now();
+      if (t - state.lastClamp > 260) shiver(p, 3);
+      state.lastClamp = t;
+      showSize(p.sizeGoal, true);
+      return true;
     }
     // A placed portal grows only if it still fits where it is.
     if (p.state === "locked") {
@@ -411,11 +469,12 @@ function Scene() {
       if (!spot || spot.size < next - 1e-4) {
         shiver(p, 4);
         portalSound.fizzle();
-        return;
+        return true;
       }
       p.pos.copy(spot.pos);
     }
     p.sizeGoal = next;
+    showSize(next, next <= SIZES.min || next >= SIZES.max);
     // Twins stay the same size, so you fit through both.
     const other = partner(p);
     if (isOpen(other) && other.state !== "locked") other.sizeGoal = next;
@@ -424,6 +483,7 @@ function Scene() {
       portalSound.resize(next, panOf(p));
       state.lastResize = now;
     }
+    return true;
   };
 
   const clear = () => {
@@ -464,9 +524,12 @@ function Scene() {
     const locked = () => document.pointerLockElement === dom;
     const refuse = () => (lockRefused = true);
     document.addEventListener("pointerlockerror", refuse);
-    const lockChange = () => {};
+    // Port (body): the held keys start afresh whenever the cursor is captured or let go (Esc), so a key whose release
+    // was lost meanwhile (Shift: running) doesn't stay held.
+    const lockChange = () => releaseKeys();
     document.addEventListener("pointerlockchange", lockChange);
     const down = (event: PointerEvent) => {
+      syncMods(event);
       if (introLocked()) return; // Port: the opening plays
       if (locked()) {
         if (event.button === 0) {
@@ -491,6 +554,7 @@ function Scene() {
       state.press = { id: event.pointerId, x: event.clientX, y: event.clientY, sx: event.clientX, sy: event.clientY, look: false, button: event.button };
     };
     const move = (event: PointerEvent) => {
+      syncMods(event);
       if (introLocked()) return;
       if (locked()) {
         state.yaw -= event.movementX * LOOK * 0.55;
@@ -524,9 +588,15 @@ function Scene() {
       }
     };
     const menu = (event: Event) => event.preventDefault();
+    // Port (playtest 12): scroll sizes the portal in hand (casting too) or the one looked at, in proportion to the
+    // scroll: a mouse wheel's notch is about an eighth, a trackpad's many small steps add up the same, and the size eases
+    // there (portal.ts). On the window, ahead of the camera rig's zoom, which would otherwise swallow it.
     const wheel = (event: WheelEvent) => {
+      if (event.target !== dom || introLocked()) return;
+      const px = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 400 : 1);
+      if (!px || !resize(Math.exp(-Math.max(-150, Math.min(150, px)) * 0.0012))) return;
       event.preventDefault();
-      resize(event.deltaY < 0 ? 1.08 : 1 / 1.08);
+      event.stopImmediatePropagation();
     };
     // Port: Q held takes back the portals you've placed (handy with only one out); a tap does what it always did. When
     // nothing is placed there's nothing to hold for, so a tap acts at once; otherwise it acts on release, or the hold
@@ -537,8 +607,7 @@ function Scene() {
       if (!canUsePortals()) return;
       const out = placed();
       if (!out.length) return;
-      handsCtl.trigger("summon");
-      for (const q of out) close(q);
+      dismiss(out);
     };
     // Port (body): Ctrl+W, T and N belong to the browser and can't be stopped; crouch-walking forward is Ctrl+W. While
     // Control is held (and a moment after), the page asks before it is closed or left.
@@ -556,6 +625,9 @@ function Scene() {
       guardOff = window.setTimeout(() => window.removeEventListener("beforeunload", guard), 800);
     };
     const key = (event: KeyboardEvent) => {
+      // Port (body): a release always counts, wherever it lands (a text field, the opening), or the key stays held
+      if (event.type === "keyup") state.keys.delete(event.code);
+      syncMods(event);
       const target = event.target as HTMLElement | null;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
       if (introLocked()) return; // Port: the opening plays; the controls aren't his yet
@@ -606,20 +678,41 @@ function Scene() {
         }
       }
     };
-    const blur = () => {
+    // Port (body): let go of every held key (the window lost focus, the tab was hidden, the cursor was captured or freed)
+    const releaseKeys = () => {
       state.keys.clear();
       disarmGuard();
+    };
+    const blur = releaseKeys;
+    const hidden = () => {
+      if (document.hidden) releaseKeys();
+    };
+    // Port (body): every key and mouse event says whether Shift and Control are down; trust that over a keydown whose
+    // keyup never came
+    // (a Shift or Control press itself never counts against it: some systems report the flag only from the next event)
+    const syncMods = (event: KeyboardEvent | PointerEvent) => {
+      const own = event.type === "keydown" ? (event as KeyboardEvent).code : "";
+      if (!event.shiftKey && !own.startsWith("Shift")) {
+        state.keys.delete("ShiftLeft");
+        state.keys.delete("ShiftRight");
+      }
+      if (!event.ctrlKey && !own.startsWith("Control")) {
+        state.keys.delete("ControlLeft");
+        state.keys.delete("ControlRight");
+      }
     };
     dom.addEventListener("pointerdown", down);
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", up);
     dom.addEventListener("contextmenu", menu);
-    dom.addEventListener("wheel", wheel, { passive: false });
+    window.addEventListener("wheel", wheel, { capture: true, passive: false });
     window.addEventListener("keydown", key);
     window.addEventListener("keyup", key);
     window.addEventListener("blur", blur);
+    document.addEventListener("visibilitychange", hidden);
     return () => {
+      document.removeEventListener("visibilitychange", hidden);
       document.removeEventListener("pointerlockerror", refuse);
       document.removeEventListener("pointerlockchange", lockChange);
       dom.removeEventListener("pointerdown", down);
@@ -627,7 +720,7 @@ function Scene() {
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
       dom.removeEventListener("contextmenu", menu);
-      dom.removeEventListener("wheel", wheel);
+      window.removeEventListener("wheel", wheel, { capture: true });
       window.removeEventListener("keydown", key);
       window.removeEventListener("keyup", key);
       window.removeEventListener("blur", blur);
@@ -953,7 +1046,7 @@ function Scene() {
           state.vel.y = Math.max(0, state.vel.y);
           state.grounded = true;
         }
-        arrivedThroughDoor({ exit: x.exit, entry: x.entry, setEntryDoor: x.setEntryDoor, boxes: room.current.boxes, closePortals: () => [portals[0], portals[1]].forEach((q) => q.state !== "off" && close(q)) });
+        arrivedThroughDoor({ exit: x.exit, entry: x.entry, setEntryDoor: x.setEntryDoor, boxes: room.current.boxes, closePortals: () => [portals[0], portals[1]].forEach((q) => q.state !== "off" && gone(q)) });
         break;
       }
       state.kick = 1;
@@ -1125,12 +1218,10 @@ function StairEars() {
 }
 
 // Port: the cistern's placed sounds (the lion heads, the brazier, the drops), heard from where the camera is.
-// Port: the bottom doorway's slab is left out of the views through portals (so the top door shows the room), drawn for the eye.
+// Port: the bottom doorway's slab is left out of the top door's view (so it shows the room: portals.tsx hides it just
+// for that draw), and drawn everywhere else, the views through your own portals too (playtest 2: through one it must
+// still read as wall). This only makes sure it is back for the eye.
 function SlabForTheEyeOnly() {
-  useFrame(() => {
-    const m = slabMesh();
-    if (m) m.visible = false;
-  }, 0.89);
   useFrame(() => {
     const m = slabMesh();
     if (m) m.visible = true;
@@ -1140,7 +1231,7 @@ function SlabForTheEyeOnly() {
 
 function CisternEars() {
   useEffect(() => {
-    // the room's stereo bed (wind through the doorway, a far wash), quiet, under the placed sounds
+    // the room's stereo bed (wind through the doorway, birds far outside; no water), quiet, under the placed sounds
     const bed = Object.assign(new Audio(CISTERN_AMBIENCE), { loop: true, volume: 0.4 });
     const unmix = mixElement(bed, "cisternBed", 0.4); // the dev mixer
     reverbRoom("cistern"); // Port (polish): the cistern's own longer, darker echo

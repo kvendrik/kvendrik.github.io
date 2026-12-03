@@ -360,23 +360,51 @@ function App() {
     window.clearTimeout(timer);
     hint?.classList.remove("on");
   };
-  let summons = 0;
-  window.addEventListener("portal:power", () => show("q1", `Press ${KEY("Q")}`, 1400));
-  window.addEventListener("portal:summoned", () => {
-    summons += 1;
-    seen.add("q1");
-    if (summons === 1) show("click1", "Click a wall to place it", 700, 0.8);
-    else if (seen.has("q2") && !seen.has("click2")) show("click2", "Click a wall to place it", 700, 0.7);
-    else hide();
+  // Port: the hint follows the portals' real state at every step (Q can take one back, a placed one can be peeled off),
+  // from the moment the power is his until he first steps through. Each change waits its beat before it shows.
+  type Slot = { state: string };
+  const LESSONS: Record<string, { html: string; delay: number; level: number; low?: boolean }> = {
+    q: { html: `Press ${KEY("Q")}`, delay: 1400, level: 1 },
+    click: { html: "Click a wall to place it", delay: 700, level: 0.8 },
+    q2: { html: `Press ${KEY("Q")} again`, delay: 1100, level: 0.8 },
+    step: { html: "Step through", delay: 1000, level: 0.8, low: true }
+  };
+  let active = false;
+  let showing = "";
+  const been = new Set<string>();
+  const want = () => {
+    const ps = (window as unknown as { __portalState?: { portals: Slot[] } }).__portalState?.portals;
+    if (!ps) return "";
+    const pair = [ps[0], ps[1]];
+    if (pair.some((p) => p.state === "carried")) return "click";
+    if (pair.some((p) => p.state === "flying")) return "";
+    const down = pair.filter((p) => p.state === "locked").length;
+    return down === 2 ? "step" : down === 1 ? "q2" : "q";
+  };
+  const follow = () => {
+    const key = active ? want() : "";
+    if (key === showing) return;
+    showing = key;
+    if (!key) return hide();
+    const l = LESSONS[key];
+    // A step back (Q took the portal away) re-shows a hint sooner than the first time.
+    const again = been.has(key);
+    been.add(key);
+    seen.delete(key);
+    show(key, l.html, again ? Math.min(l.delay, 500) : l.delay, l.level, l.low);
+  };
+  window.addEventListener("portal:power", () => {
+    if (seen.has("done")) return;
+    active = true;
+    showing = "";
+    follow();
   });
-  window.addEventListener("portal:landed", (e) => {
-    const d = (e as CustomEvent<{ index: number; twinOut: boolean; bothDown: boolean }>).detail;
-    if (d.bothDown) show("step", "Step through", 1000, 0.8, true);
-    else if (!d.twinOut) show("q2", `Press ${KEY("Q")} again`, 1100, 0.8);
-    else hide();
-  });
+  for (const ev of ["portal:summoned", "portal:landed", "portal:closed", "portal:thrown"]) window.addEventListener(ev, follow);
+  window.setInterval(follow, 150); // (peels, room changes and story resets send no event)
   window.addEventListener("portal:through", () => {
-    seen.add("step");
+    seen.add("done");
+    active = false;
+    showing = "";
     hide();
     throughAir();
   });
