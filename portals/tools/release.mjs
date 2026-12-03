@@ -1,0 +1,162 @@
+// Builds the public release of Portal Rooms into the website repo.
+//   node tools/release.mjs <website repo>
+// Layout:
+//   <repo>/public/portals/            index.html, app.js, credits.md, LICENSE*, llms.md
+//   <repo>/public/portals/workshop/   index.html (with <base href="../">), workshop.js
+//   <repo>/public/portals/assets/     everything both load: textures, models/, sounds/, fonts
+//   <repo>/public/portals/llms/       SKILL.md, RESEARCH.md and the notes
+//   <repo>/portals/                   the source (MIT), not served
+// Every file is copied fresh into new folders; it refuses to run if anything private is left in what it wrote.
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const S = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."); // the project root (scratchpad)
+if (!process.argv[2]) throw new Error("usage: node tools/release.mjs <website repo>");
+const REPO = path.resolve(process.argv[2]);
+const OUT = path.resolve(process.env.OUT_DIR || path.join(S, "port/out")), WS = path.resolve(process.env.WS_DIR || path.join(S, "port/ws"));
+const PUB = path.join(REPO, "public/portals"), SRC = path.join(REPO, "portals");
+const EXCLUDE = new Set(JSON.parse(fs.existsSync(path.join(S, "release/exclude.json")) ? fs.readFileSync(path.join(S, "release/exclude.json"), "utf8") : "[]"));
+
+const rm = (p) => fs.rmSync(p, { recursive: true, force: true });
+const mk = (p) => fs.mkdirSync(p, { recursive: true });
+let copied = 0;
+function copy(from, to, filter = () => true) {
+  const st = fs.statSync(from); // follows symlinks
+  if (st.isDirectory()) {
+    for (const n of fs.readdirSync(from)) {
+      if (n === ".DS_Store" || n === "__pycache__" || n === "node_modules" || n === ".git") continue;
+      copy(path.join(from, n), path.join(to, n), filter);
+    }
+    return;
+  }
+  if (!filter(from)) return;
+  mk(path.dirname(to));
+  fs.copyFileSync(from, to);
+  copied++;
+}
+// Asset paths in the bundles are relative to the page ("sounds/…", "models/…", "assets/…"); on the site every one lives
+// under assets/.
+const rewrite = (js) => js.replace(/(["'`])(models|sounds)\//g, "$1assets/$2/");
+
+rm(PUB);
+rm(SRC);
+mk(PUB);
+
+// 1. Shared assets: out/assets, plus models and sounds from both builds (the workshop's set is a superset).
+const excluded = (f) => [...EXCLUDE].some((e) => f.endsWith("/" + e.replace(/^port\//, "")));
+const assetOk = (f) => !excluded(f) && !/\.(py|txt|md|orig|bak)$/.test(f) || /CREDITS.*\.txt$/.test(f);
+copy(path.join(OUT, "assets"), path.join(PUB, "assets"), assetOk);
+for (const b of [OUT, WS]) for (const d of ["models", "sounds"]) if (fs.existsSync(path.join(b, d))) copy(path.join(b, d), path.join(PUB, "assets", d), assetOk);
+
+// 2. The game.
+fs.writeFileSync(path.join(PUB, "app.js"), rewrite(fs.readFileSync(path.join(OUT, "app.js"), "utf8")));
+for (const f of fs.readdirSync(OUT)) if (/\.(css|js)$/.test(f) && f !== "app.js") fs.writeFileSync(path.join(PUB, f), rewrite(fs.readFileSync(path.join(OUT, f), "utf8")));
+// The development pages are fragments (the artifact host wraps them): make them whole documents.
+function page(frag, extraHead = "") {
+  frag = frag.replace(/<meta name="claude:[^>]*>\s*/g, "");
+  const cut = frag.lastIndexOf("</style>") + "</style>".length;
+  const head = frag.slice(0, cut), body = frag.slice(cut);
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+${extraHead}${head}
+</head>
+<body>${body}
+</body>
+</html>
+`;
+}
+// The site's page rules: title, description, canonical, icons, a 1200×630 social image and a twitter card.
+function meta(title, desc, url) {
+  return `<title>${title}</title>
+<meta name="description" content="${desc}">
+<link rel="canonical" href="${url}">
+<link rel="icon" href="/portals/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/portals/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/portals/apple-touch-icon.png" sizes="180x180">
+<meta name="theme-color" content="#000000">
+<meta property="og:type" content="website">
+<meta property="og:url" content="${url}">
+<meta property="og:title" content="${title}">
+<meta property="og:description" content="${desc}">
+<meta property="og:image" content="https://kvendrik.com/portals/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@kvendrik">
+<meta name="twitter:image" content="https://kvendrik.com/portals/og.png">
+`;
+}
+const noTitle = (h) => h.replace(/<title>[^<]*<\/title>\s*/, "").replace(/<meta name="description"[^>]*>\s*/g, "");
+for (const f of fs.readdirSync(path.join(S, "release/site"))) copy(path.join(S, "release/site", f), path.join(PUB, f));
+fs.writeFileSync(path.join(PUB, "index.html"), page(noTitle(fs.readFileSync(path.join(OUT, "index.html"), "utf8")),
+  meta("Portals", "A first-person portal game concept that runs in the browser: wake in a buried cistern, find the portals, find the way out.", "https://kvendrik.com/portals/")));
+copy(path.join(OUT, "credits.md"), path.join(PUB, "credits.md"));
+copy(path.join(OUT, "LICENSE-codevember.txt"), path.join(PUB, "LICENSE-codevember.txt"));
+
+// 3. The workshop, one folder down, sharing the assets: <base href="../"> makes every relative URL resolve from
+// /portals/, so its script is loaded as "workshop/<file>".
+mk(path.join(PUB, "workshop"));
+for (const f of fs.readdirSync(WS)) {
+  if (/\.(js|css)$/.test(f)) fs.writeFileSync(path.join(PUB, "workshop", f), rewrite(fs.readFileSync(path.join(WS, f), "utf8")));
+}
+let wh = fs.readFileSync(path.join(WS, "index.html"), "utf8");
+wh = wh.replace(/(src|href)="(?!https?:|\/|#|\.\.\/|data:)([^"]+\.(?:js|css))"/g, (m, a, f) => `${a}="workshop/${f}"`);
+fs.writeFileSync(path.join(PUB, "workshop/index.html"), page(noTitle(wh), '<base href="../">\n' +
+  meta("Portals workshop", "Play Portals from the start and tune its sounds, music and feel as you go, then copy the settings.", "https://kvendrik.com/portals/workshop/")));
+
+// 4. Docs for agents.
+copy(path.join(S, "release/llms.md"), path.join(PUB, "llms.md"));
+const docs = { "SKILL.md": "SKILL.md", "RESEARCH.md": "RESEARCH.md", "MODELS-SKILL.md": "MODELS-SKILL.md", "DECISIONS.md": "DECISIONS.md", "port/LEVEL-STATUS.md": "LEVEL.md", "port/CHARACTER-FEEL.md": "CHARACTER-FEEL.md", "port/KNIFE-NOTES.md": "KNIFE-NOTES.md" };
+for (const [from, to] of Object.entries(docs)) if (fs.existsSync(path.join(S, from))) copy(path.join(S, from), path.join(PUB, "llms", to));
+
+// 5. The source (MIT), not served.
+const srcOk = (f) => !/\.(orig|bak|pyc)$/.test(f) && !/_dbg|\.cjs$/.test(f);
+copy(path.join(S, "port/src"), path.join(SRC, "src"), srcOk);
+copy(path.join(S, "port/test"), path.join(SRC, "test"), (f) => f.endsWith(".ts") && !/_dbg/.test(f));
+copy(path.join(S, "port/tools"), path.join(SRC, "tools/port"), srcOk);
+for (const f of ["package.json", "package-lock.json", "LICENSE-codevember.txt", "STATUS.md", "LEVEL-STATUS.md", "CHARACTER-FEEL.md", "KNIFE-NOTES.md"]) if (fs.existsSync(path.join(S, "port", f))) copy(path.join(S, "port", f), path.join(SRC, f));
+for (const f of ["SKILL.md", "RESEARCH.md", "MODELS-SKILL.md", "DECISIONS.md"]) if (fs.existsSync(path.join(S, f))) copy(path.join(S, f), path.join(SRC, f));
+for (const f of JSON.parse(fs.readFileSync(path.join(S, "release/tools.json"), "utf8"))) copy(path.join(S, "tools", f), path.join(SRC, "tools", f));
+copy(path.join(S, "release/LICENSE"), path.join(SRC, "LICENSE"));
+copy(path.join(S, "release/README.md"), path.join(SRC, "README.md"));
+// tools refer to the project root by its absolute session path; make it relative to the tool
+for (const f of walk(path.join(SRC, "tools"))) {
+  if (!/\.(js|mjs|cjs|py|sh)$/.test(f)) continue;
+  const t = fs.readFileSync(f, "utf8");
+  const u = t.split(S).join("..");
+  if (u !== t) fs.writeFileSync(f, u);
+}
+
+// Private development links (claude.ai drafts) mean nothing to readers: name them as drafts.
+for (const f of [...walk(PUB), ...walk(SRC)]) {
+  if (!/\.(md|txt)$/.test(f)) continue;
+  const t = fs.readFileSync(f, "utf8");
+  const u = t.replace(new RegExp("https://claude\\.ai/" + "artifact/[A-Za-z0-9]+", "g"), "(a private draft)");
+  if (u !== t) fs.writeFileSync(f, u);
+}
+
+// 6. Nothing private may be left.
+// (built from pieces so this file doesn't flag itself)
+const BAD = [["/tm", "p/claude"], ["/ho", "me/user"], ["/ro", "ot/"], ["claude\\.ai/(arti", "fact|code)/"], ["@gm", "ail\\.com"], ["sess", "ion_[A-Za-z0-9]{16,}"]].map(([a, b]) => new RegExp(a + b, "i"));
+const hits = [];
+for (const f of [...walk(PUB), ...walk(SRC)]) {
+  if (!/\.(js|mjs|ts|tsx|html|md|txt|json|py|sh|css)$/.test(f)) continue;
+  const t = fs.readFileSync(f, "utf8");
+  for (const re of BAD) if (re.test(t)) hits.push(`${path.relative(REPO, f)}: ${re}`);
+}
+if (hits.length) {
+  console.error("PRIVATE DETAILS LEFT:\n" + hits.join("\n"));
+  process.exit(1);
+}
+const size = walk(PUB).reduce((a, f) => a + fs.statSync(f).size, 0);
+const big = walk(PUB).filter((f) => fs.statSync(f).size > 25e6);
+console.log(`release: ${copied} files, public ${(size / 1e6).toFixed(1)} MB${big.length ? `, OVER 25 MB: ${big.join(", ")}` : ""}`);
+
+function walk(d) {
+  if (!fs.existsSync(d)) return [];
+  return fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+}

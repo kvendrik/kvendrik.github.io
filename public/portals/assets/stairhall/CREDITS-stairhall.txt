@@ -1,0 +1,22 @@
+The Stair Hall: assets and their licences
+=========================================
+
+New for this room
+- olmec_head.gltf.json: "Olmec Head" by rmark (sketchfab.com/rmark), CC BY 4.0
+    https://sketchfab.com/3d-models/olmec-head-ee3dbc67de9c44e59fe6be774510e8f7
+    Simplified to 25% of its triangles (meshoptimizer), texture re-encoded to 1k JPEG, converted to glTF JSON with an
+    embedded data-URI buffer, its colour greyed in the game. CC BY requires this credit wherever the room is shown.
+- stairhall_ambience.mp3: a 48 s loop mixed from four Freesound recordings, all CC0 1.0 (from CC0-only searches):
+    482878 "RoomTone2.wav"                                   https://freesound.org/s/482878/
+    202519 "AMBLM wind interior howling stronger.wav"        https://freesound.org/s/202519/
+    177031 "Droplets in a cave"                              https://freesound.org/s/177031/
+    471891 "Spring Birds 2019 (processed loop)"              https://freesound.org/s/471891/
+  Cut, filtered, levelled, crossfaded into a seamless loop and normalised to -27 LUFS (tools/stairhall_amb.py).
+
+Reused from the cistern (assets/cistern, see CREDITS-cistern.txt)
+- The stone scans: large_sandstone_blocks and large_sandstone_blocks_01 by Rob Tuytel (Poly Haven, CC0).
+- ornate_medieval_dagger (Sofia Pahaoja), antique_ceramic_vase_01 (James Ray Cock): Poly Haven, CC0.
+- columns.gltf.json: "Broken Medieval column set" by Sousinho, CC BY 4.0 (the stepping-stone and fallen-stair drums).
+
+The disc's carving: the carvings module (src/ours/carvings.ts, assets/carvings, see its CREDITS.txt).
+Code: built on Codevember 2026 Day 29 "Portal" by Adam Chernick (MIT, LICENSE-codevember.txt).

@@ -1,0 +1,54 @@
+The Cistern: assets and their licences
+=====================================
+
+Textures (Poly Haven, CC0 1.0, https://polyhaven.com/license)
+- large_sandstone_blocks     by Rob Tuytel   https://polyhaven.com/a/large_sandstone_blocks
+    large_sandstone_blocks_{diff,nor_gl,rough}_2k.jpg (and 1k/): the dark ashlar walls, roof, gallery
+- large_sandstone_blocks_01  by Rob Tuytel   https://polyhaven.com/a/large_sandstone_blocks_01
+    large_sandstone_blocks_01_{diff,nor_gl,rough}_2k.jpg (and 1k/): the pale limestone (piers, panels, walk, island)
+  Re-encoded (JPEG q82/q88) and downsized for the 1k set.
+
+Models from Poly Haven (CC0 1.0)
+- ornate_medieval_dagger     by Sofia Pahaoja      https://polyhaven.com/a/ornate_medieval_dagger
+- lion_head                  by Tina               https://polyhaven.com/a/lion_head          (decimated to 40%)
+- antique_ceramic_vase_01    by James Ray Cock     https://polyhaven.com/a/antique_ceramic_vase_01
+  1k textures, re-encoded to 512 px JPEG, embedded in .gltf.json.
+
+Models from Sketchfab (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/)
+- "Apollo Belvedere" by Rigsters (sketchfab.com/rigsters)
+    https://sketchfab.com/3d-models/apollo-belvedere-9b67614ab3f9422d9f6c88fb4fdd60cc
+    -> apollo.gltf.json (simplified to 60% of its triangles, textures re-encoded to 1k JPEG)
+- "Broken Medieval column set" by Sousinho (sketchfab.com/sousinho)
+    https://sketchfab.com/3d-models/broken-medieval-column-set-962ed874cf9a4db5bc5405584c29b664
+    -> columns.gltf.json (textures re-encoded to 512 px JPEG)
+- "Medieval Brazier" by Sky_Hunter (sketchfab.com/Sky_Hunter)
+    https://sketchfab.com/3d-models/medieval-brazier-cff29e533e3a4298a5d112cf7bb2558c
+    -> brazier.gltf.json (textures re-encoded to 512 px JPEG)
+- "Marble torso from a statue of Dionysos" by Thomas Flynn (sketchfab.com/nebulousflynn)
+    https://sketchfab.com/3d-models/marble-torso-from-a-statue-of-dionysos-de078950bd474c73bb6cd7e1cf31de9b
+    -> torso.gltf.json (simplified to 60%, textures re-encoded to 1k JPEG)
+  Changes: geometry simplified (meshoptimizer), textures resized and re-encoded, converted to glTF JSON with
+  embedded data-URI buffers. CC BY requires this credit to be shown with the work.
+
+Sound: cistern_ambience.mp3, a 48 s loop mixed from four Freesound recordings, all CC0 1.0
+- 713996 "Wind, window moan howl soft, very slow tonal shifts" by TRP   https://freesound.org/s/713996/
+- 177958 "Water Dripping in Cave.wav"                                https://freesound.org/s/177958/
+- 442539 "Fountain or water tap in monastery.wav"                    https://freesound.org/s/442539/
+- 460178 "forest_ambience_steady_breeze_summer_sweden_leaves_light_wind" https://freesound.org/s/460178/
+  Cut, filtered, levelled, crossfaded into a seamless loop and normalised to -27 LUFS (tools/cistern_amb.py).
+
+Code: built on Codevember 2026 Day 29 "Portal" by Adam Chernick (MIT, LICENSE-codevember.txt).
+
+Models from Sketchfab (CC BY 4.0), added for the moss pass:
+- "Ground moss fores square 2k" by 3dhdscan (sketchfab.com/3dhdscan)
+    https://sketchfab.com/3d-models/ground-moss-fores-square-2k-8b5699d30035485c9564035bb4458a91
+    -> ground_moss.gltf.json (simplified to ~1.5k triangles, textures re-encoded to 1k JPEG, its packed AO map
+       dropped): the moss along the walls' and piers' feet, on the ledges, the deck and the block, and round the
+       sunlit patches
+- "Rock Scan - 13" by Loic Norgeot (sketchfab.com/norgeotloic)
+    https://sketchfab.com/3d-models/rock-scan-13-8ffb23ed14824fc29f53dde52398e22b
+    -> fallen_stone.gltf.json (textures re-encoded to 512 px JPEG, its packed AO map dropped): stones fallen from the
+       roof, scaled up
+- "Realistic Beech Fern Plant | Games | Film" by 3D Environment Artist Shop (sketchfab.com/3d-artist-shop)
+    https://sketchfab.com/3d-models/realistic-beech-fern-plant-games-film-adf1e8832cf74a8a94c98792fa1d9088
+    -> beech_fern.gltf.json (textures re-encoded to 512 px, colour kept as PNG for its cut-out): ferns near the light

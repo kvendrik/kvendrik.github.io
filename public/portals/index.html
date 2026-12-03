@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Portals</title>
+<meta name="description" content="A first-person portal game concept that runs in the browser: wake in a buried cistern, find the portals, find the way out.">
+<link rel="canonical" href="https://kvendrik.com/portals/">
+<link rel="icon" href="/portals/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/portals/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/portals/apple-touch-icon.png" sizes="180x180">
+<meta name="theme-color" content="#000000">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kvendrik.com/portals/">
+<meta property="og:title" content="Portals">
+<meta property="og:description" content="A first-person portal game concept that runs in the browser: wake in a buried cistern, find the portals, find the way out.">
+<meta property="og:image" content="https://kvendrik.com/portals/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@kvendrik">
+<meta name="twitter:image" content="https://kvendrik.com/portals/og.png">
+<style>
+/* VOICE occasion, hushed
+   IDEA the original Codevember portal rooms, running on their own with nothing on top
+   PICTURE the full-screen WebGPU scene
+   COLOUR warm umber ground #120c07, pale ink #efe2cf
+   TYPE system sans, one small size for the loading line
+   LAYOUT canvas full bleed; the loader is a centred bar with one small label */
+:root{color-scheme:dark;--bg:#000;--ink:#efe2cf;--dim:rgba(239,226,207,.55);--track:rgba(239,226,207,.14)}
+:root[data-theme=light]{--bg:#000}
+html,body{height:100%;margin:0;background:var(--bg);overflow:hidden}
+body{color:var(--ink);font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+#root{position:fixed;inset:0}
+#root canvas{display:block;touch-action:none;outline:none}
+#load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#000;transition:opacity 2.8s ease;z-index:2}
+#load.done{opacity:0;pointer-events:none}
+#bar,#label{transition:opacity 1.2s ease}
+#load.ready{cursor:pointer}
+#load.ready #bar,#load.ready #label{opacity:0}
+#play{position:absolute;inset:0;display:grid;place-content:center;font:400 13px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.04em;color:#fff;opacity:0;transition:opacity 1.6s ease;pointer-events:none;user-select:none}
+#play span:first-child{opacity:.28}
+#play span:last-child{opacity:.95}
+#load.ready #play{opacity:1;transition-delay:.9s}
+#load.done #play{transition-delay:0s;transition-duration:.8s}
+#bars i{position:fixed;left:0;right:0;height:11.5vh;background:#000;z-index:2;pointer-events:none;transition:transform 1.3s cubic-bezier(.45,0,.2,1)}
+#bars i:first-child{top:0;transform:translateY(-101%)}
+#bars i:last-child{bottom:0;transform:translateY(101%)}
+#bars.on i{transform:none}
+#bar{width:min(220px,50vw);height:2px;background:var(--track);overflow:hidden;border-radius:2px}
+#bar i{display:block;height:100%;background:var(--ink);transform-origin:left;transform:scaleX(0);transition:transform .35s ease}
+#label{color:var(--dim)}
+#credits{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));z-index:3;font:10px/1 system-ui,-apple-system,"Segoe UI",sans-serif;color:rgba(255,255,255,.5);text-decoration:none;letter-spacing:.02em}
+#credits:hover{color:rgba(255,255,255,.8)}
+#credits{transition:opacity 1.2s ease}
+#bars.on~#credits,#load:not(.done)~#credits{opacity:0;pointer-events:none}
+#hint{position:fixed;bottom:max(34px,calc(env(safe-area-inset-bottom,0px) + 18px));left:50%;transform:translate(-50%,8px);color:rgba(239,226,207,.8);font:13px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.01em;opacity:0;transition:opacity 1.4s ease,transform 1.4s ease;pointer-events:none;z-index:3;text-shadow:0 1px 10px rgba(0,0,0,.55);display:flex;align-items:center;white-space:nowrap}
+#hint.on{opacity:1;transform:translate(-50%,0)}
+#hint kbd{display:inline-grid;place-items:center;box-sizing:border-box;width:22px;height:22px;margin:0 5px;padding:0;border:1px solid rgba(239,226,207,.42);border-radius:5px;font:600 12px/1 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:rgba(18,12,7,.35)}
+#info{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));color:var(--dim);font-size:13px;z-index:3;pointer-events:none}
+/* Phones and tablets without a mouse: the game needs a keyboard and a mouse, so they get this instead (and never load it) */
+#phone{position:fixed;inset:0;z-index:20;background:#000;color:#fff;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#phone img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 62%;transform:scale(1.04);animation:ph-settle 2.4s cubic-bezier(.23,1,.32,1) forwards}
+#phone::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.55) 0%,rgba(0,0,0,0) 30%,rgba(0,0,0,0) 46%,rgba(0,0,0,.86) 72%,#000 100%)}
+#phone .copy{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:0 max(7vw,24px,env(safe-area-inset-left,0px)) calc(max(28px,env(safe-area-inset-bottom,0px)) + 26px)}
+#phone h1{margin:0 0 12px;font-size:clamp(40px,12vw,56px);line-height:1;letter-spacing:-.025em;font-weight:800;color:rgba(255,255,255,.9)}
+#phone p{margin:0 0 26px;font-size:16px;line-height:1.45;color:rgba(255,255,255,.62);max-width:30ch;text-wrap:pretty}
+#phone button{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 22px;border-radius:999px;background:#fff;color:#000;font-size:15px;font-weight:600;cursor:pointer;transition:transform 160ms cubic-bezier(.23,1,.32,1)}
+#phone button:active{transform:scale(.97)}
+#phone button:focus-visible{outline:2px solid rgba(255,255,255,.5);outline-offset:3px}
+#phone button i{width:8px;height:8px;border-radius:50%;background:linear-gradient(90deg,#ff8a2a 50%,#3d8bff 50%)}
+#phone .f{opacity:0;animation:ph-in 1.4s cubic-bezier(.23,1,.32,1) forwards}
+#phone .f1{animation-delay:.35s}#phone .f2{animation-delay:.9s}
+@keyframes ph-in{to{opacity:1}}@keyframes ph-settle{to{transform:none}}
+@media (prefers-reduced-motion:reduce){#phone img,#phone .f{animation:none;opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="bars"><i></i><i></i></div>
+<div id="load"><div id="bar"><i></i></div><div id="label">Starting the renderer</div><div id="play"><p style="margin:0"><span>Click to</span> <span>play</span></p></div></div>
+<div id="info" hidden></div>
+<a id="credits" href="credits.md" target="_blank" rel="noopener">credits</a>
+<div id="hint" aria-live="polite"></div>
+<!-- Codevember Day 29 "Portal" © 2026 Adam Chernick, MIT License (LICENSE-codevember.txt). Scans: Poly Haven and ambientCG, CC0. Stand-in sounds: Freesound, CC0. -->
+<div id="phone" hidden>
+<img data-src="assets/phone/cistern.jpg" alt="A dark stone cistern lit from above; a small orange and blue portal glows on the floor.">
+<div class="copy"><h1 class="f">Portals</h1><p class="f f1">A first-person portal game concept. Open it on a big screen to play.</p><div class="f f2"><button type="button" id="phone-share"><i></i><span>Copy the link</span></button></div></div>
+</div>
+<script>
+// A phone or tablet with no mouse can't play (pointer lock, WASD): show #phone and don't load the game at all.
+// ?play loads it anyway.
+{
+  const phone = matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches && !/[?&]play\b/.test(location.search);
+  if (phone) {
+    const el = document.getElementById("phone"), btn = document.getElementById("phone-share"), label = btn.querySelector("span");
+    el.hidden = false;
+    const img = el.querySelector("img"); img.src = img.dataset.src;
+    for (const id of ["load", "credits", "hint", "bars", "root"]) document.getElementById(id)?.remove();
+    const url = location.href.split(/[?#]/)[0];
+    btn.addEventListener("click", async () => {
+      try { if (navigator.share) return await navigator.share({ title: "Portals", text: "Play this on a big screen", url }); } catch (e) { if (e && e.name === "AbortError") return; }
+      try { await navigator.clipboard.writeText(url); label.textContent = "Link copied"; } catch { label.textContent = url.replace(/^https?:\/\//, ""); }
+    });
+  } else {
+    const s = document.createElement("script"); s.type = "module"; s.src = "app.js"; document.body.appendChild(s);
+  }
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,4 @@
+The cistern's placed sounds (all CC0, Freesound), cut, filtered, levelled and looped:
+- spout.mp3 (the lion heads pouring): "small fountain" — https://freesound.org/s/415027/
+- fire.mp3 (the brazier): "Fire Crackling 01.wav" — https://freesound.org/s/181563/
+- drip-01..12.mp3 (drops falling into the pool): "Water Dripping in Cave.wav" — https://freesound.org/s/177958/

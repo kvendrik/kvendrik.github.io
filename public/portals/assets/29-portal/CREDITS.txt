@@ -1,0 +1,15 @@
+All CC0, from Poly Haven (https://polyhaven.com). No credit is required, but it is due.
+Dirty Concrete, by Rob Tuytel (the hall's walls)
+Concrete Pavement, by Charlotte Baglioni (the hall's floor)
+Oak Veneer 05, by Jenelle van Heerden (the gallery's floor)
+Red Brick 03, by Rob Tuytel (the night atrium's walls)
+Granite Tile, by Charlotte Baglioni (the night atrium's floor)
+Coast Sand Rocks 02, by Rob Tuytel (the courtyard's sandstone)
+Sand 01, by Rob Tuytel (the courtyard's floor)
+Bark Brown 02, by Rob Tuytel (the trees' bark), copied from the Tension day
+From ambientCG (https://ambientcg.com, CC0): Moss003 (the moss on the floors, ledges and wall feet), copied from the Moss day
+
+The original day used its own recorded portal sounds; they are not used or shipped here.
+In their place, from Freesound, CC0 (https://creativecommons.org/publicdomain/zero/1.0/), loudness-normalised with ffmpeg:
+- sounds/hum.mp3 (the open portal's hum): "Magic Portal Hum" by Qvantor — https://freesound.org/s/880775/
+- sounds/whoosh.mp3 (walking through a portal): "Ramon's Sexy Sub Drop 6000" by IV_Studios_666 — https://freesound.org/s/346316/

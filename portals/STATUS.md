@@ -1,0 +1,92 @@
+# Portal Rooms: status
+
+Read this first; append to the log at the end when you change anything.
+
+## Artifacts
+- **Game:** `out/`, entry `src/main.tsx`; public at kvendrik.com/portals/ (development copies are private drafts, links kept out of these notes). `#hall` plays the old Hall room.
+- **Workshop:** `ws/`, entry `src/workshop.tsx`; public at kvendrik.com/portals/workshop/. The tuning sidebar (mixer, gestures, story jumps) lives here.
+- **Research notes:** `../RESEARCH.md`; every user decision in order: `../DECISIONS.md`.
+
+## Base
+- A port of Codevember 2026 Day 29 "Portal" by Adam Chernick (MIT, `LICENSE-codevember.txt`).
+- three 0.187 `three/webgpu` + TSL, React Three Fiber 9, bundled with esbuild.
+- Our code is in `src/ours/` (hands, voiced moments, audio); changes inside `src/29-portal/` are marked `// Port:`.
+
+## Decisions (from the user; don't undo)
+The full, current list with every reversal is `../DECISIONS.md`; where a line here disagrees, that file wins.
+- **The world:** the **cistern** is the default room ("make cistern the default room pls"); the old Hall only behind `#hall`. Only the **Ember** edge.
+- **No UI** except the loader, "Click to play", the five one-time tutorial hints (bottom centre, square key cap) and a tiny "credits" link bottom right. Tuning is in the workshop's sidebar. No crosshair.
+- **Click:** captures the mouse (pointer lock). Mouse looks; click calls up a portal or throws the one in hand; right click drops it.
+- **Portals:** one orange and one blue. **Q:** calls one up; while holding, dismisses it; with both placed, takes both back. "Taking away" plays the hands' *summon* gesture.
+- **The carried portal never sinks into surfaces;** no dotted aim line.
+- **The story opening:**
+  - No power at the start; a two-colour lure (orange and blue, 75% of a portal) lies flat on the floor in the oculus light. First visit only: the opening cinematic plays before it.
+  - Walking toward it slows you gradually (from 9 m out).
+  - It vanishes at about 3.5 m.
+  - A pause, the grunts, the burst, then "what was that?" (quiet, to himself).
+  - The power is yours, then the "Press Q" hint.
+- **First time holding a portal:** about a 2 s pause, then "Oh… oh" under his breath (low volume), with the holding gesture.
+- **Hands:** out of view at rest and while walking; the left hand shows only a little in most gestures; no hand animation when walking through a portal.
+- **Sound:** low, cinematic, nothing cartoonish. The footsteps are a heavy man in boots on dusty stone at about 3 steps a second; the music is quiet, calm and generative.
+- **Voice:** ElevenLabs, voice "James – Deep, Raspy and Grim" (`jtE6dbPUTt2kchN89Uej`). The ElevenLabs plugin is connected.
+
+## Licences to keep
+- **Code:** MIT (Adam Chernick).
+- **Scans:** Poly Haven and ambientCG, CC0.
+- **Hand:** "Rigged hand" by Elena FF, CC BY-SA 4.0: not shipped (procedural hands only; the scanned option is switched off in handsRig.tsx).
+- **Knife:** a restyle of "Shabby Knife" by Hesoyam, CC BY 4.0 (models/knife_ceremonial.gltf.json; the old scan models/knife.gltf.json is no longer loaded).
+- **Sounds:** Freesound CC0 (credit files beside each set).
+
+## Build, check, publish
+```
+cd scratchpad/port
+npx esbuild src/main.tsx --bundle --format=esm --outfile=out/app.js --jsx=automatic --minify --target=es2022 --define:process.env.NODE_ENV='"production"' --log-level=error
+npx esbuild src/workshop.tsx --bundle --format=esm --outfile=ws/workshop.js --jsx=automatic --minify --target=es2022 --define:process.env.NODE_ENV='"production"' --log-level=error
+cd .. && node tools/regress.js          # must pass before every publish
+```
+- Publish with the Artifact tool, uploading `app.js` / `workshop.js` and any new files under `sounds/`, `models/` or `assets/`.
+- Before publishing: every file in `tools/last-requested.txt` (written by regress) must be in the artifact's published files, uploaded fresh if it changed. A file that exists locally but was never uploaded makes the published page hang while loading (the knife 'Loading…' forever, workshop v12).
+- After publishing: `git commit` and tag `game-vN` / `workshop-vN`.
+- Artifacts can't serve `.glb`: ship models as glTF JSON with embedded data-URI buffers.
+- Every mesh needs at most 8 vertex buffers (WebGPU). Interleave extra attributes.
+
+## Process rules
+- Every worker keeps **both builds green and loading** at every step. New rooms or features stay out of the default game path until reviewed.
+- **Builder, then critic.** Every worker round is reviewed (screenshots, audio levels, the regression check) before it ships. Revert anything that makes it worse.
+
+## Open
+Partly out of date (kept for history): the current list is RESEARCH §17.
+- **Priorities (user):** the level and the carvings first. Music: what exists is in the workshop; no more work on it for now.
+- The **knife** (workshop only, section "Knife" under Hands and story): the ceremonial restyle and a rebuilt sequence (pick up, look over, put away in the pocket; also as one "Whole sequence"). See KNIFE-NOTES.md round 3.
+- The **new level** (cistern / sunken shrine): a worker is on it, gated out of the game's ROOMS. It must have several heights reachable only by good use of portals, with readable portal-able surfaces.
+- **Carved walls** (Maya/Aztec-inspired reliefs: sun disc, procession, step-fret frieze, glyph wall): a worker is on it, in `src/ours/carvings.ts` plus a workshop section.
+- **"What is this?"**: two options in the workshop (A quiet wonder, B the pull), replacing the grunt-and-burst discovery if the user picks one. The game still plays "Finding the power".
+- **Music:** three pieces in `audio.js` (The Hall, The Cistern, Sunken Shrine), with a picker in the workshop. The game plays The Hall.
+- Real WebGPU is untested here (the container's software WebGPU is broken); everything is verified on the WebGL 2 fallback.
+
+## Log
+- game v11 / workshop v11: the cistern is the default start (#hall for the old hall); a tiny two-coloured lure on the altar; the power's swarm (sparks pour out, circle you, rush into your hands) with sound A "Light" (synth, as first heard) or B "Fire" (with the recorded layers), chosen in the dev panel and the workshop; wading, ripples, placed cistern sounds; rain only under the roof holes; a grouped, collapsible, searchable workshop panel; square Q key in the hint. Open: the regress check G12/G13 (walking through a portal in #hall) fails in the test; not yet traced.
+- Portal effects about -4 dB (PORTAL_LEVEL 0.63), hum about -2.5 dB. Music pieces. "What is this?" options. moments.ts now fetches any sample url on first use.
+- v9: the Press-Q hints; "Oh… oh" moved to the first hold, with the holding gesture.
+- Added the regression check (`tools/regress.js`), git and this file. Dev "Skip/Restart the intro" now cancels in-flight moments (`handsCtl.stopMoment`, `hands.stop()`, a story run token).
+- Cistern level (worker): `CISTERN_ROOM` (world.ts) kept out of `ROOMS`; shown via `extra` on Rooms/SunShafts/Motes; workshop section "Room: the Cistern"; portal-refusing faces via `Box.refuse` (only the cistern sets it); routes verified by `test/routes.ts` (21/21). See LEVEL-STATUS.md.
+- Stair Hall (worker): `STAIRHALL_ROOM` (world.ts) out of `ROOMS`; stairhall.ts (disc, door, ring, daylight, props, views, walk solids); game behind `#stairhall` (index.tsx `playStairhall()`); workshop section "Stair Hall (next level)"; `Box.seeThrough` (raycast skips it: balustrades); puzzle verified by `test/stairhall.ts` (9/9) and in the game by `tools/stair_game.js`.
+- Carvings (workshop only, not in the game): four designs after Maya and Mexica carving (sun disc, procession, step-fret frieze, glyph wall), drawn from code by `tools/carvings.py` + `tools/carvelib.py` and baked to `ws/assets/carvings/` (CC0, CREDITS.txt there).
+  - Two styles: **line carving** (the default, at the user's request: grooves cut straight into the ashlar, no frame) and **relief**.
+  - `src/ours/carvings.ts`: `carvedPanel({ design, style, width, height, ... })` returns a displaced, shaded mesh for the level.
+  - `src/ours/carvingsBench.tsx`: the workshop's bench and its section, under Levels → "Carvings (for the cistern)".
+  - Screenshots: `scratchpad/shots/carvings/`, made with `tools/carveshots.js`.
+- Cistern round 3 (level worker): no water, a sunken court, the gallery on piers, portals on every large face (`Box.floorAt`), the exit on the right and an identical entry at floor level with a slab door (`CISTERN.exit/entry`, `setEntryDoor`, box tag `entryDoor`), `CISTERN.lure` on the floor, a third roof hole, a fallen block, no brazier, aged jars, wind 0.03. Then: the floor levelled (no court), the block moved west, and a side chamber off the east wall with the old water and altar (octagonal, corbel-vaulted, `CISTERN.side`, `sideChamber.ts`). Then: the pale panels removed; a Maya corbel arch into the chamber; the altar a single worn block; the gallery ceiling and roof as laid slabs with lintels and beams, soot, salts and moss; the polish light values. The north and south walls round the doors now take portals: portal.ts `landing` skips the door loop's edgeless pair (`seamless`) in its overlap check. Routes 53/53 in `test/routes.ts`. See LEVEL-STATUS.md.
+- Polish pass (hands, sound, dust): see the polish worker's report.
+  - **Hands**: the **procedural hands are the default again** (handsRig.tsx loads the scanned "Rigged hand" only with `scanned` in the hash or query). Every pose and arm value is back at its game-v11 value: two rounds of fist and hold tuning on the scanned rig were reverted at the user's word. Kept: the sleeve is 0.28 m long (its cut end showed in place and peel), it has a dark sheen and colour (it rendered pale grey in the game), and the cuff lining no longer shows through as a slit. Embers are tinted toward a blackbody orange.
+  - **Sound**: footsteps +3.5 dB (STEP_LEVEL 0.48; land kept). Reverb: per-band decay, and a cistern space (`reverbRoom`, about 4.6 s, dark), switched by CisternEars and cisternSound. The Stair Hall door has a CC0 grind and slam (`stoneDoor`, sounds/door/).
+  - **Dust** (fx.tsx Motes): energy-conserving size floor; no glints in the cistern. The sparkle was mostly plant sway; the cistern's wind is now 0.03.
+  - **Checks**: `__handsCtl`, `__devHold`, `__portalGL`, `__postTune`, `__wind` globals, and `hands._tune`. Regress G9/G12/G13 now throw low and walk from 0.9 m, with time for a slow machine.
+- Knife (knife worker, round 3): the ceremonial knife (`ws/models/knife_ceremonial.gltf.json`, `src/ours/knifeStyle.ts`, env from `knife.js` `roomEnv`) replaces the old scan in the workshop. hands.js: new knife block (actions `knifePickup` 3.6 s, `knifeInspect` 7.6 s, `knifeStow` 2.7 s, `knifeAll` 12.55 s chained), monotone-cubic keys and camera tracks for the knife's actions (`act.smooth`), camera `aim` and `roll` tracks (`cameraRollOffset`, applied by handsRig), per-frame solved left hand (floor plant, under the blade), grips re-fitted on the procedural hand, `opts.knifeFactory`, sleeve extension moved to the 0.28 m sleeve's end and added to the left arm. moments.ts: KNIFE_SFX re-timed, `stow` sounds, `knifeStowSound`, `knifeAllSound`. Workshop: Knife panel with Whole sequence / Pick it up / Inspect / Put it away / Reset; regress W7 accepts the new file, W8 plays the whole sequence from a fresh load. Bench: `scratchpad/knifeseq/` (README in its run.js/shoot.js headers).
+- Body feel (body worker): research with sources in `CHARACTER-FEEL.md`; maths in `src/ours/bodyFeel.ts` (pure, stepped in Node by `scratchpad/tools/bodyfeel/sim.ts`, curves in `scratchpad/status/bodyfeel.png`), sounds in `src/ours/bodySound.ts`, small hooks in index.tsx marked `Port (body)`.
+  - **Head bob** from the footsteps' own stride (`state.stride / state.strideLen`, footfalls via `feelFootfall`): vertical low just after each heel strike, lateral at half the step rate, a fraction of a degree of roll and nod, a small fore-aft surge, a spring kick per step; eased in and out, none in the air. Walk 2.3 cm p-p vertical / 1.6 cm lateral; run 4.0 / 1.2; crouch-walk 4.7 / 3.6 with a 5 to 8.5 cm forward lean. Landing dip by fall speed (2.7 cm for a jump, 4.3 cm from 3 m), 1 cm on take-off. Applied after the camera transform (roll and nod in `tmp.euler`, offsets on `camera.position`); the hands copy the camera afterwards (priority 0.5), so they ride with it.
+  - **Crouch: hold Control** (not C: C clears portals). Eye 1.62 -> 1.04 m in 0.24 s (up 0.30 s), body 1.75 -> 1.17 m (`state.height`, used by moveAxis, passing, the funnel and the portal transit); stands only with room overhead (`roomToStand`); 1.8 m/s, 0.72 m steps, no running; steps 5 dB quieter with a cloth rustle, a knee pop now and then. Ctrl shortcuts are swallowed while playing; Ctrl+W/T/N can't be, so a beforeunload guard asks while Control is held.
+  - **Breathing**: exertion rises while running (half after 10 s), decays at rest; breaths lock to the footfalls when running, run free otherwise; soft / heavy / deep CC0 banks (`sounds/breath/`, CREDITS-breath.txt), a catch on take-off, a breath knocked out on landing, a grunt only from a real drop. Waits while a voice line or story sound plays (`momentsBusy()` in moments.ts). Levels: `scratchpad/tools/bodyfeel/levels.py`.
+  - **Dev panel**: "Body: head bob", "Body: breathing", and a Bob strength slider (0-2x), kept in localStorage. Checks: `node tools/bodyfeel/crouch_game.js` (B0-B10), `__portalState.feel`, `__breaths`.
+
+- Phone notice (lead): phones and tablets with no mouse get the "Portals" postcard screen (out/index.html `#phone`, picture `assets/phone/cistern.jpg`) and never load app.js; `?play` forces the game. The button opens the share sheet where there is one, else copies the link. Chosen by the user from three prototyped versions (Quiet, Postcard, Peek), with their text: "Portals", "A first-person portal game concept. Open it on a big screen to play.", no URL line, no credits link.

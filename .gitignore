@@ -11,4 +11,6 @@ public/**/*.html
 !public/record/index.html
 !public/brand/index.html
 !public/skills/index.html
+!public/portals/index.html
+!public/portals/workshop/index.html
 __pycache__/

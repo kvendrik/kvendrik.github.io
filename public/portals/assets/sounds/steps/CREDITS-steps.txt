@@ -1,0 +1,55 @@
+Footstep samples for the portal hall (sounds/steps/)
+
+All source recordings are from Freesound and are released under Creative Commons 0 (public domain dedication,
+https://creativecommons.org/publicdomain/zero/1.0/). No attribution is required; it is given here anyway.
+The HQ MP3 previews were downloaded, single steps cut out, cleaned (high-pass, fades, tone matched across the set,
+loudness matched, slightly pitched down for weight) and re-encoded as mono MP3.
+
+Sources
+  813622  "Footsteps - Stone, Rock, Concrete, Cement" by SecureSubset  CC0  https://freesound.org/people/SecureSubset/sounds/813622/
+  558472  "Footsteps_Mountain_Boots_Rock_Walk_Sequence_Mono.wav" by Nox_Sound  CC0  https://freesound.org/people/Nox_Sound/sounds/558472/
+  456428  "footsteps on surfaced road in boots" by Frigus_XIII  CC0  https://freesound.org/people/Frigus_XIII/sounds/456428/
+  868548  "Footsteps on Old Concrete Slabs" by SiriusS19YT  CC0  https://freesound.org/people/SiriusS19YT/sounds/868548/
+  546827  "Footsteps Leather Concrete (male, leather sole on gritty concrete)" by Kinoton  CC0  https://freesound.org/people/Kinoton/sounds/546827/
+  861370  "Splashing Stomps Impacts Shallow Water" by ChristopherJngs  CC0  https://freesound.org/people/ChristopherJngs/sounds/861370/
+  861369  "Splashing Footsteps Shallow Water" by ChristopherJngs  CC0  https://freesound.org/people/ChristopherJngs/sounds/861369/
+  413933  "Footsteps over water puddle." by felix.blume  CC0  https://freesound.org/people/felix.blume/sounds/413933/
+  553238  "Walking through puddle" by NachtmahrTV  CC0  https://freesound.org/people/NachtmahrTV/sounds/553238/
+
+Files (bank-NN: Freesound ID, which hit in it, its time in the preview, playback-rate change baked in)
+  dry-01.mp3  813622 (SecureSubset)  hit 1 at 1.04 s  rate 0.97
+  dry-02.mp3  558472 (Nox_Sound)  hit 19 at 18.01 s  rate 0.93
+  dry-03.mp3  456428 (Frigus_XIII)  hit 26 at 14.33 s  rate 0.95
+  dry-04.mp3  868548 (SiriusS19YT)  hit 2 at 1.88 s  rate 0.96
+  dry-05.mp3  813622 (SecureSubset)  hit 2 at 2.21 s  rate 0.97
+  dry-06.mp3  558472 (Nox_Sound)  hit 16 at 15.08 s  rate 0.93
+  dry-07.mp3  868548 (SiriusS19YT)  hit 5 at 5.64 s  rate 0.96
+  dry-08.mp3  813622 (SecureSubset)  hit 0 at 0.04 s  rate 0.97
+  dry-09.mp3  558472 (Nox_Sound)  hit 6 at 5.63 s  rate 0.93
+  dry-10.mp3  868548 (SiriusS19YT)  hit 0 at 0.01 s  rate 0.96
+  dry-11.mp3  813622 (SecureSubset)  hit 3 at 3.46 s  rate 0.97
+  dry-12.mp3  558472 (Nox_Sound)  hit 14 at 13.20 s  rate 0.93
+  grit-01.mp3  546827 (Kinoton)  hit 11 at 11.49 s  rate 1.0
+  grit-02.mp3  546827 (Kinoton)  hit 19 at 19.42 s  rate 1.0
+  grit-03.mp3  546827 (Kinoton)  hit 30 at 30.51 s  rate 1.0
+  grit-04.mp3  546827 (Kinoton)  hit 44 at 44.89 s  rate 1.0
+  grit-05.mp3  546827 (Kinoton)  hit 71 at 75.63 s  rate 1.0
+  grit-06.mp3  546827 (Kinoton)  hit 73 at 76.58 s  rate 1.0
+  grit-07.mp3  546827 (Kinoton)  hit 81 at 80.32 s  rate 1.0
+  grit-08.mp3  546827 (Kinoton)  hit 82 at 80.85 s  rate 1.0
+  wet-01.mp3  861370 (ChristopherJngs)  hit 0 at 0.19 s  rate 0.95
+  wet-02.mp3  861369 (ChristopherJngs)  hit 15 at 7.44 s  rate 0.95
+  wet-03.mp3  413933 (felix.blume)  hit 23 at 80.41 s  rate 0.95
+  wet-04.mp3  553238 (NachtmahrTV)  hit 3 at 3.39 s  rate 0.95
+  wet-05.mp3  413933 (felix.blume)  hit 25 at 81.43 s  rate 0.95
+  wet-06.mp3  553238 (NachtmahrTV)  hit 13 at 9.64 s  rate 0.95
+  wet-07.mp3  413933 (felix.blume)  hit 9 at 26.81 s  rate 0.95
+  wet-08.mp3  553238 (NachtmahrTV)  hit 14 at 10.35 s  rate 0.95
+  wet-09.mp3  413933 (felix.blume)  hit 3 at 12.04 s  rate 0.95
+  wet-10.mp3  553238 (NachtmahrTV)  hit 7 at 6.00 s  rate 0.95
+  wet-11.mp3  413933 (felix.blume)  hit 28 at 86.08 s  rate 0.95
+  wet-12.mp3  553238 (NachtmahrTV)  hit 1 at 2.00 s  rate 0.95
+
+dry-*  boot heel-and-toe on concrete/stone (the weight and body of the step)
+grit-* the gritty scuff layer: leather on gritty concrete, high-passed at 1.4 kHz, with a fast decay
+wet-*  splashes in shallow water, high-passed at 110 Hz (the boot under them comes from dry-*)

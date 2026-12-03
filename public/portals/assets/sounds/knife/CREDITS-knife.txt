@@ -1,0 +1,35 @@
+The found knife: sound design (sounds/knife/). All source recordings are from Freesound (freesound.org) and are
+released under Creative Commons 0 (public domain dedication, https://creativecommons.org/publicdomain/zero/1.0/).
+No attribution is required; it is given here anyway. The HQ MP3 previews were cut, high- and low-passed, faded,
+levelled (each cut's loudest 100 ms at -22 dBFS RMS, peaks under -3 dBFS) and re-encoded as mono MP3.
+
+File              Freesound  Title, author                                              Cut (s)       Used for
+crouch-cloth      128233     "Clothing rustles" by trettfilms                           4.40-5.40     the jacket as he crouches
+knee-crack        387897     "sfx_pukajuci klb_cracking joints-02.wav" by bajko         0.30-0.75     a knee bending fully
+breath-in         569568     "Sigh - man - voice - breath in nose - breath out mouth"   0.55-1.55     breath in before the crouch
+                             by ValentinPetiteau
+breath-out        569568     (the same recording)                                       1.65-3.00     breath out as he rises
+grab-scrape       321488     "Scraping Stone" by dslrguide                              0.30-0.60     the blade on the gritty floor
+lift-off          489756     "knife_pick_up 01.wav" by ShadowSilhouette                 0.55-1.25     the knife taken up off the floor
+rust-tick         743260     "Small Metal or Stone Item" by qubodup                     0.00-0.13     a rusty tick at lift-off; carrying
+grip-squeak       119852     "Rubber_squeaks.aif" by kbnevel                            11.40-11.70   the rubber grip settling; carrying
+grip-creak        119852     (the same recording)                                       11.85-12.35   the grip tightening
+grip-settle       119852     (the same recording)                                       12.20-12.50   back to the carry grip
+sleeve-turn       128233     "Clothing rustles" by trettfilms                           6.00-6.90     the sleeve as the wrist turns
+edge-ring         178079     "knife cling" by sgarrison2127                             0.55-1.53     the ring's tail only (the strike
+                                                                                                      cut off): the edge catching light
+thumb-rust        627523     "metal_polyhedron_scrape.wav" by nellylongarms             5.00-5.60     the thumb over the rusty spine
+weigh-catch       669712     "patting metal.wav" by vestibule-door                      5.05-5.45     the knife dropping into the palm
+
+Links: https://freesound.org/s/<number>/ (e.g. https://freesound.org/s/489756/).
+
+Added for the ceremonial knife's put-away and pickup (same processing, cut with ffmpeg):
+File              Freesound  Title, author                                              Cut (s)       Used for
+stow-rub          172586     "Rubbing against clothing.ogg" by qubodup 0.45-1.30   the arm down past the jacket; rising
+pocket-slide      476804     "Clothing: Rustling 2 (Phone out of Pocket)" by Sheyvan    16.74-17.64   the knife into the trouser pocket
+blade-in          462579     "pulling out a sword or knife and putting it back"         6.22-6.77     the blade sliding down into the lining
+                             by JoeDoe22
+pat               540849     "searching through pockets and patting self down.wav"      39.47-39.77   one pat on the pocket
+                             by sidequesting
+pat-soft          540849     (the same recording)                                       41.17-41.47   the left fingertips on the stone
+No longer used (the old knife's rubber grip): grip-squeak, grip-creak, grip-settle, weigh-catch (files kept).

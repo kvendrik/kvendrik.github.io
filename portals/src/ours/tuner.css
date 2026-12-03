@@ -1,0 +1,543 @@
+/* The workshop's sidebar (tuner.tsx). True black, light text in three greys, one warm accent for what you changed.
+   Type: Inter in three sizes and two weights: 15/600 for the title, 13/400 for everything you read (600 on the one
+   primary button), 11/600 tracked capitals for section heads and 11/400 for their summaries; tabular figures for
+   values; JetBrains Mono only in the copied block. Greys by role: #ededed what you act on, #a6a6a6 names, #8f8f8f
+   explanations (all at least 6:1 on black). Spacing on an 8 px grid: 24 px at the sides, 8 px between the
+   bars of one list, 16 px between kinds of thing, 24 px around each section. The controls are DialKit's, re-themed. */
+:root {
+  --tw-width: 344px;
+  --tw-bg: #000;
+  --tw-raise: #0f0f0f;
+  --tw-line: rgba(255, 255, 255, 0.09);
+  --tw-text: #ededed;
+  --tw-text-2: #a6a6a6;
+  --tw-text-3: #8f8f8f;
+  --tw-accent: #f3b46b;
+  --tw-font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --tw-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+
+/* ---- the game beside it ---- */
+body.tw-open #root,
+body.tw-open .portal-ui,
+body.tw-open #load,
+body.tw-open #bars i,
+body.tw-open #stair-veil,
+body.tw-open .tw-viewer {
+  right: var(--tw-width) !important;
+}
+body.tw-open #hint {
+  left: calc(50% - var(--tw-width) / 2);
+}
+body.tw-open #credits {
+  right: calc(var(--tw-width) + 16px);
+}
+.tw-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+}
+.tw-viewer > * {
+  pointer-events: auto;
+}
+
+/* ---- the sidebar ---- */
+.tw {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  width: var(--tw-width);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  background: var(--tw-bg);
+  border-left: 1px solid var(--tw-line);
+  color: var(--tw-text);
+  font: 400 13px/20px var(--tw-font);
+  letter-spacing: 0;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
+  user-select: none;
+  -webkit-user-select: none;
+  /* DialKit's theme, in black */
+  --dial-surface: #121212;
+  --dial-surface-hover: #1a1a1a;
+  --dial-surface-active: #2a2a2a;
+  --dial-surface-subtle: #121212;
+  --dial-text-root: var(--tw-text);
+  --dial-text-section: var(--tw-text-2);
+  --dial-text-label: var(--tw-text-2);
+  --dial-text-focus: #fff;
+  --dial-text-primary: var(--tw-text);
+  --dial-text-secondary: var(--tw-text-2);
+  --dial-text-tertiary: var(--tw-text-3);
+  --dial-border: var(--tw-line);
+  --dial-border-hover: #3a3a3a;
+  --dial-focus-ring: rgba(255, 255, 255, 0.7);
+  --dial-glass-bg: #0f0f0f;
+  --dial-dropdown-bg: #0f0f0f;
+  --dial-radius: 8px;
+  --dial-row-height: 40px;
+  --dial-row-gap: 8px;
+}
+.tw *,
+.tw *::before,
+.tw *::after {
+  box-sizing: border-box;
+}
+.tw button {
+  font: inherit;
+}
+.tw :focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.8);
+  outline-offset: 2px;
+}
+
+/* the header: title, copy, search; it stays while the rest scrolls */
+.tw-head {
+  flex: none;
+  padding: 24px 24px 16px;
+  display: grid;
+  gap: 16px;
+  border-bottom: 1px solid var(--tw-line);
+}
+.tw-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 32px;
+}
+.tw-title {
+  margin: 0;
+  font-size: 15px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--tw-text);
+}
+.tw-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-right: -8px;
+  padding: 0;
+  color: var(--tw-text-2);
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.tw-icon:hover {
+  color: var(--tw-text);
+  background: #141414;
+}
+.tw-copy-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.tw-primary {
+  height: 32px;
+  padding: 0 16px;
+  font-weight: 600 !important;
+  color: #000;
+  background: var(--tw-text);
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.tw-primary:hover {
+  background: #fff;
+}
+.tw-primary:active {
+  background: #cfcfcf;
+}
+.tw-count {
+  flex: 1;
+  color: var(--tw-text-3);
+  font-variant-numeric: tabular-nums;
+}
+.tw-count-on {
+  color: var(--tw-accent);
+}
+.tw-quiet {
+  height: 32px;
+  padding: 0 12px;
+  color: var(--tw-text-2);
+  background: none;
+  border: 1px solid var(--tw-line);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+.tw-quiet:hover:not(:disabled) {
+  color: var(--tw-text);
+  border-color: #3a3a3a;
+}
+.tw-quiet:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.tw-copied {
+  margin: 0;
+  padding: 12px 16px;
+  max-height: 160px;
+  overflow: auto;
+  font: 400 11px/16px var(--tw-mono);
+  color: var(--tw-text-2);
+  white-space: pre-wrap;
+  background: var(--tw-raise);
+  border: 1px solid var(--tw-line);
+  border-radius: 8px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.tw-search {
+  width: 100%;
+  height: 40px;
+  padding: 0 16px;
+  font: inherit;
+  color: var(--tw-text);
+  background: var(--tw-raise);
+  border: 1px solid var(--tw-line);
+  border-radius: 8px;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+  transition: border-color 0.15s;
+}
+.tw-search::placeholder {
+  color: var(--tw-text-3);
+}
+.tw-search:focus {
+  border-color: #4a4a4a;
+}
+.tw-search:focus-visible {
+  outline: none;
+  border-color: #8a8a8a;
+}
+
+/* the sections */
+.tw-body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 24px 40px;
+  scrollbar-width: thin;
+  scrollbar-color: #2a2a2a transparent;
+}
+.tw-section {
+  border-bottom: 1px solid var(--tw-line);
+}
+.tw-section > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 16px 0;
+  list-style: none;
+  cursor: pointer;
+}
+.tw-section > summary::-webkit-details-marker {
+  display: none;
+}
+.tw-section > summary::after {
+  content: "";
+  order: 3;
+  width: 6px;
+  height: 6px;
+  margin: 0 4px 0 8px;
+  border-right: 1.5px solid var(--tw-text-3);
+  border-bottom: 1.5px solid var(--tw-text-3);
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.2s, border-color 0.15s;
+}
+.tw-section[open] > summary::after {
+  transform: translateY(1px) rotate(-135deg);
+}
+.tw-section > summary:hover::after {
+  border-color: var(--tw-text);
+}
+.tw-section-title {
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tw-text);
+}
+.tw-section-title {
+  flex: none;
+}
+.tw-section-meta {
+  order: 2;
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--tw-text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tw-section-meta-on {
+  color: var(--tw-accent);
+}
+.tw-section-body {
+  display: grid;
+  gap: 8px;
+  padding: 0 0 24px;
+}
+.tw-row {
+  display: grid;
+  gap: 8px;
+}
+.tw-row + .tw-row,
+.tw-section-body > .tw-row:not(:first-child),
+.tw-section-body > * + .tw-row {
+  margin-top: 8px;
+}
+.tw-label {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--tw-text-2);
+}
+.tw-label-gap {
+  margin-top: 16px;
+}
+.tw-note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--tw-text-3);
+  text-wrap: pretty;
+}
+.tw-dim {
+  color: var(--tw-text-3);
+}
+.tw-miss {
+  display: none !important;
+}
+
+/* ---- DialKit's controls, in this sidebar ---- */
+.tw .dialkit-slider-label,
+.tw .dialkit-toggle-label,
+.tw .dialkit-labeled-control-label,
+.tw .dialkit-button,
+.tw .dialkit-segmented-button {
+  font-family: var(--tw-font);
+  font-size: 13px;
+  font-weight: 400;
+}
+.tw .dialkit-slider-label {
+  left: 16px;
+}
+.tw .dialkit-slider-value,
+.tw .dialkit-slider-input {
+  right: 16px;
+  font-family: var(--tw-font);
+  font-size: 13px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--tw-text-2);
+}
+/* the fill is the value: quiet, so eighteen bars read as a list, not a chart */
+.tw .dialkit-slider {
+  background: #0d0d0d;
+}
+.tw .dialkit-slider-fill {
+  background: #1f1f1f;
+}
+.tw .dialkit-slider:hover .dialkit-slider-fill {
+  background: #262626;
+}
+.tw .dialkit-slider-active .dialkit-slider-fill,
+.tw .dialkit-slider:focus-visible .dialkit-slider-fill {
+  background: #303030;
+}
+.tw .dialkit-slider-value::after {
+  content: var(--tw-unit, "");
+  margin-left: 1px;
+}
+/* the default (100%): a tick at the top and the bottom edge, clear of the label */
+.tw .tw-marked .dialkit-slider::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: var(--tw-mark);
+  width: 1px;
+  background: linear-gradient(rgba(255, 255, 255, 0.28) 0 6px, transparent 6px calc(100% - 6px), rgba(255, 255, 255, 0.28) calc(100% - 6px));
+  pointer-events: none;
+}
+.tw .tw-changed .dialkit-slider:hover .dialkit-slider-fill {
+  background: rgba(243, 180, 107, 0.2);
+}
+.tw .dialkit-slider-handle {
+  width: 2px;
+  height: 16px;
+  background: var(--tw-text-2);
+}
+.tw .dialkit-slider:hover .dialkit-slider-handle,
+.tw .dialkit-slider-active .dialkit-slider-handle {
+  background: var(--tw-text);
+}
+.tw .dialkit-slider:hover .dialkit-slider-label {
+  color: var(--tw-text);
+}
+.tw .tw-changed .dialkit-slider-value,
+.tw .tw-changed .dialkit-slider-input {
+  color: var(--tw-accent);
+}
+.tw .tw-changed .dialkit-slider-fill {
+  background: rgba(243, 180, 107, 0.16);
+}
+.tw .tw-changed.tw-dial .dialkit-slider-active .dialkit-slider-fill {
+  background: rgba(243, 180, 107, 0.24);
+}
+.tw .tw-changed .dialkit-labeled-control-label,
+.tw .tw-changed .dialkit-toggle-label {
+  color: var(--tw-accent);
+}
+.tw .dialkit-labeled-control {
+  height: 40px;
+  padding: 0 8px 0 16px;
+}
+.tw .dialkit-toggle {
+  padding: 0 16px;
+  height: 40px;
+}
+/* segmented: full width, equal parts, on a bar of its own */
+.tw .tw-seg .dialkit-segmented {
+  width: 100%;
+  height: 40px;
+  padding: 4px;
+  background: var(--dial-surface);
+  border-radius: 8px;
+}
+.tw .tw-seg .dialkit-segmented-button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: 6px;
+}
+.tw .tw-seg .dialkit-segmented-button[data-active="false"]:hover {
+  color: var(--tw-text);
+}
+.tw .tw-seg .dialkit-segmented-pill {
+  top: 4px;
+  bottom: 4px;
+  background: #2a2a2a;
+}
+/* buttons: two to a row */
+.tw .tw-buttons .dialkit-button-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.tw .tw-buttons .dialkit-button:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.tw .tw-buttons .dialkit-button {
+  min-height: 40px;
+  padding: 10px 16px;
+  line-height: 20px;
+  text-align: left;
+  color: var(--tw-text-2);
+}
+.tw .tw-buttons .dialkit-button:hover {
+  color: var(--tw-text);
+}
+.tw .tw-buttons .dialkit-button:active {
+  background: #2a2a2a;
+}
+
+/* recordings */
+.tw-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.tw-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+.tw-list b {
+  font-weight: 400;
+  color: var(--tw-text);
+}
+.tw-play {
+  height: 32px;
+  padding: 0 12px;
+  color: var(--tw-text-2);
+  background: var(--dial-surface);
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.tw-play:hover {
+  color: var(--tw-text);
+  background: var(--dial-surface-hover);
+}
+
+/* folded away: a slim tab on the right edge */
+.tw-closed {
+  top: 50%;
+  bottom: auto;
+  width: auto;
+  transform: translateY(-50%);
+  background: rgba(0, 0, 0, 0.8);
+  border: 1px solid var(--tw-line);
+  border-right: 0;
+  border-radius: 8px 0 0 8px;
+}
+.tw-tab {
+  writing-mode: vertical-rl;
+  padding: 16px 8px;
+  color: var(--tw-text-2);
+  background: none;
+  border: 0;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.tw-tab:hover {
+  color: var(--tw-text);
+}
+
+/* a phone: the sidebar over the game */
+@media (max-width: 760px) {
+  :root {
+    --tw-width: min(344px, 88vw);
+  }
+  body.tw-open #root,
+  body.tw-open .portal-ui,
+  body.tw-open #load,
+  body.tw-open #bars i,
+  body.tw-open #stair-veil,
+  body.tw-open .tw-viewer {
+    right: 0 !important;
+  }
+  body.tw-open #hint {
+    left: 50%;
+  }
+  body.tw-open #credits {
+    right: 12px;
+  }
+}

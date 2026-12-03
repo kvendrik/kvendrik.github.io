@@ -1,0 +1,6 @@
+The Stair Hall's door: CC0 (Creative Commons 0), from Freesound.
+- "Stone Slab Door Grinding - Heavy Rock Scrape (Mono)", Freesound sound 844329 (https://freesound.org/s/844329/), CC0.
+  grind-open.mp3: 5.55-7.05 s; grind-shut.mp3: 6.05-6.75 s; both high-passed at 45 Hz, low-passed, faded and loudness-matched (-20 LUFS).
+  slab-close.mp3 (the cistern's entry slab sliding shut, slowly): 4.95-8.80 s of the same recording, high-passed at
+  40 Hz, low-passed at 6.5 kHz, faded in 0.25 s and out 0.5 s, loudness-normalised (-19 LUFS). The thud and the settling
+  after it are synthesised.

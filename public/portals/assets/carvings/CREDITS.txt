@@ -1,0 +1,7 @@
+Carvings (sun, procession, fret, glyphs), each as a relief (<name>_*) and as line carving (<name>_line_*):
+  *_nor_gl.jpg, *_hac.jpg, carvings.json
+  Our own designs, drawn procedurally by port/tools/carvings.py and carvelib.py (no image traced or copied).
+  Released CC0. Inspired by pre-Columbian sculpture (the Mexica Sun Stone, Yaxchilan's lintels, Mitla's step frets).
+  The glyphs are invented and say nothing.
+  Maps: _nor_gl = OpenGL normal; _hac = R height, G ambient occlusion, B convexity (0.5 flat).
+The stone shown with them (assets/cistern): Poly Haven, large_sandstone_blocks and large_sandstone_blocks_01, CC0.

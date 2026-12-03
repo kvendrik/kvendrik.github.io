@@ -1,0 +1,23 @@
+Breath and body samples for the player (sounds/breath/)
+
+All source recordings are from Freesound and are released under Creative Commons 0 (public domain dedication,
+https://creativecommons.org/publicdomain/zero/1.0/). No attribution is required; it is given here anyway.
+The HQ MP3 previews were downloaded, single breaths (and rustles, pops) cut out at their natural edges, high-passed
+(110 Hz for breaths, to take out handling rumble), faded, levelled per kind (each source's inhales together, its exhales
+together, so each keeps its own variation) and re-encoded as mono 96 kbps MP3. Played back slightly low (about 0.95x,
+a big man), varied a few per cent, low-passed and trimmed to their slot in src/ours/bodySound.ts.
+
+Sources
+  512741  "Man breathing regularly then faster" by exe2be  CC0  https://freesound.org/people/exe2be/sounds/512741/
+  554907  "Male_Breath_Fast_Loop_Stereo.wav" by Nox_Sound  CC0  https://freesound.org/people/Nox_Sound/sounds/554907/
+  444726  "Male Breathing Exhale Grunts.wav" by gtrempe  CC0  https://freesound.org/people/gtrempe/sounds/444726/
+  788342  "Clothes movements (walking foley)" by xkeril  CC0  https://freesound.org/people/xkeril/sounds/788342/
+  390962  "Cracking joints.wav" by lucantunes  CC0  https://freesound.org/people/lucantunes/sounds/390962/
+
+Files (name: Freesound ID, the span in the preview)
+  soft-in-01..05, soft-out-01..05    512741  0.24-11.43 s (the even breaths: in through the nose, out through the mouth)
+  heavy-in-01..05, heavy-out-01..05  554907  0.06-5.08 s (fast breaths, about one a second)
+  deep-in-01..03, deep-out-01..03    444726  76.96-86.80 s (slower, effortful breaths)
+  grunt-01..04                       444726  90.82-99.69 s (exhale grunts; only for a real drop, low and quiet)
+  cloth-01..08                       788342  1.33-11.02 s (single clothing rustles)
+  knee-01..03                        390962  11.41-14.44 s (single joint pops, low-passed at 5 kHz)
