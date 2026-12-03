@@ -92,9 +92,12 @@ function meta(title, desc, url) {
 }
 const noTitle = (h) => h.replace(/<title>[^<]*<\/title>\s*/, "").replace(/<meta name="description"[^>]*>\s*/g, "");
 for (const f of fs.readdirSync(path.join(S, "release/site"))) copy(path.join(S, "release/site", f), path.join(PUB, f));
-fs.writeFileSync(path.join(PUB, "index.html"), page(noTitle(fs.readFileSync(path.join(OUT, "index.html"), "utf8")),
+fs.writeFileSync(path.join(PUB, "index.html"), page(noTitle(fs.readFileSync(path.join(OUT, "index.html"), "utf8")).replace('href="credits.md"', 'href="credits/"'),
   meta("Portals", "A first-person portal game concept that runs in the browser: wake in a buried cistern, find the portals, find the way out.", "https://kvendrik.com/portals/")));
 copy(path.join(OUT, "credits.md"), path.join(PUB, "credits.md"));
+// /portals/credits/: credits.md set as a plain page, rebuilt from the .md every release.
+mk(path.join(PUB, "credits"));
+fs.writeFileSync(path.join(PUB, "credits/index.html"), (await import("./mdpage.mjs")).creditsPage(fs.readFileSync(path.join(OUT, "credits.md"), "utf8")));
 copy(path.join(OUT, "LICENSE-codevember.txt"), path.join(PUB, "LICENSE-codevember.txt"));
 
 // 3. The workshop, one folder down, sharing the assets: <base href="../"> makes every relative URL resolve from

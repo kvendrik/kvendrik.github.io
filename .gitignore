@@ -13,4 +13,5 @@ public/**/*.html
 !public/skills/index.html
 !public/portals/index.html
 !public/portals/workshop/index.html
+!public/portals/credits/index.html
 __pycache__/
