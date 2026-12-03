@@ -90,6 +90,7 @@ kbd{font:700 11px/1 var(--f-mono);padding:2px 5px;border:1px solid var(--rule);b
 .sizes b{font:700 12px/16px var(--f-mono);letter-spacing:.06em;text-transform:uppercase}
 .sizes i{font:400 13px/1.35 var(--f-body);font-style:normal;color:var(--muted)}
 .sizes .sz{margin-top:auto;padding-top:6px;font:400 28px/1 var(--f-display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.btn .stale{opacity:.5}
 .sizes .sz.stale{opacity:.4;transition:opacity .2s}
 .sizes .sz.wait{font:400 14px/28px var(--f-body);color:var(--muted)}
 .sizes button[aria-checked=true]{background:var(--ink);color:var(--paper)}
@@ -134,7 +135,7 @@ button:focus-visible{outline:2px solid var(--rec);outline-offset:2px}
 <div class="wrap">
   <h1><button type="button" class="term" aria-expanded="false" data-tip="Why this exists: I went looking for a free, good-looking, simple Chrome extension to record my screen with sound. Everything I found was paid. Chrome can already do it on its own, so here it is: free, no sign-up, and nothing gets uploaded.">Record a tab <em>in 4K.</em></button></h1>
   <p class="lede">Pick a tab, press record, keep the file. It never leaves your computer.</p>
-  <p class="msg" id="msg" hidden></p>
+  <p class="msg" id="msg" role="status" aria-live="polite" hidden></p>
 
   <section class="result" id="result" hidden aria-label="Your recording">
     <div class="screen">
@@ -307,7 +308,7 @@ async function start() {
   try { rec = new MediaRecorder(new MediaStream([v, ...audioTracks]), { mimeType: fmt[0], videoBitsPerSecond: BITRATE[w], audioBitsPerSecond: 192000, videoKeyFrameIntervalDuration: 2000 }); }
   catch (e) { cleanup(); return say('Recorder failed: ' + e.message, true); }
   rec.ondataavailable = e => { if (e.data.size) { mine.push(e.data); bytes += e.data.size; } };
-  loadMB();
+  loadMB().catch(() => {});
   rec.onstop = async () => {
     const raw = new Blob(mine, { type: MIME }); mine.length = 0;
     cleanup();
@@ -346,7 +347,8 @@ async function start() {
 // (QuickTime among them) show as one frozen frame. Copy the same audio and video into a
 // regular file: no re-encoding, so it's quick and loses nothing.
 let mbP = null;
-const loadMB = () => mbP || (mbP = import('./mediabunny.min.mjs').catch(e => { mbP = null; throw e; }));
+const loadMB = () => mbP || (mbP = import('./mediabunny.min.mjs').catch(() => import('./mediabunny.min.mjs?retry=' + Date.now())).catch(e => { mbP = null; throw e; }));
+if (fmt) (window.requestIdleCallback || setTimeout)(() => loadMB().catch(() => {}));
 const outFormat = MB => fmt[1] === 'mp4' ? new MB.Mp4OutputFormat({ fastStart: false }) : new MB.WebMOutputFormat();
 async function tidy(raw) {
   try {
@@ -362,6 +364,7 @@ async function tidy(raw) {
     return new Blob([target.buffer], { type: MIME });
   } catch (e) {
     console.warn('Could not tidy the recording, keeping it as is', e);
+    if (!mbP) noTools = true;
     return raw;
   }
 }
@@ -376,7 +379,8 @@ function cleanup() {
 
 // ---------- the result: timeline, file size, download ----------
 let busy = false, saved = false, dur = 0, A = 0, B = 0, sw = 0, sh = 0, srcV = 0, srcA = 0;
-let rates = {}, exact = {}, job = 0, thumbJob = 0, measuring = 0, conv = null, canceled = false, thumbs = [];
+let rates = {}, exact = {}, job = 0, thumbJob = 0, measuring = 0, conv = null, canceled = false, thumbs = [], noTools = false, busyAt = 0;
+const samples = new Set();   // background size encodes, so every one of them can be stopped
 const MIN = 0.2, SAMPLE = 4;
 const tl = $('tl'), hA = $('hA'), hB = $('hB');
 const fine = t => { t = Math.max(0, t); const m = Math.floor(t / 60), x = t - m * 60; return m + ':' + x.toFixed(1).padStart(4, '0'); };
@@ -391,7 +395,7 @@ function spec(k) {
   if (BOX[k]) { const s = Math.min(BOX[k][0] / sw, BOX[k][1] / sh, 1); w = even(sw * s); h = even(sh * s); }
   // never more than the recording itself spends on the same picture, so every option is smaller
   const bps = k === 'orig' ? srcV : Math.min(target(w, h), srcV * 0.85 * Math.pow(w * h / (sw * sh), 0.75));
-  return { w, h, bps: Math.max(Math.round(bps), 3e5) };
+  return { w, h, bps: Math.max(Math.round(bps), 3e5), keep: k === 'orig' };
 }
 const trimmed = () => A > 0.05 || B < dur - 0.05;
 const key = k => `${k}|${A.toFixed(3)}|${B.toFixed(3)}`;
@@ -412,24 +416,29 @@ function sizesUI() {
     sz.classList.toggle('wait', !e);
     sz.classList.toggle('stale', !!e && !e[1] && !fresh(k));   // from the previous clip; a new size is on its way
     b.setAttribute('aria-checked', k === opt.out);
+    b.tabIndex = k === opt.out ? 0 : -1;
   });
   const o = estimate('orig'), c = estimate(opt.out);
   $('fileNote').textContent = c && o && opt.out !== 'orig' && o[0] / c[0] >= 1.5 ? `${times(o[0] / c[0])} smaller than the original` : '';
-  if (!busy) $('save').textContent = 'Download' + (c ? ' · ' + fmtSize(c) : '');
+  if (!busy) {
+    const sp = document.createElement('span');
+    if (c) { sp.textContent = fmtSize(c); sp.className = !c[1] && !fresh(opt.out) ? 'stale' : ''; }
+    $('save').replaceChildren('Download', ...(c ? [' · ', sp] : []));
+  }
 }
 function timelineUI() {
   const pct = t => (t / dur * 100) + '%';
   $('shL').style.width = pct(A); $('shR').style.left = pct(B);
   $('win').style.left = pct(A); $('win').style.width = ((B - A) / dur * 100) + '%';
   hA.style.left = pct(A); hB.style.left = pct(B);
-  [[hA, A], [hB, B]].forEach(([h, v]) => { h.setAttribute('aria-valuemin', 0); h.setAttribute('aria-valuemax', dur.toFixed(1)); h.setAttribute('aria-valuenow', v.toFixed(1)); h.setAttribute('aria-valuetext', fine(v)); });
+  [[hA, A, 0, B - MIN], [hB, B, A + MIN, dur]].forEach(([h, v, lo, hi]) => { h.setAttribute('aria-valuemin', lo.toFixed(1)); h.setAttribute('aria-valuemax', hi.toFixed(1)); h.setAttribute('aria-valuenow', v.toFixed(1)); h.setAttribute('aria-valuetext', fine(v)); });
   $('selLbl').textContent = trimmed() ? `Clip ${fine(A)} – ${fine(B)} · ${(B - A).toFixed(1)} s` : `Whole video · ${dur.toFixed(1)} s`;
   sizesUI();
 }
 function headUI(t) { $('ph').style.left = (t / dur * 100) + '%'; $('now').textContent = fine(t); }
 
 function clearResult() {
-  job++; thumbJob++; if (conv) conv.cancel().catch(() => {});
+  job++; thumbJob++; stopSamples(); if (conv) conv.cancel().catch(() => {});
   pv.onloadedmetadata = pv.onerror = null;
   pv.pause(); pv.removeAttribute('src'); pv.load();
   if (playUrl) { URL.revokeObjectURL(playUrl); playUrl = null; }
@@ -451,13 +460,14 @@ async function setupEdit() {
     const at = await input.getPrimaryAudioTrack();
     if (at) srcA = (await at.computePacketStats(500)).averageBitrate || 0;
     srcV = Math.max(3e5, blob.size * 8 / dur - srcA);
-  } catch (e) { console.warn(e); }
+  } catch (e) { console.warn(e); if (!MB) noTools = true; }
   if (tj !== thumbJob) return;
+  if (noTools) return toolsMissing();
   document.querySelectorAll('#sizes button').forEach(b => {
     const k = b.dataset.v, s = spec(k);
     const na = BOX[k] ? s.w >= sw : k === 'cmp' && target(sw, sh) > srcV * 0.8;
     markNA(b, na); b.title = na ? (BOX[k] ? 'Your recording is already this size or smaller' : 'Your recording is already this compact') : '';
-    b.querySelector('i').textContent = BOX[k] ? (na ? 'already smaller' : s.w + '×' + s.h) : k === 'cmp' ? (na ? 'already compact' : 'looks the same') : sw + '×' + sh;
+    b.querySelector('i').textContent = BOX[k] ? (na ? 'already smaller' : s.w + '×' + s.h) : k === 'cmp' ? (na ? 'already compact' : 'looks the same') : sw + '×' + sh + ', full quality';
   });
   opt.out = sizeBtn('cmp').classList.contains('na') ? 'orig' : 'cmp';
   timelineUI(); headUI(0);
@@ -465,6 +475,14 @@ async function setupEdit() {
   if (!vt) return;
   await makeThumbs(MB, vt, tj).catch(e => console.warn('thumbnails', e));
   if (tj === thumbJob && !busy) measure(job);
+}
+// the video tools couldn't load (offline, network blip): the recording is fine, but can't be edited here
+function toolsMissing() {
+  noTools = false;
+  $('cut').hidden = true;
+  document.querySelectorAll('#sizes button').forEach(b => { if (b.dataset.v !== 'orig') { markNA(b, true); b.querySelector('i').textContent = 'needs a connection'; } });
+  opt.out = 'orig'; timelineUI();
+  say('The video tools couldn’t load, so this recording can’t be trimmed or shrunk, and it may only play in Chrome. Download it now to keep it, or reconnect and reload the page for a recording that plays everywhere.', true);
 }
 const markNA = (b, on) => { b.classList.toggle('na', on); b.setAttribute('aria-disabled', on); };
 // the browser couldn't open the finished file: still let it be downloaded as it is
@@ -523,7 +541,7 @@ async function measure(my) {
       let got = 0, secs = 0;
       for (const [a, b] of wins) {
         if (my !== job) return;
-        got += (await encode(MB, spec(k), a, b, true)).byteLength; secs += b - a;
+        got += (await encode(MB, spec(k), a, b, true, null, () => my === job)).byteLength; secs += b - a;
       }
       if (my !== job) return;
       rates[k] = { r: got / secs, a: a0, b: b0 };
@@ -538,9 +556,13 @@ async function measure(my) {
   } catch (e) { if (my === job && !(e && e.name === 'ConversionCanceledError')) console.warn('measuring sizes', e); }
   finally { if (measuring === my) measuring = 0; }
 }
-async function encode(MB, s, a, b, sample, onp) {
+const stopSamples = () => samples.forEach(c => c.cancel().catch(() => {}));
+const stopped = () => Object.assign(new Error('stopped'), { name: 'ConversionCanceledError' });
+// alive(): whether whoever asked still wants the result; checked once the encoder is set up
+async function encode(MB, s, a, b, sample, onp, alive) {
   const target = new MB.BufferTarget();
-  const video = { forceTranscode: true, keyFrameInterval: SAMPLE, quality: new MB.Quality({ bitrate: s.bps, bitrateMode: 'variable' }) };
+  // Original keeps the recording's own bitrate throughout; the others spend bits only where needed
+  const video = { forceTranscode: true, keyFrameInterval: SAMPLE, quality: new MB.Quality({ bitrate: s.bps, bitrateMode: s.keep ? 'constant' : 'variable' }) };
   if (s.w !== sw || s.h !== sh) { video.width = s.w; video.height = s.h; video.fit = 'contain'; }
   const c = await MB.Conversion.init({
     input: new MB.Input({ source: new MB.BlobSource(blob), formats: MB.ALL_FORMATS }),
@@ -549,9 +571,10 @@ async function encode(MB, s, a, b, sample, onp) {
     trim: a > 0.05 || b < dur - 0.05 ? { start: a, end: b } : undefined, showWarnings: false,
   });
   if (!c.isValid) throw new Error('this browser can’t re-encode the video');
-  if (!sample && canceled) throw new Error('cancelled');
-  conv = c; if (onp) c.onProgress = onp;
-  try { await c.execute(); } finally { if (conv === c) conv = null; }
+  if (alive && !alive()) throw stopped();
+  if (sample) samples.add(c); else conv = c;
+  if (onp) c.onProgress = onp;
+  try { await c.execute(); } finally { samples.delete(c); if (conv === c) conv = null; }
   return target.buffer;
 }
 
@@ -570,7 +593,7 @@ function remeasure() {
   clearTimeout(remeasureT);
   remeasureT = setTimeout(() => {
     if (busy || !blob || $('edit').hidden) return;
-    job++; if (conv) conv.cancel().catch(() => {});
+    job++; stopSamples();
     measure(job);
   }, 600);
 }
@@ -633,7 +656,7 @@ $('sizes').addEventListener('keydown', e => {
   const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
   if (!d || busy) return;
   e.preventDefault();
-  const bs = [...document.querySelectorAll('#sizes button:not(.na)')], i = bs.findIndex(b => b.dataset.v === opt.out);
+  const bs = [...document.querySelectorAll('#sizes button:not(.na)')], i = bs.findIndex(b => b.dataset.v === (document.activeElement.dataset.v || opt.out));
   const nb = bs[(i + d + bs.length) % bs.length]; if (!nb) return;
   opt.out = nb.dataset.v; sizesUI(); nb.focus();
 });
@@ -644,19 +667,19 @@ const lockEdit = on => {
 };
 
 $('save').onclick = async () => {
-  if (busy) { if (!canceled) { canceled = true; $('save').textContent = 'Cancelling…'; if (conv) conv.cancel().catch(() => {}); } return; }
+  if (busy) { if (!canceled && performance.now() - busyAt > 700) { canceled = true; $('save').textContent = 'Cancelling…'; if (conv) conv.cancel().catch(() => {}); } return; }
   if (!blob) return;
-  busy = true; canceled = false; lockEdit(true); pv.pause();
+  busy = true; busyAt = performance.now(); canceled = false; lockEdit(true); pv.pause();
   const k = opt.out, kk = key(k), clip = trimmed();
   let paused = false;
   try {
     let out = blob;
     if (k !== 'orig' || clip) {
       $('save').textContent = 'Preparing… 0% · Cancel';
-      job++; paused = true; const bg = conv; if (bg) await bg.cancel().catch(() => {});      // pause the background measuring
+      job++; paused = true; await Promise.all([...samples].map(c => c.cancel().catch(() => {})));      // pause the background measuring
       const MB = await loadMB();
       if (canceled) throw new Error('cancelled');
-      const buf = await encode(MB, spec(k), A, B, false, p => { if (!canceled) $('save').textContent = `Preparing… ${Math.round(p * 100)}% · Cancel`; });
+      const buf = await encode(MB, spec(k), A, B, false, p => { if (!canceled) $('save').textContent = `Preparing… ${Math.round(p * 100)}% · Cancel`; }, () => !canceled);
       out = new Blob([buf], { type: MIME });
       exact[kk] = out.size;
     }
@@ -699,7 +722,7 @@ $('save').onclick = async () => {
     if (btn) { open === btn && (!HOVER || e.detail === 0) ? close() : show(btn); return; }
     if (!e.target.closest('.term-pop')) close();
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && open) { const b = open; close(); b.focus(); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && open) close(); });
   document.addEventListener('focusin', e => { const b = e.target.closest && e.target.closest('.term'); if (b && b.matches(':focus-visible')) show(b); });
   document.addEventListener('focusout', e => { if (open && e.target === open && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.term-pop'))) close(); });
   if (HOVER) {
