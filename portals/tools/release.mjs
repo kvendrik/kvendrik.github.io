@@ -142,6 +142,10 @@ for (const f of [...walk(PUB), ...walk(SRC)]) {
   if (u !== t) fs.writeFileSync(f, u);
 }
 
+// Cache busting: every reference gets ?v=<content hash> (see cachebust.mjs).
+const tagged = (await import("./cachebust.mjs")).cacheBust(PUB, walk);
+console.log(`cache busting: ${tagged} files hashed`);
+
 // 6. Nothing private may be left.
 // (built from pieces so this file doesn't flag itself)
 const BAD = [["/tm", "p/claude"], ["/ho", "me/user"], ["/ro", "ot/"], ["claude\\.ai/(arti", "fact|code)/"], ["@gm", "ail\\.com"], ["sess", "ion_[A-Za-z0-9]{16,}"]].map(([a, b]) => new RegExp(a + b, "i"));
