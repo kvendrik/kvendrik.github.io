@@ -23,6 +23,7 @@ import { windAmount } from "./29-portal/plants";
 (window as unknown as { __wind: unknown }).__wind = windAmount; // for checks (tools/): the plants' wind
 import { ambience } from "./ours/music";
 import { CanvasSlot } from "./ours/slot";
+import { uploadGradually } from "./ours/upload";
 
 extend(THREE as never);
 
@@ -143,6 +144,9 @@ function Warmup({ onReady }: { onReady: () => void }) {
           if (cancelled) return;
           progress(0.82, "Warming up the shaders");
         }
+        // Port (memory): the textures first, a few a frame (ours/upload.ts), hidden things' too, then the shaders.
+        await uploadGradually(gl, scene, undefined, () => cancelled);
+        if (cancelled) return;
         const hidden: THREE.Object3D[] = [];
         scene.traverse((o) => {
           if (o.visible) return;
@@ -246,6 +250,9 @@ function Pointer() {
   return null;
 }
 
+const PIXEL_BUDGET = 2.2e6;
+const pixelBudgetDpr = () => Math.max(0.75, Math.round(Math.sqrt(PIXEL_BUDGET / Math.max(1, innerWidth * innerHeight)) * 20) / 20);
+
 function App() {
   const making = useRef<Promise<never> | null>(null);
   const [autoTier, setAutoTier] = useState<QualityTier>(initialTier);
@@ -254,7 +261,16 @@ function App() {
   const settings = useCreateSettings(day.settings);
   const look = useMemo<Look>(() => ({ ...DEFAULT_LOOK, ...day.look }), []);
   const registry = useGrabRegistry();
-  const dpr = Math.min(topDpr(), day.maxDpr ?? Infinity);
+  // Port (memory): a pixel budget on top of the cap: every target the frame draws into (the scene's passes, the portals'
+  // views) is sized from the drawing buffer, so a big high-DPI screen (a 3024x1964 laptop at DPR 2) is held to about
+  // 2.2 million pixels; it follows the window's size.
+  const [budgetDpr, setBudgetDpr] = useState(pixelBudgetDpr);
+  useEffect(() => {
+    const resize = () => setBudgetDpr(pixelBudgetDpr());
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
+  }, []);
+  const dpr = Math.min(topDpr(), day.maxDpr ?? Infinity, budgetDpr);
   const tier = autoTier;
   const p = day.passes ?? {};
   info.tier = tier;

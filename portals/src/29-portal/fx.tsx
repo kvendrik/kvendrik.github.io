@@ -40,7 +40,7 @@ import { lehmer } from "../shared/engine/random";
 import { clock, edgeColours } from "./look";
 import { edgePoint, extent, isOpen } from "./portal";
 import { portals } from "./portals";
-import { ROOMS, type Opening, type Room } from "./world";
+import { roomsBuilt, type Opening, type Room } from "./world";
 
 // The air of the hall: the low sun pouring through the four slits as shafts of lit dust, motes drifting through them,
 // and the sparks, embers and droplets thrown off the portals' edges.
@@ -161,7 +161,7 @@ function shaftsFor(room: Room, sceneZ: any) {
 export function SunShafts({ room, extra }: { room: Room; extra?: Room[] }) {
   const parts = useMemo(
     () =>
-      [...ROOMS, ...(extra ?? [])]
+      roomsBuilt(extra)
         .filter((r) => r.openings.length)
         .map((r) => {
         const size = r.inside.max.clone().sub(r.inside.min).addScalar(1);
@@ -280,7 +280,7 @@ export function Motes({ count, room, extra }: { count: number; room: Room; extra
     for (let i = 0; i < count; i++) seeds.set([random(), random(), random(), random()], i * 4);
     const quad = new THREE.PlaneGeometry(1, 1);
     quad.setAttribute("aSeed", new THREE.InstancedBufferAttribute(seeds, 4));
-    return { quad, sets: [...ROOMS, ...(extra ?? [])].map((r) => motesFor(r, count, quad)) };
+    return { quad, sets: roomsBuilt(extra).map((r) => motesFor(r, count, quad)) };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the rooms are fixed for a visit.
   }, [count]);
   useDispose(parts.quad, ...parts.sets.map((s) => s.material));

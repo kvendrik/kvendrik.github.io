@@ -836,6 +836,8 @@ export function flagJoint(x: number, z: number, alongX: boolean): [number, numbe
 }
 
 export const ROOMS: Room[] = [hall(), gallery(), night(), court()];
+// Port (memory): the rooms a visit builds: a level (the cistern, the stair hall) alone, or else the hall's rooms.
+export const roomsBuilt = (extra?: Room[]): Room[] => (extra?.length ? [...extra] : [...ROOMS]);
 // A room built on its own, outside the game's list (a level being made): shown by passing it to Rooms, SunShafts and
 // Motes as `extra`, and set as the room with `room.current = CISTERN_ROOM`.
 export const CISTERN_ROOM = cistern();

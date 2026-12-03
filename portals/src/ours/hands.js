@@ -296,10 +296,12 @@ const KNIFE_SH = { // hand shapes for the knife, fitted to the scanned hand roun
   knife: [0.12, 0.18, 0.32, 0.40, 0.40, 0.34, 1.30, -0.05, 1.00, 0.50, 1.38, 0.0, 1.06, 0.50, 1.46, 0.04, 1.10, 0.50, 1.52, 0.08, 1.0, 0.3],
   kLoose: [0.10, 0.14, 0.30, 0.36, 0.34, 0.28, 1.18, -0.05, 0.90, 0.44, 1.25, 0.0, 0.95, 0.45, 1.32, 0.04, 1.00, 0.45, 1.40, 0.08, 0.92, 0.28],
   kOpen: [0.0, -0.10, -0.10, -0.02, 0.02, 0.02, 0.10, 0.10, 0.16, 0.08, 0.10, 0.02, 0.18, 0.08, 0.12, -0.08, 0.20, 0.10, 0.14, -0.16, 0.22, 0.10],
-  kPinch: [0.16, 0.28, 0.22, 0.34, 0.32, 0.28, 0.78, 0.02, 1.00, 0.48, 0.84, 0.0, 1.06, 0.50, 0.88, -0.03, 1.10, 0.50, 0.92, -0.08, 1.10, 0.48],
+  // (round 4) a pinch from above, the palm clear of the handle and the fingertips down its sides to the floor (fitted with
+  // knifeseq/node: no skin into the floor; it lies on its flat, so fingers wrapped under it went 35-40 mm into the stone)
+  kPinch: [0.16, -0.4, 0.18, 0.34, 0.27, 0.23, 0.461, 0.02, 0.591, 0.284, 0.496, 0.0, 0.626, 0.295, 0.442, -0.03, 0.553, 0.251, 0.381, -0.08, 0.455, 0.199],
   kWrapF: [0.20, 0.36, 0.24, 0.38, 0.38, 0.32, 1.00, 0.02, 1.02, 0.50, 1.08, 0.0, 1.08, 0.51, 1.14, -0.03, 1.12, 0.51, 1.20, -0.08, 1.12, 0.50],
-  kThumb0: [0.12, -0.05, 0.48, 0.18, 0.06, 0.16, 1.30, -0.05, 1.00, 0.50, 1.38, 0.0, 1.06, 0.50, 1.46, 0.04, 1.10, 0.50, 1.52, 0.08, 1.0, 0.3],
-  kThumb1: [0.12, -0.16, 0.40, 0.12, -0.04, 0.02, 1.30, -0.05, 1.00, 0.50, 1.38, 0.0, 1.06, 0.50, 1.46, 0.04, 1.10, 0.50, 1.52, 0.08, 1.0, 0.3],
+  kThumb0: [0.12, -0.02, 0.44, 0.18, 0.14, 0.14, 1.30, -0.05, 1.00, 0.50, 1.38, 0.0, 1.06, 0.50, 1.46, 0.04, 1.10, 0.50, 1.52, 0.08, 1.0, 0.3],
+  kThumb1: [0.12, -0.08, 0.38, 0.12, 0.06, 0.08, 1.30, -0.05, 1.00, 0.50, 1.38, 0.0, 1.06, 0.50, 1.46, 0.04, 1.10, 0.50, 1.52, 0.08, 1.0, 0.3],
   // the left hand: fingertips planted on the floor (kPlant); palm up under the blade, fingers curled a little round the
   // spine, the thumb up beside the near flat (kSup) and brushed over the edge (kSupT)
   kPlant: [0.04, -0.10, -0.25, -0.05, 0.05, 0.05, 0.32, 0.16, 0.30, 0.10, 0.30, 0.03, 0.30, 0.10, 0.30, -0.10, 0.30, 0.10, 0.32, -0.22, 0.30, 0.10],
@@ -322,7 +324,7 @@ const PICKUP_BEATS = [
   { t: 2.32, name: 'left hand pushes off; rising (breath out)' }, { t: 3.05, name: 'standing; the grip settles' }, { t: 3.6, name: 'end' },
 ];
 ACTIONS.knifePickup = {
-  dur: 3.6, busy: 3.3, fd: 0.035, knife: 'pickup', smooth: 1, stiff: 1.15, grab: 1.76, regrip: [2.3, 3.1], beats: PICKUP_BEATS,
+  dur: 3.6, busy: 3.3, fd: 0.035, knife: 'pickup', smooth: 1, stiff: 1.15, grab: 1.76, regrip: [2.0, 2.35], beats: PICKUP_BEATS,
   crouch: { y: -0.9, z: 0.52 }, lookBias: 0.27, // looks a little above it: it sits in the lower half, the shoulder below the frame // the bottom of the squat, for choosing the reach (camY, camZ)
   found: [[0, 1], [1.76, 1], [2.6, 0.8]],
   cam: [[0, 0], [3.6, 0]],
@@ -339,9 +341,9 @@ ACTIONS.knifePickup = {
     { t: 1.58, A: 'kGrab', S: 'kOpen', sw: 0.6 },                             // down round it
     { t: 1.76, A: 'kGrab', S: 'kPinch', te: 0.35 },                           // fingers close
     { t: 1.9, A: 'kGrab', S: 'kPinch', te: 0.6 },                             // squeeze (still a pinch: it lies on the floor)
-    { t: 2.04, A: 'kLift', S: 'kWrapF', te: 0.45 },                           // lift-off
-    { t: 2.18, A: 'kLift', d: SEQ_D(-0.014, 0, -0.03, 0.10), S: 'kWrapF', te: 0.5 }, // it dips in the wrist: the weight
-    { t: 2.34, A: 'kLift', d: SEQ_D(0.004, 0, 0.01), S: 'kWrapF', te: 0.35 },
+    { t: 2.04, A: 'kLift', S: 'kPinch', te: 0.45 },                           // lift-off: it slides into the palm (regrip)
+    { t: 2.18, A: 'kLift', d: SEQ_D(-0.014, 0, -0.03, 0.10), S: 'kLoose', te: 0.5 }, // it dips in the wrist: the weight; the fingers close round it
+    { t: 2.34, A: 'kLift', d: SEQ_D(0.004, 0, 0.01), S: 'knife', te: 0.35 },
     { t: 2.62, A: 'kTurn', S: 'knife', sw: 0.6, te: 0.3 },                   // rising, the hand turning palm up
     { t: 2.95, A: 'kRise', S: 'knife', te: 0.2 },                             // rising with it, the grip settling, palm toward him
     { t: 3.6, only: 'solo' }],
@@ -358,7 +360,7 @@ ACTIONS.knifePickup = {
 // 2. Looking it over (from carrying it, or straight on from standing up with it)
 const INSPECT_BEATS = [
   { t: 0.00, name: 'carrying' }, { t: 0.22, name: 'anticipation: dips' }, { t: 0.95, name: 'up before the eyes: one face (grip creaks)' },
-  { t: 1.75, name: 'rolling to the spine (sleeve)' }, { t: 2.2, name: 'the spine: thumb along it' },
+  { t: 1.25, name: 'thumb along the spine' }, { t: 1.75, name: 'turning it over at the wrist (sleeve)' }, { t: 2.3, name: 'half way: the spine' },
   { t: 2.95, name: 'the other face' }, { t: 3.65, name: 'tipped: the edge to the light (glint)' },
   { t: 4.15, name: 'the left hand steadies the blade' }, { t: 4.7, name: 'thumb tries the edge' }, { t: 5.0, name: 'and again' },
   { t: 5.5, name: 'left hand away; turning to the pommel' }, { t: 6.05, name: 'the carved head: a long look' },
@@ -372,18 +374,19 @@ ACTIONS.knifeInspect = {
   roll: [[0, 0], [1.6, 0], [2.2, -0.01], [2.9, 0.008], [3.6, 0], [7.6, 0]],
   R: [{ t: 0 },
     { t: 0.22, d: SEQ_D(-0.012, 0.006, -0.05), only: 'solo' },               // anticipation
-    { t: 0.95, A: 'kInA', S: 'knife', te: 0.3 },                              // up: one face
-    { t: 1.6, A: 'kInA', d: SEQ_D(0.003, -0.003, 0.015, 0, 0, -0.04), S: 'knife' },
-    { t: 2.2, A: 'kInS', S: 'kThumb0' },                                      // rolled to the spine, thumb onto it
-    { t: 2.6, A: 'kInS', d: SEQ_D(0.002, -0.002, 0.01), S: 'kThumb1' },      // and along it
-    { t: 2.75, A: 'kInS', S: 'knife' },
-    { t: 3.2, A: 'kInB', S: 'knife' },                                        // the other face
+    { t: 0.95, A: 'kInA', S: 'knife', te: 0.3 },                              // up, palm toward him: one face
+    { t: 1.25, A: 'kInA', d: SEQ_D(0.002, -0.002, 0.008), S: 'kThumb0' },    // the thumb onto the spine
+    { t: 1.6, A: 'kInA', d: SEQ_D(0.003, -0.003, 0.015, 0, 0, -0.04), S: 'kThumb1' }, // and along it
+    { t: 1.8, A: 'kInA', d: SEQ_D(0.003, -0.003, 0.015, 0, 0, -0.04), S: 'knife' }, // the grip closed again before it turns
+    { t: 2.3, A: 'kInS', S: 'knife' },                                        // turning it over at the wrist: the spine
+    { t: 3.2, A: 'kInB', S: 'knife' },                                        // the other face (the back of the hand toward him)
     { t: 3.45, A: 'kInB', d: SEQ_D(0.002, 0, 0, 0, 0, 0.04), S: 'knife' },
     { t: 3.85, A: 'kInE', S: 'knife', te: 0.25 },                             // the edge tipped to the light
     { t: 4.15, A: 'kInL', S: 'knife' },                                       // lowered a touch, edge up: the left hand steadies it
     { t: 5.4, A: 'kInL', d: SEQ_D(0.002, 0, 0, 0.02), S: 'knife' },
     { t: 6.05, A: 'kInP', S: 'knife' },                                       // the pommel's carved head
     { t: 6.75, A: 'kInP', d: SEQ_D(0.003, 0.004, 0.02, 0, 0, 0.05), S: 'knife' },
+    { t: 7.25, A: 'kCarry', S: 'knife' },                                     // back to carrying it, palm toward him
     { t: 7.6 }],
   L: [{ t: 0 }, { t: 3.7 },
     { t: 3.95, A: 'kSup', aw: 0.5, S: 'relaxed' },
@@ -448,7 +451,7 @@ function chainKnife(parts) {
   for (const k of tracks) if (!act[k].length) delete act[k];
   return act;
 }
-ACTIONS.knifeAll = chainKnife([['knifePickup', 3.0], ['knifeInspect', 6.85], ['knifeStow']]);
+ACTIONS.knifeAll = chainKnife([['knifePickup', 3.0], ['knifeInspect', 7.3], ['knifeStow']]); // (round 4) the put-away from the carry, palm toward him
 const KNIFE_ARMS = ['kCarry', 'kRise', 'kInA', 'kInS', 'kInB', 'kInE', 'kInL', 'kInP', 'kDown', 'kPocket', 'kPush', 'kApproach', 'kHover', 'kGrab', 'kLift', 'kTurn', 'kFloorL', 'kFloorUpL', 'kSupL'];
 for (const k of KNIFE_ARMS) ARMS[k] = (k.endsWith('L') ? ARMS.restL : ARMS.rest).slice(); // until solved (createHands)
 const SEQUENCES = ['discover', 'whatA', 'whatB', 'marvel', 'place', 'summon', 'peel', 'shut', 'closeAll', 'jump', 'land', 'through', 'knifePickup', 'knifeInspect', 'knifeStow', 'knifeAll'];
@@ -471,7 +474,9 @@ const POSES = Object.keys(DEBUG);
 // sRGB skin albedo for the procedural hand (back of hand, palm), and a tint for the scanned texture
 const TONES = {
   light: { back: [0.88, 0.70, 0.59], palm: [0.92, 0.74, 0.65], tint: [1.12, 1.08, 1.06], sss: [1.0, 0.40, 0.28], vein: 1.0 },
-  medium: { back: [0.70, 0.48, 0.36], palm: [0.80, 0.58, 0.47], tint: [1, 1, 1], sss: [1.0, 0.36, 0.22], vein: 0.6 },
+  // (knife worker, round 4) medium desaturated (back 49% -> 37%, palm 41% -> 32% saturation) and its scatter less red: under
+  // the cistern's warm light it read saturated orange
+  medium: { back: [0.66, 0.50, 0.415], palm: [0.76, 0.60, 0.515], tint: [1, 1, 1], sss: [0.88, 0.42, 0.31], vein: 0.6 },
   tan: { back: [0.60, 0.40, 0.28], palm: [0.77, 0.54, 0.42], tint: [0.80, 0.74, 0.70], sss: [0.95, 0.32, 0.18], vein: 0.35 },
   deep: { back: [0.36, 0.22, 0.15], palm: [0.64, 0.45, 0.36], tint: [0.50, 0.43, 0.40], sss: [0.80, 0.26, 0.15], vein: 0.12 },
 };
@@ -957,8 +962,8 @@ function skinMaterial(THREE, T, U, proc, src) {
     if (src.specularColor && m.specularColor) m.specularColor.copy(src.specularColor);
     if (src.normalScale && m.normalScale) m.normalScale.copy(src.normalScale);
     m.metalness = 0; m.roughness = 0.85;
-  } else { m.vertexColors = true; m.roughness = 0.52; m.ior = 1.4; m.specularIntensity = 0.55; }
-  m.sheen = 0.22; m.sheenRoughness = 0.5; m.sheenColor = new THREE.Color(0.85, 0.72, 0.66);
+  } else { m.vertexColors = true; m.roughness = 0.64; m.ior = 1.4; m.specularIntensity = 0.42; } // (round 4) rougher, a weaker sheen: it read as plastic
+  m.sheen = src ? 0.22 : 0.12; m.sheenRoughness = src ? 0.5 : 0.7; m.sheenColor = new THREE.Color(0.85, 0.72, 0.66);
   if (!T || !m.isNodeMaterial) return m;
   const { float, vec3, mix, sin, abs, pow, smoothstep, clamp, length, fwidth, dFdx, dFdy, cross, dot, normalize, sign, step, mod, floor, exp, Fn } = T;
   const one = float(1);
@@ -1542,14 +1547,14 @@ export function createHands(THREE, opts = {}) {
   // th, how far the grip slants across the palm (from the heel of the little finger up to the index's base). The flats
   // lie in the palm's plane, the edge toward the knuckles.
   // (knife worker, ceremonial knife) re-fitted to its oval handle, 21 mm across the flats and 26 mm spine to edge
-  const KGRIP = { carry: { c: [-0.018, -0.035, -0.061], th: 0.7 }, floor: { c: [-0.022, -0.036, -0.072], th: 0.4 } };
+  const KGRIP = { carry: { c: [-0.018, -0.035, -0.061], th: 0.7 }, floor: { c: [-0.018, -0.066, -0.101], th: 0.287 } }; // (round 4) floor: raised off the palm
   // The left hand's holds, for the mirrored solve (see leftArms): fingertips planted on the floor (the floor's frame:
   // c its origin under the fingertips, tilt the heel of the hand raised off it), and supporting the blade (the spine
   // across the fingers' palm side at `at` along the blade, the edge up away from the palm, the tip toward the thumb).
   // (round 4) where the carry and the look sit (camera space), which way the blade points, how far it turns over at the
   // wrist to show the other face (radians of pronation), and which way the grip frame's +X flat must face for the palm to
   // face the eye (+1: toward it; checked on the bench, knifeseq/r4)
-  const KPOSE = { carry: [0.13, -0.2, -0.37], carryBlade: [0.1, 0.8, -0.6], inspect: [0.06, -0.09, -0.33], inspectBlade: [0.15, 0.75, -0.65], turn: 2.5 };
+  const KPOSE = { carry: [0.13, -0.2, -0.37], carryBlade: [0.1, 0.8, -0.6], inspect: [0.06, -0.09, -0.33], inspectBlade: [0.15, 0.75, -0.65], turn: 2.9 };
   let KPALM = 1;
   const KLEFT = { plant: { c: [0.0, -0.05, -0.15], tilt: 0.28, wrist: [-0.85, 0.1, 0.0] }, sup: { c: [0.0, -0.022, -0.105], at: 0.13, roll: -0.75 } };
   const SX = new THREE.Matrix4().makeScale(-1, 1, 1), mirror = (M, out) => out.copy(SX).multiply(M).multiply(SX);

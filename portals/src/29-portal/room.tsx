@@ -50,7 +50,7 @@ import { buildPipes } from "./pipes";
 import { brickPier, lantern, plainBox, seenFaces, stoneBox } from "./shapes";
 import { cisternMoss, mossField } from "../ours/cisternMoss";
 import { cisternProps, cisternTextures, doorway, ENTRY_DOOR, entryDoor, entryDustMesh, forgetCisternTextures, type CisternTextures } from "./cistern";
-import { CISTERN, FLAG_ROW, inPool, inStairPool, ROOMS, STAIRHALL, type Box, type Kind, type Room, type RoomName } from "./world";
+import { CISTERN, FLAG_ROW, inPool, inStairPool, ROOMS, roomsBuilt, STAIRHALL, type Box, type Kind, type Room, type RoomName } from "./world";
 import { asRoomShape, buildStairhall, stairDoor, stairhallProps } from "./stairhall";
 import { chamberCarvings, chamberGeometry } from "./sideChamber";
 import { wakeSlope } from "../ours/wakes";
@@ -66,7 +66,10 @@ const ROOT = "assets/29-portal";
 // A touch screen takes every scan at 1k, made offline (portal/1k): sixteen 2k maps with their mips are some 350 MB of a
 // phone tab's memory, and 42 MB to download. Shrinking them on a canvas at load still decoded each at 2k first, a spike
 // in-app browsers on phones did not survive.
-const sized = (file: string) => (isTouch() && file.includes("_2k.") ? file.replace(`${ROOT}/`, `${ROOT}/1k/`).replace("_2k.", "_1k.") : file);
+// Port (memory): the normal and roughness maps are 1k everywhere (at play distance, tiled, they look the same, at a quarter
+// of the memory); a phone takes the colour at 1k too.
+const sized = (file: string) =>
+  (isTouch() || /_(nor_gl|nor|rough)_2k\./.test(file)) && file.includes("_2k.") ? file.replace(`${ROOT}/`, `${ROOT}/1k/`).replace("_2k.", "_1k.") : file;
 const FILES = {
   concrete: `${ROOT}/dirty_concrete_diff_2k.jpg`,
   concreteNormal: `${ROOT}/dirty_concrete_nor_gl_2k.jpg`,
@@ -103,12 +106,18 @@ const lighter = (t: THREE.Texture) => {
   t.image = canvas;
 };
 
-function useTextures(): Textures {
+// Port (memory): a level (the cistern, the stair hall) has its own scans (cistern.ts) and uses only these of the hall's;
+// the others stand in as one pixel, never drawn.
+const LEVEL_FILES: (keyof typeof FILES)[] = ["sand", "sandNormal", "moss", "bark", "barkNormal"];
+let unused: THREE.DataTexture | null = null;
+function useTextures(only?: (keyof typeof FILES)[]): Textures {
   const gl = useThree((s) => s.gl);
-  const keys = Object.keys(FILES) as (keyof typeof FILES)[];
+  const keys = only ?? (Object.keys(FILES) as (keyof typeof FILES)[]);
   const loaded = suspendRetried(() => Promise.all(keys.map((k) => loadRetried(new THREE.TextureLoader(), sized(FILES[k])))), ["portal-rooms", ...keys.map((k) => sized(FILES[k]))]);
   return useMemo(() => {
     const out = {} as Textures;
+    unused ??= Object.assign(new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1), { needsUpdate: true });
+    for (const k of Object.keys(FILES) as (keyof typeof FILES)[]) if (!keys.includes(k)) out[k] = unused;
     keys.forEach((k, i) => {
       const t = loaded[i] as THREE.Texture;
       if (isTouch()) lighter(t);
@@ -1076,10 +1085,11 @@ export function Rooms({ name, extra }: { name: RoomName; extra?: Room[] }) {
   const startTier = useRef(tier).current;
   // Started before the scans are asked for, so the two go on together. Taken once a visit (the next visit builds again:
   // what this one took is disposed when it ends).
-  const list = useRef([...ROOMS, ...(extra ?? [])]).current;
+  // Port (memory): a level is built alone; the hall's rooms only for the hall (its rooms switch in place).
+  const list = useRef(roomsBuilt(extra)).current;
   const buildKey = useMemo(() => ["portal-build", startTier, ...list.map((r) => r.name)] as string[], [startTier, list]);
   preload(() => prepareRooms(startTier, list), buildKey);
-  const tex = useTextures();
+  const tex = useTextures(extra?.length ? LEVEL_FILES : undefined);
   const prepared = useRef<Map<RoomName, Prepared> | null>(null);
   if (!prepared.current) prepared.current = suspendRetried(() => prepareRooms(startTier, list), buildKey);
   useEffect(() => clear(buildKey), [buildKey]);

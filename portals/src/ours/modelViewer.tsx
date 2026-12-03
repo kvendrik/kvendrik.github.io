@@ -390,7 +390,7 @@ class Viewer {
     this.wireMat.positionNode = positionLocal.add(normalLocal.mul(u.wireLift));
     // lights
     this.key.castShadow = true;
-    this.key.shadow.mapSize.set(2048, 2048);
+    this.key.shadow.mapSize.set(1024, 1024); // soft anyway (radius 5); memory: a second renderer over the game
     this.key.shadow.radius = 5;
     for (const l of [this.key, this.fill, this.rim]) this.scene.add(l, l.target);
     this.scene.add(this.holder, this.catcher, this.contact, this.grid, this.bounds);
@@ -414,7 +414,7 @@ class Viewer {
       return;
     }
     this.renderer = r;
-    r.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, 2));
+    r.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, 1.5)); // (memory: a second renderer, over the game)
     r.toneMapping = THREE.NeutralToneMapping;
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.shadowMap.enabled = true;

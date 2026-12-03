@@ -11,7 +11,32 @@ So: the left hand stays above the floor; carry palm toward the eye; inspect by t
 
 **Round 3, measured** (keep these when reworking): fingers sink into the handle at most 4 mm while carrying (3.4 mm on the floor pickup, 6.9 mm only for a moment while closing); the steadying left hand touches by 1.8 mm; the nearest geometry stays at least 0.14 m from the eye every frame; the motion looks the same at 60, 30, 20 and 10 fps (it was unstable at 20 before the fix).
 
-## Round 3 (knife worker): the ceremonial knife and a rebuilt sequence
+## Round 4 (knife worker): held palm toward you, turned at the wrist, put away straight down
+The user: "looks a lot better than what we had", with four notes, and what changed for each:
+1. "the left hand disappears in the floor": the planted fingertips sank 14.5 mm as the eye came down (the reach was solved
+   against last frame's camera). Now a floor clamp (hands.js `floorClamp`) lifts a hand whose lowest skin point (500
+   vertices skinned on the CPU) is below the floor, checked where the camera will be this frame (`predictGroup`). Checking
+   also showed the right hand's grab was 35-40 mm into the stone, with the fingers wrapped under a knife that lies on its
+   flat. The floor grip is now a pinch from above: the palm is clear of the handle and the fingertips go down its sides
+   (`KGRIP.floor`, `kPinch`, fitted by search). The fingers close round it as it lifts and slides into the palm
+   (regrip 2.0-2.35 s). Lowest skin over the whole sequence: +0.5 mm for both hands.
+2. "the back of his hand visible": the carry is now palm toward the eye (supinated), fingers wrapped round the handle,
+   blade up and out (`KPOSE.carry`, `PALM`). Palm-to-eye 0.97-1.0 on carrying, rising and looking.
+3. "rotate your hand at the wrist": the look starts from that palm-toward-you pose (one face, thumb along the spine).
+   It then turns over with `twist()`, a pure roll about the forearm's own axis (the anchor's last YXZ angle), so the
+   forearm's line and the wrist's place stay put. It turns 2.9 rad, which ends with the back of the hand toward him and
+   the other face showing (palm-to-eye -0.9). The grip stays closed through the turn: the thumb's stroke happens before
+   it.
+4. "you seem to home it up first": the put-away starts from the carry (the look returns there first) and goes straight
+   down, 0.2 m below the carry, out of the bottom of the frame. No lift, and only the hand and cuff show.
+
+Checks (knifeseq/node: a Node-only harness running the real hands.js and the knife, numbers without a browser):
+- floor: no skin below it;
+- grip: at most 4.4 mm skin into the handle, during the regrip; the carry is 4 mm;
+- left support: 2 mm;
+- thumb and finger joints never hyperextended (the lowest flexion is +0.02 rad);
+- near plane: on-screen geometry at least 0.13 m from the eye.
+
 The user: "completely trash right now. you have the right idea but the execution is so bad."
 
 ### What sells it in shipped games (studied before rebuilding), and what this does

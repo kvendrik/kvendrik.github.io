@@ -490,10 +490,13 @@ function Tuner() {
           <button className="tw-primary" onClick={copy}>
             {copied ? "Copied" : "Copy settings"}
           </button>
-          <span className={n ? "tw-count tw-count-on" : "tw-count"}>{n ? `${n} changed` : "All defaults"}</span>
-          <button className="tw-quiet" onClick={resetAll} disabled={!n}>
-            Reset
-          </button>
+          {/* a status, not a button; "Reset all" only once there is something to put back */}
+          <span className={n ? "tw-count tw-count-on" : "tw-count"} aria-live="polite">{n ? `${n} changed` : "Nothing changed"}</span>
+          {n ? (
+            <button className="tw-quiet" onClick={resetAll}>
+              Reset all
+            </button>
+          ) : null}
         </div>
         {copied ? (
           <pre className="tw-copied" aria-live="polite">

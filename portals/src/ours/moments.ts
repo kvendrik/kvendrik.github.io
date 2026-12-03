@@ -379,8 +379,8 @@ export const KNIFE_SFX: { pickup: Sfx[]; inspect: Sfx[]; stow: Sfx[]; carry: Sfx
   ],
   inspect: [
     { url: K("sleeve-turn"), at: 0.55, gain: 0.08, wet: 0.06 }, // brought up to the eyes: on 0.86
-    { url: K("sleeve-turn"), at: 1.6, gain: 0.11, wet: 0.06 }, // the wrist rolls it to the spine: on 1.9
-    { url: K("thumb-rust"), at: 2.33, gain: 0.1, wet: 0.05 }, // the thumb drawn along the spine: on 2.4
+    { url: K("thumb-rust"), at: 1.33, gain: 0.1, wet: 0.05 }, // (round 4) the thumb drawn along the spine, palm toward him: on 1.4
+    { url: K("sleeve-turn"), at: 1.75, gain: 0.11, wet: 0.06 }, // the wrist turns it over: on 2.05
     { url: K("sleeve-turn"), at: 2.6, gain: 0.08, wet: 0.06 }, // over to the other face: on 2.9
     { url: K("edge-ring"), at: 3.73, gain: 0.08, wet: 0.25 }, // a faint ring as the edge catches the light: on 3.85
     { url: K("thumb-rust"), at: 4.66, gain: 0.05, wet: 0.04 }, // the left thumb tries the edge: on 4.72

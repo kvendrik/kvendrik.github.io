@@ -18,7 +18,8 @@ import { CISTERN, CISTERN_ROOM } from "./world";
 
 const ROOT = "assets/cistern";
 // A touch screen takes the scans at 1k, as the other rooms' (room.tsx).
-const sized = (file: string) => (isTouch() ? `${ROOT}/1k/${file.replace("_2k.", "_1k.")}` : `${ROOT}/${file}`);
+// Port (memory): the normal and roughness maps at 1k everywhere (the same at play distance, a quarter of the memory).
+const sized = (file: string) => (isTouch() || /_(nor_gl|rough)_2k\./.test(file) ? `${ROOT}/1k/${file.replace("_2k.", "_1k.")}` : `${ROOT}/${file}`);
 const FILES = {
   // Dark weathered ashlar, a moulded course every three metres (Poly Haven, large_sandstone_blocks).
   wall: "large_sandstone_blocks_diff_2k.jpg",
