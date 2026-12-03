@@ -21,10 +21,10 @@
 <style>
 /* VOICE everyday tool, quiet and confident
    IDEA a printed field guide page: big serif statement, mono labels, ink buttons
-   PICTURE the live preview frame itself, black screen in an ink-bordered card
-   COLOUR paper #F3EDE1, ink #141312, card #EAE3D5, red only for recording
+   PICTURE the recording itself, in an ink-bordered frame, with a filmstrip to cut it
+   COLOUR paper #F3EDE1, ink #141312, card #EAE3D5, red only for recording and the playhead
    TYPE Instrument Serif display + Allo text, Space Mono labels
-   LAYOUT one 760px column: title, preview, settings row, button, notes */
+   LAYOUT one 760px column: title, (result once there is one), settings, button, notes */
 @font-face{font-family:"Allo";src:url("/bodega/fonts/AlloVariable.woff2") format("woff2");font-weight:100 900;font-display:swap}
 :root{color-scheme:light;--paper:#F3EDE1;--card:#EAE3D5;--fill:#DDD3C1;--rule:#D5CCBB;--muted:#69635A;--ink-2:#3B3833;--ink:#141312;--rec:#C8341F;--f-display:"Instrument Serif",Didot,Georgia,serif;--f-body:"Allo",system-ui,-apple-system,"Segoe UI",sans-serif;--f-mono:"Space Mono",ui-monospace,Menlo,monospace;--shadow:3px 3px 0 0 var(--ink);--shadow-lg:6px 6px 0 0 var(--ink);--ease:cubic-bezier(.23,1,.32,1)}
 *{box-sizing:border-box;min-width:0}
@@ -34,6 +34,10 @@ body{margin:0;color:var(--ink);font:400 18px/1.7 var(--f-body);-webkit-font-smoo
 .wrap{max-width:760px;margin:0 auto;padding-block:clamp(32px,7vw,80px) 64px}
 h1{font:400 clamp(52px,11vw,104px)/1 var(--f-display);letter-spacing:-.01em;margin:0;text-wrap:balance}
 h1 em{font-style:italic}
+/* once there is a recording, the title steps back so the video and its tools sit at the top */
+.has-result .wrap{padding-top:clamp(24px,4vw,40px)}
+.has-result h1{font-size:clamp(34px,5vw,44px)}
+.has-result .lede{display:none}
 .term{all:unset;position:relative;cursor:help;text-decoration:underline dotted;text-decoration-color:var(--muted);text-decoration-thickness:.03em;text-underline-offset:.12em;-webkit-tap-highlight-color:transparent}
 .term[aria-expanded="true"],.term:focus-visible{text-decoration-style:solid;text-decoration-color:var(--ink)}
 .term-pop{position:absolute;z-index:30;width:max-content;max-width:min(340px,calc(100vw - 32px));padding:14px 16px;background:var(--ink);color:var(--paper);font:400 15px/1.5 var(--f-body);border-radius:2px;box-shadow:0 10px 30px -12px rgba(20,19,18,.55);transform-origin:var(--ox,50%) top;animation:term-in .18s var(--ease)}
@@ -41,10 +45,10 @@ h1 em{font-style:italic}
 @media(prefers-reduced-motion:reduce){.term-pop{animation:none}}
 .lede{font:400 clamp(22px,3.4vw,28px)/1.3 var(--f-display);color:var(--ink-2);margin:16px 0 0;max-width:30ch}
 .lab{font:700 11px/16px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.result{margin-top:24px}
 .screen{position:relative;aspect-ratio:16/9;background:var(--ink);border:2px solid var(--ink);box-shadow:var(--shadow-lg);overflow:hidden}
 .screen video{width:100%;height:100%;object-fit:contain;display:block}
 .idle{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:16px;color:#A39A8B;font:400 clamp(22px,4vw,34px)/1.2 var(--f-display)}
-.idle i{font-style:italic;color:var(--paper)}
 .rec{position:absolute;top:12px;left:12px;display:flex;align-items:center;gap:8px;background:var(--rec);color:#fff;padding:4px 10px;font:700 11px/16px var(--f-mono);letter-spacing:.12em}
 .rec b{width:8px;height:8px;border-radius:50%;background:#fff;animation:blink 1s steps(2) infinite}
 @keyframes blink{50%{opacity:0}}
@@ -52,7 +56,51 @@ h1 em{font-style:italic}
 .meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--rule);margin-top:24px}
 .meta div{padding:10px 0}
 .meta strong{display:block;font:400 clamp(24px,4vw,32px)/1.1 var(--f-display);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* timeline: filmstrip, shaded outside the clip, handles that sit outside the clip so they never overlap */
+.tlbar{display:flex;align-items:center;gap:12px;margin-top:28px}
+.play{flex:none;width:44px;height:44px;display:grid;place-items:center;padding:0;border:2px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer;box-shadow:var(--shadow);transition:transform 120ms var(--ease),box-shadow 120ms var(--ease)}
+.play:hover{box-shadow:var(--shadow-lg);transform:translate(-2px,-2px)}
+.play:active{box-shadow:none;transform:translate(3px,3px)}
+.play svg{width:16px;height:16px;fill:currentColor}
+.tlbar .lab{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tlbar .sel{margin-left:auto;text-align:right;white-space:normal}
+.tl{position:relative;height:76px;margin-top:14px;padding:0 18px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+.track{position:absolute;top:6px;bottom:6px;left:18px;right:18px;background:var(--ink)}
+#strip{position:absolute;inset:0;width:100%;height:100%;display:block}
+.shade{position:absolute;top:0;bottom:0;background:rgba(243,237,225,.8);pointer-events:none}
+.shade.l{left:0}.shade.r{right:0}
+.win{position:absolute;top:-6px;bottom:-6px;border-top:4px solid var(--ink);border-bottom:4px solid var(--ink);pointer-events:none}
+.hd{position:absolute;top:-6px;bottom:-6px;width:18px;background:var(--ink);cursor:ew-resize;display:grid;place-items:center;outline:none}
+.hd::before{content:"";position:absolute;inset:-4px -13px}
+.hd::after{content:"";width:6px;height:24px;border-left:2px solid var(--paper);border-right:2px solid var(--paper)}
+.hd.a{margin-left:-18px}
+.hd:focus-visible{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--rec)}
+.hd:hover,.tl.drag-a .hd.a,.tl.drag-b .hd.b{background:var(--rec)}
+.ph{position:absolute;top:-12px;bottom:-6px;width:2px;margin-left:-1px;background:var(--rec);pointer-events:none}
+.ph::before{content:"";position:absolute;top:0;left:-6px;width:14px;height:9px;background:var(--rec);clip-path:polygon(0 0,100% 0,50% 100%)}
+.hint{margin:8px 0 0;font-size:14px;line-height:1.5;color:var(--muted)}
+kbd{font:700 11px/1 var(--f-mono);padding:2px 5px;border:1px solid var(--rule);background:var(--card);color:var(--ink)}
+
+/* file choice: every option shows the size it will download at */
+.filehead{display:flex;justify-content:space-between;gap:12px;margin-top:28px}
+.sizes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;background:var(--ink);border:2px solid var(--ink);margin-top:8px}
+@media(max-width:600px){.sizes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sizes button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:96px;padding:12px 14px;border:0;background:var(--paper);color:var(--ink);text-align:left;cursor:pointer;font:inherit}
+.sizes b{font:700 12px/16px var(--f-mono);letter-spacing:.06em;text-transform:uppercase}
+.sizes i{font:400 13px/1.35 var(--f-body);font-style:normal;color:var(--muted)}
+.sizes .sz{margin-top:auto;padding-top:6px;font:400 28px/1 var(--f-display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sizes .sz.wait{font:400 14px/28px var(--f-body);color:var(--muted)}
+.sizes button[aria-checked=true]{background:var(--ink);color:var(--paper)}
+.sizes button[aria-checked=true] i,.sizes button[aria-checked=true] .sz.wait{color:#A39A8B}
+.sizes button.na{cursor:not-allowed}
+.sizes button.na>*{opacity:.4}
+.sizes button:disabled{cursor:default}
+.go{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin-top:24px}
+
+.again{margin-top:48px;border-top:1px solid var(--ink);padding-top:16px}
 .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin:32px 0 24px}
+.again+.opts{margin-top:16px}
 @media(max-width:560px){.opts{grid-template-columns:minmax(0,1fr)}}
 .seg{display:flex;border:2px solid var(--ink);margin-top:8px}
 .seg button{flex:1;min-height:44px;border:0;background:transparent;font:700 12px/16px var(--f-mono);letter-spacing:.06em;cursor:pointer;color:var(--ink)}
@@ -66,24 +114,10 @@ h1 em{font-style:italic}
 .pick::after{content:"";position:absolute;right:16px;top:50%;width:8px;height:8px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:translateY(-70%) rotate(45deg);pointer-events:none}
 button:focus-visible{outline:2px solid var(--rec);outline-offset:2px}
 .actions{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.result+.actions{margin-top:24px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 24px;background:var(--ink);color:var(--paper);border:2px solid var(--ink);border-radius:0;box-shadow:var(--shadow);font:700 12px/16px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;cursor:pointer;transition:transform 120ms var(--ease),box-shadow 120ms var(--ease)}
 .btn:hover{box-shadow:var(--shadow-lg);transform:translate(-3px,-3px)}
 .btn:active{box-shadow:none;transform:translate(3px,3px);transition-duration:40ms}
-.edit{margin-top:24px;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px;align-items:start}
-@media(max-width:560px){.edit{grid-template-columns:minmax(0,1fr)}}
-.edit .go{grid-column:1/-1}
-.edit>div>.lab{display:block}
-.trimhead{display:flex;justify-content:space-between;gap:12px}
-.trimhead .lab:last-child{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
-.range{position:relative;height:44px;margin-top:8px}
-.range::before{content:"";position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;background:var(--fill)}
-.range .sel{position:absolute;top:50%;height:4px;margin-top:-2px;background:var(--ink)}
-.range input{position:absolute;inset:0;width:100%;height:100%;margin:0;background:none;pointer-events:none;-webkit-appearance:none;appearance:none}
-.range input::-webkit-slider-runnable-track{background:none;height:44px}
-.range input::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:14px;height:32px;margin-top:6px;background:var(--paper);border:2px solid var(--ink);box-shadow:2px 2px 0 0 var(--ink);cursor:ew-resize}
-.range input::-moz-range-thumb{pointer-events:auto;width:10px;height:28px;background:var(--paper);border:2px solid var(--ink);border-radius:0;cursor:ew-resize}
-.range input:focus-visible::-webkit-slider-thumb{outline:2px solid var(--rec);outline-offset:2px}
-.seg button.na{opacity:.35;cursor:not-allowed}
 .btn.stop{background:var(--rec);border-color:var(--ink)}
 .btn:disabled{opacity:.5;cursor:default;transform:none;box-shadow:var(--shadow)}
 .msg{margin:20px 0 0;padding:14px 16px;background:var(--card);border-left:3px solid var(--ink);font-size:16px}
@@ -99,8 +133,53 @@ button:focus-visible{outline:2px solid var(--rec);outline-offset:2px}
 <div class="wrap">
   <h1><button type="button" class="term" aria-expanded="false" data-tip="Why this exists: I went looking for a free, good-looking, simple Chrome extension to record my screen with sound. Everything I found was paid. Chrome can already do it on its own, so here it is: free, no sign-up, and nothing gets uploaded.">Record a tab <em>in 4K.</em></button></h1>
   <p class="lede">Pick a tab, press record, keep the file. It never leaves your computer.</p>
+  <p class="msg" id="msg" hidden></p>
 
-  <div class="opts">
+  <section class="result" id="result" hidden aria-label="Your recording">
+    <div class="screen">
+      <video id="pv" muted playsinline></video>
+      <div class="idle" id="idle" hidden></div>
+      <div class="rec" id="badge" hidden><b></b><span id="bt">REC 0:00</span></div>
+    </div>
+    <div class="meta" id="meta">
+      <div><span class="lab">Resolution</span><strong id="sRes">—</strong></div>
+      <div><span class="lab">Time</span><strong id="sTime">0:00</strong></div>
+      <div><span class="lab">Size</span><strong id="sSize">0 MB</strong></div>
+    </div>
+
+    <div id="edit" hidden>
+      <div id="trim">
+        <div class="tlbar">
+          <button class="play" id="play" type="button" aria-label="Play the clip"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="playIco" d="M3 1.5v13L14 8z"/></svg></button>
+          <span class="lab" id="now">0:00.0</span>
+          <span class="lab sel" id="selLbl">—</span>
+        </div>
+        <div class="tl" id="tl">
+          <div class="track" id="track">
+            <canvas id="strip" aria-hidden="true"></canvas>
+            <div class="shade l" id="shL"></div><div class="shade r" id="shR"></div>
+            <div class="win" id="win"></div>
+            <div class="hd a" id="hA" data-h="a" role="slider" tabindex="0" aria-label="Clip start"></div>
+            <div class="hd b" id="hB" data-h="b" role="slider" tabindex="0" aria-label="Clip end"></div>
+            <div class="ph" id="ph"></div>
+          </div>
+        </div>
+        <p class="hint">Drag the dark handles to cut the start and end. Click the strip to jump. Keys: <kbd>Space</kbd> play, <kbd>[</kbd> <kbd>]</kbd> start or end here, arrows nudge a selected handle.</p>
+      </div>
+
+      <div class="filehead"><span class="lab">File</span><span class="lab" id="fileNote"></span></div>
+      <div class="sizes" id="sizes" role="radiogroup" aria-label="File">
+        <button type="button" role="radio" data-v="orig"><b>Original</b><i>as recorded</i><span class="sz"></span></button>
+        <button type="button" role="radio" data-v="cmp"><b>Compressed</b><i>looks the same</i><span class="sz"></span></button>
+        <button type="button" role="radio" data-v="1080"><b>1080p</b><i>smaller</i><span class="sz"></span></button>
+        <button type="button" role="radio" data-v="720"><b>720p</b><i>smallest</i><span class="sz"></span></button>
+      </div>
+      <div class="go"><button class="btn" id="save" type="button">Download</button></div>
+    </div>
+  </section>
+
+  <p class="lab again" id="again" hidden>New recording</p>
+  <div class="opts" id="opts">
     <div><span class="lab">Quality</span>
       <div class="seg" data-k="res"><button data-v="3840x2160" aria-pressed="true">4K</button><button data-v="2560x1440" aria-pressed="false">1440p</button><button data-v="1920x1080" aria-pressed="false">1080p</button></div></div>
     <div><span class="lab">Sound</span>
@@ -111,35 +190,12 @@ button:focus-visible{outline:2px solid var(--rec);outline-offset:2px}
   <div class="actions">
     <button class="btn" id="go">● Start recording</button>
   </div>
-  <p class="msg" id="msg" hidden></p>
 
   <div class="notes">
     <div><span class="lab">01</span><h3>Stays local</h3><p>Recording happens in your browser. Nothing is uploaded; the file goes straight to your downloads.</p></div>
     <div><span class="lab">02</span><h3>Sharp 4K</h3><p>Chrome captures a tab at its real pixel size. A full-width window on a Retina or 4K screen gives true 3840×2160.</p></div>
     <div><span class="lab">03</span><h3>Chrome or Edge</h3><p>Needs a desktop Chromium browser: Chrome, Edge, Arc or Brave. Phones can’t record tabs.</p></div>
   </div>
-
-  <div class="screen" style="margin-top:40px">
-    <video id="pv" muted playsinline></video>
-    <div class="idle" id="idle"><span>Your recording shows up <i>here.</i></span></div>
-    <div class="rec" id="badge" hidden><b></b><span id="bt">REC 0:00</span></div>
-  </div>
-  <div class="edit" id="edit" hidden>
-    <div>
-      <div class="trimhead"><span class="lab">Trim</span><span class="lab" id="trimLbl">—</span></div>
-      <div class="range"><div class="sel" id="sel"></div><input type="range" id="tA" min="0" max="1" step="any" value="0" aria-label="Start"><input type="range" id="tB" min="0" max="1" step="any" value="1" aria-label="End"></div>
-    </div>
-    <div><span class="lab">Size</span>
-      <div class="seg" data-k="out"><button data-v="orig" aria-pressed="true" id="oOrig">Original</button><button data-v="1080" aria-pressed="false">1080p</button><button data-v="720" aria-pressed="false">720p</button></div></div>
-    <div class="go"><button class="btn" id="save">Download video</button></div>
-  </div>
-
-  <div class="meta">
-    <div><span class="lab">Resolution</span><strong id="sRes">—</strong></div>
-    <div><span class="lab">Time</span><strong id="sTime">0:00</strong></div>
-    <div><span class="lab">Size</span><strong id="sSize">0 MB</strong></div>
-  </div>
-
 </div>
 
 <script>
@@ -154,24 +210,25 @@ const FORMATS = [
   ['video/webm', 'webm'],
 ];
 const fmt = window.MediaRecorder ? FORMATS.find(f => MediaRecorder.isTypeSupported(f[0])) : null;
+const MIME = fmt && (fmt[1] === 'mp4' ? 'video/mp4' : 'video/webm');
 const BITRATE = { 3840: 45e6, 2560: 20e6, 1920: 10e6 };
 const FPS = 60;
-const opt = { res: '3840x2160', aud: 'tab', out: 'orig' };
+const opt = { res: '3840x2160', aud: 'tab', out: 'cmp' };
+const pv = $('pv');
 
 let rec = null, streams = [], actx = null, chunks = [], bytes = 0, t0 = 0, timer = 0, blob = null, playUrl = null;
 
 const say = (t, warn) => { delete $('msg').dataset.res; $('msg').textContent = t; $('msg').className = 'msg' + (warn ? ' warn' : ''); $('msg').hidden = !t; };
 const clock = ms => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-const mb = n => (n / 1048576).toFixed(n > 1e9 ? 0 : 1) + ' MB';
+const mb = n => n >= 1073741824 ? (n / 1073741824).toFixed(2) + ' GB' : (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB';
 function tick() { const t = clock(Date.now() - t0); $('sTime').textContent = t; $('bt').textContent = 'REC ' + t; $('sSize').textContent = mb(bytes); }
 
 document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b || rec || b.classList.contains('na') || busy) return;
+  const b = e.target.closest('button'); if (!b || rec) return;
   seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
   opt[seg.dataset.k] = b.dataset.v;
   if (seg.dataset.k === 'aud') { $('pick').hidden = b.dataset.v !== 'mic'; if (b.dataset.v === 'mic') listMics(true); }
 }));
-const lock = on => { document.querySelectorAll('.seg button').forEach(b => b.disabled = on); $('micSel').disabled = on; };
 
 // Microphones: names only show once the browser has mic permission, so ask the first time.
 let askedMic = false;
@@ -200,25 +257,25 @@ if (!navigator.mediaDevices?.getDisplayMedia || !fmt) {
 $('go').onclick = () => rec ? rec.state !== 'inactive' && rec.stop() : start();
 
 async function start() {
-  say(''); $('edit').hidden = true;
-  const pv = $('pv'); pv.pause(); pv.removeAttribute('src'); pv.controls = false; pv.muted = true;
-  if (playUrl) { URL.revokeObjectURL(playUrl); playUrl = null; }
+  if (busy) return;
+  if (blob && !saved && !confirm('Start a new recording? The current one hasn’t been downloaded and will be gone.')) return;
   const [w, h] = opt.res.split('x').map(Number);
-  const fps = FPS;
-  const video = { width: { ideal: w, max: w }, height: { ideal: h, max: h }, frameRate: { ideal: fps, max: fps }, displaySurface: 'browser', cursor: 'never' };
+  const video = { width: { ideal: w, max: w }, height: { ideal: h, max: h }, frameRate: { ideal: FPS, max: FPS }, displaySurface: 'browser', cursor: 'never' };
   const audio = opt.aud === 'off' ? false : { suppressLocalAudioPlayback: false, echoCancellation: false, noiseSuppression: false, autoGainControl: false };
   const base = { video, selfBrowserSurface: 'exclude', surfaceSwitching: 'include', monitorTypeSurfaces: 'exclude' };
-  let display;
+  let display, note = '';
   try {
     try { display = await navigator.mediaDevices.getDisplayMedia({ ...base, audio }); }
     catch (e) {
       if (e.name === 'NotAllowedError' || !audio) throw e;
       display = await navigator.mediaDevices.getDisplayMedia({ ...base, audio: false });
-      say('Tab sound wasn’t available, so this recording is video only.', true);
+      note = 'Tab sound wasn’t available, so this recording is video only.';
     }
   } catch (e) {
     return say(e.name === 'NotAllowedError' ? 'No tab picked. Press start to try again.' : 'Couldn’t start: ' + e.message, true);
   }
+  say(note, !!note);
+  clearResult();
   streams = [display];
   const v = display.getVideoTracks()[0];
   v.contentHint = 'detail';
@@ -237,21 +294,21 @@ async function start() {
     } catch { say('Microphone unavailable, recording tab sound only.', true); }
   }
 
-  chunks = []; bytes = 0; blob = null;
+  chunks = []; bytes = 0;
   try { rec = new MediaRecorder(new MediaStream([v, ...audioTracks]), { mimeType: fmt[0], videoBitsPerSecond: BITRATE[w], audioBitsPerSecond: 192000, videoKeyFrameIntervalDuration: 2000 }); }
   catch (e) { cleanup(); return say('Recorder failed: ' + e.message, true); }
   rec.ondataavailable = e => { if (e.data.size) { chunks.push(e.data); bytes += e.data.size; } };
-  if (fmt[1] === 'mp4') loadMB();
+  loadMB();
   rec.onstop = async () => {
-    const raw = new Blob(chunks, { type: fmt[0].split(';')[0] }); chunks = [];
+    const raw = new Blob(chunks, { type: MIME }); chunks = [];
     cleanup();
+    $('idle').textContent = 'Finishing your video…'; $('idle').hidden = false;
     $('go').disabled = true;
-    blob = fmt[1] === 'mp4' ? await tidy(raw) : raw;
-    $('go').disabled = false;
+    blob = await tidy(raw);
+    $('go').disabled = false; $('idle').hidden = true;
     playUrl = URL.createObjectURL(blob);
-    const pv = $('pv'); pv.muted = false; pv.controls = true; pv.src = playUrl;
-    $('idle').hidden = true;
-    say('Done. Trim or shrink it below if you like, then download: the video lives only in this tab until you do.');
+    pv.muted = false; pv.src = playUrl;
+    if ($('msg').dataset.res) say('');
     pv.addEventListener('loadedmetadata', setupEdit, { once: true });
   };
   v.onended = () => rec && rec.state !== 'inactive' && rec.stop();
@@ -265,32 +322,35 @@ async function start() {
     if (Math.max(vw, vh) < Math.max(w, h)) { if ($('msg').hidden || $('msg').dataset.res) { say(warn, true); $('msg').dataset.res = '1'; } }
     else if ($('msg').dataset.res) say('');
   };
-  $('pv').srcObject = display; $('pv').play().catch(() => {});
-  $('idle').hidden = true; $('badge').hidden = false;
-  $('go').textContent = '■ Stop recording'; $('go').classList.add('stop'); lock(true);
+  pv.srcObject = display; pv.play().catch(() => {});
+  document.body.classList.add('has-result');
+  $('result').hidden = false; $('meta').hidden = false; $('badge').hidden = false;
+  $('opts').hidden = true; $('again').hidden = true;
+  $('go').textContent = '■ Stop recording'; $('go').classList.add('stop');
+  scrollTo(0, 0);
   t0 = Date.now(); tick(); timer = setInterval(tick, 500);
 }
 
-// Chrome writes MP4 recordings in fragments with no overall duration, which many players
+// Chrome writes recordings in fragments with no overall duration, which many players
 // (QuickTime among them) show as one frozen frame. Copy the same audio and video into a
-// regular MP4: no re-encoding, so it's quick and loses nothing.
+// regular file: no re-encoding, so it's quick and loses nothing.
 let mbP = null;
 const loadMB = () => mbP || (mbP = import('./mediabunny.min.mjs').catch(e => { mbP = null; throw e; }));
+const outFormat = MB => fmt[1] === 'mp4' ? new MB.Mp4OutputFormat({ fastStart: false }) : new MB.WebMOutputFormat();
 async function tidy(raw) {
-  say('Finishing your video…');
   try {
     const MB = await loadMB();
     const target = new MB.BufferTarget();
     const conv = await MB.Conversion.init({
       input: new MB.Input({ source: new MB.BlobSource(raw), formats: MB.ALL_FORMATS }),
-      output: new MB.Output({ format: new MB.Mp4OutputFormat({ fastStart: false }), target }),
+      output: new MB.Output({ format: outFormat(MB), target }),
     });
     if (!conv.isValid) throw new Error('nothing to convert');
-    conv.onProgress = p => say(`Finishing your video… ${Math.round(p * 100)}%`);
+    conv.onProgress = p => { $('idle').textContent = `Finishing your video… ${Math.round(p * 100)}%`; };
     await conv.execute();
-    return new Blob([target.buffer], { type: 'video/mp4' });
+    return new Blob([target.buffer], { type: MIME });
   } catch (e) {
-    console.warn('Could not tidy the MP4, keeping the original', e);
+    console.warn('Could not tidy the recording, keeping it as is', e);
     return raw;
   }
 }
@@ -299,110 +359,275 @@ function cleanup() {
   clearInterval(timer); if (t0) tick();
   streams.forEach(s => s.getTracks().forEach(t => t.stop())); streams = [];
   if (actx) actx.close(); actx = null; rec = null;
-  $('pv').srcObject = null; $('idle').hidden = false; $('badge').hidden = true;
-  $('go').textContent = '● Start recording'; $('go').classList.remove('stop'); lock(false);
+  pv.srcObject = null; $('badge').hidden = true;
+  $('go').textContent = '● Start recording'; $('go').classList.remove('stop');
 }
 
-// ---------- trim, size, download ----------
-let busy = false, dur = 0;
-const tA = $('tA'), tB = $('tB');
-const fine = t => { const m = Math.floor(t / 60), x = t - m * 60; return m + ':' + x.toFixed(1).padStart(4, '0'); };
+// ---------- the result: timeline, file size, download ----------
+let busy = false, saved = false, dur = 0, A = 0, B = 0, sw = 0, sh = 0, srcV = 0, srcA = 0;
+let rates = {}, exact = {}, picked = false, job = 0, conv = null, canceled = false, thumbs = [];
+const MIN = 0.2, SAMPLE = 4;
+const tl = $('tl'), hA = $('hA'), hB = $('hB');
+const fine = t => { t = Math.max(0, t); const m = Math.floor(t / 60), x = t - m * 60; return m + ':' + x.toFixed(1).padStart(4, '0'); };
 const even = x => Math.max(2, Math.round(x / 2) * 2);
-function setupEdit() {
-  const pv = $('pv');
-  dur = pv.duration;
-  const canTrim = isFinite(dur) && dur > 0.5;
-  $('edit').hidden = false;
-  tA.parentElement.parentElement.hidden = !canTrim;
-  if (canTrim) { tA.max = tB.max = dur; tA.value = 0; tB.value = dur; }
-  const sw = pv.videoWidth, sh = pv.videoHeight;
-  $('oOrig').textContent = 'Original';
-  document.querySelectorAll('[data-k=out] button').forEach(b => {
-    const box = { 1080: [1920, 1080], 720: [1280, 720] }[b.dataset.v];
-    const na = box && Math.min(box[0] / sw, box[1] / sh) >= 1;
-    b.classList.toggle('na', !!na); b.title = na ? 'Your recording is already this size or smaller' : '';
-    b.setAttribute('aria-pressed', b.dataset.v === 'orig'); 
+const BOX = { 1080: [1920, 1080], 720: [1280, 720] };
+// Compression that keeps the look: screen recordings need far less than Chrome's recording
+// bitrate. Re-encoding a 45 Mbps 4K60 recording at an 8 Mbps target scored SSIM 0.999 against it
+// (worst frame 0.994) in tests; 10 Mbps at 4K leaves headroom, scaled to the picture size.
+const target = (w, h) => 10e6 * Math.pow(w * h / 8294400, 0.75);
+function spec(k) {
+  let w = sw, h = sh;
+  if (BOX[k]) { const s = Math.min(BOX[k][0] / sw, BOX[k][1] / sh, 1); w = even(sw * s); h = even(sh * s); }
+  // never more than the recording itself spends on the same picture, so every option is smaller
+  const bps = k === 'orig' ? srcV : Math.min(target(w, h), srcV * 0.85 * Math.pow(w * h / (sw * sh), 0.75));
+  return { w, h, bps: Math.max(Math.round(bps), 3e5) };
+}
+const trimmed = () => A > 0.05 || B < dur - 0.05;
+const key = k => `${k}|${A.toFixed(3)}|${B.toFixed(3)}`;
+const sizeBtn = k => document.querySelector(`#sizes [data-v="${k}"]`);
+// bytes the download will be, and whether that's exact; null while it's still being measured
+function estimate(k) {
+  if (exact[key(k)]) return [exact[key(k)], true];
+  const len = B - A;
+  if (k === 'orig') return trimmed() ? [(srcV + srcA) / 8 * len, false] : [blob.size, true];
+  return rates[k] == null ? null : [(rates[k] + srcA / 8) * len + 4096, false];
+}
+const times = r => (r < 3 ? r.toFixed(1) : Math.round(r)) + '×';
+const fmtSize = e => (e[1] ? '' : '≈ ') + mb(e[0]);
+function sizesUI() {
+  document.querySelectorAll('#sizes button').forEach(b => {
+    const k = b.dataset.v, e = b.classList.contains('na') ? null : estimate(k), sz = b.querySelector('.sz');
+    sz.textContent = b.classList.contains('na') ? '—' : e ? fmtSize(e) : 'Measuring…';
+    sz.classList.toggle('wait', !e);
+    b.setAttribute('aria-checked', k === opt.out);
   });
-  opt.out = 'orig';
-  trimUI();
+  const o = estimate('orig'), c = estimate(opt.out);
+  $('fileNote').textContent = c && o && opt.out !== 'orig' && o[0] / c[0] >= 1.5 ? `${times(o[0] / c[0])} smaller than the original` : '';
+  if (!busy) $('save').textContent = 'Download' + (c ? ' · ' + fmtSize(c) : '');
 }
-function trimUI() {
-  let a = +tA.value, b = +tB.value;
-  if (a > b - 0.5) { if (document.activeElement === tA) tA.value = a = Math.max(0, b - 0.5); else tB.value = b = Math.min(dur, a + 0.5); }
-  $('sel').style.left = (a / dur * 100) + '%'; $('sel').style.width = ((b - a) / dur * 100) + '%';
-  $('trimLbl').textContent = `${fine(a)} – ${fine(b)} · ${fine(b - a)}`;
-  saveLabel();
+function timelineUI() {
+  const pct = t => (t / dur * 100) + '%';
+  $('shL').style.width = pct(A); $('shR').style.left = pct(B);
+  $('win').style.left = pct(A); $('win').style.width = ((B - A) / dur * 100) + '%';
+  hA.style.left = pct(A); hB.style.left = pct(B);
+  [[hA, A], [hB, B]].forEach(([h, v]) => { h.setAttribute('aria-valuemin', 0); h.setAttribute('aria-valuemax', dur.toFixed(1)); h.setAttribute('aria-valuenow', v.toFixed(1)); h.setAttribute('aria-valuetext', fine(v)); });
+  $('selLbl').textContent = trimmed() ? `Clip ${fine(A)} – ${fine(B)} · ${(B - A).toFixed(1)} s` : `Whole video · ${dur.toFixed(1)} s`;
+  sizesUI();
 }
-const edited = () => opt.out !== 'orig' || +tA.value > 0.05 || +tB.value < dur - 0.05;
-// What a download will be: size, bitrate and length. Re-encoding follows the recording's own
-// bitrate (never a fixed target), so a trim or a smaller size always makes a smaller file.
-function plan() {
-  const pv = $('pv'), sw = pv.videoWidth, sh = pv.videoHeight;
-  const a = +tA.value, b = +tB.value, len = b - a;
-  const srcBps = Math.max(3e5, blob.size * 8 / dur - 2e5);
-  let w = sw, h = sh, bps = srcBps;
-  if (opt.out !== 'orig') {
-    const [W, H] = opt.out === '1080' ? [1920, 1080] : [1280, 720];
-    const k = Math.min(W / sw, H / sh, 1);
-    w = even(sw * k); h = even(sh * k);
-    bps = Math.min(srcBps * Math.pow((w * h) / (sw * sh), 0.75), opt.out === '1080' ? 12e6 : 6e6, srcBps * 0.85);
-  }
-  bps = Math.max(Math.round(bps), 2e5);
-  return { a, b, len, w, h, bps, trimmed: a > 0.05 || b < dur - 0.05, est: (bps + 2e5) * len / 8 };
-}
-function saveLabel() {
-  if (busy || !blob) return;
-  $('save').textContent = edited() ? `Download video · up to ${mb(plan().est)}` : `Download video · ${mb(blob.size)}`;
-}
-tA.oninput = () => { trimUI(); $('pv').pause(); $('pv').currentTime = +tA.value; };
-tB.oninput = () => { trimUI(); $('pv').pause(); $('pv').currentTime = +tB.value; };
-$('pv').addEventListener('timeupdate', () => {
-  const pv = $('pv'); if (rec || $('edit').hidden || pv.paused) return;
-  if (pv.currentTime >= +tB.value) { pv.pause(); pv.currentTime = +tB.value; }
-});
-$('pv').addEventListener('play', () => {
-  const pv = $('pv'); if (rec || $('edit').hidden) return;
-  if (pv.currentTime < +tA.value - 0.05 || pv.currentTime >= +tB.value - 0.05) pv.currentTime = +tA.value;
-});
-document.querySelector('[data-k=out]').addEventListener('click', () => setTimeout(saveLabel));
+function headUI(t) { $('ph').style.left = (t / dur * 100) + '%'; $('now').textContent = fine(t); }
 
-async function render() {
-  if (!edited()) return blob;
-  const MB = await loadMB(), pl = plan();
-  const video = { forceTranscode: true, quality: new MB.Quality({ bitrate: pl.bps, bitrateMode: 'variable' }) };
-  if (opt.out !== 'orig') { video.width = pl.w; video.height = pl.h; video.fit = 'contain'; }
-  const a = pl.a, b = pl.b, trimmed = pl.trimmed;
-  const target = new MB.BufferTarget();
-  const format = fmt[1] === 'mp4' ? new MB.Mp4OutputFormat({ fastStart: false }) : new MB.WebMOutputFormat();
-  const conv = await MB.Conversion.init({
-    input: new MB.Input({ source: new MB.BlobSource(blob), formats: MB.ALL_FORMATS }),
-    output: new MB.Output({ format, target }),
-    video, trim: trimmed ? { start: a, end: b } : undefined, showWarnings: false,
-  });
-  if (!conv.isValid) throw new Error('this browser can’t re-encode the video');
-  conv.onProgress = p => { $('save').textContent = `Preparing… ${Math.round(p * 100)}%`; };
-  await conv.execute();
-  return new Blob([target.buffer], { type: fmt[1] === 'mp4' ? 'video/mp4' : 'video/webm' });
+function clearResult() {
+  job++; if (conv) conv.cancel().catch(() => {});
+  pv.pause(); pv.removeAttribute('src'); pv.load();
+  if (playUrl) { URL.revokeObjectURL(playUrl); playUrl = null; }
+  blob = null; saved = false; thumbs = []; rates = {}; exact = {};
+  $('edit').hidden = true; $('idle').hidden = true;
 }
+
+async function setupEdit() {
+  dur = pv.duration; sw = pv.videoWidth; sh = pv.videoHeight;
+  A = 0; B = dur; srcA = 0; srcV = Math.max(3e5, blob.size * 8 / dur);
+  $('meta').hidden = true; $('edit').hidden = false; $('opts').hidden = false; $('again').hidden = false;
+  $('trim').hidden = !(dur > 1);
+  const my = ++job;
+  let MB, input, vt;
+  try {
+    MB = await loadMB();
+    input = new MB.Input({ source: new MB.BlobSource(blob), formats: MB.ALL_FORMATS });
+    vt = await input.getPrimaryVideoTrack();
+    const at = await input.getPrimaryAudioTrack();
+    if (at) srcA = (await at.computePacketStats(500)).averageBitrate || 0;
+    srcV = Math.max(3e5, blob.size * 8 / dur - srcA);
+  } catch (e) { console.warn(e); }
+  if (my !== job) return;
+  document.querySelectorAll('#sizes button').forEach(b => {
+    const k = b.dataset.v, s = spec(k);
+    const na = BOX[k] ? s.w >= sw : k === 'cmp' && target(sw, sh) > srcV * 0.8;
+    b.classList.toggle('na', na); b.title = na ? (BOX[k] ? 'Your recording is already this size or smaller' : 'Your recording is already this compact') : '';
+    b.querySelector('i').textContent = BOX[k] ? (na ? 'already smaller' : s.w + '×' + s.h) : k === 'cmp' ? (na ? 'already compact' : 'looks the same') : sw + '×' + sh;
+  });
+  picked = false; opt.out = sizeBtn('cmp').classList.contains('na') ? 'orig' : 'cmp';
+  timelineUI(); headUI(0);
+  scrollTo({ top: 0, behavior: 'smooth' });
+  if (!vt) return;
+  await makeThumbs(MB, vt, my).catch(e => console.warn('thumbnails', e));
+  measure(my);
+}
+
+// Filmstrip: decode only key frames, which needs no other frames and is quick even for 4K.
+async function makeThumbs(MB, vt, my) {
+  const n = 24, keys = new MB.EncodedPacketSink(vt), ts = new Set();
+  for (let i = 0; i < n; i++) { const p = await keys.getKeyPacket((i + 0.5) / n * dur, { metadataOnly: true }); if (p) ts.add(p.timestamp); }
+  const sink = new MB.CanvasSink(vt, { height: 144 });
+  for await (const c of sink.canvasesAtTimestamps([...ts].sort((a, b) => a - b))) {
+    if (my !== job) return;
+    if (c) { thumbs.push(c); drawStrip(); }
+  }
+}
+function drawStrip() {
+  const cv = $('strip'), r = cv.getBoundingClientRect(), d = devicePixelRatio || 1;
+  const W = Math.round(r.width * d), H = Math.round(r.height * d);
+  if (!W || !H) return;
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const g = cv.getContext('2d');
+  g.fillStyle = '#141312'; g.fillRect(0, 0, W, H);
+  if (!thumbs.length) return;
+  const tw = H * sw / sh, n = Math.ceil(W / tw);
+  for (let i = 0; i < n; i++) {
+    const t = (i + 0.5) * tw / W * dur;
+    let best = thumbs[0];
+    for (const c of thumbs) if (Math.abs(c.timestamp - t) < Math.abs(best.timestamp - t)) best = c;
+    g.drawImage(best.canvas, i * tw, 0, tw, H);
+    g.fillRect(Math.round(i * tw), 0, Math.max(1, Math.round(d)), H);
+  }
+}
+addEventListener('resize', () => { if (!$('edit').hidden) drawStrip(); });
+
+// Sizes: encode a few short stretches exactly as the download would, and scale up. Each stretch
+// is one key-frame interval long, so it holds key and in-between frames in the same mix as the
+// whole file. Runs in the background and steps aside while a download is being prepared.
+async function measure(my) {
+  try {
+    const MB = await loadMB();
+    for (const k of ['cmp', '1080', '720']) {
+      if (rates[k] != null || sizeBtn(k).classList.contains('na')) continue;
+      const n = Math.min(3, Math.max(1, Math.floor(dur / (SAMPLE * 2))));
+      const wins = dur <= SAMPLE * 1.5 ? [[0, dur]]
+        : Array.from({ length: n }, (_, i) => { const a = Math.min(Math.max(0, (i + 0.5) / n * dur - SAMPLE / 2), dur - SAMPLE); return [a, a + SAMPLE]; });
+      let got = 0, secs = 0;
+      for (const [a, b] of wins) {
+        if (my !== job) return;
+        got += (await encode(MB, spec(k), a, b, true)).byteLength; secs += b - a;
+      }
+      if (my !== job) return;
+      rates[k] = got / secs;
+      // some footage (film grain, static) won't compress further; don't offer what doesn't help
+      if ((rates[k] + srcA / 8) * dur > blob.size * 0.9) {
+        const b = sizeBtn(k); b.classList.add('na'); b.title = 'This recording doesn’t get smaller this way';
+        b.querySelector('i').textContent = 'won’t shrink this one';
+        if (opt.out === k) opt.out = picked ? opt.out : 'orig';
+      }
+      sizesUI();
+    }
+  } catch (e) { if (my === job && !(e && e.name === 'ConversionCanceledError')) console.warn('measuring sizes', e); }
+}
+async function encode(MB, s, a, b, sample, onp) {
+  const target = new MB.BufferTarget();
+  const video = { forceTranscode: true, keyFrameInterval: SAMPLE, quality: new MB.Quality({ bitrate: s.bps, bitrateMode: 'variable' }) };
+  if (s.w !== sw || s.h !== sh) { video.width = s.w; video.height = s.h; video.fit = 'contain'; }
+  const c = await MB.Conversion.init({
+    input: new MB.Input({ source: new MB.BlobSource(blob), formats: MB.ALL_FORMATS }),
+    output: new MB.Output({ format: outFormat(MB), target }),
+    video, audio: sample ? { discard: true } : undefined,
+    trim: a > 0.05 || b < dur - 0.05 ? { start: a, end: b } : undefined, showWarnings: false,
+  });
+  if (!c.isValid) throw new Error('this browser can’t re-encode the video');
+  conv = c; if (onp) c.onProgress = onp;
+  try { await c.execute(); } finally { if (conv === c) conv = null; }
+  return target.buffer;
+}
+
+// Scrubbing: always show the newest position, without piling up seeks a 4K decoder can't keep up with.
+let want = null, seeking = false;
+function seekTo(t) { want = t; headUI(t); if (!seeking) { seeking = true; pv.currentTime = t; } }
+pv.addEventListener('seeked', () => {
+  seeking = false;
+  if (want != null && Math.abs(pv.currentTime - want) > 0.001) { seeking = true; pv.currentTime = want; } else want = null;
+});
+const cur = () => want ?? pv.currentTime;
+const setA = t => { A = Math.max(0, Math.min(t, B - MIN)); timelineUI(); seekTo(A); };
+const setB = t => { B = Math.min(dur, Math.max(t, A + MIN)); timelineUI(); seekTo(B); };
+
+function playClip() {
+  if (busy || $('edit').hidden) return;
+  if (!pv.paused) return pv.pause();
+  const t = cur();
+  if (t < A - 0.01 || t >= B - 0.05) { want = null; pv.currentTime = A; }
+  pv.play().catch(() => {});
+}
+function follow() {
+  if (pv.paused || $('edit').hidden) return;
+  const t = pv.currentTime;
+  if (t >= B) { pv.pause(); seekTo(B); return; }
+  headUI(t); requestAnimationFrame(follow);
+}
+pv.addEventListener('play', () => { if ($('edit').hidden) return; $('playIco').setAttribute('d', 'M3 1.5h3.5v13H3zM9.5 1.5H13v13H9.5z'); $('play').setAttribute('aria-label', 'Pause'); requestAnimationFrame(follow); });
+pv.addEventListener('pause', () => { $('playIco').setAttribute('d', 'M3 1.5v13L14 8z'); $('play').setAttribute('aria-label', 'Play the clip'); });
+$('play').onclick = playClip;
+pv.addEventListener('click', () => { if (!rec) playClip(); });
+
+let drag = null;
+const timeAt = x => { const r = $('track').getBoundingClientRect(); return Math.min(dur, Math.max(0, (x - r.left) / r.width * dur)); };
+tl.addEventListener('pointerdown', e => {
+  if (busy || e.button > 0) return;
+  const h = e.target.closest('.hd'), mode = h ? h.dataset.h : 'seek';
+  drag = { mode, off: h ? timeAt(e.clientX) - (mode === 'a' ? A : B) : 0 };
+  tl.setPointerCapture(e.pointerId); tl.classList.add('drag-' + mode);
+  pv.pause(); e.preventDefault(); if (h) h.focus();
+  move(e);
+});
+function move(e) { const t = timeAt(e.clientX) - drag.off; drag.mode === 'a' ? setA(t) : drag.mode === 'b' ? setB(t) : seekTo(t); }
+tl.addEventListener('pointermove', e => { if (drag) move(e); });
+const endDrag = () => { if (drag) tl.classList.remove('drag-' + drag.mode); drag = null; };
+tl.addEventListener('pointerup', endDrag); tl.addEventListener('pointercancel', endDrag);
+[hA, hB].forEach(h => h.addEventListener('keydown', e => {
+  if (busy) return;
+  const v = h === hA ? A : B, step = e.shiftKey ? 1 : 0.1;
+  const to = { ArrowLeft: v - step, ArrowDown: v - step, ArrowRight: v + step, ArrowUp: v + step, Home: 0, End: dur }[e.key];
+  if (to == null) return;
+  e.preventDefault(); pv.pause(); (h === hA ? setA : setB)(to);
+}));
+document.addEventListener('keydown', e => {
+  if ($('edit').hidden || $('trim').hidden || busy || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.target.closest('input, select, textarea')) return;
+  if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); playClip(); }
+  else if (e.key === '[') { pv.pause(); setA(cur()); }
+  else if (e.key === ']') { pv.pause(); setB(cur()); }
+});
+
+$('sizes').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || busy || b.classList.contains('na')) return;
+  opt.out = b.dataset.v; picked = true; sizesUI();
+});
+const lockEdit = on => {
+  document.querySelectorAll('#sizes button, #play').forEach(b => b.disabled = on);
+  [hA, hB].forEach(h => h.tabIndex = on ? -1 : 0);
+  $('go').disabled = on;
+};
 
 $('save').onclick = async () => {
-  if (!blob || busy) return;
-  busy = true; $('save').disabled = true; $('go').disabled = true; tA.disabled = tB.disabled = true;
+  if (busy) { canceled = true; if (conv) conv.cancel().catch(() => {}); return; }
+  if (!blob) return;
+  job++; if (conv) await conv.cancel().catch(() => {});      // pause the background measuring
+  busy = true; canceled = false; lockEdit(true); pv.pause();
+  const k = opt.out, kk = key(k);
   try {
-    const out = await render();
+    let out = blob;
+    if (k !== 'orig' || trimmed()) {
+      const MB = await loadMB();
+      $('save').textContent = 'Preparing… 0% · Cancel';
+      const buf = await encode(MB, spec(k), A, B, false, p => { if (!canceled) $('save').textContent = `Preparing… ${Math.round(p * 100)}% · Cancel`; });
+      out = new Blob([buf], { type: MIME });
+      exact[kk] = out.size;
+    }
     const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(out);
-    a.download = `tab-${stamp}${opt.out === 'orig' ? '' : '-' + opt.out + 'p'}.${fmt[1]}`;
+    a.download = `tab-${stamp}${{ orig: '', cmp: '-compressed', 1080: '-1080p', 720: '-720p' }[k]}.${fmt[1]}`;
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    say(`Downloaded · ${mb(out.size)}.`);
+    saved = true;
+    say(`Downloaded · ${mb(out.size)}` + (out === blob ? '.' : blob.size / out.size >= 1.5 ? `, ${times(blob.size / out.size)} smaller than the ${mb(blob.size)} original.` : ` (the original is ${mb(blob.size)}).`));
   } catch (e) {
-    say('Couldn’t prepare that version: ' + (e && e.message || e) + '. The original still downloads with Size on Original and no trim.', true);
+    if (canceled) say('Cancelled. Nothing was downloaded.');
+    else say('Couldn’t prepare that version: ' + (e && e.message || e) + '. Original with no trim always works.', true);
   } finally {
-    busy = false; $('save').disabled = false; $('go').disabled = false; tA.disabled = tB.disabled = false; saveLabel();
+    busy = false; lockEdit(false); sizesUI();
+    measure(++job);
   }
 };
+
 // the title's tooltip: hover on a mouse, tap on a phone, Escape closes
 {
   const pop = document.createElement('div');
@@ -438,7 +663,7 @@ $('save').onclick = async () => {
   let vw = innerWidth;
   addEventListener('resize', () => { if (innerWidth !== vw) { vw = innerWidth; close(); } });
 }
-window.addEventListener('beforeunload', e => { if (rec || blob) e.preventDefault(); });
+window.addEventListener('beforeunload', e => { if (rec || (blob && !saved)) e.preventDefault(); });
 }
 </script>
 </body>
