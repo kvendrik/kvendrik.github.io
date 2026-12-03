@@ -1,0 +1,78 @@
+# Skills
+
+> Rules for building and writing things people enjoy reading and using. They work for any project and any AI agent: read the ones whose "Use when" fits your task and follow them. Each rule says why, so apply the rule, not just its example.
+
+Building for kvendrik.com? Read https://kvendrik.com/brand/llms.txt instead: it has these skills plus the brand and the site's own rules.
+
+## Skills
+
+### Long reads
+
+Explainers people read to the end and leave wanting to learn more.
+
+Use when: Writing or building an explainer, guide or essay.
+
+1. **One thesis, said up front.** The title and the opening line say the whole idea in a few words. Everything after it earns that claim. Example: Buy the haystack.
+2. **Teach in the reader's order.** What it is, why it works, what to watch out for, how to start. Each section answers the question the last one raised.
+3. **Explain a term where it appears.** Hard words get a bubble on hover or tap, with the evidence and a link to the source. The text itself stays short.
+4. **Let people try the idea.** Where a number matters, give a small tool with real data: a slider, a calculator, a chart they can scrub. One per idea, not one per section.
+5. **Every claim has a source.** Name who said it or measured it. Sources go small and folded at the end of each section, so they're there without getting in the way.
+6. **Borrow from the people behind it.** Quote the thinkers the ideas come from, and say who they are the first time they appear.
+7. **Point to the next step.** End with a short list to watch, read or listen to. Pick what a beginner can follow, not what experts admire.
+8. **Close with a send-off.** The last words are a short line in a few beats that the reader can take with them. Example: Stay the course.
+9. **It's an article, not a sales page.** No jump-to-the-end buttons or sign-up pushes. The page persuades by explaining well.
+10. **Encourage without overclaiming.** Leave people inspired and eager, and still tell them honestly what doesn't work.
+
+### UI craft
+
+Interfaces that feel quiet, native and finished on a phone first.
+
+Use when: Building or reviewing any page or component someone will see.
+
+1. **Start minimal.** Show one thing at a time. Remove anything that doesn't serve the reader: headers, extra calls to action, filler.
+2. **Make it feel native.** Use platform patterns: sheets, swipes where the next item peeks in, drag to adjust, haptics. Controls stay put while content moves.
+3. **Nothing jumps.** Every change in size or position animates. Tie motion to state, such as playing when something comes into view. Respect reduced motion, and drop an animation that doesn't feel good.
+4. **Build hierarchy through focus.** The active item takes the space. The rest steps back with lower opacity, a smaller size and text cut off after two lines.
+5. **Get the typography right.** No widows, consistent punctuation, one quiet link style, no focus ring on a mouse click or tap.
+6. **Finish the page.** Every state worth sharing has a URL. Add a favicon and a social image. Links that leave the site open in a new tab.
+7. **Look at the reference before building.** When one is named, study it first. If you can't open it, say so instead of guessing.
+8. **Copy behaviour, not just looks.** When the project has a design system with tested parts, build them the way it specifies, including the fixes it lists for phones.
+9. **Make small targets big for fingers.** Every tap target is at least 44px, even when what you see is smaller: grow it with an invisible area that doesn't stick out sideways.
+10. **QA it like a user would.** Use real touch input on a phone and readable font sizes. Check both widths, every theme and every language. Then review it as a principal designer.
+
+### Dutch copy
+
+Write Dutch that reads as if a Dutch writer wrote it, not as a translation.
+
+Use when: Writing or reviewing any Dutch text: a page, a translation, a heading, a button.
+
+1. **Write it in Dutch, don't translate it.** Start from what the sentence has to do and write that in Dutch. A word-for-word match is correct and still sounds stiff.
+2. **Go by the meaning a reader hears first.** If most Dutch readers would first hear another meaning, pick another word. Check this for every word that looks like the English one. Example: "gelukkig" is read as happy, not lucky.
+3. **Name the action plainly.** Say what the person does, with a concrete verb. Leave out phrases that only make sense in English. Example: "Leg automatisch geld in", not "zet het op automatisch".
+4. **Use the phrase people actually say.** Where Dutch has a fixed expression, use it instead of building your own.
+5. **One idea per sentence.** Split a sentence that carries three clauses. Headings and buttons get the shortest natural form. Example: "Begin hier."
+6. **Say je, and keep it everyday.** Friendly and plain. Not slang, not stiff or official.
+7. **Assume the reader knows nothing yet.** Introduce a person or a term the first time it appears, and make clear why each section is there.
+8. **Back a claim with its cause.** Stay encouraging, but never overclaim. When you say A led to B, show how.
+9. **Review in a role, as its own pass.** First as a senior Dutch copywriter, then as a principal editor. When asked for options, give numbered ones to pick from.
+
+### Locales
+
+One page, several languages, each one made for its own readers.
+
+Use when: Adding a language to a page, changing text on a translated page, or shipping one.
+
+1. **Every language gets its own URL.** The path is in that language too, with hreflang links and a visible switch between them. Example: /investing and /beleggen
+2. **All strings live in one place.** Every piece of text has a key. A check fails when a string in another language is still in the first one.
+3. **Localize what you say, not only the words.** Use examples, providers, tax rules and sources that fit the reader's country. Leave out what doesn't apply instead of translating it. Example: a Dutch fund and Dutch tax rules only on the Dutch page.
+4. **Review every language separately.** A good English text doesn't make the Dutch one good. Each language gets its own copy pass.
+5. **Test every language at every size.** Run desktop and phone, per language. Some languages run longer, so hyphenate running text on phones and look for widows and broken layouts.
+6. **Ship all languages together.** Bump the cache version when strings change, and confirm every language is live.
+
+## Also worth loading
+
+- Socratic tutor (Jane Street, MIT license): https://github.com/janestreet/agent_skills/blob/master/socratic-tutor/SKILL.md
+  For when you ask to be taught, quizzed or drilled to mastery: a diagnostic first, a skill map from 0 to 5, questions instead of lectures, spaced review and a final assessment. Not for one-off questions.
+- Prototype (aiforui.dev): https://aiforui.dev/
+- Apple design (aiforui.dev): https://aiforui.dev/
+- Design engineering (aiforui.dev): https://aiforui.dev/

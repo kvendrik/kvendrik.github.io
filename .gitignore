@@ -10,4 +10,5 @@ public/**/*.html
 !public/box3/index.html
 !public/record/index.html
 !public/brand/index.html
+!public/skills/index.html
 __pycache__/

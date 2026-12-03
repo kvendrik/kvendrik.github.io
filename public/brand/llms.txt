@@ -10,7 +10,7 @@ Pages that already follow it: https://kvendrik.com/investing/ (Cream, English), 
 
 Explainers people read to the end and leave wanting to learn more.
 
-Use when: Writing or building an explainer, guide or essay for kvendrik.com.
+Use when: Writing or building an explainer, guide or essay.
 
 1. **One thesis, said up front.** The title and the opening line say the whole idea in a few words. Everything after it earns that claim. Example: Buy the haystack.
 2. **Teach in the reader's order.** What it is, why it works, what to watch out for, how to start. Each section answers the question the last one raised.
@@ -36,8 +36,9 @@ Use when: Building or reviewing any page or component someone will see.
 5. **Get the typography right.** No widows, consistent punctuation, one quiet link style, no focus ring on a mouse click or tap.
 6. **Finish the page.** Every state worth sharing has a URL. Add a favicon and a social image. Links that leave the site open in a new tab.
 7. **Look at the reference before building.** When one is named, study it first. If you can't open it, say so instead of guessing.
-8. **Make small targets big for fingers.** Every tap target is at least 44px, even when what you see is smaller: grow it with an invisible area that doesn't stick out sideways.
-9. **QA it like a user would.** Use real touch input on a phone, tap targets of at least 44px and readable font sizes. Check both widths and every language. Then review it as a principal designer.
+8. **Copy behaviour, not just looks.** When the project has a design system with tested parts, build them the way it specifies, including the fixes it lists for phones.
+9. **Make small targets big for fingers.** Every tap target is at least 44px, even when what you see is smaller: grow it with an invisible area that doesn't stick out sideways.
+10. **QA it like a user would.** Use real touch input on a phone and readable font sizes. Check both widths, every theme and every language. Then review it as a principal designer.
 
 ### Brand
 
@@ -76,10 +77,10 @@ One page, several languages, each one made for its own readers.
 Use when: Adding a language to a page, changing text on a translated page, or shipping one.
 
 1. **Every language gets its own URL.** The path is in that language too, with hreflang links and a visible switch between them. Example: /investing and /beleggen
-2. **All strings live in one place.** Every piece of text has a key. A check fails when a string in another language is still in English.
-3. **Localize what you say, not only the words.** Use examples, providers, tax rules and sources that fit the reader's country. Leave out what doesn't apply instead of translating it. Example: Meesman and box 3 only appear in Dutch.
+2. **All strings live in one place.** Every piece of text has a key. A check fails when a string in another language is still in the first one.
+3. **Localize what you say, not only the words.** Use examples, providers, tax rules and sources that fit the reader's country. Leave out what doesn't apply instead of translating it. Example: a Dutch fund and Dutch tax rules only on the Dutch page.
 4. **Review every language separately.** A good English text doesn't make the Dutch one good. Each language gets its own copy pass.
-5. **Test every language at every size.** Run desktop and phone, per language. Dutch words run longer, so hyphenate running text on phones and look for widows and broken layouts.
+5. **Test every language at every size.** Run desktop and phone, per language. Some languages run longer, so hyphenate running text on phones and look for widows and broken layouts.
 6. **Ship all languages together.** Bump the cache version when strings change, and confirm every language is live.
 
 ### kvendrik
