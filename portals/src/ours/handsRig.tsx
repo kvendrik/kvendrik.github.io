@@ -2,7 +2,6 @@
 // hands.js. Loaded before the warm-up (so their shaders compile behind the loader), drawn on a layer of their own that
 // the views through portals leave out, and moved with the camera every frame. The game writes `handsCtl.input` and calls
 // `handsCtl.hands.trigger(...)`; this reads the one and owns the other.
-import { humDuck } from "../29-portal/sound";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { suspend } from "suspend-react";
@@ -170,11 +169,13 @@ export const handsCtl = {
   playMarvel(holding = false) {
     const hands = this.hands;
     if (!hands) return;
-    humDuck.until = performance.now() + 3400;
+    // Port (body, 3 Dec playtest): the portal's hum no longer steps back for the line (that sounded unreal); the voice
+    // fits over it instead: thinned below 150 Hz, where the hum is, lifted 6 dB round 3 kHz, where the hum is all but
+    // silent, and 3 dB louder. (The music still dips under it: duckFor.)
     voiceLine(VOICE.marvel, () => {
       hands.trigger("marvel", holding ? ({ holding: true } as never) : undefined);
       marvelSound(holding ? 0.7 : 1);
-    }, { duckFor: 3.2, gain: 0.95, wet: 0.08 }); // (user: louder; it was lost under the portal)
+    }, { duckFor: 3.2, gain: 1.35, wet: 0.08, presence: 6 }); // (user: louder; it was lost under the portal)
   },
 
   trigger(name: string, opts?: { onPeak?: () => void }) {

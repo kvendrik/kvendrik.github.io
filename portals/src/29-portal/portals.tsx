@@ -183,6 +183,8 @@ function screenRect(p: Portal, viewProjection: THREE.Matrix4, out: THREE.Vector4
 // Port: the doorway an edgeless portal hangs in (CISTERN.exit or .entry, the nearer): half its width and height with a
 // 0.12 m margin the frame hides, and whether the entry's slab closes it.
 const doorHalf = { half: new THREE.Vector2(), slabbed: false };
+// What the door pass hides while it draws (playtest 3), kept to put back.
+const doorVeil = { list: [] as THREE.Object3D[], glow: [] as number[] };
 function doorwayOf(p: Portal) {
   const ways = [CISTERN.exit, CISTERN.entry].filter(Boolean) as { pos: number[]; width: number; height: number }[];
   let best = ways[0];
@@ -387,9 +389,15 @@ export function Portals({ edge, tier }: { edge: number; tier: QualityTier }) {
         // Port: the lure is tiny but burns bright, its light turning between its two colours and breathing.
         const u = parts.each[p.index].u;
         light.color.copy(u.deep.value).lerp(u.deep2.value, 0.5 + 0.5 * Math.sin(t * 0.6));
-        light.intensity = 11 * Math.min(1, p.scale / 0.5) * (0.85 + 0.15 * Math.sin(t * 2.3));
-        light.distance = 7;
+        // (Playtest 6: it read as a white disc on the floor. Its peak far lower, from higher up, falling off slowly: a
+        // wide soft pool of its colour round it rather than a hot spot under it.)
+        light.intensity = 5 * Math.min(1, p.scale / 0.5) * (0.88 + 0.12 * Math.sin(t * 2.3));
+        light.distance = 10;
+        light.decay = 1.3;
+        light.position.copy(p.pos).addScaledVector(p.normal, 1.5);
+        return;
       }
+      light.decay = 2;
       light.position.copy(p.pos).addScaledVector(p.normal, 0.45 * p.size);
     });
 
@@ -493,7 +501,11 @@ export function Portals({ edge, tier }: { edge: number; tier: QualityTier }) {
       const other = partner(p);
       const door = doorwayOf(p);
       local(p, tmp.eye, tmp.at);
-      const near = Math.abs(tmp.at.x) < door.half.x && Math.abs(tmp.at.y) < door.half.y && tmp.at.z < 0.22 && tmp.at.z > -0.6;
+      // (Playtest 4: never the bottom doorway's. The loop runs one way, so nobody walks into that one; but the moment
+      // you arrive out of it the eye is a hand's breadth in front of it, facing away, and its view filled the screen:
+      // two black frames. And only while you look into the doorway, not away from it.)
+      const into = -cam.getWorldDirection(tmp.screen).dot(p.normal);
+      const near = !door.slabbed && into > 0.2 && Math.abs(tmp.at.x) < door.half.x && Math.abs(tmp.at.y) < door.half.y && tmp.at.z < 0.22 && tmp.at.z > -0.6;
       const o = tmp.order.find((x) => x.p === p);
       if (!near && (!o || o.weight < 100)) continue;
       if (!isOpen(other) || doors >= parts.doorTargets.length) continue;
@@ -513,11 +525,29 @@ export function Portals({ edge, tier }: { edge: number; tier: QualityTier }) {
       }
       tmp.viewProjection.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
       const rect = !near && screenRect(p, tmp.viewProjection, tmp.rect) ? tmp.rect : null;
-      const hidden = parts.each[other.index].stubMesh;
-      const was = hidden.visible;
-      hidden.visible = false;
-      draw(target, v, rect, tmp.doorSize, DOOR_FILL.value);
-      hidden.visible = was;
+      // Port (playtest 3): the doorway shows what looks like the next room, so nothing of the portals you placed is in it:
+      // none of them (nor its rim, nor the lure), and none of their light on the walls (they close as you come through:
+      // index.tsx). The entry's slab is left out too: the view is from just beyond it (ours/doorLoop.ts).
+      const veiled = doorVeil.list;
+      veiled.length = 0;
+      for (const q of portals) {
+        const m = parts.each[q.index].stubMesh;
+        if ((q === other || !q.seamless) && m.visible) {
+          m.visible = false;
+          veiled.push(m);
+        }
+      }
+      parts.lights.forEach((l, k) => ((doorVeil.glow[k] = l.intensity), (l.intensity = 0)));
+      const slab = ENTRY_DOOR.mesh;
+      const shut = !!slab?.visible;
+      if (slab) slab.visible = false;
+      try {
+        draw(target, v, rect, tmp.doorSize, DOOR_FILL.value);
+      } finally {
+        for (const m of veiled) m.visible = true;
+        parts.lights.forEach((l, k) => (l.intensity = doorVeil.glow[k]));
+        if (slab) slab.visible = shut;
+      }
       setDepthRow(e.u, v);
       e.main.setView(target);
       e.u.linked.value = 1;

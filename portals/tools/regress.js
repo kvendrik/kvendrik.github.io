@@ -162,14 +162,18 @@ async function cistern(browser) {
   check('C1b click to play opens the letterboxed opening; W does nothing during it', playText === 'Click to play' && op.phase === 'playing' && op.cin && op.bars && still, JSON.stringify({ playText, ...op, still }));
   await page.evaluate(() => window.__skipIntro());
   const lure = await page.evaluate(() => { const p = window.__portalState.portals[0]; return { s: p.state, twin: !!p.twin, size: p.size, pos: p.pos.toArray() }; });
-  // (Round 3: no platform; it lies flat on the level floor in the oculus's light, CISTERN.lure = [-0.2, 0.7, -2.4] since the hall grew (round 4).)
-  check('C2 the lure lies flat on the floor in the light, both colours', lure.s === 'locked' && lure.twin && lure.size > 0.9 && lure.size < 1.4 && Math.abs(lure.pos[1] - 0.71) < 0.05 && Math.hypot(lure.pos[0] + 0.2, lure.pos[2] + 2.4) < 0.6, JSON.stringify(lure));
-  await page.evaluate(() => { const s = window.__portalState.state; s.feet.set(0.3, 0.7, 4.2); s.vel.set(0, 0, 0); s.yaw = 0.05; s.pitch = 0; });
+  // (Round 3: no platform; it lies flat on the level floor in the oculus's light, CISTERN.lure = [-0.17, 0.7, -2.1] since the hall went to 1.5x (playtest 2026-12-03).)
+  check('C2 the lure lies flat on the floor in the light, both colours', lure.s === 'locked' && lure.twin && lure.size > 0.9 && lure.size < 1.4 && Math.abs(lure.pos[1] - 0.71) < 0.05 && Math.hypot(lure.pos[0] + 0.25, lure.pos[2] + 2.1) < 0.6, JSON.stringify(lure));
+  // (From 4.6 m short of it, straight at it: the vanish is 3.5 m from it in index.tsx, whatever the room's size. A loaded
+  // machine draws a frame or two a second and the game moves at most 1/20 s a frame, slowed near the lure: from further
+  // off, 90 s of waiting ran out at 4.28 m, before it had been reached. So: nearer, and longer to wait.)
+  const lurePos = lure.pos;
+  await page.evaluate(([x, z]) => { const s = window.__portalState.state; s.feet.set(x + 0.3, 0.7, z + 4.6); s.vel.set(0, 0, 0); s.yaw = Math.atan2(0.3, 4.6); s.pitch = 0; }, [lurePos[0], lurePos[2]]);
   await page.keyboard.down('KeyW');
-  const gone = await page.waitForFunction(() => window.__portalState.portals[0].state !== 'locked', null, { timeout: 90000, polling: 100 }).then(() => true, () => false);
+  const gone = await page.waitForFunction(() => window.__portalState.portals[0].state !== 'locked', null, { timeout: 240000, polling: 100 }).then(() => true, () => false);
   await page.keyboard.up('KeyW');
-  const d = await page.evaluate(() => { const f = window.__portalState.state.feet, p = window.__portalState.portals[0].pos; return Math.hypot(f.x - p.x, f.z - p.z); });
-  check('C3 walking toward it, it vanishes (about 3.5 m) and the power comes', gone && d > 2.4 && d < 3.8 && (await page.evaluate(() => window.__story.phase)) !== 'seek', `at ${d.toFixed(2)} m`);
+  const d = await page.evaluate(([x, z]) => { const f = window.__portalState.state.feet; return Math.hypot(f.x - x, f.z - z); }, [lurePos[0], lurePos[2]]);
+  check('C3 walking toward it, it vanishes (about 3.5 m) and the power comes', gone && d > 2.4 && d < 3.8 && (await page.evaluate(() => window.__story.phase)) !== 'seek', `${gone ? 'gone' : 'still there (timed out)'} at ${d.toFixed(2)} m`);
   check('C4 no files missing', missing.length === 0, missing.slice(0, 5).join(' '));
   check('C5 no errors in the console', errors.length === 0, errors.slice(0, 3).join(' | '));
   await page.close();
@@ -195,6 +199,9 @@ async function workshop(browser) {
   // WS_SHOTS=<dir>: also keep pictures of the workshop as it plays (the opening, then the settings open)
   const SHOTS = process.env.WS_SHOTS;
   if (SHOTS) { await page.waitForTimeout(4000); await page.screenshot({ path: SHOTS + '/workshop-play.png' }); }
+  // "Click to play" captured the cursor, as in the game; Esc gives it back for the sidebar (as the Play section says)
+  await page.evaluate(() => document.exitPointerLock());
+  await page.waitForTimeout(300);
   const sliders = await page.evaluate(() => Array.from(document.querySelectorAll('details.tw-section')).find((d) => /Mixer/.test(d.querySelector('summary').textContent))?.querySelectorAll('.dialkit-slider').length || 0);
   check('W4 the mixer has a slider per sound group', sliders >= 18, `${sliders} sliders`);
   // a change in the mixer reaches the game's levels and is counted and copied
@@ -222,6 +229,17 @@ async function workshop(browser) {
   const goPower = await page.evaluate(() => { const b = Array.from(document.querySelectorAll('.tw .dialkit-button')).find((x) => x.textContent === 'Go to the power'); b?.click(); return !!b; });
   const power = goPower && await page.waitForFunction(() => window.__story.phase !== 'seek', null, { timeout: 90000, polling: 200 }).then(() => true, () => false);
   check('W8 Play › "Go to the power" takes you to the lure and the power comes', power, await page.evaluate(() => window.__story.phase));
+  if (SHOTS) {
+    // after the opening (its letterbox gone): the view fills everything left of the sidebar; and the header with a
+    // double-digit count, which must not wrap
+    await page.waitForTimeout(6000);
+    await page.evaluate(() => { for (const g of ['music', 'stairBed', 'cisternBed', 'drips', 'portal', 'hum', 'steps', 'land', 'wade', 'body', 'door', 'voice']) window.__mix.set(g, 0.9); for (const d of document.querySelectorAll('details.tw-section')) d.open = /Mixer/.test(d.querySelector('.tw-section-title').textContent); });
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: SHOTS + '/workshop-after-opening.png' });
+    const head = await page.evaluate(() => ({ count: document.querySelector('.tw-count').textContent, lines: Math.round(document.querySelector('.tw-count').getBoundingClientRect().height / 20), bars: getComputedStyle(document.querySelector('#bars i')).transform, canvas: (() => { const r = document.querySelector('#root canvas').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })() }));
+    console.log('      after the opening:', JSON.stringify(head));
+    await page.evaluate(() => window.__tuner.resetAll());
+  }
   check('W9 a press in the sidebar does not capture the cursor', await page.evaluate(() => !document.pointerLockElement));
   check('W10 no files missing', missing.length === 0, missing.slice(0, 5).join(' '));
   check('W11 no errors in the console', errors.length === 0, errors.slice(0, 3).join(' | '));

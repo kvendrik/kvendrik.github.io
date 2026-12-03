@@ -493,8 +493,12 @@ function Tuner() {
           {/* a status, not a button; "Reset all" only once there is something to put back */}
           <span className={n ? "tw-count tw-count-on" : "tw-count"} aria-live="polite">{n ? `${n} changed` : "Nothing changed"}</span>
           {n ? (
-            <button className="tw-quiet" onClick={resetAll}>
-              Reset all
+            // an icon (with its name for screen readers and as a tooltip), so the row fits "12 changed" at any width
+            <button className="tw-quiet tw-reset" onClick={resetAll} title="Reset all" aria-label="Reset all">
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                <path d="M3.5 8a4.5 4.5 0 1 0 1.32-3.18M3.5 2.5v2.75h2.75" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span className="tw-sr">Reset all</span>
             </button>
           ) : null}
         </div>

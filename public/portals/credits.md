@@ -21,6 +21,14 @@ Code: MIT, © 2026 Koen Vendrik; built on Codevember 2026 Day 29 'Portal' © 202
 - **Broken Medieval column set** by Sousinho, CC BY 4.0 (Sketchfab).
 - **Medieval Brazier** by Sky_Hunter, **Apollo Belvedere** by Rigsters, **Marble torso from a statue of Dionysos** by Thomas Flynn — CC BY 4.0 (Sketchfab), used in earlier versions of the cistern.
 - Poly Haven (CC0): **antique_ceramic_vase_01** by James Ray Cock, **ornate_medieval_dagger** by Sofia Pahaoja, **lion_head** by Tina.
+- **Cistern dressing** (all CC BY 4.0, https://creativecommons.org/licenses/by/4.0/; converted, textures resized):
+  "Realistic HD Common polypody fern (43/55)" by PlantCatalog — https://sketchfab.com/3d-models/realistic-hd-common-polypody-fern-4355-891b474098c54e8db9d5fb07b372e2c9 ·
+  "fern grass 02" by POLYSCAN — https://sketchfab.com/3d-models/fern-grass-02-93d1f6a261e24b8394d0ea41cf985ef9 ·
+  "Ground moss fores square 2k" by 3dhdscan — https://sketchfab.com/3d-models/ground-moss-fores-square-2k-8b5699d30035485c9564035bb4458a91 ·
+  "Ivy" by Daniel Gryningstjerna — https://sketchfab.com/3d-models/ivy-d8991bd2a8c84e96b15a721a833bd4c3 ·
+  "Moss Rock 14 (Free) Rock Pack Vol.2" by Kless — https://sketchfab.com/3d-models/moss-rock-14-free-rock-pack-vol2-f612d3d436784570a19893e89c94019f ·
+  "Lowpoly Rocks - Free Download" by Loïc Norgeot — https://sketchfab.com/3d-models/lowpoly-rocks-free-download-c5da5675001f4bec9ecfbc8343453417 ·
+  "Lowpoly Sticks - Free Download" by Loïc Norgeot — https://sketchfab.com/3d-models/lowpoly-sticks-free-download-ca6179af591c417fb4a124f605b6e63d
 
 ## Voice
 - The character's voice lines (sounds/voice-*.mp3): AI-generated speech, made with ElevenLabs (https://elevenlabs.io), voice "James – Deep, Raspy and Grim", model eleven_v4, on a paid plan, which includes a commercial licence.

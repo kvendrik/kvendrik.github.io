@@ -167,7 +167,10 @@ export function warmVoices() {
 }
 
 // Plays a line; `onStart` runs the moment it sounds (or at once, muted or without audio).
-export function voiceLine(url: string, onStart: () => void, { wet = 0.16, gain = 1, pan = 0, duckFor = 0 } = {}) {
+// Port (body): `presence` (dB) lets a line sit over a low sound (the portal's hum) without that sound stepping back: the
+// voice's low end, where the hum lives, thinned (high-pass 150 Hz), and its presence, where the hum is all but silent
+// (the hum is low-passed at 2.5 kHz), lifted by that much (a wide peak at 3 kHz).
+export function voiceLine(url: string, onStart: () => void, { wet = 0.16, gain = 1, pan = 0, duckFor = 0, presence = 0 } = {}) {
   let started = false;
   const go = () => {
     if (started) return;
@@ -186,7 +189,18 @@ export function voiceLine(url: string, onStart: () => void, { wet = 0.16, gain =
           src.buffer = buffer;
           const g = x.c.createGain();
           g.gain.value = gain;
-          src.connect(g).connect(x.out);
+          if (presence) {
+            const hp = x.c.createBiquadFilter();
+            hp.type = "highpass";
+            hp.frequency.value = 150;
+            hp.Q.value = 0.7;
+            const peak = x.c.createBiquadFilter();
+            peak.type = "peaking";
+            peak.frequency.value = 3000;
+            peak.Q.value = 0.8;
+            peak.gain.value = presence;
+            src.connect(hp).connect(peak).connect(g).connect(x.out);
+          } else src.connect(g).connect(x.out);
           src.start(x.at);
           if (duckFor) duck.set(0.4, duckFor);
           go();

@@ -49,7 +49,7 @@ import { buildPlants, DETAIL_LAYER, plantMaterials, sunColour, sunDirection, thr
 import { buildPipes } from "./pipes";
 import { brickPier, lantern, plainBox, seenFaces, stoneBox } from "./shapes";
 import { cisternMoss, mossField } from "../ours/cisternMoss";
-import { cisternProps, cisternTextures, doorway, ENTRY_DOOR, entryDoor, entryDustMesh, forgetCisternTextures, type CisternTextures } from "./cistern";
+import { cisternProps, cisternTextures, doorway, ENTRY_DOOR, entryDoor, entryDustMesh, forgetCisternTextures, SHADOW_ONLY_LAYER, shadowBlockers, type CisternTextures } from "./cistern";
 import { CISTERN, FLAG_ROW, inPool, inStairPool, ROOMS, roomsBuilt, STAIRHALL, type Box, type Kind, type Room, type RoomName } from "./world";
 import { asRoomShape, buildStairhall, stairDoor, stairhallProps } from "./stairhall";
 import { chamberCarvings, chamberGeometry } from "./sideChamber";
@@ -346,12 +346,13 @@ function weathered(r: Room, tex: Textures, ground: Ground, colour: any, roughnes
       // Port: and in the cistern a hole in the roof is a round bright disc of sky, soft-edged, not the hole's hard square.
       const disc = r.name === "cistern" && o.axis === 1;
       const half = Math.min(o.u[1] - o.u[0], o.v[1] - o.v[0]) / 2;
-      const round = disc ? (float(1).sub(smoothstep(half * 0.15, half * 1.05, vec2(at(hit, ua).sub((o.u[0] + o.u[1]) / 2), at(hit, va).sub((o.v[0] + o.v[1]) / 2)).length())) as any) : null;
+      const round = disc ? (float(1).sub(smoothstep(0, half * 1.3, vec2(at(hit, ua).sub((o.u[0] + o.u[1]) / 2), at(hit, va).sub((o.v[0] + o.v[1]) / 2)).length())) as any) : null;
       const inside = (round ?? edge(o.u[0], at(hit, ua), o.u[1]).mul(edge(o.v[0], at(hit, va), o.v[1]))).mul(float(1).sub(smoothstep(0.03, 0.12, abs(at(hit, o.axis).sub(o.at))))) as any;
       open = max(open, inside);
     }
     // (Port: the cistern's a warm, dimmer sky: bright in the dark water, not a white tile.)
-    env = mix(env, r.name === "cistern" ? sky.mul(vec3(0.42, 0.4, 0.34)) : r.name === "stairhall" ? sky.mul(0.55) : sky, open.clamp(0, 1));
+    // (Playtest 8: still read as a glowing orb lying in a puddle, under the bloom. Dimmer: a pale smudge of sky.)
+    env = mix(env, r.name === "cistern" ? sky.mul(vec3(0.17, 0.165, 0.15)) : r.name === "stairhall" ? sky.mul(0.55) : sky, open.clamp(0, 1));
     for (const l of pool.lamps) {
       const to = vec3(l.at.x, l.at.y, l.at.z).sub(p) as any;
       const ahead = dot(to, R).max(0) as any;
@@ -786,6 +787,42 @@ function cisternMaterials(r: Room, tex: Textures, ground: Ground, ctex: CisternT
       m.emissiveNode = ceiling.mul(vec3(0.07, 0.06, 0.045)).mul(down) as any;
     }
   }
+  // Dappled sun (env idea 1): a leaf-shadow gobo over every pool of sun.
+  {
+    const p = positionWorld as any;
+    // Dappled sun, as a leaf-shadow gobo: each point the sun reaches through a hole is traced back up the sun to the
+    // canopy's height over the roof, and the fig's leaves there (two scales of blotches: big soft masses, small sharp
+    // gaps) decide whether it is lit. Traced along the sun, the flecks stretch along it as real ones do, sharp where
+    // the gap is small, soft where it is big. Only inside each hole's sun footprint, and only the sun's share is cut.
+    const dir = new THREE.Vector3(0.22, 1, 0.34);
+    const roof = CISTERN.roof;
+    const t = float(roof + 1.6).sub(p.y).max(0) as any;
+    const q = p.xz.add(vec2(dir.x, dir.z).mul(t)) as any;
+    let lit: any = float(0);
+    for (const [x0, x1, z0, z1] of [CISTERN.oculus, CISTERN.collapse, CISTERN.lightHole, CISTERN.galleryHole, CISTERN.shrineHole]) {
+      const h = p.xz.add(vec2(dir.x, dir.z).mul(float(roof).sub(p.y).max(0))) as any;
+      const inside = smoothstep(x0 - 0.15, x0 + 0.25, h.x)
+        .mul(float(1).sub(smoothstep(x1 - 0.25, x1 + 0.15, h.x)))
+        .mul(smoothstep(z0 - 0.15, z0 + 0.25, h.y))
+        .mul(float(1).sub(smoothstep(z1 - 0.25, z1 + 0.15, h.y))) as any;
+      lit = max(lit, inside);
+    }
+    const masses = blotch(q.mul(0.55), "g") as any;
+    const leaves = blotch(q.mul(2.3)) as any;
+    const twigs = blotch(q.mul(6.1).add(vec2(0.31, 0.77)), "g") as any;
+    const open = masses.mul(0.55).add(leaves.mul(0.33)).add(twigs.mul(0.12)) as any;
+    // Big gaps soft-edged (the sun's disc blurs them), small ones sharp: the edge's width follows the gap's size.
+    const gap = smoothstep(float(0.5), float(0.53).add(masses.mul(0.08)), open) as any;
+    const cut = lit.mul(float(1).sub(gap)) as any;
+    const shade = float(1).sub(cut.mul(0.86)) as any;
+    // The pool's brightness is half glare off the worn, damp paving: in a leaf's shadow there is no sun to glint, so the
+    // shaded flecks go matt (roughness up) as well as dark, and the floor's sheen is cut with them.
+    for (const m of [floor, wall, accent] as THREE.MeshStandardNodeMaterial[]) {
+      m.colorNode = (m.colorNode as any).mul(shade) as any;
+      m.roughnessNode = mix(m.roughnessNode as any, float(1), cut.mul(0.9)) as any;
+      if (m.emissiveNode) m.emissiveNode = (m.emissiveNode as any).mul(shade) as any;
+    }
+  }
   return { wall, floor, block: wall, accent, trim, soil, water, glow };
 }
 
@@ -823,8 +860,10 @@ function chamberMaterials(r: Room, ctex: CisternTextures) {
   const ochre = smoothstep(2.78, 2.8, p.y).mul(float(1).sub(smoothstep(3.06, 3.08, p.y))).mul(fade) as any;
   const green = smoothstep(3.3, 3.32, p.y).mul(float(1).sub(smoothstep(3.44, 3.46, p.y))).mul(fade) as any;
   let plaster: any = vec3(0.25, 0.23, 0.2).mul(big(0.7).mul(0.22).add(0.82));
-  plaster = mix(plaster, vec3(0.46, 0.17, 0.1), ochre.mul(0.65));
-  plaster = mix(plaster, vec3(0.13, 0.3, 0.31), green.mul(0.6));
+  // (Playtest 3: seen through the arch from the hall, the two bands read as a band of the portals' orange and blue. Now
+  // only a ghost of each: earthy, low, mostly lost.)
+  plaster = mix(plaster, vec3(0.33, 0.21, 0.15), ochre.mul(0.28));
+  plaster = mix(plaster, vec3(0.2, 0.24, 0.23), green.mul(0.22));
   const foot = float(1).sub(smoothstep(CISTERN.walk, CISTERN.walk + 0.7, p.y)) as any;
   // The vault's stone sooted toward the crown.
   const sooted = stone.mul(float(1).sub(smoothstep(4.4, 6.9, p.y).mul(0.3))) as any;
@@ -976,11 +1015,11 @@ const SPOUTS: Partial<Record<RoomName, [number, number][]>> = {
   // Where the lion heads' water falls, and drips from the roots under the collapse.
   // (Port: drips from the roots under the collapse; no fountains now.)
   cistern: [
-    [2.9, 2.5],
-    [4.6, 5.2],
-    [5.2, 6.5],
-    [2.0, 1.0],
-    [-2.7, -3.7],
+    [2.54, 2.19],
+    [4.02, 4.55],
+    [4.55, 5.69],
+    [1.75, 0.88],
+    [-2.36, -3.24],
     // (Drops through the side chamber's oculus into its pool.)
     [CISTERN.side.oculusCentre[0] - 0.3, CISTERN.side.oculusCentre[1] - 0.2],
     [CISTERN.side.oculusCentre[0] + 0.35, CISTERN.side.oculusCentre[1] + 0.25]
@@ -1002,7 +1041,7 @@ function wetFor(r: Room, drips: { floor: THREE.Vector3 }[]) {
   if (r.name === "court") list.push([-7.5, 8.0, 1.2], [1.2, 8.0, 1.1], [10.9, -1.8, 1.3], [3, -4.8, 1.0], [-0.5, 4.2, 1.3], [-4.2, -2.6, 1.0], [5.2, 2.6, 0.9], [9.5, -4.6, 0.8]);
   if (r.name === "stairhall") list.push([-7.6, 5.0, 1.1], [-8.0, -0.2, 0.9], [-2.0, 5.3, 1.0], [6.2, 5.0, 1.2], [7.8, -4.8, 0.9], [4.8, -5.0, 1.0], [-2.4, -6.6, 0.7], [0.8, 4.6, 0.8]);
   // (Port: and on the court, where the rain comes in under the oculus and the collapse.)
-  if (r.name === "cistern") list.push([0.6, 7.3, 1.5], [-8.7, -5.6, 1.3], [10.4, 1.3, 1.1], [-3.6, 8.7, 1.0], [9.5, 9.0, 1.4], [-10.6, -2.2, 0.9], [3.1, -7.0, 0.9], [2.7, 1.8, 1.3], [5.5, 6.0, 1.1], [3.9, 3.6, 0.9], [-2.9, -3.9, 0.8], [-4.2, -7.7, 0.8], [-9.6, 6.0, 1.0], [10.6, -4.4, 0.9], [-4.4, 9.4, 0.9], [5.6, -6.6, 1.0]);
+  if (r.name === "cistern") list.push([0.53, 6.39, 1.5], [-7.61, -4.9, 1.3], [9.1, 1.14, 1.1], [-3.15, 7.61, 1.0], [8.31, 7.88, 1.4], [-9.28, -1.93, 0.9], [2.71, -6.12, 0.9], [2.36, 1.57, 1.3], [4.81, 5.25, 1.1], [3.41, 3.15, 0.9], [-2.54, -3.41, 0.8], [-3.68, -6.74, 0.8], [-8.4, 5.25, 1.0], [9.28, -3.85, 0.9], [-3.85, 8.22, 0.9], [4.9, -5.77, 1.0]);
   if (r.name === "night") list.push([-4.6, 0.3, 1.4], [3.8, -0.4, 1.6], [-0.2, 2.2, 0.9], [5.8, 0.6, 0.9], [-8.8, -5.6, 0.8], [-6.5, 5.4, 1.1], [8.6, 2.2, 1.0], [-2.2, -5.4, 1.0], [0.4, 5.6, 0.9]);
   const pools = puddles(list);
   // The pool, wet through (its water is drawn as the deepest puddle there is).
@@ -1132,8 +1171,10 @@ export function Rooms({ name, extra }: { name: RoomName; extra?: Room[] }) {
               colour: [9, 4.6, 1.8] as [number, number, number],
               size: 0.12
             })),
-            // (The cistern's light off its water is no lamp to see in a puddle: only its brazier is.)
-            ...(r.name === "stairhall" ? r.lamps.slice(1) : r.name === "cistern" ? r.lamps.slice(2, 3) : r.lamps).map((l) => ({ at: new THREE.Vector3(...l.pos), colour: [7, 3.6, 1.5] as [number, number, number], size: 0.2 }))
+            // (The cistern's lamps are no lamps to see in a puddle: they stand for light off the sunlit stone. Its brazier,
+            // once the one flame in its water, is gone, and its reflection with it: playtest 8, a bright orb in a puddle
+            // by the gallery with nothing above it to cast it.)
+            ...(r.name === "stairhall" ? r.lamps.slice(1) : r.name === "cistern" ? [] : r.lamps).map((l) => ({ at: new THREE.Vector3(...l.pos), colour: [7, 3.6, 1.5] as [number, number, number], size: 0.2 }))
           ],
           ripples: [...pipes.drips.map((d) => d.floor), ...(SPOUTS[r.name] ?? []).map(([x, z]) => new THREE.Vector3(x, 0, z))].slice(0, 10),
           rain:
@@ -1225,10 +1266,20 @@ export function Rooms({ name, extra }: { name: RoomName; extra?: Room[] }) {
             group.add(c.mesh);
           }
         }
-        const slab = entryDoor(m.wall);
+        const slab = entryDoor(m.wall, m.trim);
         asRoomShape(slab.geometry, 0.6);
         geometries.push(slab.geometry);
         group.add(slab.mesh);
+        if (slab.skirt) {
+          asRoomShape(slab.skirt.geometry, 0.86);
+          geometries.push(slab.skirt.geometry);
+          group.add(slab.skirt);
+        }
+        // Port (playtest 5, 7): stone only the sun's shadow sees, closing the cracks it shone through (cistern.ts).
+        const blockers = shadowBlockers();
+        geometries.push(blockers.geometry);
+        materials.push(blockers.material);
+        group.add(blockers.mesh);
         ENTRY_DOOR.light && (ENTRY_DOOR.light.intensity = ENTRY_DOOR.glow * ENTRY_DOOR.open);
         // Port: the dust the slab shakes from the lintel as it shuts (doorLoop.ts lets it go).
         const dust = entryDustMesh();
@@ -1312,6 +1363,11 @@ export function Rooms({ name, extra }: { name: RoomName; extra?: Room[] }) {
     sun.shadow.mapSize.setScalar(isTouch() ? 1024 : 2048);
     sun.shadow.bias = -0.00025;
     sun.shadow.normalBias = 0.012;
+    // Port: what casts into it: the room (0) and its fine detail, as the eye's camera would have given it, and the stone
+    // only the shadow sees (cistern.ts, playtest 5). Not the hands.
+    sun.shadow.camera.layers.set(0);
+    sun.shadow.camera.layers.enable(DETAIL_LAYER);
+    sun.shadow.camera.layers.enable(SHADOW_ONLY_LAYER);
     // Nothing that casts a shadow moves far (leaves stir a little about where they are): the map is drawn when a room
     // comes up, and kept.
     sun.shadow.autoUpdate = false;

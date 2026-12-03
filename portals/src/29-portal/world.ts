@@ -392,14 +392,25 @@ type Doorway = { pos: [number, number, number]; normal: [number, number, number]
 // and corbel-vaulted in six courses to an oculus at 6.9 m; still black-green water in a square pool, an island in it with
 // the altar, the vault leaning a little so the oculus at its crown drops the sun straight onto the altar. Drawn by
 // sideChamber.ts; its solid parts here (hidden boxes, the octagon's diagonal walls in steps behind them).
-// The cistern's hall, inner faces (user, round 4: "twice the size": 25 × 22 m and 12 m high, from 18 × 16 × 10).
-const HALL = { x: 12.6, z: 11.2, roof: 12 };
+// The cistern's hall, inner faces (user, round 4: "twice the size": 25 × 22 m and 12 m high, from 18 × 16 × 10; then,
+// playtest: "kind of nice, leave it", but 1.5 times, not twice: 22 × 19.6 m and 10.5 m high). `K` is that last step, from
+// the twice-size layout every hand-placed spot below was set out in: each is that spot scaled by K about the middle.
+const HALL = { x: 11.0, z: 9.8, roof: 10.5 };
+const K = 0.875;
+const k = (v: number) => Math.round(v * K * 100) / 100;
+// A hole in the roof over the patch of floor (at height y) its sun should land on: the patch moved up the sun's slope.
+const holeOver = (px: number, pz: number, hx: number, hz: number, y: number): [number, number, number, number] => {
+  const ux = px + 0.22 * (HALL.roof - y);
+  const uz = pz + 0.34 * (HALL.roof - y);
+  return [ux - hx, ux + hx, uz - hz, uz + hz].map((v) => Math.round(v * 100) / 100) as [number, number, number, number];
+};
 const SIDE = (() => {
-  const centre: [number, number] = [HALL.x + 5.2, -0.5];
-  const inradius = 4;
-  const wallTop = 4.2;
+  // (Playtest: the altar room bigger, about 1.5 times: 9.8 m across, from 8, and a little taller.)
+  const inradius = 4.9;
+  const centre: [number, number] = [HALL.x + 1.2 + inradius, -0.5];
+  const wallTop = 4.6;
   const courses = 6;
-  const course = 0.45;
+  const course = 0.5;
   const crown = wallTop + courses * course;
   // (User: the altar a single plain block, lower: 0.75 m on the island, 1.3 × 0.8 m on top.)
   const altarTop = 1.45;
@@ -420,8 +431,8 @@ const SIDE = (() => {
     oculusCentre: top,
     oculusRadius: hole,
     lean,
-    pool: { x: [centre[0] - 2.2, centre[0] + 2.2] as [number, number], z: [centre[1] - 2.2, centre[1] + 2.2] as [number, number] },
-    island: [centre[0] - 0.9, centre[0] + 0.9, centre[1] - 0.9, centre[1] + 0.9] as [number, number, number, number],
+    pool: { x: [centre[0] - 2.7, centre[0] + 2.7] as [number, number], z: [centre[1] - 2.7, centre[1] + 2.7] as [number, number] },
+    island: [centre[0] - 1.1, centre[0] + 1.1, centre[1] - 1.1, centre[1] + 1.1] as [number, number, number, number],
     altar: [centre[0], altarTop, centre[1]] as [number, number, number],
     // The arch through the cistern's east wall (and the chamber's west wall behind it): x, z, its height to the cap.
     arch: { x: [HALL.x, centre[0] - inradius] as [number, number], z: [-1.5, 0.5] as [number, number], y: [0.7, 3.4] as [number, number], spring: 2.4 },
@@ -442,39 +453,39 @@ export const CISTERN = {
   roof: HALL.roof,
   // The oculus the sun comes down through onto the floor (its light lands on the lure: the hole is the lure's spot moved
   // up the sun to the roof), and a narrow gap where the roof has fallen in.
-  oculus: [1.09, 3.49, 0.24, 2.64] as [number, number, number, number],
-  collapse: [4.24, 5.64, 4.42, 7.02] as [number, number, number, number],
+  oculus: holeOver(k(-0.2), k(-2.4), 1.2, 1.2, 0.7),
+  collapse: holeOver(k(2.45), k(1.88), 0.7, 1.3, 0.7),
   // (User: more light.) A third hole, its shaft landing on the floor at the gallery's foot west of the middle, the
   // darkest part of the room before, and lighting up under the gallery's front.
-  lightHole: [-3.16, -1.66, -4.11, -2.81] as [number, number, number, number],
+  lightHole: holeOver(k(-4.9), k(-7.3), 0.75, 0.65, 0.7),
   // (User: something that almost lets you jump up.) A block of the fallen vault on the floor before the gallery, on the
   // left as you come in (west of the middle), in the third hole's light: its top 2.5 m over the floor, just past a jump and
   // a step up (1.61 + 0.36 m), and from its top the parapet is out of reach too. Portals take its faces.
-  block: { x: [-7.05, -5.15] as [number, number], z: [-7.6, -6.2] as [number, number], top: 3.2 },
+  block: { x: [k(-6.1) - 0.95, k(-6.1) + 0.95] as [number, number], z: [k(-6.9) - 0.7, k(-6.9) + 0.7] as [number, number], top: 3.2 },
   // Where the power's portal lies flat on the floor: where the oculus's light falls on it, clear of everything (room for
   // a 0.6 m portal and more). `altar` is the same spot as index.tsx has asked for it (it drops the lure from 0.2 m west).
-  lure: [-0.2, 0.7, -2.4] as [number, number, number],
-  altar: [0.0, 0.7, -2.4] as [number, number, number],
+  lure: [k(-0.2), 0.7, k(-2.4)] as [number, number, number],
+  altar: [k(-0.2) + 0.2, 0.7, k(-2.4)] as [number, number, number],
   // The gallery along the north wall (its floor, the face of its parapet): a balcony on a row of piers.
-  gallery: { top: 4.4, front: -8.0, deck: 3.9, piers: [-10.5, -7.5, -4.5, -1.5, 1.5, 4.5, 7.5, 10.5] },
+  gallery: { top: 4.4, front: k(-8.0), deck: 3.9, piers: [-10.5, -7.5, -4.5, -1.5, 1.5, 4.5, 7.5, 10.5].map(k) },
   // The doorway out of the gallery, off to the right as you come in; a slot in the roof over the gallery's edge throws a
   // patch of sun on its floor before it.
-  door: { x: [6.5, 9.1] as [number, number], y: [4.4, 8.0] as [number, number] },
-  galleryHole: [8.07, 10.87, -7.82, -7.02] as [number, number, number, number],
+  door: { x: [k(7.8) - 1.3, k(7.8) + 1.3] as [number, number], y: [4.4, 8.0] as [number, number] },
+  galleryHole: holeOver(k(7.8), k(-10.0), 1.4, 0.4, 4.4),
   // The two doorways, for the game's loop: `pos` the middle of the doorway's floor line on the room's inner wall face,
   // `normal` out of the room; the wall is 0.6 m thick, then a sill-stone 1.3 m deep, then the stair up to the daylight.
-  exit: { pos: [7.8, 4.4, -HALL.z], normal: [0, 0, -1], width: 2.6, height: 3.6 } as Doorway,
+  exit: { pos: [k(7.8), 4.4, -HALL.z], normal: [0, 0, -1], width: 2.6, height: 3.6 } as Doorway,
   entry: { pos: [0, 0.7, HALL.z], normal: [0, 0, 1], width: 2.6, height: 3.6 } as Doorway,
   // The east aisle's roof, a ledge at the lintel's height over the south half of the aisle (from `ledgeFrom` in z).
   ledge: 4.8,
-  ledgeFrom: 3.05,
+  ledgeFrom: k(3.05),
   // The shrine: a balcony high on the west wall (its top, its extent), with a pale panel on the wall behind it and a hole
   // in the roof over it.
-  shrine: { top: 5.9, x: [-HALL.x, -10.9] as [number, number], z: [2.0, 7.3] as [number, number] },
-  shrineHole: [-10.56, -9.96, 6.37, 6.97] as [number, number, number, number],
+  shrine: { top: 5.9, x: [-HALL.x, k(-10.9)] as [number, number], z: [k(2.0), k(7.3)] as [number, number] },
+  shrineHole: holeOver(k(-11.6), k(4.6), 0.3, 0.3, 5.9),
   // (No pale "portal" panels now, user: every large wall takes a portal, so the walls are plain ashlar throughout.)
   // The arcades' piers (z of each), the gallery's parapet's top.
-  piers: [-5.2, -1.4, 3.6, 8.6],
+  piers: [-5.2, -1.4, 3.6, 8.6].map(k),
   parapet: 5.5
 };
 // In the side chamber's pool (the only water in the cistern now).
@@ -645,10 +656,10 @@ const cistern = (): Room => {
         return nb;
       });
     };
-    const westAt = [-5.2, -1.4, 8.6];
-    const eastAt = [-5.2, 3.6, 8.6];
-    const southAt = [-7.5, -2.4, 2.4, 7.5];
-    const northAt = [-10.2, -4.4, 1.2];
+    const westAt = [-5.2, -1.4, 8.6].map(k);
+    const eastAt = [-5.2, 3.6, 8.6].map(k);
+    const southAt = [-7.5, -2.4, 2.4, 7.5].map(k);
+    const northAt = [-10.2, -4.4, 1.2].map(k);
     const plan: [(b: Box) => boolean, number[]][] = [
       [(b) => b.max.x <= -x + 1e-3 && b.max.y > 2, westAt],
       [(b) => b.min.x >= x - 1e-3 && b.min.x < x + T && b.max.y > 2 && b.max.z > -z - T && b.min.z < z + T, eastAt],
@@ -707,7 +718,7 @@ const cistern = (): Room => {
   // across them; over the gallery, beams across under the roof from the north wall to the deck's edge (clear of the
   // doorway and the slot of sky before it).
   for (const px of C.gallery.piers) boxes.push(box(px - 0.22, C.gallery.deck - 0.36, -z, px + 0.22, C.gallery.deck, G - 0.55, "accent"));
-  for (const bx of [-10.5, -7.5, -4.5, -1.5, 1.5, 4.5]) boxes.push(box(bx - 0.24, h - 0.55, -z, bx + 0.24, h, G, "accent"));
+  for (const bx of [-10.5, -7.5, -4.5, -1.5, 1.5, 4.5].map(k)) boxes.push(box(bx - 0.24, h - 0.55, -z, bx + 0.24, h, G, "accent"));
   // (No lip along the deck's edge now: from the fallen block it would be a foothold up to the parapet.)
   boxes.push(box(-x, C.gallery.top, G - 0.35, x, C.parapet, G, "accent"));
   // The fallen block before the gallery.
@@ -716,7 +727,7 @@ const cistern = (): Room => {
   // open to the roof, the shrine's balcony high on its wall. East: the north pier full height, the other two under a
   // lintel, and the aisle's roof behind the lintel a ledge over the south half of the aisle.
   for (const s of [-1, 1]) {
-    const [a, b] = [s * 8.25, s * 9.15].sort((p, q) => p - q);
+    const [a, b] = [s * k(8.25), s * k(9.15)].sort((p, q) => p - q);
     for (const c of C.piers) {
       const full = s < 0 || c < C.ledgeFrom;
       boxes.push(box(a, W, c - 0.45, b, full ? h : 3.85, c + 0.45, "accent"));
@@ -724,18 +735,18 @@ const cistern = (): Room => {
       if (!full) boxes.push(box(a - 0.1, 3.85, c - 0.55, b + 0.1, 4.1, c + 0.55, "accent"));
     }
   }
-  boxes.push(box(8.15, 4.1, C.ledgeFrom, 9.25, C.ledge, z, "accent"), box(9.25, 4.4, C.ledgeFrom, x, C.ledge, z, "block"));
+  boxes.push(box(k(8.15), 4.1, C.ledgeFrom, k(9.25), C.ledge, z, "accent"), box(k(9.25), 4.4, C.ledgeFrom, x, C.ledge, z, "block"));
   // The shrine: a balcony on corbels, a low parapet round it, a plinth on it; the pale panel behind it.
   {
     const { top, x: sx, z: sz } = C.shrine;
     boxes.push(box(sx[0], top - 0.4, sz[0], sx[1], top, sz[1], "accent"));
-    for (const c of [2.6, 4.65, 6.7]) boxes.push(box(sx[0], top - 1.0, c - 0.2, sx[0] + 0.7, top - 0.4, c + 0.2, "block"));
+    for (const c of [2.6, 4.65, 6.7].map(k)) boxes.push(box(sx[0], top - 1.0, c - 0.2, sx[0] + 0.7, top - 0.4, c + 0.2, "block"));
     boxes.push(box(sx[1] - 0.2, top, sz[0], sx[1], top + 0.5, sz[1], "accent"), box(sx[0], top, sz[0], sx[1] - 0.2, top + 0.5, sz[0] + 0.2, "accent"), box(sx[0], top, sz[1] - 0.2, sx[1] - 0.2, top + 0.5, sz[1], "accent"));
-    boxes.push(box(sx[0] + 0.25, top, 4.35, sx[0] + 0.85, top + 0.55, 4.95, "block"));
+    boxes.push(box(sx[0] + 0.25, top, k(4.65) - 0.3, sx[0] + 0.85, top + 0.55, k(4.65) + 0.3, "block"));
   }
   // Beams across the nave, between the holes in the roof, resting on the west piers (none in front of the gallery, which
   // stands clear to the roof).
-  for (const c of C.piers.slice(1)) boxes.push(box(-9.15, h - 0.6, c - 0.26, x, h, c + 0.26, "accent"));
+  for (const c of C.piers.slice(1)) boxes.push(box(k(-9.15), h - 0.6, c - 0.26, x, h, c + 0.26, "accent"));
   // Skirting stones along the foot of the walls (broken by the entry).
   boxes.push(
     box(-x, W, -z, -x + 0.08, W + 0.16, z, "trim"),
@@ -747,10 +758,11 @@ const cistern = (): Room => {
   );
   // Portals take every large face (user: you must be able to try them out, and get up to the door in more than one way):
   // the walls, the roof and the aisle's roof, the gallery's deck (on it and under it), the piers, the floor
-  // and the block. Only the small or special parts refuse them: the shrine's corbels and plinth, the skirting, the entry's
-  // door, and everything outside the doorways. Faces too small for one (a parapet's face, a lintel's) refuse them anyway.
+  // and the block. Only the small or special parts refuse them: the shrine's corbels and plinth, the skirting, and
+  // everything outside the doorways. Faces too small for one (a parapet's face, a lintel's) refuse them anyway. (The
+  // entry's slab takes one while it's shut, as the wall it passes for: playtest 2. ours/doorLoop.ts refuses it open.)
   const ledgeRoof = boxes.find((b) => b.kind === "block" && b.min.y === 4.4 && b.max.y === C.ledge);
-  for (const b of boxes) if ((b.kind === "block" && b !== ledgeRoof) || b.kind === "trim" || b.kind === "hidden" || (b.kind === "floor" && b.max.y <= 0.01)) b.refuse = true;
+  for (const b of boxes) if ((b.kind === "block" && b !== ledgeRoof) || b.kind === "trim" || (b.kind === "hidden" && b.tag !== "entryDoor") || (b.kind === "floor" && b.max.y <= 0.01)) b.refuse = true;
   // A portal low on a wall or a pier sits down on the floor it stands on, to walk into (the floor, or the gallery's deck).
   for (const b of boxes) {
     if (b.refuse || (b.kind !== "wall" && b.kind !== "accent")) continue;
@@ -781,21 +793,23 @@ const cistern = (): Room => {
       })(),
       { axis: 2, at: -z, u: [dx0, dx1], v: [dy0, dy1] }
     ],
-    sun: { dir: new THREE.Vector3(0.22, 1, 0.34).normalize(), colour: "#ffcf96", intensity: 10, soft: 2.2 },
+    sun: { dir: new THREE.Vector3(0.22, 1, 0.34).normalize(), colour: "#ffcf96", intensity: 10, soft: 0.55 },
     // (Polish review: cooler shade, less uniformly sepia; the shafts stay gold.)
     // (Coordinator, round 4: at twice the size the far half and the corners fell into black: a little more fill, warmer
     // off the floor, and more light off each patch the sun lands on.)
     fill: { sky: "#8aa4b4", ground: "#5a4a36", intensity: 0.74 },
-    bounce: { pos: [-0.2, 1.4, -2.4], colour: "#efd9c2", intensity: 46 },
+    // (Playtest 6, 7: hung low over the floor, the bounce and the lamps each made a hot white disc under them. Now each
+    // hangs higher, as the light off a lit patch would come from all of it: a far lower peak, about the same reach.)
+    bounce: { pos: [k(-0.2), 4.2, k(-2.4)], colour: "#efd9c2", intensity: 57 },
     // A little warmth off the floor where the collapse's blade lands; the daylight off the gallery's floor by the door
     // (no brazier now: user).
     // In the side chamber (a low cool fill, the shaft about 6-8 times brighter): the gold off the lit altar, the sky's
     // light from the oculus down the vault, and a cool glow off the water up the walls.
     lamps: [
-      { pos: [2.4, 1.1, 1.9], colour: "#ffc890", intensity: 10 },
-      // and off the third hole's patch, on and round the fallen block
-      { pos: [-4.5, 1.5, -6.4], colour: "#ffc890", intensity: 8 },
-      { pos: [7.0, 5.4, -10.0], colour: "#ffd9ad", intensity: 8 },
+      { pos: [k(2.4), 3.0, k(1.9)], colour: "#ffc890", intensity: 12.8 },
+      // and off the third hole's patch, on and round the fallen block (a pace east of it, so its face isn't a hot spot)
+      { pos: [k(-4.5) + 1.04, 2.4, k(-6.4)], colour: "#ffc890", intensity: 8 },
+      { pos: [k(7.0), 6.6, k(-10.0)], colour: "#ffd9ad", intensity: 10.6 },
       { pos: [SIDE.altar[0] - 0.2, SIDE.altar[1] + 0.7, SIDE.altar[2] - 0.2], colour: "#ffcb8e", intensity: 6 },
       { pos: [SIDE.oculusCentre[0] - 0.6, SIDE.crown - 1.4, SIDE.oculusCentre[1] - 0.9], colour: "#a9c2da", intensity: 3.5 },
       // (Under the water's surface, as the old teal lamp was: it lights the walls round the pool, not the water.)

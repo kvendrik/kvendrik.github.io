@@ -98,7 +98,7 @@ function spots() {
     foot(cx - hx, cz - hz, cx - hx, cz + hz, y, -1, 0, 0.5, 0.35);
     foot(cx + hx, cz - hz, cx + hx, cz + hz, y, 1, 0, 0.5, 0.35);
   };
-  for (const s of [-1, 1]) for (const c of C.piers) ring(s * 8.7, c, 0.45, 0.45, W);
+  for (const s of [-1, 1]) for (const c of C.piers) ring(s * 7.61, c, 0.45, 0.45, W); // (the arcades: world.ts, x ±7.22–8.01)
   for (const px of C.gallery.piers) ring(px, C.gallery.front - 0.35, 0.4, 0.4, W);
   // The east aisle's ledge (its top), the shrine's balcony, the fallen block's top and foot.
   for (let i = 0; i < 9; i++) {

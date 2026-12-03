@@ -6,6 +6,8 @@ import * as THREE from "three/webgpu";
 import {
   abs,
   attribute,
+  dot,
+  pow,
   cameraFar,
   cameraNear,
   cameraPosition,
@@ -217,10 +219,11 @@ function motesFor(room: Room, count: number, quad: THREE.BufferGeometry) {
   mesh.frustumCulled = false;
   mesh.layers.set(OVERLAY_LAYER);
   mesh.visible = false;
+  const dust = room.name === "cistern";
   const build = (sceneZ: any) => {
     const place = () => {
       const s = attribute("aSeed", "vec4") as any;
-      const t = clock as any;
+      const t = (dust ? (clock as any).mul(0.45) : clock) as any; // (fix: slower drift)
       // Port: fewer, fainter discs at the lens in the cistern (they read as a blob on the view).
       const lens = step(s.w, room.name === "cistern" ? 0.0 : 0.05) as any; // Port: no lens discs in the cistern
       const box = mix(float(9), float(1.4), lens) as any;
@@ -236,7 +239,7 @@ function motesFor(room: Room, count: number, quad: THREE.BufferGeometry) {
     const away = length(cameraPosition.sub(a.centre)) as any;
     // Port (polish): a mote never drawn under about 1.5 px across, and dimmed by the area it was grown by, so far dust is a
     // faint haze; at full brightness on a 1 px floor, every distant mote was a bright pixel and moving, they glittered.
-    const base = a.s.y.mul(0.004).add(0.0016) as any;
+    const base = (dust ? a.s.y.mul(0.0018).add(0.0009) : a.s.y.mul(0.004).add(0.0016)) as any;
     const grown = base.max(away.mul(0.0017)) as any;
     const radius = mix(grown, a.s.y.mul(0.008).add(0.004), a.lens) as any;
     const thin = varying(mix(base.div(grown).pow(2), float(1), a.lens)) as any;
@@ -267,7 +270,24 @@ function motesFor(room: Room, count: number, quad: THREE.BufferGeometry) {
         .mul(float(0.75).add(smoothstep(0.2, 0.45, r).mul(0.25))),
       varying(b.lens)
     ) as any;
-    material.colorNode = vec4(colour.mul(shape).mul(step(sceneZ, positionView.z)), 1) as any;
+    let out: any = colour.mul(shape);
+    if (dust) {
+      // Fix (playtest 9, "weird specks"): real dust. Seen almost only where it crosses a shaft of sun, and then mostly
+      // looking toward the sun (forward scatter, a Henyey-Greenstein lobe, g 0.6): from the side it all but vanishes. Few
+      // (a quarter of them), tiny, soft and a pale warm grey, never orange or bright; slow; faded out within 2 m of the
+      // eye so none grows into a flat disc at the lens. Nothing but the sun lights it, so none gathers round a lamp.
+      const sun = room.sun.dir.clone().normalize();
+      const look = normalize(b.centre.sub(cameraPosition)) as any;
+      const g = 0.6;
+      const hg = float(1 - g * g).div(pow(float(1 + g * g).sub(dot(look, vec3(sun.x, sun.y, sun.z)).mul(2 * g)), 1.5)) as any;
+      const peak = (1 - g * g) / Math.pow(1 - g, 3);
+      const scatter = hg.div(peak).mul(0.92).add(0.08) as any;
+      const few = step(b.s.z, 0.25) as any;
+      const near = smoothstep(0.9, 2.2, length(cameraPosition.sub(b.centre))) as any;
+      const grey = vec3(0.78, 0.75, 0.69).mul(inSun(b.centre, room).min(1)).mul(b.s.x.mul(0.5).add(0.5)) as any;
+      out = varying(grey.mul(scatter).mul(few).mul(near).mul(0.32)).mul(thin).mul(float(1).sub(smoothstep(0.1, 0.5, uv().sub(0.5).length())));
+    }
+    material.colorNode = vec4(out.mul(step(sceneZ, positionView.z)), 1) as any;
     material.needsUpdate = true;
   };
   return { room, material, mesh, build };
@@ -331,7 +351,8 @@ const THROW: { rate: number; out: number; off: number; life: number[]; lift: num
 ];
 
 const MAX = 2400;
-type Spark = { age: number; life: number; p: THREE.Vector3; v: THREE.Vector3; size: number; portal: number; seed: number };
+const PALE = new THREE.Color(0.85, 0.78, 0.66);
+type Spark = { age: number; life: number; p: THREE.Vector3; v: THREE.Vector3; size: number; portal: number; seed: number; quiet?: boolean };
 
 export const sparkBursts: { portal: number; strength: number }[] = [];
 
@@ -426,11 +447,19 @@ export function Sparks({ edge }: { edge: number }) {
         spark.size = kind.size[0] + random() * (kind.size[1] - kind.size[0]);
         spark.portal = portal;
         spark.seed = random();
+        // Fix (playtest 9): the lure lying on the floor shed a 2 m column of bright embers that read as fireflies. Its
+        // sparks stay a faint, short-lived ring that hugs its rim.
+        spark.quiet = !!p.twin; // the lure (the cistern's twin), whatever its state
+        if (spark.quiet) {
+          spark.life *= 0.35;
+          spark.v.multiplyScalar(0.25);
+          spark.size *= 0.55;
+        }
       }
     };
     for (const p of portals) {
       if (!isOpen(p) || p.scale < 0.05 || p.seamless) continue; // (a doorway sheds no sparks)
-      parts.owed[p.index] += kind.rate * dt * extent(p) * p.energy * p.energy;
+      parts.owed[p.index] += kind.rate * dt * extent(p) * p.energy * p.energy * (p.twin ? 0.25 : 1);
       const n = Math.floor(parts.owed[p.index]);
       parts.owed[p.index] -= n;
       emit(p.index, n);
@@ -450,7 +479,7 @@ export function Sparks({ edge }: { edge: number }) {
         parts.live.pop();
         continue;
       }
-      s.v.y += kind.lift * dt;
+      s.v.y += kind.lift * dt * (s.quiet ? 0 : 1);
       if (kind.swirl) {
         // Drawn round and in toward the portal it came from.
         const p = portals[s.portal];
@@ -464,7 +493,8 @@ export function Sparks({ edge }: { edge: number }) {
       const fade = (1 - k) * Math.min(1, s.age * 20);
       const flicker = kind.square ? (Math.sin(s.seed * 90 + s.age * 40) > -0.2 ? 1 : 0.1) : 0.75 + 0.25 * Math.sin(s.seed * 50 + s.age * 30);
       colour.copy(colours[s.portal][1]).lerp(colours[s.portal][0], Math.min(1, k * 1.4));
-      const bright = (edge === 4 || edge === 7 ? 1.6 : 3.2) * fade * flicker;
+      if (s.quiet) colour.lerp(PALE, 0.6); // no saturated orange points: a pale, warm glint
+      const bright = (edge === 4 || edge === 7 ? 1.6 : 3.2) * fade * flicker * (s.quiet ? 0.3 : 1);
       if (n >= MAX) break;
       parts.place.set([s.p.x, s.p.y, s.p.z, s.size * (edge === 0 ? 1 - k * 0.5 : 1)], n * 4);
       parts.tint.set([colour.r * bright, colour.g * bright, colour.b * bright, kind.square], n * 4);
