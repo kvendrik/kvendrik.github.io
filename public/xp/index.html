@@ -2163,7 +2163,7 @@ async function power(m){$('#offdlg').hidden=true;$('#logoffdlg').hidden=true;
  if(m==='standby'){$('#blackText').textContent='';$('#blackSmall').textContent='';b.classList.remove('safe');b.dataset.mode='standby';await wait(500);b.hidden=false;return}
  clearBalloons();SND.shutdown();const sh=$('#shut');sh.hidden=false;$('#shutText').textContent='Saving your settings...';await wait(1600);$('#shutText').textContent='Koen OS is shutting down...';await wait(1900);
  endSession();resetWelcome();welcome.hidden=true;sh.hidden=true;b.hidden=false;b.dataset.mode=m;
- if(m==='off'){b.classList.add('safe');$('#blackText').textContent='It’s now safe to turn off your computer.';$('#blackSmall').textContent='Click anywhere to turn it back on.'}else{b.classList.remove('safe');$('#blackText').textContent='';$('#blackSmall').textContent='';await wait(1000);boot()}}
+ if(m==='off'){b.classList.add('safe');$('#blackText').textContent='';$('#blackSmall').textContent=''}else{b.classList.remove('safe');$('#blackText').textContent='';$('#blackSmall').textContent='';await wait(1000);boot()}}
 $('#black').onclick=()=>{const b=$('#black');if(b.dataset.mode==='standby'){b.hidden=true;b.dataset.mode='';body.classList.remove('dim')}else if(b.dataset.mode==='off')boot()};
 /* boot: every fresh page load starts here (short, silent until you interact, any key or click skips); Restart and Turn Off come back through it too */
 const skippable=ms=>new Promise(r=>{let t=0;const done=()=>{clearTimeout(t);removeEventListener('keydown',done,true);removeEventListener('pointerdown',done,true);r()};t=setTimeout(done,T(ms));addEventListener('keydown',done,true);addEventListener('pointerdown',done,true)});
