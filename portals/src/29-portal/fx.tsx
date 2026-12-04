@@ -145,15 +145,20 @@ function shaftsFor(room: Room, sceneZ: any) {
       // (on the platform) it lay as an even veil over every view, like fog, its side a hard line down the frame.
       let enter: any = float(room.name === "cistern" ? 2.2 : 0);
       let leave: any = tScene;
+      // (Fix, user: "what is that weird black line in the light?". Where a measure hardly changed along the ray (the ray
+      // seen along the sun, so every pixel on one straight line through the sun's vanishing point) it was divided by
+      // almost nothing: the entry and exit ran off to huge values, `middle` with them, the fall-off's exp() overflowed,
+      // and nothing times infinity gave NaN, drawn black: a thin dead-straight line down the light, along the sun. Now
+      // the divisor keeps its sign but is never under 1e-4, and the middle stays within the stretch that can be lit.)
       for (const m of measures) {
-        const fd = (m.fd as any).add(1e-5) as any;
+        const fd = step(0, m.fd as any).mul(2).sub(1).mul(abs(m.fd as any).max(1e-4)) as any;
         const a = float(m.lo).sub(m.f0).div(fd) as any;
         const b = float(m.hi).sub(m.f0).div(fd) as any;
         enter = max(enter, min(a, b));
         leave = min(leave, max(a, b));
       }
       const span = leave.sub(enter).max(0) as any;
-      const middle = enter.add(leave).mul(0.5) as any;
+      const middle = enter.add(leave).mul(0.5).clamp(0, 200) as any;
       const mid = o.add(d.mul(middle)) as any;
       // Softened toward the beam's sides, and dimmer the further it has come.
       // (Port: the cistern's shafts soft at their sides, not a hard line down the view.)

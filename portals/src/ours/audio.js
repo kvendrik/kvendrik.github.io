@@ -67,7 +67,7 @@ export class Ambience {
     this.lp = C.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 20000; this.lp.Q.value = 0.5;
     this.master.connect(this.lp); this.lp.connect(C.destination);
 
-    this.verb = C.createConvolver(); this.verb.buffer = this.impulse(6.5);
+    this.verb = C.createConvolver(); this.impulse(6.5, (b) => { if (this.verb) this.verb.buffer = b; }); // Port (perf): built in idle slices, not in the click that wakes the sound
     const vg = C.createGain(); vg.gain.value = 0.85; this.verb.connect(vg); vg.connect(this.master);
 
     this.mus = C.createGain(); this.mus.gain.value = 0.22; this.mus.connect(this.master);
@@ -136,17 +136,28 @@ export class Ambience {
     if (run.timers.length > 64) run.timers.splice(0, run.timers.length - 64);
   }
 
-  impulse(sec) {
+  // Port (perf): the same tail, made a slice at a time when the page is idle (at most ~4 ms a go), then handed to `done`.
+  // Made in one go it was 15-22 ms inside the click that starts the sound (6.5 s, two channels: ~620k samples). The
+  // music fades in over 7 s, so the room is there long before it is heard.
+  impulse(sec, done) {
     const C = this.ctx, len = Math.floor(C.sampleRate * sec), b = C.createBuffer(2, len, C.sampleRate);
-    for (let ch = 0; ch < 2; ch++) {
-      const d = b.getChannelData(ch); let lp = 0;
-      for (let i = 0; i < len; i++) {
-        const t = i / len;
-        lp += ((Math.random() * 2 - 1) - lp) * (0.3 - 0.24 * t);
-        d[i] = lp * 2.2 * Math.pow(1 - t, 2.6);
+    const idle = typeof requestIdleCallback === 'function' ? (f) => requestIdleCallback(f, { timeout: 200 }) : (f) => setTimeout(f, 16);
+    let ch = 0, i = 0, lp = 0;
+    const slice = () => {
+      const until = performance.now() + 4;
+      let chunks = 0; // and at most 4 chunks (~65k samples) a go, wherever the clock can't be trusted
+      while (ch < 2 && performance.now() < until && chunks++ < 4) {
+        const d = b.getChannelData(ch), end = Math.min(len, i + 16384);
+        for (; i < end; i++) {
+          const t = i / len;
+          lp += ((Math.random() * 2 - 1) - lp) * (0.3 - 0.24 * t);
+          d[i] = lp * 2.2 * Math.pow(1 - t, 2.6);
+        }
+        if (i >= len) { ch++; i = 0; lp = 0; }
       }
-    }
-    return b;
+      if (ch < 2) idle(slice); else done(b);
+    };
+    idle(slice);
   }
 
   lfo(run, rate, depth, target) {

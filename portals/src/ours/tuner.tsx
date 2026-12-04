@@ -263,6 +263,12 @@ const Row = ({ children, label }: { children: ReactNode; label?: string }) => (
   </div>
 );
 const Note = ({ children }: { children: ReactNode }) => <p className="tw-note">{children}</p>;
+// The animation timeline (src/timeline), its own page in the folder beside this one (workshop/timeline/). From the
+// page's own address, not <base> (which points the published workshop at the shared assets a folder up).
+const TIMELINE_HREF = (() => {
+  const path = location.pathname.endsWith("/") || /\.[a-z0-9]+$/i.test(location.pathname) ? location.pathname.replace(/[^/]*$/, "") : location.pathname + "/";
+  return new URL(path + "timeline/", location.origin).href;
+})();
 
 // ---- the sections ---------------------------------------------------------------------------------------------------
 function PlaySection() {
@@ -298,6 +304,9 @@ function PlaySection() {
       </Row>
       <DialToggle label="Holding a portal (hands)" checked={holding} onChange={(v) => { devHold.on = v; setHolding(v); }} />
       <Note>Click the game to play. Esc gives you the cursor back for the sidebar.</Note>
+      <Note>
+        To retime the portal's open and close frame by frame: the <a className="tw-link" href={TIMELINE_HREF}>animation timeline</a>.
+      </Note>
     </Section>
   );
 }

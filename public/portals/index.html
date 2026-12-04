@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script src="/portals/v.js?v=cc56c242b0"></script>
+<script src="/portals/v.js?v=b92688a851"></script>
 <title>Portals</title>
 <meta name="description" content="A first-person portal game concept that runs in the browser: wake in a buried cistern, find the portals, find the way out.">
 <link rel="canonical" href="https://kvendrik.com/portals/">
@@ -21,6 +21,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@kvendrik">
 <meta name="twitter:image" content="https://kvendrik.com/portals/og.png">
+<meta name="color-scheme" content="dark">
 <style>
 /* VOICE occasion, hushed
    IDEA the original Codevember portal rooms, running on their own with nothing on top
@@ -34,6 +35,11 @@ html,body{height:100%;margin:0;background:var(--bg);overflow:hidden}
 body{color:var(--ink);font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
 #root{position:fixed;inset:0}
 #root canvas{display:block;touch-action:none;outline:none}
+/* The opening: black from the first paint (the color-scheme meta darkens the page before any CSS), and the canvas is
+   never seen before the scene has drawn: it shows only once the loader is ready, its warm-up frames drawn behind it */
+#root,#root canvas{background:#000}
+#root{visibility:hidden}
+body:has(#load.ready) #root,body:has(#load.done) #root{visibility:visible}
 #load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#000;transition:opacity 2.8s ease;z-index:2}
 #load.done{opacity:0;pointer-events:none}
 #bar,#label{transition:opacity 1.2s ease}

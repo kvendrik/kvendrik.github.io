@@ -64,7 +64,9 @@ var A=window.Audio;if(A){var NA=function(u){return arguments.length?new A(b(u)):
   for (const f of files.filter((f) => f.endsWith(".html"))) {
     const r = rel(f);
     let t = fs.readFileSync(f, "utf8");
-    const base = /<base href="\.\.\/">/.test(t) ? path.posix.join(path.posix.dirname(r), "../x") : r;
+    // relative URLs resolve from the page's <base> ("../" for the workshop, "../../" for a page one folder below it)
+    const up = t.match(/<base href="((?:\.\.\/)+)">/)?.[1];
+    const base = up ? path.posix.join(path.posix.dirname(r), up, "x") : r;
     t = t.replace(/\b(src|href|data-src)="([^"]+)"/g, (m, a, u) => `${a}="${tag(base, u)}"`);
     t = t.replace(/<style>([\s\S]*?)<\/style>/g, (m, css) => `<style>${cssUrls(base, css)}</style>`);
     if (/<script[^>]*type="module"|s\.type = "module"/.test(t) && !t.includes("v.js?v=")) {

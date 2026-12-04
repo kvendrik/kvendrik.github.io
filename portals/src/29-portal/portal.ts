@@ -55,7 +55,13 @@ export type Portal = {
   // from the open-ness it had), not on the spring's long tail; called up, it waits `wait` seconds (the hand leads) before
   // it starts to open. Both cleared whenever it is called up again.
   collapse?: { t: number; dur: number; from: number } | null;
+  // QA: peeled off its wall and on its way back to hand (keepClear waits until it is near where it hangs).
+  returning?: boolean;
+  // Port (peel): reeled in after a peel until it has settled in hand (its approach to the eye braked; stepPortal).
+  reel?: boolean;
   wait?: number;
+  // Workshop (timeline, src/timeline): the opening spring in hand run this much faster (unset: as is). index.tsx summon sets it.
+  openRate?: number;
   box: number;
   flightTime: number;
   rim: Float32Array;
@@ -159,7 +165,7 @@ export function landing(hit: Hit, forward: THREE.Vector3, size: number, others: 
   return { pos, quat: quatFrom(right, up, n), box: hit.box, size };
 }
 
-const scratch = { a: new THREE.Vector3(), v: new THREE.Vector3() };
+const scratch = { a: new THREE.Vector3(), v: new THREE.Vector3(), n: new THREE.Vector3(), d: new THREE.Vector3() };
 const lastVel = new Map<number, THREE.Vector3>();
 
 // One step of a portal's motion toward where it wants to be. `carry` is where it hangs in front of the eye.
@@ -201,14 +207,30 @@ export function stepPortal(p: Portal, dt: number, time: number, carry: { pos: TH
   if (!prevVel) lastVel.set(p.index, (prevVel = new THREE.Vector3()));
   prevVel.copy(p.vel);
   let scaleGoal = 1;
+  if (p.state !== "carried") p.returning = false; // (QA)
+  if (p.state !== "carried") p.reel = false; // (peel: see below)
   if (p.state === "carried") {
     // A loose, slightly bouncy follow; a big portal hangs further off.
     scratch.v.copy(carry.pos);
     spring(p, scratch.v, 40, 0.48, dt);
+    // Port (QA, peel): reeled in from far off, the loose spring threw it up to 1.5 m past where it hangs, toward the eye
+    // (the glow filling the view for 0.3 s). Until it has settled, its speed toward the eye is braked over the last 0.8 m;
+    // it comes back as fast, and the carry is otherwise as it was.
+    if (p.returning) p.reel = true;
+    if (p.reel) {
+      const n = scratch.n.set(0, 0, 1).applyQuaternion(carry.quat); // the hold faces the eye
+      const vn = p.vel.dot(n);
+      if (vn > 0 && scratch.d.copy(p.pos).sub(scratch.v).dot(n) > -0.8) p.vel.addScaledVector(n, -vn * (1 - Math.exp(-dt * 18)));
+      if (p.pos.distanceTo(scratch.v) < 0.15 && p.vel.length() < 1) p.reel = false;
+    }
     // Port: flattening onto a surface turns it quickly, so it isn't left half in the wall while it comes round.
     p.quat.slerp(carry.quat, 1 - Math.exp(-dt * (carry.snapped ? 22 : 6)));
     scaleGoal = CARRY_SCALE;
-    keepClear(p);
+    // QA: a portal peeled off a far wall comes back to hand through whatever stands between (as a thrown one goes out);
+    // kept clear from the start, it was pushed through the thin wall it came off (gone for 0.1 s, then a 0.4 m pop) and
+    // stopped for good against the gallery's parapet, 13 m away, still "in hand".
+    if (p.returning && p.pos.distanceTo(carry.pos) < 1.0) p.returning = false;
+    if (!p.returning) keepClear(p);
   } else if (p.state === "flying" && p.goal) {
     p.flightTime += dt;
     spring(p, p.goal.pos, 260, 0.75, dt);
@@ -225,7 +247,7 @@ export function stepPortal(p: Portal, dt: number, time: number, carry: { pos: TH
   }
   if (p.state !== "closing") p.collapse = null;
   // Open-ness on its own spring, popping open with an overshoot; size eases to what's asked, with a wobble.
-  const k = 140;
+  const k = 140 * (p.state === "carried" && p.openRate ? p.openRate * p.openRate : 1);
   const C = p.collapse;
   if (C) {
     // Port (close timing): a smoothstep from where it was to nothing over `dur`: under way on the first frame, fastest
@@ -243,7 +265,14 @@ export function stepPortal(p: Portal, dt: number, time: number, carry: { pos: TH
   }
   const grow = p.sizeGoal - p.size;
   p.size += grow * (1 - Math.exp(-dt * 9));
-  if (Math.abs(grow) > 0.002) for (let i = 0; i < RIM; i++) p.rimVel[i] += grow * dt * 40 * (1 + 0.3 * Math.sin(i * 0.15 + time * 3));
+  // The rim wobbles as the size eases, by a kick relative to the size, gentler inward (0.3). It was absolute and added up
+  // while the size eased: with the held portal moving in or out as its hang distance follows the size, the rim was pinched
+  // to its floor (stepRim, 0.45) and the oval broke into separate bubbles before it swelled back (QA, scroll-down resize
+  // 2.46 to 1.60; fast notches up sagged the same way on the rebound).
+  if (Math.abs(grow) > 0.002) {
+    const kick = ((grow < 0 ? 0.3 : 1) * grow) / Math.max(p.size, 0.3);
+    for (let i = 0; i < RIM; i++) p.rimVel[i] += kick * dt * 40 * (1 + 0.3 * Math.sin(i * 0.15 + time * 3));
+  }
   if (p.state === "closing" && (C ? p.scale <= 0 : p.scale < 0.02)) {
     p.state = "off";
     p.collapse = null;

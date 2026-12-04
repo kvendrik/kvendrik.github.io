@@ -176,10 +176,7 @@ function Warmup({ onReady }: { onReady: () => void }) {
       camera.updateMatrixWorld();
       progress(0.9 + 0.09 * (k / SPIN), "Almost there");
     }
-    // Port (perf): hidden things (later in the story, the other side of a door) shown through the whole look round, not
-    // only its first three directions: the scene pass builds each object's node state on first sight even when its
-    // shader is already compiled, a few hundred ms in play for whatever first appears behind where the look round began.
-    if (k >= (NO_PERF ? 3 : SPIN)) return;
+    if (k >= 3) return;
     scene.traverse((o) => {
       if (o.visible) return;
       o.visible = true;
@@ -358,6 +355,7 @@ function App() {
     window.clearTimeout(timer);
     hint?.classList.remove("on");
     timer = window.setTimeout(() => {
+      if (want() !== key) return; // QA: things moved on in the last moment (the 150 ms poll hadn't caught it yet)
       if (hint) hint.innerHTML = html; // fixed strings only
       hint?.classList.add("on");
       hintSound(level, low);
@@ -369,7 +367,7 @@ function App() {
   };
   // Port: the hint follows the portals' real state at every step (Q can take one back, a placed one can be peeled off),
   // from the moment the power is his until he first steps through. Each change waits its beat before it shows.
-  type Slot = { state: string };
+  type Slot = { state: string; casting?: boolean };
   const LESSONS: Record<string, { html: string; delay: number; level: number; low?: boolean }> = {
     q: { html: `Press ${KEY("Q")}`, delay: 1400, level: 1 },
     click: { html: "Click a wall to place it", delay: 700, level: 0.8 },
@@ -383,8 +381,10 @@ function App() {
     const ps = (window as unknown as { __portalState?: { portals: Slot[] } }).__portalState?.portals;
     if (!ps) return "";
     const pair = [ps[0], ps[1]];
-    if (pair.some((p) => p.state === "carried")) return "click";
-    if (pair.some((p) => p.state === "flying")) return "";
+    // QA: the throw is under way from the click (the arm goes out, the portal leaves at its peak, 0.2 s later): "Click a
+    // wall" no longer, or its 0.7 s timer could put it up for a moment as you click.
+    if (pair.some((p) => p.state === "carried" && !p.casting)) return "click";
+    if (pair.some((p) => p.state === "flying" || p.state === "carried")) return "";
     const down = pair.filter((p) => p.state === "locked").length;
     return down === 2 ? "step" : down === 1 ? "q2" : "q";
   };

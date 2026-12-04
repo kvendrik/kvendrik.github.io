@@ -1,0 +1,272 @@
+/* Workshop timeline (workshop/timeline). The game above, the panel below, in the workshop sidebar's language
+   (ours/tuner.css: true black, three greys, the warm accent for what changed, Inter 13/400, 11/600 tracked capitals,
+   tabular figures). Layer colours are quiet labels, as an editor's. tl-: the page and the panel's bar; tr-: the tracks. */
+:root {
+  --tl-panel: 0px;
+  --tl-hand: #c9a27e;
+  --tl-portal: #e0763a;
+  --tl-sound: #7fa7d9;
+  --tl-hint: #8f8f8f;
+  --tl-head: #ededed;
+  --tl-surface: #121212;
+  --tl-surface-2: #1a1a1a;
+  --tl-ease: cubic-bezier(0.23, 1, 0.32, 1);
+}
+#root, #load { bottom: var(--tl-panel) !important; }
+#hint, #credits, #portal-size, #info { display: none !important; }
+
+.tl-shield {
+  position: fixed;
+  inset: 0 0 var(--tl-panel) 0;
+  z-index: 5;
+  touch-action: none;
+}
+
+/* the hint, as the game's (#hint), on the timeline's clock */
+.tl-hint {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--tl-panel) + 34px);
+  transform: translateX(-50%);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  color: rgba(239, 226, 207, 0.8);
+  font: 13px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+  letter-spacing: 0.01em;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.tl-hint kbd {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  margin: 0 5px;
+  border: 1px solid rgba(239, 226, 207, 0.42);
+  border-radius: 5px;
+  font: 600 12px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #efe2cf;
+  background: rgba(18, 12, 7, 0.35);
+}
+
+.tl-status {
+  position: fixed;
+  left: 16px;
+  top: 16px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.72);
+  color: var(--tw-text-2);
+  font: 400 13px/20px var(--tw-font);
+  -webkit-font-smoothing: antialiased;
+}
+.tl-spinner {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid var(--tw-text-3);
+  border-top-color: transparent;
+  animation: tl-spin 0.8s linear infinite;
+}
+@keyframes tl-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .tl-spinner { animation: none; border-top-color: var(--tw-text-3); opacity: 0.6; } }
+
+/* ---- the panel ---- */
+.tl-panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  height: var(--tl-panel);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  background: var(--tw-bg);
+  border-top: 1px solid var(--tw-line);
+  color: var(--tw-text);
+  font: 400 13px/20px var(--tw-font);
+  letter-spacing: 0;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
+  user-select: none;
+  -webkit-user-select: none;
+}
+.tl-panel *, .tl-panel *::before, .tl-panel *::after { box-sizing: border-box; }
+.tl-panel :focus-visible { outline: 2px solid rgba(255, 255, 255, 0.8); outline-offset: 2px; }
+.tl-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 56px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--tw-line);
+  min-width: 0;
+}
+.tl-bar-gap { flex: 1; min-width: 0; }
+.tl-title {
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tw-text);
+  white-space: nowrap;
+}
+
+.tl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 12px;
+  font: inherit;
+  color: var(--tw-text-2);
+  background: var(--tl-surface);
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: color 0.15s ease-out, background 0.15s ease-out, transform 0.16s var(--tl-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .tl-btn:hover:not(:disabled) { color: var(--tw-text); background: var(--tl-surface-2); }
+}
+.tl-btn:active:not(:disabled) { background: #2a2a2a; transform: scale(0.97); }
+.tl-btn:disabled { opacity: 0.4; cursor: default; }
+.tl-icon { width: 32px; padding: 0; }
+.tl-play { color: var(--tw-text); }
+.tl-on { color: var(--tw-text); background: #2a2a2a; }
+.tl-quiet { padding: 0 16px; }
+.tl-primary { height: 32px; min-width: 104px; }
+.tl-reset { width: 24px; height: 24px; background: none; color: var(--tw-text-3); }
+.tl-reset:disabled { opacity: 0; }
+.tl-reset-gap { display: inline-block; width: 24px; }
+.tl-transport { display: flex; align-items: center; gap: 4px; }
+.tl-transport .tl-seg { margin: 0 8px; }
+
+.tl-seg {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border-radius: 8px;
+  background: var(--tl-surface);
+}
+.tl-seg button {
+  height: 28px;
+  padding: 0 10px;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--tw-text-3);
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s ease-out, background 0.15s ease-out;
+}
+@media (hover: hover) and (pointer: fine) { .tl-seg button:hover { color: var(--tw-text); } }
+.tl-seg button.tl-seg-on { color: var(--tw-text); background: #2a2a2a; }
+
+.tl-readout {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--tw-text);
+  white-space: nowrap;
+}
+.tl-readout small { color: var(--tw-text-3); font-size: 11px; }
+.tl-readout .tl-f { color: var(--tw-text-2); }
+
+.tl-copy { position: relative; display: grid; gap: 8px; }
+.tl-copy-row { display: flex; align-items: center; gap: 8px; }
+.tl-copy-row .tw-count { margin-right: 8px; }
+.tl-block {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 12px);
+  width: min(560px, calc(100vw - 48px));
+  margin: 0;
+  z-index: 30;
+  max-height: 220px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+}
+
+.tl-changed { color: var(--tw-accent) !important; }
+.tl-dim { color: var(--tw-text-3); }
+.tl-note { color: var(--tw-text-3); font-size: 11px; line-height: 16px; }
+.tl-tnum { font-variant-numeric: tabular-nums; }
+
+.tl-swatch { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tl-btn, .tl-seg button { transition: none; }
+}
+
+/* ---- the tracks ---- */
+.tr-body { flex: 1; min-height: 0; display: flex; padding: 0 24px 0 0; }
+.tr-names { flex: none; border-right: 1px solid var(--tw-line); }
+.tr-names-head { height: 28px; display: flex; align-items: center; padding: 0 16px 0 24px; border-bottom: 1px solid var(--tw-line); }
+.tr-name { display: flex; align-items: center; gap: 8px; padding: 0 8px 0 24px; border-bottom: 1px solid var(--tw-line); cursor: default; }
+.tr-name-label { flex: none; width: 52px; color: var(--tw-text); }
+.tr-name-sum { flex: 1; min-width: 0; color: var(--tw-text-3); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tr-sel { background: #0b0b0b; }
+.tr-name.tr-sel .tr-name-label { font-weight: 600; }
+.tr-tracks { position: relative; flex: 1; min-width: 0; margin-left: 16px; }
+.tr-ruler { position: relative; height: 28px; border-bottom: 1px solid var(--tw-line); cursor: ew-resize; touch-action: none; }
+.tr-tick { position: absolute; bottom: 0; width: 1px; height: 6px; background: #3a3a3a; }
+.tr-tick-f { height: 3px; background: #262626; }
+.tr-tick-big { height: 10px; background: #5a5a5a; }
+.tr-tick-label { position: absolute; top: 4px; transform: translateX(-50%); font-size: 11px; line-height: 12px; color: var(--tw-text-3); font-variant-numeric: tabular-nums; pointer-events: none; }
+.tr-tick-label:first-of-type { transform: none; }
+.tr-head-flag { position: absolute; top: 3px; left: 0; margin-left: -22px; width: 44px; height: 18px; display: grid; place-items: center; border-radius: 4px; background: var(--tw-text); color: #000; font-size: 11px; font-weight: 600; pointer-events: none; z-index: 2; }
+.tr-row { position: relative; border-bottom: 1px solid var(--tw-line); touch-action: none; }
+.tr-bar { position: absolute; top: 7px; bottom: 7px; border-radius: 4px; background: color-mix(in srgb, var(--c) 34%, #000); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 70%, transparent); cursor: grab; touch-action: none; }
+.tr-bar:active { cursor: grabbing; }
+.tr-sel .tr-bar { box-shadow: inset 0 0 0 1px var(--c), 0 0 0 1px rgba(255, 255, 255, 0.35); }
+.tr-bar-ro { cursor: default; background: color-mix(in srgb, var(--c) 18%, #000); }
+.tr-row:has(.tr-bar-ro) .tr-bar { top: 6px; bottom: 6px; }
+.tr-tail { position: absolute; top: 50%; height: 2px; margin-top: -1px; opacity: 0.45; pointer-events: none; }
+.tr-edge { position: absolute; top: -2px; bottom: -2px; width: 10px; cursor: ew-resize; z-index: 2; } /* over the marks at the bar's ends, so they still stretch and trim */
+.tr-edge-l { left: -5px; }
+.tr-edge-r { right: -5px; }
+.tr-edge::after { content: ""; position: absolute; top: 5px; bottom: 5px; left: 4px; width: 2px; border-radius: 1px; background: var(--c); opacity: 0; transition: opacity 0.15s ease-out; }
+@media (hover: hover) and (pointer: fine) { .tr-bar:hover .tr-edge::after { opacity: 1; } }
+.tr-bar-label { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); font-size: 11px; line-height: 12px; color: rgba(255, 255, 255, 0.6); white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
+.tr-curve { position: absolute; left: 0; top: 0; pointer-events: none; }
+.tr-key { position: absolute; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; transform: rotate(45deg); background: var(--c); box-shadow: 0 0 0 1.5px #000; pointer-events: auto; cursor: grab; touch-action: none; }
+.tr-key-ro { cursor: default; background: #000; box-shadow: inset 0 0 0 1.5px var(--c); }
+.tr-playhead { position: absolute; top: 0; bottom: 0; left: 0; width: 1px; background: var(--tw-text); pointer-events: none; z-index: 1; }
+body.tl-dragging-move, body.tl-dragging-move * { cursor: grabbing !important; }
+body.tl-dragging-end, body.tl-dragging-end *, body.tl-dragging-start, body.tl-dragging-start * { cursor: ew-resize !important; }
+
+/* narrower windows: the short names, tighter rows */
+.tl-short { display: none; }
+@media (max-width: 1240px) {
+  .tl-long { display: none; }
+  .tl-short { display: inline; }
+}
+@media (max-width: 1000px) {
+  .tl-bar { gap: 8px; padding: 0 16px; }
+  .tl-hide-narrow { display: none; }
+  .tl-transport .tl-seg { margin: 0 4px; }
+  .tr-body { padding-right: 16px; }
+  .tr-names { width: 216px !important; }
+  .tr-name { padding-left: 16px; }
+}
+
+@media (max-width: 1000px) {
+  .tl-copy-row .tw-count:not(.tw-count-on) { display: none; }
+  .tl-seg button { padding: 0 7px; }
+  .tl-readout { gap: 8px; }
+}

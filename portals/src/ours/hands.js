@@ -99,6 +99,21 @@ const MARVEL_BEATS = [
   { t: 0.50, name: 'breath: fingers curl (pinky first), glow fades' }, { t: 1.00, name: 'pause: turn to the back' },
   { t: 1.40, name: 'oh-2' }, { t: 1.70, name: 'oh-2 peak: palm again, fingers open' }, { t: 2.10, name: 'lower out of view' }, { t: 3.20, name: 'end' },
 ];
+// Cast and close timing (cast timing, 3 Dec): seconds from the key or click. All of it is here, in one place: the
+// gestures below and the host (29-portal/index.tsx, through handsRig's re-export) read these, so a timeline can drive them.
+export const CAST_TIMING = {
+  summonWait: 0.06, // Q: the portal starts to open this long after the press, so the hand moves first (portal.ts wait)
+  summonSwell: 0.24, // Q: the summon sound swells to its peak as the portal is full open (sound.ts WHOOMP.summon)
+  summonSpread: 0.11, // Q: the hand is up with the fingers spread (ACTIONS.summon)
+  summonClaw: 0.45, // Q: it has clawed on, into the hold
+  summonDur: 0.8, // Q: the gesture's end
+  placePeak: 0.22, // click: the portal leaves the hand as the arm thrusts (ACTIONS.place peak)
+  placeDur: 0.92, // click: the reach's follow-through ends
+  closeDur: 0.22, // Q, let go: the portal is gone this long after the press, on the curve in portal.ts collapse; also the close sound's swell
+  closeFist: 0.17, // Q, let go: the fist is shut (ACTIONS.dismiss)
+  dismissDur: 0.62, // Q, let go: the hand's follow-through ends; nothing waits on it
+};
+const T = CAST_TIMING;
 const ACTIONS = {
   marvel: {
     dur: 3.2, busy: 2.4, fd: 0.06, rev: 1, stiff: 1.5, beats: MARVEL_BEATS,
@@ -118,21 +133,21 @@ const ACTIONS = {
   },
   place: { // (cast timing, 3 Dec) the click moves the hand on the next frame (snapIn; the cross-fade held it still for
     // 10 frames) and the throw goes 80 ms sooner, at 0.22 s, as the arm thrusts; the reach follows through after it
-    dur: 0.92, peak: 0.22, fd: 0.02, snapIn: 1,
+    dur: T.placeDur, peak: T.placePeak, fd: 0.02, snapIn: 1,
     R: [{ t: 0 }, { t: 0.06, d: [0.004, -0.010, 0.022, -0.10, 0, 0, -0.25, 0, 0], S: 'grip', sw: 0.6 },
-      { t: 0.22, A: 'reach', S: 'tense', tr: 1, te: 1, g: 0.5, e: 'out' },
+      { t: T.placePeak, A: 'reach', S: 'tense', tr: 1, te: 1, g: 0.5, e: 'out' },
       { t: 0.34, A: 'reach', d: [0, 0.004, -0.022, 0.04, 0, 0, 0.10, 0, 0], S: 'tense', tr: 0.6, te: 0.8, g: 0.35 },
       { t: 0.54, A: 'reach', aw: 0.6, d: [0, -0.010, -0.010, 0, 0, 0, 0.30, 0, 0], S: 'open', sw: 0.8, te: 0.2 },
-      { t: 0.92 }],
-    L: PEEK(0.2, 0.55, 0.92, 0.6),
+      { t: T.placeDur }],
+    L: PEEK(0.2, 0.55, T.placeDur, 0.6),
   },
   summon: { // calls a portal up. (cast timing, 3 Dec) It used to draw back first and open only at 0.38 s, long after the
     // portal had bloomed (full at 0.15 s): now the hand comes up and opens from the first frame, the portal opening
-    // as the hand comes into view (index.tsx SUMMON_WAIT), full as the fingers spread; then it claws on and settles to the hold
-    dur: 0.8, fd: 0.02, snapIn: 1,
-    R: [{ t: 0 }, { t: 0.11, A: 'summon', S: 'spread', g: 0.7, e: 'out' },
-      { t: 0.45, A: 'summon', d: [0, 0.008, 0, 0, 0, 0, 0, 0, 0], S: 'claw', g: 1.0, tr: 0.5, te: 0.5 }, { t: 0.8 }],
-    L: PEEK(0.2, 0.55, 0.8),
+    // as the hand comes into view (CAST_TIMING.summonWait), full as the fingers spread; then it claws on and settles to the hold
+    dur: T.summonDur, fd: 0.02, snapIn: 1,
+    R: [{ t: 0 }, { t: T.summonSpread, A: 'summon', S: 'spread', g: 0.7, e: 'out' },
+      { t: T.summonClaw, A: 'summon', d: [0, 0.008, 0, 0, 0, 0, 0, 0, 0], S: 'claw', g: 1.0, tr: 0.5, te: 0.5 }, { t: T.summonDur }],
+    L: PEEK(0.2, 0.55, T.summonDur),
   },
   peel: {
     dur: 0.85, fd: 0.02,
@@ -158,13 +173,13 @@ const ACTIONS = {
     // behind his gesture" and "it feels a bit slow because we're waiting for him to do the whole animation": no wind-up
     // and no waiting. From the hold the hand pushes at it and closes into a fist at once, curling from the first frame,
     // shut at about 0.2 s; the host shrinks the portal on the same curve from the same frame (index.tsx dismiss,
-    // CLOSE_DUR), gone as the fist shuts. Then the fist draws back and lets go; nothing waits on that.
-    dur: 0.62, fd: 0.015, snapIn: 1,
+    // CAST_TIMING.closeDur), gone as the fist shuts. Then the fist draws back and lets go; nothing waits on that.
+    dur: T.dismissDur, fd: 0.015, snapIn: 1,
     R: [{ t: 0 },
-      { t: 0.17, A: 'reach', aw: 0.85, d: [-0.05, 0.012, -0.008, 0, 0, 0, -0.08, 0, 0], S: 'fist', g: 0.9, tr: 0.4, te: 0.8, e: 'out' },
+      { t: T.closeFist, A: 'reach', aw: 0.85, d: [-0.05, 0.012, -0.008, 0, 0, 0, -0.08, 0, 0], S: 'fist', g: 0.9, tr: 0.4, te: 0.8, e: 'out' },
       { t: 0.32, A: 'reach', aw: 0.8, d: [-0.03, -0.004, 0.035, 0.06, 0, 0, 0.10, 0, 0], S: 'fist', g: 0.25, te: 0.5 },
-      { t: 0.48, A: 'reach', aw: 0.4, d: [0, -0.02, 0.04, 0, 0, 0, 0.2, 0, 0], S: 'open', sw: 0.7 }, { t: 0.62 }],
-    L: PEEK(0.15, 0.35, 0.62, 0.6),
+      { t: 0.48, A: 'reach', aw: 0.4, d: [0, -0.02, 0.04, 0, 0, 0, 0.2, 0, 0], S: 'open', sw: 0.7 }, { t: T.dismissDur }],
+    L: PEEK(0.15, 0.35, T.dismissDur, 0.6),
   },
   through: {
     dur: 0.8, fd: 0.015,
@@ -471,7 +486,7 @@ for (const k of KNIFE_ARMS) ARMS[k] = (k.endsWith('L') ? ARMS.restL : ARMS.rest)
 const SEQUENCES = ['discover', 'whatA', 'whatB', 'marvel', 'place', 'summon', 'dismiss', 'peel', 'shut', 'closeAll', 'jump', 'land', 'through', 'knifePickup', 'knifeInspect', 'knifeStow', 'knifeAll'];
 const DEBUG = {
   rest: null, walk: 'walk', hold: 'hold', fist: ['S', 'fist'], open: ['S', 'open'], point: ['S', 'point'],
-  summon: ['summon', 0.45], dismiss: ['dismiss', 0.20], throw: ['place', 0.34], 'place-peak': ['place', 0.22], peel: ['peel', 0.40],
+  summon: ['summon', T.summonClaw], dismiss: ['dismiss', 0.20], throw: ['place', 0.34], 'place-peak': ['place', T.placePeak], peel: ['peel', 0.40],
   shut: ['shut', 0.30], closeAll: ['closeAll', 0.46], through: ['through', 0.22],
   'marvel-surprise': ['marvel', 0.45], 'marvel-curl': ['marvel', 0.9], 'marvel-turn': ['marvel', 1.3], 'marvel-open': ['marvel', 1.8],
   'marvel-holding': ['marvelHold', 0.45],
@@ -837,6 +852,18 @@ function procAttributes(surf, rig, field, tone) {
     }
     wb.fill(0);
     for (let s = 0; s < segs.length; s++) wb[segs[s].b] += Math.exp(-9 * (dn[s] - mn));
+    // Port (the power's fists, 4 Dec): between a finger bone and its parent the weight follows where the vertex lies along
+    // the finger (a smoothstep a finger radius either side of the joint), not the distance competition: that split the
+    // skin round each knuckle evenly in a sphere about the joint, so in a tight fist (MCP ~90 deg) the knuckle's skin landed
+    // halfway between the bones and folded into the finger: soft, smeared knuckles, "like the skin is loose" (the user).
+    for (const fg of rig.fingers) for (let j = 0; j < 3; j++) {
+      const C = fg.bones[j], Pb = j ? fg.bones[j - 1] : fg.meta, tot = wb[Pb] + wb[C];
+      if (tot < 1e-4) continue;
+      const cb = bones[C], J = fg.J[j], r = fg.r[j];
+      const a = (px - J[0]) * cb.dir[0] + (py - J[1]) * cb.dir[1] + (pz - J[2]) * cb.dir[2];
+      const sp = sstep(-r, r, a);
+      wb[C] = tot * sp; wb[Pb] = tot * (1 - sp);
+    }
     let ws = 0, b0 = 0;
     for (let k = 0; k < 4; k++) {
       let bi = 0; for (let q = 1; q < wb.length; q++) if (wb[q] > wb[bi]) bi = q;
@@ -1045,6 +1072,25 @@ function skinMaterial(THREE, T, U, proc, src) {
 const PROC_CACHE = new Map();
 
 // ======================================================================= main factory
+// Port (perf): the springs, each in a small function of its own. Inline in update() (a long function the engine runs
+// unoptimised for a long while) every step of every channel boxed its numbers: tens of KB of garbage a frame. Same sums.
+function springs(pos, vel, T, n, hh, stiff) {
+  for (let c = 0; c < NCH; c++) {
+    const w = c < 9 ? OMEGA[c] * stiff : OMEGA[c], z = ZETA[c]; let x = pos[c], v = vel[c]; const tg = T[c];
+    for (let s = 0; s < n; s++) { v += (w * w * (tg - x) - 2 * z * w * v) * hh; x += v * hh; }
+    pos[c] = x; vel[c] = v;
+  }
+}
+function camSprings(st, cn, ch, camT, yT, zT, rT, w1, z1, w2, z2) {
+  let cam = st.cam, camV = st.camV, camY = st.camY, camYV = st.camYV, camZ = st.camZ, camZV = st.camZV, roll = st.roll, rollV = st.rollV;
+  for (let i = 0; i < cn; i++) {
+    camV += (w1 * (camT - cam) - z1 * camV) * ch; cam += camV * ch;
+    camYV += (w2 * (yT - camY) - z2 * camYV) * ch; camY += camYV * ch;
+    camZV += (w2 * (zT - camZ) - z2 * camZV) * ch; camZ += camZV * ch;
+    rollV += (w2 * (rT - roll) - z2 * rollV) * ch; roll += rollV * ch;
+  }
+  st.cam = cam; st.camV = camV; st.camY = camY; st.camYV = camYV; st.camZ = camZ; st.camZV = camZV; st.roll = roll; st.rollV = rollV;
+}
 export function createHands(THREE, opts = {}) {
   const T0 = (globalThis.performance || Date).now();
   const LOW = opts.quality === 'low';
@@ -1480,7 +1526,10 @@ export function createHands(THREE, opts = {}) {
     // (cast timing, 3 Dec) the colour of the portal being worked (ctx.portal: 0 orange, 1 blue), on both hands, sparks too
     // (the user: "when he casts and holds a blue portal the particles on his hand are orange"); none named, the right
     // orange and the left blue; the lure's embers orange on both. Eased over a few frames, so a change never pops.
-    const gw = slots[0].act && slots[0].act.embers ? colA : st.portal === 0 ? colA : st.portal === 1 ? colB : h.i ? colB : colA;
+    // (4 Dec) Finding the power, the fists before the burst glow warm on both hands: a low blue glow in the shadows of the
+    // curled fingers read as dark purple patches, like bruises. The two colours part at the burst, bright enough to read as light.
+    const A0 = slots[0].act, warm = A0 && (A0.embers || (slots[0].name === 'discover' && A0.timeline && slots[0].t < A0.timeline.burst));
+    const gw = warm ? colA : st.portal === 0 ? colA : st.portal === 1 ? colB : h.i ? colB : colA;
     if (!h.gcSet || !(dt > 0)) { U.uGlowCol.value.copy(gw); h.gcSet = 1; } else U.uGlowCol.value.lerp(gw, 1 - Math.exp(-dt * 14));
     const te = Math.max(0, P[TENS]);
     const tf = (f) => clamp(te * 0.9 + Math.max(0, 0.45 - P[FI + f * 4]) * 1.2, 0, 1.3);
@@ -1888,6 +1937,12 @@ export function createHands(THREE, opts = {}) {
   }
   // the right sleeve, lengthened up the arm while the hand reaches far out (picking the knife off the floor)
   let sleeveExt = null;
+  // the sleeve's reach over the arm, as far as the hand is out (Port (perf): a function, called per sleeve, for the loop
+  // over a fresh array of pairs each frame)
+  const sleeveTo = (m, h) => {
+    const fa = h.anchor.position.length(), L = clamp(fa - 0.36, 0, 0.9) * sstep(0.42, 0.55, fa);
+    m.visible = L > 0.004 && group.visible; m.scale.set(1, 1, Math.max(L, 1e-3));
+  };
   if (kn) {
     const sl = R0.meshes.find((m) => m.name === 'sleeve'), sp = sl.geometry.attributes.position;
     // (sized and placed from the sleeve's own far end: it is 0.28 m long, its end flared and a little low)
@@ -1971,6 +2026,7 @@ export function createHands(THREE, opts = {}) {
     } : null,
     _knife: kn ? { kn, R0, ARMS, KGRIP, KLEFT, SH, hands, refit: knifeGrips, solve: solveArm, knifeFromArm, KPOSE, setPalm: (v) => { KPALM = v; } } : null,
     _tune: { SH, ARMS, ACTIONS, DEBUG, hands }, // for checks and tuning benches (tools/): the shape and arm tables, live
+    _state: { st, slots }, // for the workshop's animation timeline (src/timeline): saved and put back to replay a frame exactly
     _seqT() { return slots[0].act ? slots[0].t : 99; }, // for checks: how far into the playing sequence
     update(dt, ctx = {}) {
       dt = clamp(dt || 0, 0, 0.1); st.time += dt; lookCtx = ctx;
@@ -2021,13 +2077,9 @@ export function createHands(THREE, opts = {}) {
           h.pos[PX] += lx * 0.12 * h.s; h.pos[RY] -= lx * 0.35 * h.s; h.pos[PY] -= ly * 0.10; h.pos[RX] -= ly * 0.3;
         }
         if (dbg && st.snap) { h.pos.set(h.tgt); h.vel.fill(0); } // a held pose shown exactly (stills, checks)
-        const n = Math.max(1, Math.ceil(dt / 0.008)), hh = dt / n, T = h.tgt;
+        const n = Math.max(1, Math.ceil(dt / 0.008)), hh = dt / n;
         const stiff = (!dbg && slots[0].act && slots[0].act.stiff) || 1; // discover's jerks need a tighter arm
-        for (let c = 0; c < NCH; c++) {
-          const w = c < 9 ? OMEGA[c] * stiff : OMEGA[c], z = ZETA[c]; let x = h.pos[c], v = h.vel[c]; const tg = T[c];
-          for (let s = 0; s < n; s++) { v += (w * w * (tg - x) - 2 * z * w * v) * hh; x += v * hh; }
-          h.pos[c] = x; h.vel[c] = v;
-        }
+        springs(h.pos, h.vel, h.tgt, n, hh, stiff);
         applyPose(h, h.pos, dt);
         h.anchor.updateMatrixWorld(true);
         tmpV2.copy(h.palmLocal).applyMatrix4(h.wrist.b.matrixWorld); h.U.uGlowPos.value.copy(tmpV2);
@@ -2054,10 +2106,7 @@ export function createHands(THREE, opts = {}) {
           kn.K.setFound(kn.found);
         }
         const far = R0.anchor.position.length();
-        if (sleeveExt) for (const [m, h] of [[sleeveExt, R0], [sleeveExt.left, hands[1]]]) {
-          const fa = h.anchor.position.length(), L = clamp(fa - 0.36, 0, 0.9) * sstep(0.42, 0.55, fa);
-          m.visible = L > 0.004 && group.visible; m.scale.set(1, 1, Math.max(L, 1e-3));
-        }
+        if (sleeveExt) { sleeveTo(sleeveExt, R0); sleeveTo(sleeveExt.left, hands[1]); } // Port (perf): no arrays a frame
       }
       // advance sequences, fire the place peak exactly once, end and release
       const P0 = slots[0];
@@ -2081,12 +2130,7 @@ export function createHands(THREE, opts = {}) {
       // integrated in steps of at most 8 ms, like the hands' springs: in one step per frame they diverge at low frame rates
       const cn = Math.max(1, Math.ceil(dt / 0.008)), ch = dt / cn;
       st.roll = st.roll || 0; st.rollV = st.rollV || 0;
-      for (let i = 0; i < cn; i++) {
-        st.camV += (w1 * (camT - st.cam) - z1 * st.camV) * ch; st.cam += st.camV * ch;
-        st.camYV += (w2 * (yT - st.camY) - z2 * st.camYV) * ch; st.camY += st.camYV * ch;
-        st.camZV += (w2 * (zT - st.camZ) - z2 * st.camZV) * ch; st.camZ += st.camZV * ch;
-        st.rollV += (w2 * (rT - st.roll) - z2 * st.rollV) * ch; st.roll += st.rollV * ch;
-      }
+      camSprings(st, cn, ch, camT, yT, zT, rT, w1, z1, w2, z2);
       const camWas = kn && kn.floorOn ? [api.cameraPitchOffset, api.cameraRollOffset, api.cameraHeightOffset, api.cameraForwardOffset] : null;
       api.cameraRollOffset = Math.abs(st.roll) < 1e-5 && !P0.act ? 0 : st.roll;
       api.cameraPitchOffset = Math.abs(st.cam) < 1e-4 && !P0.act ? 0 : st.cam;

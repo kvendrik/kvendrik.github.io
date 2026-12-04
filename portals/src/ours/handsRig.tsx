@@ -12,6 +12,8 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 // @ts-expect-error plain JS module
 import { createHands } from "./hands.js";
+// @ts-expect-error plain JS module
+export { CAST_TIMING } from "./hands.js"; // the cast and close timing, one place (hands.js)
 
 export const HANDS_LAYER = 15;
 // The scanned "Rigged hand" model, only when asked for: #scanned or ?scanned in the address (also with other words, as
@@ -66,6 +68,10 @@ const styledKnife = (T: unknown, g: unknown, tsl: unknown, o: Record<string, unk
 import { orbitPoint } from "../shared/engine/controls";
 
 import { DISCOVER, DISCOVER_SFX, VOICE, WHAT_IS, whatIsSound, decodeAll, discoverSound, marvelSound, preloadVoices, stopMoments, voiceLine, voiceSlices } from "./moments";
+
+// Port (perf): the tilt's axes, made once (not two vectors a frame)
+const AXIS_X = new THREE.Vector3(1, 0, 0);
+const AXIS_Z = new THREE.Vector3(0, 0, 1);
 if (typeof window !== "undefined") preloadVoices();
 
 // The story's switches, set by the game (index.tsx) for the dev panel: skip the opening, or play it again.
@@ -321,9 +327,9 @@ export function Hands({ fromCamera = false, visible = true, knife = false }: { f
       i.yaw = euler.y;
       i.pitch = euler.x;
       applied.current = hands.cameraPitchOffset;
-      camera.quaternion.multiply(tilt.setFromAxisAngle(new THREE.Vector3(1, 0, 0), applied.current));
+      camera.quaternion.multiply(tilt.setFromAxisAngle(AXIS_X, applied.current));
       // the head's roll (the knife: leaning onto a leg as he steps in, glancing at the hip)
-      if (hands.cameraRollOffset) camera.quaternion.multiply(tilt.setFromAxisAngle(new THREE.Vector3(0, 0, 1), hands.cameraRollOffset));
+      if (hands.cameraRollOffset) camera.quaternion.multiply(tilt.setFromAxisAngle(AXIS_Z, hands.cameraRollOffset));
       // Crouching for the knife: the eye drops and leans forward. Moved by the change since last frame, the orbit's point
       // with it, so the rig keeps looking the same way and hands the offset back next frame.
       lift.set(-Math.sin(euler.y), 0, -Math.cos(euler.y)).multiplyScalar(hands.cameraForwardOffset ?? 0);

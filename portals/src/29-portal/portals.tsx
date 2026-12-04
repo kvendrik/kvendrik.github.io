@@ -24,7 +24,7 @@ import {
   writeRim,
   type PortalUniforms
 } from "./look";
-import { ENTRY_DOOR } from "./cistern";
+import { ENTRY_DOOR, entryGlowInView } from "./cistern";
 import { DETAIL_LAYER } from "./plants";
 import { addDoorAir } from "../ours/doorAir";
 import { CISTERN } from "./world";
@@ -88,6 +88,7 @@ export const aim = {
 };
 
 const keptClear = new THREE.Color();
+const viewReport: string[] = [];
 function renderAlone(renderer: THREE.WebGPURenderer, target: THREE.RenderTarget, scene: THREE.Scene, camera: THREE.Camera) {
   const before = renderer.getRenderTarget();
   const face = renderer.getActiveCubeFace();
@@ -338,6 +339,9 @@ export function Portals({ edge, tier }: { edge: number; tier: QualityTier }) {
     camera.getWorldPosition(tmp.eye);
     gl.getDrawingBufferSize(tmp.size);
     tmp.viewSize.set(Math.max(4, Math.round(tmp.size.x * VIEW_RES)), Math.max(4, Math.round(tmp.size.y * VIEW_RES)));
+    // Port (perf): known before the warm-up, which makes the doorways' targets at the size they're drawn at in play (at the
+    // views' size, the second one was made again the moment you arrived through the top door: a new texture pair mid-step)
+    tmp.doorSize.set(Math.max(4, Math.round(tmp.size.x * DOOR_RES[tier])), Math.max(4, Math.round(tmp.size.y * DOOR_RES[tier])));
     tmp.project.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     tmp.frustum.setFromProjectionMatrix(tmp.project, camera.coordinateSystem);
 
@@ -448,7 +452,7 @@ export function Portals({ edge, tier }: { edge: number; tier: QualityTier }) {
       // First every target cleared at its size, so each has its textures before any material reads it: a material bound
       // to a target not yet made gets a stand-in texture of another kind, a different binding layout, and so a second
       // pipeline once the real one exists (the stubs' did, the first time a pair linked).
-      if (parts.warmed === 0) for (const t of all) clearTarget(renderer, t, tmp.viewSize);
+      if (parts.warmed === 0) for (const t of all) clearTarget(renderer, t, parts.doorTargets.includes(t) ? tmp.doorSize : tmp.viewSize);
       const target = all[parts.warmed++ % all.length];
       const read = target === parts.deep[0] ? parts.blank : parts.deep[0];
       parts.each.forEach((e) => {
@@ -471,7 +475,7 @@ export function Portals({ edge, tier }: { edge: number; tier: QualityTier }) {
         }
       });
       try {
-        draw(target, parts.virtual);
+        draw(target, parts.virtual, null, parts.doorTargets.includes(target) ? tmp.doorSize : tmp.viewSize);
         if (parts.doorTargets.includes(target)) addDoorAir(renderer, target, parts.virtual); // (its shafts' pipeline too)
       } finally {
         for (const o of culled) o.frustumCulled = true;
@@ -489,7 +493,8 @@ export function Portals({ edge, tier }: { edge: number; tier: QualityTier }) {
     }
 
     // Port: which views were drawn this frame, and why the others weren't (for the tests: `__portalViews`).
-    const report: string[] = [];
+    const report = viewReport; // Port (perf): one array, emptied each frame (not a new one a frame)
+    report.length = 0;
     (globalThis as unknown as { __portalViews: string[] }).__portalViews = report;
     // Port: first the doorways (the door loop's edgeless pair), each in a target of its own. From a little way off it is
     // drawn like any portal, inside its doorway. In the last few centimetres before the threshold (and the moment after,
@@ -546,6 +551,7 @@ export function Portals({ edge, tier }: { edge: number; tier: QualityTier }) {
       const slab = ENTRY_DOOR.mesh;
       const shut = !!slab?.visible;
       if (slab) slab.visible = false;
+      entryGlowInView(true); // (and its daylight, as the open doorway it shows: cistern.ts)
       // (Door light: the view has what the frame you step into has: its fine detail, plants.ts, and the sun's shafts,
       // ours/doorAir.ts; and its fill raised only where the frame has bounce light.)
       const bounceLit = tier === "high" && (renderer.backend as unknown as { isWebGPUBackend?: boolean }).isWebGPUBackend === true;
@@ -558,6 +564,7 @@ export function Portals({ edge, tier }: { edge: number; tier: QualityTier }) {
         for (const m of veiled) m.visible = true;
         parts.lights.forEach((l, k) => (l.intensity = doorVeil.glow[k]));
         if (slab) slab.visible = shut;
+        entryGlowInView(false);
       }
       setDepthRow(e.u, v);
       e.main.setView(target);
