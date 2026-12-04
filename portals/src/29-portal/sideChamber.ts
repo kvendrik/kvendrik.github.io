@@ -3,7 +3,7 @@ import { carvedPanel, type CarvedPanel } from "../ours/carvings";
 import { CISTERN } from "./world";
 
 // The cistern's side chamber (world.ts SIDE has its layout and its solid parts): a small sacred room unlike the hall it
-// opens off. Octagonal, its walls dark smooth stone below and old lime plaster above with its paint faded, a procession
+// opens off. Octagonal, its walls dark smooth ashlar to the vault (room.tsx; the old plaster is gone), a procession
 // cut in line round seven of its eight faces at eye height, a corbel vault stepping in six courses to the oculus at its
 // crown, leaning a little so the sun through it falls on the altar. Still water in a square pool, the island and altar in
 // it (boxes, drawn by room.tsx), a stela across the water from the arch, three offering bowls on the island.

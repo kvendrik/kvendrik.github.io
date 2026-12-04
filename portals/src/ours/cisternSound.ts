@@ -122,12 +122,20 @@ export function cisternSound(on: boolean) {
 // Every frame: the listener where the camera is, facing where it looks.
 const fwd = new THREE.Vector3();
 const up = new THREE.Vector3();
+let heardBy: AudioListener | null = null;
+const heard = new THREE.Vector3(), heardFwd = new THREE.Vector3(), heardUp = new THREE.Vector3();
 export function cisternListener(camera: THREE.Camera) {
   if (!live) return;
   const l = live.c.listener;
   const t = live.c.currentTime;
   camera.getWorldDirection(fwd);
   up.set(0, 1, 0).applyQuaternion(camera.quaternion);
+  // Port (perf): standing still, the listener is already there: no nine automation events a frame for nothing
+  if (heardBy === l && heard.equals(camera.position) && heardFwd.equals(fwd) && heardUp.equals(up)) return;
+  heardBy = l;
+  heard.copy(camera.position);
+  heardFwd.copy(fwd);
+  heardUp.copy(up);
   if (l.positionX) {
     l.positionX.setTargetAtTime(camera.position.x, t, 0.02);
     l.positionY.setTargetAtTime(camera.position.y, t, 0.02);

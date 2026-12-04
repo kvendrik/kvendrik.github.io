@@ -61,6 +61,10 @@ const JUMP = 6.6;
 const STEP = 0.36;
 // A new portal's size: big enough to walk through without ducking.
 const START_SIZE = 1.6;
+// Port (cast timing, 3 Dec): let go by Q, the portal is gone this long after the press, as the fist shuts (hands.js
+// ACTIONS.dismiss closes it by then); called up, it waits this long before it opens, so the hand moves first.
+const CLOSE_DUR = 0.22;
+const SUMMON_WAIT = 0.06;
 // Port (playtest 12): the size, shown under the middle of the view while it changes: the oval's height and where it sits
 // in the range, fading a moment after the last change. Made here, styled like the hint (out/index.html #hint).
 let sizeEl: HTMLDivElement | null = null;
@@ -321,24 +325,25 @@ function Scene() {
     p.state = "closing";
     p.goal = null;
     p.box = -1;
-    // Port (playtest 11): let go by the hand, it collapses at once, on the fist's beat.
-    if (snap) p.scaleVel = Math.min(p.scaleVel, -4);
-    portalSound.close(panOf(p));
+    // Port (playtest 11; cast timing): let go by the hand, it shuts on a timed curve that keeps pace with the fist
+    // closing (portal.ts collapse; hands.js ACTIONS.dismiss), its sound peaking as it goes.
+    if (snap) p.collapse = { t: 0, dur: CLOSE_DUR, from: Math.max(p.scale, 0.05) };
+    portalSound.close(panOf(p), snap ? CLOSE_DUR : undefined);
     window.dispatchEvent(new CustomEvent("portal:closed", { detail: { index: p.index } }));
   };
-  // Port (playtest 11): Q lets portals go by hand: the open hand goes out and closes on them, and they collapse at that
-  // beat (the gesture's peak), the sound and the hint with them. One gone some other way meanwhile is left be.
+  // Port (playtest 11; cast timing, 3 Dec): Q lets portals go by hand. The user: "it feels a bit slow because we're
+  // waiting for him to do the whole animation with his hand". So the press acts at once: the hand closes into a fist
+  // straight from the hold (no wind-up) and the portal shrinks with the curl from the next frame, gone as the fist shuts
+  // (CLOSE_DUR), the sound peaking there; the hand's follow-through plays on after it and blocks nothing.
   const dismiss = (list: Portal[]) => {
     const go = list.filter((q) => q.state !== "off" && q.state !== "closing");
     if (!go.length) return;
-    let done = false;
-    const shut = () => {
-      if (done) return;
-      done = true;
-      for (const q of go) close(q, true);
-    };
-    handsCtl.trigger("dismiss", { onPeak: shut });
-    window.setTimeout(shut, 900); // (the gesture cut short, or the clock stopped)
+    handsCtl.input.portal = go.length === 1 ? go[0].index : null;
+    handsCtl.trigger("dismiss");
+    for (const q of go) {
+      shiver(q, 3);
+      close(q, true);
+    }
   };
 
   // A new portal: the twin of one waiting for a partner if there is one, else the first of a new pair.
@@ -368,12 +373,16 @@ function Scene() {
     p.quat.copy(aim.carry.quat);
     p.scale = 0;
     p.scaleVel = 0;
+    // Port (cast timing): the hand starts first, the portal opening a frame or two into the gesture (portal.ts wait).
+    p.collapse = null;
+    p.wait = SUMMON_WAIT;
+    handsCtl.input.portal = p.index;
     // A twin takes its partner's size.
     const other = partner(p);
     p.size = p.sizeGoal = isOpen(other) ? other.sizeGoal : START_SIZE;
     resetShape(p);
     p.state = "carried";
-    portalSound.summon(0);
+    portalSound.summon(0, 0.24); // (its swell peaks as the portal is full open, about 0.24 s in)
     handsCtl.trigger("summon");
     window.dispatchEvent(new CustomEvent("portal:summoned", { detail: { index: p.index } }));
     // Port: the first portal he ever holds, he stops and marvels at it.
@@ -390,6 +399,7 @@ function Scene() {
     p.state = "carried";
     p.goal = null;
     p.box = -1;
+    handsCtl.input.portal = p.index;
     handsCtl.trigger("peel");
     poke(p, Math.PI / 2, 4);
     portalSound.peel(panOf(p));
@@ -416,6 +426,7 @@ function Scene() {
     // Port: the arm stretches out and the hand tenses; the portal goes at the peak of it.
     const cast = p as unknown as { casting?: boolean };
     cast.casting = true;
+    handsCtl.input.portal = p.index;
     handsCtl.trigger("place", {
       onPeak: () => {
         cast.casting = false;
@@ -529,7 +540,6 @@ function Scene() {
     const lockChange = () => releaseKeys();
     document.addEventListener("pointerlockchange", lockChange);
     const down = (event: PointerEvent) => {
-      syncMods(event);
       if (introLocked()) return; // Port: the opening plays
       if (locked()) {
         if (event.button === 0) {
@@ -554,7 +564,6 @@ function Scene() {
       state.press = { id: event.pointerId, x: event.clientX, y: event.clientY, sx: event.clientX, sy: event.clientY, look: false, button: event.button };
     };
     const move = (event: PointerEvent) => {
-      syncMods(event);
       if (introLocked()) return;
       if (locked()) {
         state.yaw -= event.movementX * LOOK * 0.55;
@@ -690,7 +699,9 @@ function Scene() {
     // Port (body): every key and mouse event says whether Shift and Control are down; trust that over a keydown whose
     // keyup never came
     // (a Shift or Control press itself never counts against it: some systems report the flag only from the next event)
-    const syncMods = (event: KeyboardEvent | PointerEvent) => {
+    // Keyboard events only: headless and some setups report Shift up on pointer events while it is held, which stopped
+    // running (playtest 3 Dec, body handover). The pointer-lock release and keyup handling cover the Esc case.
+    const syncMods = (event: KeyboardEvent) => {
       const own = event.type === "keydown" ? (event as KeyboardEvent).code : "";
       if (!event.shiftKey && !own.startsWith("Shift")) {
         state.keys.delete("ShiftLeft");
@@ -1073,6 +1084,7 @@ function Scene() {
       i.yaw = state.yaw;
       i.pitch = state.pitch;
       i.holding = !!inHandNow || devHold.on;
+      if (inHandNow) i.portal = inHandNow.index; // Port: the hand glows the colour of the one it holds
       i.hang = 2.3 * Math.max(0.8, inHandNow ? inHandNow.size : 1);
     }
     camera.quaternion.setFromEuler(tmp.euler);

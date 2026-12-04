@@ -145,20 +145,17 @@ export function arrivedThroughDoor(o: Opts) {
   doorLoop.t = 0;
   doorLoop.said = false;
   doorLoop.loops += 1;
-  // The views through portals don't show the overlay (the shafts and the dust in them): it comes back in gently, so
-  // the room you step into looks as it did through the door.
-  overlayLevel.value = 0;
+  // (The overlay, the shafts of lit dust, stays as it is: the door's view has them too now, ours/doorAir.ts.)
   warmDoor();
 }
 
 // Every frame, in the cistern.
 export function stepDoorLoop(feet: THREE.Vector3, dt: number, camera: THREE.Camera, o: Opts) {
   const { entry } = o;
-  // (Playtest 4.) The views through portals have no overlay (the shafts, the dust in them). Walking up to the top door,
-  // its view comes to fill the eye: the overlay goes with it, over the last metre and a half, so none of it is left to
-  // drop away the moment you cross; past the door it comes back in gently (arrivedThroughDoor set it to 0).
-  const reach = approach(o.exit, feet);
-  overlayLevel.value = Math.min(reach, overlayLevel.value < 1 ? Math.min(1, overlayLevel.value + dt / 1.8) : 1);
+  // (Door light.) The overlay (the sun's shafts, the dust in them) was faded out over the last 1.5 m to the top door and
+  // back in over 1.8 s once through, since the door's view had none: the light changing as you walked through. The view
+  // has its shafts now (ours/doorAir.ts), so the overlay stays.
+  overlayLevel.value = 1;
   shake.t += dt;
   stepEntryDust(dt, camera);
   if (!entry) return;
@@ -197,20 +194,6 @@ export function stepDoorLoop(feet: THREE.Vector3, dt: number, camera: THREE.Came
     doorLoop.said = true;
     window.setTimeout(() => voiceLine(VOICE_WEIRD, () => undefined, { gain: 0.6, wet: 0.08, duckFor: 3 }), 450);
   }
-}
-
-// How far the overlay may show as you come up to the top doorway: 1 more than 1.7 m short of it (or off to the side, or
-// not on its floor), down to 0 within 0.25 m of the threshold.
-function approach(exit: Doorway | undefined, feet: THREE.Vector3) {
-  if (!exit || doorLoop.phase === "arrived" || doorLoop.phase === "closing") return 1;
-  const out = flat(exit.normal);
-  const dx = feet.x - exit.pos[0];
-  const dz = feet.z - exit.pos[2];
-  const short = -(dx * out.x + dz * out.z); // metres still to go, before the threshold
-  const aside = Math.abs(dx * -out.z + dz * out.x);
-  if (aside > exit.width / 2 + 0.6 || Math.abs(feet.y - exit.pos[1]) > 0.8 || short > 1.7 || short < -1) return 1;
-  const u = Math.min(1, Math.max(0, (short - 0.25) / 1.45));
-  return u * u * (3 - 2 * u);
 }
 
 // A new visit: the slab shut (you've just come in), nothing pending.

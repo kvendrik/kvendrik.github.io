@@ -51,6 +51,11 @@ export type Portal = {
   size: number;
   sizeGoal: number;
   goal: { pos: THREE.Vector3; quat: THREE.Quaternion; box: number } | null;
+  // Port (cast/close timing): let go by the hand, it shuts on a timed curve matched to the fist closing (`dur` seconds,
+  // from the open-ness it had), not on the spring's long tail; called up, it waits `wait` seconds (the hand leads) before
+  // it starts to open. Both cleared whenever it is called up again.
+  collapse?: { t: number; dur: number; from: number } | null;
+  wait?: number;
   box: number;
   flightTime: number;
   rim: Float32Array;
@@ -218,15 +223,30 @@ export function stepPortal(p: Portal, dt: number, time: number, carry: { pos: TH
     p.vel.multiplyScalar(Math.exp(-dt * 4));
     p.pos.addScaledVector(p.vel, dt);
   }
+  if (p.state !== "closing") p.collapse = null;
   // Open-ness on its own spring, popping open with an overshoot; size eases to what's asked, with a wobble.
   const k = 140;
-  p.scaleVel += ((scaleGoal - p.scale) * k - p.scaleVel * 2 * Math.sqrt(k) * (p.state === "closing" ? 0.9 : 0.42)) * dt;
-  p.scale = Math.max(0, p.scale + p.scaleVel * dt);
+  const C = p.collapse;
+  if (C) {
+    // Port (close timing): a smoothstep from where it was to nothing over `dur`: under way on the first frame, fastest
+    // midway, as the fingers curl fastest, and gone as the fist shuts (hands.js ACTIONS.dismiss).
+    C.t += dt;
+    const u = Math.min(1, C.t / C.dur);
+    p.scale = C.from * (1 - u * u * (3 - 2 * u));
+    p.scaleVel = 0;
+    if (u >= 1) p.scale = 0;
+  } else if (p.wait && p.wait > 0) {
+    p.wait -= dt; // (cast timing) shut a moment longer: the hand starts first
+  } else {
+    p.scaleVel += ((scaleGoal - p.scale) * k - p.scaleVel * 2 * Math.sqrt(k) * (p.state === "closing" ? 0.9 : 0.42)) * dt;
+    p.scale = Math.max(0, p.scale + p.scaleVel * dt);
+  }
   const grow = p.sizeGoal - p.size;
   p.size += grow * (1 - Math.exp(-dt * 9));
   if (Math.abs(grow) > 0.002) for (let i = 0; i < RIM; i++) p.rimVel[i] += grow * dt * 40 * (1 + 0.3 * Math.sin(i * 0.15 + time * 3));
-  if (p.state === "closing" && p.scale < 0.02) {
+  if (p.state === "closing" && (C ? p.scale <= 0 : p.scale < 0.02)) {
     p.state = "off";
+    p.collapse = null;
     p.scale = 0;
     p.scaleVel = 0;
   }

@@ -7,6 +7,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import * as THREE from "three/webgpu";
 import {
   abs,
+  atan,
   attribute,
   cameraPosition,
   cameraViewMatrix,
@@ -638,8 +639,12 @@ function cisternMaterials(r: Room, tex: Textures, ground: Ground, ctex: CisternT
   const sunAt = P.xz.add(vec2(0.22, 0.34).mul(float(CISTERN.roof).sub(P.y))) as any;
   let lit: any = float(0);
   let nearLit: any = float(0);
+  // (Port, env: the sun's patch as a rounded, lobed shape, not the hole's square: the distance to the hole's box rounded at
+  // the corners and wavered by a slow noise, so the bare stone in the light and the moss round it never run in a straight line.)
+  const waver = blotch(sunAt.mul(0.37).add(vec2(0.13, 0.58)), "g").sub(0.5).mul(1.1).add(blotch(sunAt.mul(1.3).add(0.29)).sub(0.5).mul(0.3)) as any;
   for (const [x0, x1, z0, z1] of [CISTERN.oculus, CISTERN.collapse, CISTERN.lightHole, CISTERN.galleryHole, CISTERN.shrineHole]) {
-    const out = max(max(float(x0).sub(sunAt.x), sunAt.x.sub(x1)), max(float(z0).sub(sunAt.y), sunAt.y.sub(z1))) as any;
+    const d = vec2(max(float(x0).sub(sunAt.x), sunAt.x.sub(x1)), max(float(z0).sub(sunAt.y), sunAt.y.sub(z1))) as any;
+    const out = length(max(d, vec2(0))).add(min(max(d.x, d.y), 0)).add(waver) as any;
     lit = max(lit, float(1).sub(smoothstep(-0.2, 0.5, out)));
     nearLit = max(nearLit, float(1).sub(smoothstep(0.0, 4.5, out)));
   }
@@ -798,37 +803,41 @@ function cisternMaterials(r: Room, tex: Textures, ground: Ground, ctex: CisternT
     const roof = CISTERN.roof;
     const t = float(roof + 1.6).sub(p.y).max(0) as any;
     const q = p.xz.add(vec2(dir.x, dir.z).mul(t)) as any;
-    let lit: any = float(0);
-    for (const [x0, x1, z0, z1] of [CISTERN.oculus, CISTERN.collapse, CISTERN.lightHole, CISTERN.galleryHole, CISTERN.shrineHole]) {
-      const h = p.xz.add(vec2(dir.x, dir.z).mul(float(roof).sub(p.y).max(0))) as any;
-      const inside = smoothstep(x0 - 0.15, x0 + 0.25, h.x)
-        .mul(float(1).sub(smoothstep(x1 - 0.25, x1 + 0.15, h.x)))
-        .mul(smoothstep(z0 - 0.15, z0 + 0.25, h.y))
-        .mul(float(1).sub(smoothstep(z1 - 0.25, z1 + 0.15, h.y))) as any;
-      lit = max(lit, inside);
-    }
+    const h = p.xz.add(vec2(dir.x, dir.z).mul(float(roof).sub(p.y).max(0))) as any;
     const masses = blotch(q.mul(0.55), "g") as any;
     const leaves = blotch(q.mul(2.3)) as any;
     const twigs = blotch(q.mul(6.1).add(vec2(0.31, 0.77)), "g") as any;
     const open = masses.mul(0.55).add(leaves.mul(0.33)).add(twigs.mul(0.12)) as any;
-    // Big gaps soft-edged (the sun's disc blurs them), small ones sharp: the edge's width follows the gap's size.
-    const gap = smoothstep(float(0.5), float(0.53).add(masses.mul(0.08)), open) as any;
-    const cut = lit.mul(float(1).sub(gap)) as any;
-    const shade = float(1).sub(cut.mul(0.86)) as any;
-    // The pool's brightness is half glare off the worn, damp paving: in a leaf's shadow there is no sun to glint, so the
-    // shaded flecks go matt (roughness up) as well as dark, and the floor's sheen is cut with them.
+    // Port (env, user: the patch under the oculus "too square"): the crown hangs over each hole's rim, so the leaves close
+    // in toward its edges, by a lobed, wavering amount: what light comes through is an irregular dapple that thins out
+    // before the hole's square edge, never a square pool.
+    const rimWaver = blotch(h.mul(0.8).add(vec2(0.41, 0.07)), "g").sub(0.5).add(blotch(h.mul(2.1).add(0.63)).sub(0.5).mul(0.5)) as any;
+    let cut: any = float(0);
+    for (const [x0, x1, z0, z1] of [CISTERN.oculus, CISTERN.collapse, CISTERN.lightHole, CISTERN.galleryHole, CISTERN.shrineHole]) {
+      const inside = smoothstep(x0 - 0.15, x0 + 0.25, h.x)
+        .mul(float(1).sub(smoothstep(x1 - 0.25, x1 + 0.15, h.x)))
+        .mul(smoothstep(z0 - 0.15, z0 + 0.25, h.y))
+        .mul(float(1).sub(smoothstep(z1 - 0.25, z1 + 0.15, h.y))) as any;
+      const half = Math.min(x1 - x0, z1 - z0) / 2;
+      const fromRim = min(min(h.x.sub(x0), float(x1).sub(h.x)), min(h.y.sub(z0), float(z1).sub(h.y))).div(half) as any;
+      const shut = float(1).sub(smoothstep(0.05, 0.75, fromRim.add(rimWaver.mul(0.6)))) as any;
+      // Big gaps soft-edged (the sun's disc blurs them), small ones sharp: the edge's width follows the gap's size.
+      const gap = smoothstep(float(0.5), float(0.53).add(masses.mul(0.08)), open.sub(shut.mul(0.32))) as any;
+      cut = max(cut, inside.mul(float(1).sub(gap)));
+    }
+    // Port (env): a leaf's shadow takes away the sun, and only the sun: it is laid on the sun's shadow (the only light that
+    // casts one), not on the stone's colour. Dimming the colour dimmed the room's fill and bounce with it, so the shaded
+    // flecks went darker than the unlit paving round the pool: a dark square stain with the sun's flecks pale inside it.
+    const sunThrough = float(1).sub(cut.mul(0.9)) as any;
     for (const m of [floor, wall, accent] as THREE.MeshStandardNodeMaterial[]) {
-      m.colorNode = (m.colorNode as any).mul(shade) as any;
-      m.roughnessNode = mix(m.roughnessNode as any, float(1), cut.mul(0.9)) as any;
-      if (m.emissiveNode) m.emissiveNode = (m.emissiveNode as any).mul(shade) as any;
+      (m as any).receivedShadowNode = (shadow: any) => shadow.mul(sunThrough);
     }
   }
   return { wall, floor, block: wall, accent, trim, soil, water, glow };
 }
 
-// Port: the cistern's side chamber (sideChamber.ts): its own stone, darker, smoother and cooler than the hall's, under old
-// lime plaster from a little over head height up through the vault, the plaster mottled and sooted, lost in patches,
-// two painted bands round it faded nearly away (red ochre, a blue-green). Light thrown up off its pool where the shaft
+// Port: the cistern's side chamber (sideChamber.ts): its own stone, darker, smoother and cooler than the hall's, bare
+// ashlar to the crown (the old plaster is gone: see the walls below), streaked and damp. Light thrown up off its pool where the shaft
 // lands, as caustics, only in the chamber. A dark polished floor; the stela the dark stone; the bowls old clay.
 function chamberMaterials(r: Room, ctex: CisternTextures) {
   const p = positionWorld as any;
@@ -852,23 +861,43 @@ function chamberMaterials(r: Room, ctex: CisternTextures) {
   // (Faint, and only low down near the water: the light thrown up is weak, the shaft is the light here.)
   const low = float(1).sub(smoothstep(1.2, 3.2, p.y)) as any;
   const caustic = vec3(sun.r, sun.g * 0.98, sun.b * 0.9).mul(facing.mul(above).mul(inside).mul(low).mul(float(1.2).div(d2.add(2.5))).mul(veins.mul(0.9).add(0.04))) as any;
-  // The plaster: from 2.55 m up, lost where the blotches say, mottled, the bands faded, sooted toward the crown.
-  const loss = smoothstep(0.7, 0.8, big(1.6)).mul(0.6) as any;
-  // (The plaster on the walls only, 2.55 to 4.2 m; the corbel vault is bare stone, as such vaults were.)
-  const plastered = smoothstep(2.5, 2.56, p.y).mul(float(1).sub(smoothstep(4.15, 4.25, p.y))).mul(float(1).sub(loss)) as any;
-  const fade = smoothstep(0.3, 0.75, big(1.4)) as any;
-  const ochre = smoothstep(2.78, 2.8, p.y).mul(float(1).sub(smoothstep(3.06, 3.08, p.y))).mul(fade) as any;
-  const green = smoothstep(3.3, 3.32, p.y).mul(float(1).sub(smoothstep(3.44, 3.46, p.y))).mul(fade) as any;
-  let plaster: any = vec3(0.25, 0.23, 0.2).mul(big(0.7).mul(0.22).add(0.82));
-  // (Playtest 3: seen through the arch from the hall, the two bands read as a band of the portals' orange and blue. Now
-  // only a ghost of each: earthy, low, mostly lost.)
-  plaster = mix(plaster, vec3(0.33, 0.21, 0.15), ochre.mul(0.28));
-  plaster = mix(plaster, vec3(0.2, 0.24, 0.23), green.mul(0.22));
+  // Port (env, user: "this pattern in the room with the altar is weird. it repeats and im not sure what im looking at...
+  // it should look like stone"): the lime plaster lost in patches is gone. Its losses came from one noise tiled every 1.8 m,
+  // so the same dark "continents" marched round every face. Now the chamber is its own dark ashlar to the vault: the scan
+  // laid on each of the eight faces, and on each course of the vault, slid along by its own amount (the cut falls in a
+  // corner or a course's joint), each a shade of its own; weathered by gravity: streaks run down from under the vault's
+  // first course and from each course's lip, lime weeping pale at their heads, rising damp at the foot with salts along
+  // its tide-line, soot toward the crown.
+  const sideOn = float(1).sub(smoothstep(0.35, 0.6, abs(normalWorld.y))) as any;
+  // (Method `.floor()`, not the import: this function has a `floor` material of its own further down.)
+  const sector = atan(p.z.sub(S.centre[1]), p.x.sub(S.centre[0])).div(Math.PI / 4).add(0.5).floor() as any;
+  const ring = p.y.sub(S.wallTop).div(S.course).floor().max(-1) as any;
+  const shift = hash(sector.mul(3.7).add(ring.mul(11.3)).add(1.9)).mul(9.1) as any;
+  const runU = along().add(shift) as any;
+  const ws = select(sideOn.greaterThan(0.5), vec2(runU, p.y.sub(CISTERN.walk)), p.xz.add(vec2(shift, shift.mul(0.7)))).div(3) as any;
+  let wallStone: any = texture(ctex.wall, ws)
+    .rgb.mul(vec3(0.64, 0.66, 0.7))
+    .mul(hash(sector.mul(5.1).add(ring.mul(2.3)).add(0.4)).mul(0.16).add(0.88))
+    .mul(mix(float(0.88), float(1.04), big(0.13))) as any;
+  // Runs: from under the vault's first course down the wall, long and broken; on the vault, short ones under each lip.
+  const streak = texture(blotches, vec2(runU.mul(0.9), p.y.mul(0.05))).r.mul(0.6).add(texture(blotches, vec2(runU.mul(2.3).add(0.4), p.y.mul(0.09))).g.mul(0.4)) as any;
+  const head = select(ring.lessThan(0), float(S.wallTop), float(S.wallTop).add(ring.add(1).mul(S.course))) as any;
+  const below = head.sub(p.y).max(0) as any;
+  const runs = sideOn.mul(smoothstep(0.5, 0.7, streak)).mul(exp(below.mul(-0.45)).mul(0.8).add(0.2)) as any;
+  wallStone = mix(wallStone, wallStone.mul(vec3(0.52, 0.55, 0.53)), runs.mul(0.65));
+  const lime = sideOn.mul(smoothstep(0.6, 0.78, streak)).mul(float(1).sub(smoothstep(0.05, 0.7, below))).mul(step(ring, -0.5)) as any;
+  wallStone = mix(wallStone, vec3(0.42, 0.42, 0.39), lime.mul(0.35));
+  // Rising damp off the pool: darker and cooler up the foot to a wavering tide-line, salts blooming pale along it.
+  const tideAt = float(CISTERN.walk + 0.95).add(blotch(vec2(runU.mul(0.21), 0.61)).sub(0.5).mul(0.6)) as any;
+  const damp = float(1).sub(smoothstep(tideAt.sub(0.3), tideAt, p.y)).mul(sideOn) as any;
+  // (a soft, broken bloom just under the line, not a drawn line: it read as a white squiggle round the room)
+  const salts = float(1).sub(smoothstep(0.0, 0.22, abs(p.y.sub(tideAt).add(0.06)))).mul(sideOn).mul(smoothstep(0.55, 0.85, blotch(vec2(runU.mul(0.9), p.y.mul(1.4)).add(0.17)))) as any;
+  wallStone = mix(wallStone, wallStone.mul(vec3(0.62, 0.66, 0.64)), damp.mul(0.75));
+  wallStone = mix(wallStone, vec3(0.4, 0.4, 0.37), salts.mul(0.2));
   const foot = float(1).sub(smoothstep(CISTERN.walk, CISTERN.walk + 0.7, p.y)) as any;
   // The vault's stone sooted toward the crown.
-  const sooted = stone.mul(float(1).sub(smoothstep(4.4, 6.9, p.y).mul(0.3))) as any;
-  const wallColour = mix(sooted, plaster, plastered).mul(float(1).sub(foot.mul(0.3))) as any;
-  const wall = standard(wallColour, normalMap(texture(ctex.wallNormal, s), vec2(0.35)), mix(float(0.62), float(0.92), plastered));
+  const wallColour = wallStone.mul(float(1).sub(smoothstep(4.4, 6.9, p.y).mul(0.3))).mul(float(1).sub(foot.mul(0.3))) as any;
+  const wall = standard(wallColour, normalMap(texture(ctex.wallNormal, ws), vec2(0.45)), float(0.66).sub(damp.mul(0.14)).add(salts.add(lime).mul(0.2)));
   wall.emissiveNode = caustic.mul(wallColour).mul(1.6);
   wall.shadowSide = THREE.DoubleSide;
   wall.side = THREE.DoubleSide;

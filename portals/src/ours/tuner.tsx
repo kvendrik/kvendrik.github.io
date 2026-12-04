@@ -18,6 +18,7 @@ import { playCistern, playStairhall } from "../29-portal/index";
 import { CISTERN } from "../29-portal/world";
 import { ModelViewer, ModelViewerControls, ViewerPause } from "./modelViewer";
 import { setCanvasSlot } from "./slot";
+import { PerfMeter } from "./perfMeter";
 
 // ---- what is remembered (workshop only) ------------------------------------------------------------------------------
 const load = <T,>(key: string, fallback: T): T => {
@@ -507,6 +508,8 @@ function Tuner() {
             {copied}
           </pre>
         ) : null}
+        {/* Port (perf): the frame meter and the trace recorder (perfMeter.tsx) */}
+        <PerfMeter settings={settingsText} />
         <input className="tw-search" type="search" placeholder="Search" aria-label="Search the controls" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setQuery("")} />
       </header>
       <div className="tw-body" ref={body}>

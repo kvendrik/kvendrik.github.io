@@ -116,21 +116,23 @@ const ACTIONS = {
       { t: 3.2 }],
     L: [{ t: 0 }, { t: 3.2 }],
   },
-  place: {
-    dur: 1.0, peak: 0.30, fd: 0.02,
-    R: [{ t: 0 }, { t: 0.09, d: [0.004, -0.010, 0.022, -0.10, 0, 0, -0.25, 0, 0], S: 'grip', sw: 0.6 },
-      { t: 0.30, A: 'reach', S: 'tense', tr: 1, te: 1, g: 0.5, e: 'out' },
-      { t: 0.42, A: 'reach', d: [0, 0.004, -0.022, 0.04, 0, 0, 0.10, 0, 0], S: 'tense', tr: 0.6, te: 0.8, g: 0.35 },
-      { t: 0.62, A: 'reach', aw: 0.6, d: [0, -0.010, -0.010, 0, 0, 0, 0.30, 0, 0], S: 'open', sw: 0.8, te: 0.2 },
-      { t: 1.0 }],
-    L: PEEK(0.25, 0.6, 1.0, 0.6),
+  place: { // (cast timing, 3 Dec) the click moves the hand on the next frame (snapIn; the cross-fade held it still for
+    // 10 frames) and the throw goes 80 ms sooner, at 0.22 s, as the arm thrusts; the reach follows through after it
+    dur: 0.92, peak: 0.22, fd: 0.02, snapIn: 1,
+    R: [{ t: 0 }, { t: 0.06, d: [0.004, -0.010, 0.022, -0.10, 0, 0, -0.25, 0, 0], S: 'grip', sw: 0.6 },
+      { t: 0.22, A: 'reach', S: 'tense', tr: 1, te: 1, g: 0.5, e: 'out' },
+      { t: 0.34, A: 'reach', d: [0, 0.004, -0.022, 0.04, 0, 0, 0.10, 0, 0], S: 'tense', tr: 0.6, te: 0.8, g: 0.35 },
+      { t: 0.54, A: 'reach', aw: 0.6, d: [0, -0.010, -0.010, 0, 0, 0, 0.30, 0, 0], S: 'open', sw: 0.8, te: 0.2 },
+      { t: 0.92 }],
+    L: PEEK(0.2, 0.55, 0.92, 0.6),
   },
-  summon: { // also used to take a portal away; starts cleanly from the hold pose
-    dur: 1.0, fd: 0.035,
-    R: [{ t: 0 }, { t: 0.12, d: [0, -0.012, 0.012, -0.10, 0, 0, 0.25, 0, 0], S: 'relaxed', sw: 0.7 },
-      { t: 0.38, A: 'summon', S: 'spread', g: 0.6, e: 'out' },
-      { t: 0.75, A: 'summon', d: [0, 0.008, 0, 0, 0, 0, 0, 0, 0], S: 'claw', g: 1.0, tr: 0.5, te: 0.5 }, { t: 1.0 }],
-    L: PEEK(0.35, 0.7, 1.0),
+  summon: { // calls a portal up. (cast timing, 3 Dec) It used to draw back first and open only at 0.38 s, long after the
+    // portal had bloomed (full at 0.15 s): now the hand comes up and opens from the first frame, the portal opening
+    // as the hand comes into view (index.tsx SUMMON_WAIT), full as the fingers spread; then it claws on and settles to the hold
+    dur: 0.8, fd: 0.02, snapIn: 1,
+    R: [{ t: 0 }, { t: 0.11, A: 'summon', S: 'spread', g: 0.7, e: 'out' },
+      { t: 0.45, A: 'summon', d: [0, 0.008, 0, 0, 0, 0, 0, 0, 0], S: 'claw', g: 1.0, tr: 0.5, te: 0.5 }, { t: 0.8 }],
+    L: PEEK(0.2, 0.55, 0.8),
   },
   peel: {
     dur: 0.85, fd: 0.02,
@@ -152,15 +154,17 @@ const ACTIONS = {
       { t: 0.60, A: 'sweepOut', d: [-0.01, -0.01, 0, 0, 0.05, 0, 0, 0, 0], S: 'open' }, { t: 0.9 }],
     L: PEEK(0.3, 0.6, 0.9),
   },
-  dismiss: { // (playtest 11) Q lets a portal go: the open hand goes out to it and closes on it; the portal collapses at
-    // the peak, the moment the fist shuts (the host closes it from onPeak), then the fist draws back and lets go
-    dur: 0.95, peak: 0.40, fd: 0.02,
-    R: [{ t: 0 }, { t: 0.10, d: [0, -0.008, 0.016, -0.06, 0, 0, 0.15, 0, 0], S: 'relaxed', sw: 0.6 },
-      { t: 0.27, A: 'reach', d: [-0.04, 0.01, 0, 0, 0, 0, 0, 0, 0], S: 'spread', g: 0.5, te: 0.4, e: 'out' }, // over the portal
-      { t: 0.36, A: 'reach', d: [-0.05, 0.012, -0.008, 0, 0, 0, -0.08, 0, 0], S: 'fist', g: 0.9, tr: 0.4, te: 0.8, e: 'out' },
-      { t: 0.58, A: 'reach', d: [-0.03, -0.004, 0.035, 0.06, 0, 0, 0.10, 0, 0], S: 'fist', g: 0.25, te: 0.5 },
-      { t: 0.75, A: 'reach', aw: 0.5, d: [0, -0.02, 0.04, 0, 0, 0, 0.2, 0, 0], S: 'open', sw: 0.7 }, { t: 0.95 }],
-    L: PEEK(0.25, 0.55, 0.95, 0.6),
+  dismiss: { // (playtest 11) Q lets a portal go by hand. (cast timing, 3 Dec) The user: "the portal is just slightly
+    // behind his gesture" and "it feels a bit slow because we're waiting for him to do the whole animation": no wind-up
+    // and no waiting. From the hold the hand pushes at it and closes into a fist at once, curling from the first frame,
+    // shut at about 0.2 s; the host shrinks the portal on the same curve from the same frame (index.tsx dismiss,
+    // CLOSE_DUR), gone as the fist shuts. Then the fist draws back and lets go; nothing waits on that.
+    dur: 0.62, fd: 0.015, snapIn: 1,
+    R: [{ t: 0 },
+      { t: 0.17, A: 'reach', aw: 0.85, d: [-0.05, 0.012, -0.008, 0, 0, 0, -0.08, 0, 0], S: 'fist', g: 0.9, tr: 0.4, te: 0.8, e: 'out' },
+      { t: 0.32, A: 'reach', aw: 0.8, d: [-0.03, -0.004, 0.035, 0.06, 0, 0, 0.10, 0, 0], S: 'fist', g: 0.25, te: 0.5 },
+      { t: 0.48, A: 'reach', aw: 0.4, d: [0, -0.02, 0.04, 0, 0, 0, 0.2, 0, 0], S: 'open', sw: 0.7 }, { t: 0.62 }],
+    L: PEEK(0.15, 0.35, 0.62, 0.6),
   },
   through: {
     dur: 0.8, fd: 0.015,
@@ -467,7 +471,7 @@ for (const k of KNIFE_ARMS) ARMS[k] = (k.endsWith('L') ? ARMS.restL : ARMS.rest)
 const SEQUENCES = ['discover', 'whatA', 'whatB', 'marvel', 'place', 'summon', 'dismiss', 'peel', 'shut', 'closeAll', 'jump', 'land', 'through', 'knifePickup', 'knifeInspect', 'knifeStow', 'knifeAll'];
 const DEBUG = {
   rest: null, walk: 'walk', hold: 'hold', fist: ['S', 'fist'], open: ['S', 'open'], point: ['S', 'point'],
-  summon: ['summon', 0.55], dismiss: ['dismiss', 0.40], throw: ['place', 0.42], 'place-peak': ['place', 0.30], peel: ['peel', 0.40],
+  summon: ['summon', 0.45], dismiss: ['dismiss', 0.20], throw: ['place', 0.34], 'place-peak': ['place', 0.22], peel: ['peel', 0.40],
   shut: ['shut', 0.30], closeAll: ['closeAll', 0.46], through: ['through', 0.22],
   'marvel-surprise': ['marvel', 0.45], 'marvel-curl': ['marvel', 0.9], 'marvel-turn': ['marvel', 1.3], 'marvel-open': ['marvel', 1.8],
   'marvel-holding': ['marvelHold', 0.45],
@@ -1444,7 +1448,10 @@ export function createHands(THREE, opts = {}) {
     const slot = act.add ? slots[1] : slots[0];
     if (slot === slots[0] && slot.peak && !slot.fired) { slot.fired = true; try { slot.peak(); } catch (e) { /* host callback */ } }
     for (const h of hands) { const F = slot.from[h.i]; if (act.add) { for (let c = 0; c < NCH; c++) F[c] = slot.act ? h.tgt[c] - h.prim[c] : 0; } else F.set(h.prim); }
-    slot.act = act; slot.name = name; slot.t = 0; slot.xf = 0;
+    // (cast timing) `snapIn`: starting from rest (nothing playing), no cross-fade: its first key is the live pose already,
+    // and the fade's slow start held the first frames of motion back (the hand trailed the portal)
+    const idle = !slot.act;
+    slot.act = act; slot.name = name; slot.t = 0; slot.xf = act.snapIn && idle ? 1 : 0;
     if (!act.add) { slot.peak = act.peak !== undefined && typeof o.onPeak === 'function' ? o.onPeak : null; slot.fired = !slot.peak; }
   }
 
@@ -1469,7 +1476,12 @@ export function createHands(THREE, opts = {}) {
     // shader uniforms: glow colour (A right, B left), tendons tighten with extension and tension
     const U = h.U, g = Math.max(0, P[GLOW]);
     h.rawG = g; // a faint glow pulses like a heartbeat under the skin; a strong one burns steadily
-    U.uGlow.value = g < 0.6 ? g * (1 + 0.6 * Math.sin(tm * 8.5) * (1 - g / 0.6)) : g; U.uFlow.value = tm; U.uGlowCol.value.copy(h.i && !(slots[0].act && slots[0].act.embers) ? colB : colA); // the lure's embers are orange on both
+    U.uGlow.value = g < 0.6 ? g * (1 + 0.6 * Math.sin(tm * 8.5) * (1 - g / 0.6)) : g; U.uFlow.value = tm;
+    // (cast timing, 3 Dec) the colour of the portal being worked (ctx.portal: 0 orange, 1 blue), on both hands, sparks too
+    // (the user: "when he casts and holds a blue portal the particles on his hand are orange"); none named, the right
+    // orange and the left blue; the lure's embers orange on both. Eased over a few frames, so a change never pops.
+    const gw = slots[0].act && slots[0].act.embers ? colA : st.portal === 0 ? colA : st.portal === 1 ? colB : h.i ? colB : colA;
+    if (!h.gcSet || !(dt > 0)) { U.uGlowCol.value.copy(gw); h.gcSet = 1; } else U.uGlowCol.value.lerp(gw, 1 - Math.exp(-dt * 14));
     const te = Math.max(0, P[TENS]);
     const tf = (f) => clamp(te * 0.9 + Math.max(0, 0.45 - P[FI + f * 4]) * 1.2, 0, 1.3);
     U.uTend.value.set(tf(0), tf(1), tf(2), tf(3));
@@ -1965,6 +1977,7 @@ export function createHands(THREE, opts = {}) {
       const k = (r) => 1 - Math.exp(-dt * r);
       const ms = ctx.moveSpeed || 0;
       if (ctx.holdPoint) hp.copy(ctx.holdPoint);
+      st.portal = ctx.portal === 0 || ctx.portal === 1 ? ctx.portal : null;
       st.hold += ((ctx.holding ? 1 : 0) - st.hold) * k(5);
       st.walk += (clamp(ms, 0, 1.2) * (ctx.onGround === false ? 0.3 : 1) - st.walk) * k(4);
       st.fling += (clamp(ms - 1, 0, 1) - st.fling) * k(4);
