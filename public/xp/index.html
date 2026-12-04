@@ -3,25 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Koen Vendrik, 2001</title>
-<meta name="description" content="Log on to Koen Vendrik's family computer, circa 2001: his home page, the things he made, and a screensaver or two.">
+<title>Koen Vendrik - Product Engineer</title>
+<meta name="description" content="Product Engineer who spends his time thinking about AI.">
 <meta name="author" content="Koen Vendrik">
 <link rel="canonical" href="https://kvendrik.com/xp/">
 <meta property="og:site_name" content="Koen Vendrik">
 <meta property="og:locale" content="en_US">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://kvendrik.com/xp/">
-<meta property="og:title" content="Koen Vendrik, 2001">
-<meta property="og:description" content="Log on to Koen Vendrik's family computer, circa 2001: his home page, the things he made, and a screensaver or two.">
+<meta property="og:title" content="Koen Vendrik - Product Engineer">
+<meta property="og:description" content="Product Engineer who spends his time thinking about AI.">
 <meta property="og:image" content="https://kvendrik.com/xp/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="A 2001-style computer desktop: rolling green hills under a blue sky, with Koen's files and projects as icons.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@kvendrik">
-<meta name="twitter:title" content="Koen Vendrik, 2001">
-<meta name="twitter:description" content="Log on to Koen Vendrik's family computer, circa 2001: his home page, the things he made, and a screensaver or two.">
+<meta name="twitter:title" content="Koen Vendrik - Product Engineer">
+<meta name="twitter:description" content="Product Engineer who spends his time thinking about AI.">
 <meta name="twitter:image" content="https://kvendrik.com/xp/og.jpg">
+<link rel="icon" href="/xp/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/xp/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/xp/favicon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/xp/apple-touch-icon.png">
 <meta name="theme-color" content="#004E98">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:ital,wght@1,700&display=swap" rel="stylesheet">
@@ -405,7 +409,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea{cursor:t
 body.busy,body.busy *{cursor:var(--busy,progress)!important}
 .sysdlg{z-index:220}
 .welcome{transition:opacity .45s,filter 1.8s}
-.welcome.fadein{animation:fadein .8s}
+.welcome.fadein{animation:wfadein .8s}
 body.dim .welcome,body.dim .balloon{filter:grayscale(1)}
 .balloon{transition:filter 1.8s}
 .wall{background-color:#004E98}
@@ -834,6 +838,10 @@ html,body{touch-action:manipulation;-webkit-touch-callout:none;-webkit-text-size
 .menubar>span::after{inset:-3px 0}
 }
 
+
+/* the welcome screen comes up out of black, never over the desktop */
+@keyframes wfadein{from{filter:brightness(0)}}
+button,select,label,summary,input[type=checkbox],input[type=radio],input[type=range],input[type=button],input[type=submit]{cursor:inherit}
 </style>
 </head>
 <body>
@@ -946,7 +954,7 @@ html,body{touch-action:manipulation;-webkit-touch-callout:none;-webkit-text-size
   </div>
 </div>
 
-<div class="screen boot" id="boot" role="status" aria-live="polite"><div class="bootc"><span class="vh">Koen OS is starting. Press any key to skip.</span><div aria-hidden="true"><div class="bar3"><i><b></b></i></div></div></div><div class="foot" aria-hidden="true"><span>Copyright © 1995–2001 Koen Vendrik</span><b>kvendrik.com</b></div></div>
+<div class="screen boot" id="boot" role="status" aria-live="polite"><div class="bootc"><span class="vh">Starting up. Press any key to skip.</span><div aria-hidden="true"><div class="bar3"><i><b></b></i></div></div></div><div class="foot" aria-hidden="true"><span>Copyright © 1995–2001 Koen Vendrik</span></div></div>
 <div class="screen shut" id="shut" hidden><div class="wtop"></div><div class="wmid"><div><div class="wordmark">Koen<sup>OS</sup></div><p id="shutText">Koen OS is shutting down...</p></div></div><div class="wbot"></div></div>
 <div class="screen black" id="black" hidden><div><span id="blackText"></span><small id="blackSmall"></small></div></div>
 <div class="saver" id="saver" hidden><div class="wordmark" id="saverMark">Koen<sup>OS</sup></div></div>
