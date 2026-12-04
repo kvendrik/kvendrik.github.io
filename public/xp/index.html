@@ -3,8 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>kvendrik.com 2005</title>
-<meta name="description" content="Koen Vendrik's homepage, as if you just logged on to the family computer in 2001.">
+<title>Koen Vendrik, 2001</title>
+<meta name="description" content="Log on to Koen Vendrik's family computer, circa 2001: his home page, the things he made, and a screensaver or two.">
+<meta name="author" content="Koen Vendrik">
+<link rel="canonical" href="https://kvendrik.com/xp/">
+<meta property="og:site_name" content="Koen Vendrik">
+<meta property="og:locale" content="en_US">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kvendrik.com/xp/">
+<meta property="og:title" content="Koen Vendrik, 2001">
+<meta property="og:description" content="Log on to Koen Vendrik's family computer, circa 2001: his home page, the things he made, and a screensaver or two.">
+<meta property="og:image" content="https://kvendrik.com/xp/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A 2001-style computer desktop: rolling green hills under a blue sky, with Koen's files and projects as icons.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@kvendrik">
+<meta name="twitter:title" content="Koen Vendrik, 2001">
+<meta name="twitter:description" content="Log on to Koen Vendrik's family computer, circa 2001: his home page, the things he made, and a screensaver or two.">
+<meta name="twitter:image" content="https://kvendrik.com/xp/og.jpg">
 <meta name="theme-color" content="#004E98">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:ital,wght@1,700&display=swap" rel="stylesheet">
@@ -1369,8 +1386,8 @@ function display(tab='desk'){if(WINS.has('disp'))return openWin({id:'disp'});con
  sync();return w}
 
 /* ---------- run, command prompt, about, help ---------- */
-const RUNMAP={notepad:'notepad','notepad.exe':'notepad','koen.htm':'koen',koen:'koen',winver:'about',control:'display','desk.cpl':'display',cmd:'cmd','cmd.exe':'cmd',command:'cmd','github.url':'github',github:'github',linkedin:'linkedin','linkedin.url':'linkedin',greg:'greg','greg.url':'greg',iexplore:'web','iexplore.exe':'web',browser:'web',portals:'portals','portals.exe':'portals',investing:'investing','haystack.htm':'investing',philosophy:'philosophy','philosophy.htm':'philosophy',recycler:'bin','recycle bin':'bin','koen.jpg':'koenjpg','kitt.jpg':'kittjpg',kitt:'kittjpg',rasphone:'dial',dialup:'dial',help:'help'};
-function run(){if(WINS.has('run'))return openWin({id:'run'});const w=openWin({id:'run',title:'Run',icon:'i-run',dialog:true,w:370,html:`<div class="runb">${ic('i-run',32)}<p>Type the name of a program, folder, document, or Internet resource, and Koen OS will open it for you.</p><label for="runIn">Open:</label><input class="txt" id="runIn" list="runList" autocomplete="off" spellcheck="false" value="${esc(store.get('run','cmd'))}"><datalist id="runList">${['koen.htm','portals','cmd','winver','control','github.url','linkedin.url','greg.url'].map(v=>`<option value="${v}">`).join('')}</datalist></div><div class="mbb right"><button class="btn is-default" data-run>OK</button><button class="btn" data-act="close">Cancel</button><button class="btn" disabled>Browse...</button></div>`});
+const RUNMAP={notepad:'notepad','notepad.exe':'notepad','koen.htm':'koen',koen:'koen',winver:'about',control:'display','desk.cpl':'display',cmd:'cmd','cmd.exe':'cmd',command:'cmd','github.url':'github','github.htm':'github',github:'github',linkedin:'linkedin','linkedin.url':'linkedin','linkedin.htm':'linkedin',greg:'greg','greg.url':'greg','greg.htm':'greg',iexplore:'web','iexplore.exe':'web',browser:'web',portals:'portals','portals.exe':'portals',investing:'investing','haystack.htm':'investing',philosophy:'philosophy','philosophy.htm':'philosophy',recycler:'bin','recycle bin':'bin','koen.jpg':'koenjpg','kitt.jpg':'kittjpg',kitt:'kittjpg',rasphone:'dial',dialup:'dial',help:'help'};
+function run(){if(WINS.has('run'))return openWin({id:'run'});const w=openWin({id:'run',title:'Run',icon:'i-run',dialog:true,w:370,html:`<div class="runb">${ic('i-run',32)}<p>Type the name of a program, folder, document, or Internet resource, and Koen OS will open it for you.</p><label for="runIn">Open:</label><input class="txt" id="runIn" list="runList" autocomplete="off" spellcheck="false" value="${esc(store.get('run','cmd'))}"><datalist id="runList">${['koen.htm','portals','cmd','winver','control','github.htm','linkedin.htm','greg.htm'].map(v=>`<option value="${v}">`).join('')}</datalist></div><div class="mbb right"><button class="btn is-default" data-run>OK</button><button class="btn" data-act="close">Cancel</button><button class="btn" disabled>Browse...</button></div>`});
  const inp=w.querySelector('input');if(!inp)return w;inp.focus();inp.select();
  const go_=()=>{const v=inp.value.trim(),k=RUNMAP[v.toLowerCase()];if(!v)return;closeWin(w);store.set('run',v);if(k)openApp(k);else msgbox({title:'Run',icon:'i-info',html:`<p>Nothing called '${esc(v)}' lives here yet.</p><p>Try <b>portals</b>, <b>notepad</b>, <b>winver</b> or <b>cmd</b>.</p>`})};
  w.querySelector('[data-run]').onclick=go_;inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go_()}};return w}
@@ -1562,7 +1579,7 @@ const APPS={koen:()=>browser('koen'),notepad,github:()=>browser('github'),linked
 function openApp(k){closeMenus();const f=APPS[k]||(WEB[k]&&(()=>browser(k)));if(!f)return;hourglass(450);return f()}
 
 /* ---------- desktop ---------- */
-const DESK=[['koen','koen.htm','i-htm',0,'HTML Document\nSize: 4.49 KB'],['github','github.url','i-url',0,'Internet Shortcut\ngithub.com/kvendrik'],['linkedin','linkedin.url','i-url',0,'Internet Shortcut\nlinkedin.com/in/kvendrik'],['investing','haystack.htm','i-htm',0,'HTML Document\nkvendrik.com/investing'],['philosophy','philosophy.htm','i-htm',0,'HTML Document\nkvendrik.com/philosophy'],['portals','Portals','i-portal',1,'Portals\nA first-person game. Find the way out.'],['greg','greg.url','i-url',0,'Internet Shortcut\ngithub.com/kvendrik/greg'],['bin','Recycle Bin','i-binfull',0,'Contains the things kvendrik.com retired']];
+const DESK=[['koen','koen.htm','i-htm',0,'HTML Document\nSize: 4.49 KB'],['github','github.htm','i-htm',0,'HTML Document\ngithub.com/kvendrik'],['linkedin','linkedin.htm','i-htm',0,'HTML Document\nlinkedin.com/in/kvendrik'],['investing','haystack.htm','i-htm',0,'HTML Document\nkvendrik.com/investing'],['philosophy','philosophy.htm','i-htm',0,'HTML Document\nkvendrik.com/philosophy'],['portals','Portals','i-portal',1,'Portals\nA first-person game. Find the way out.'],['greg','greg.htm','i-htm',0,'HTML Document\ngithub.com/kvendrik/greg'],['bin','Recycle Bin','i-binfull',0,'Contains the things kvendrik.com retired']];
 desk.innerHTML=DESK.map(([k,l,i,s,t])=>`<button class="dicon" role="listitem" data-k="${k}" data-tip="${esc(t)}">${ic(i,32,s)}<span>${esc(l)}</span></button>`).join('');
 const CW=78,CH=76;let ipos=store.get('pos3',{})||{},idrag=null,noClick=0;
 function clampXY(d,x,y){return[Math.max(0,Math.min(desk.clientWidth-d.offsetWidth,x)),Math.max(0,Math.min(desk.clientHeight-d.offsetHeight-2,y))]}
@@ -1609,7 +1626,7 @@ sm.innerHTML=`<div class="smhead"><img src="${AVATAR}" alt="">Guest</div><div cl
 <button class="mi thin" data-open="run">${ic('i-run',24)}Run...</button>
 </div></div>
 <div class="smfoot"><button class="mi" data-cmd="logoffdlg">${ic('i-logoff',24)}Log Off</button><button class="mi" data-cmd="turnoff">${ic('i-power',24)}Turn Off Computer</button></div>`;
-const FLY=[['web','i-globe','Web Browser'],['portals','i-portal','Portals'],['notepad','i-txt','Notepad'],['pics','i-picture','Picture Viewer'],['cmd','i-cmd','Command Prompt'],['dial','i-net','kvendrik.com Dial-up'],null,['github','i-globe','github.url'],['linkedin','i-globe','linkedin.url'],['greg','i-globe','greg.url'],['investing','i-htm','haystack.htm'],['philosophy','i-htm','philosophy.htm']];
+const FLY=[['web','i-globe','Web Browser'],['portals','i-portal','Portals'],['notepad','i-txt','Notepad'],['pics','i-picture','Picture Viewer'],['cmd','i-cmd','Command Prompt'],['dial','i-net','kvendrik.com Dial-up'],null,['github','i-htm','github.htm'],['linkedin','i-htm','linkedin.htm'],['greg','i-htm','greg.htm'],['investing','i-htm','haystack.htm'],['philosophy','i-htm','philosophy.htm']];
 const showFly=a=>{const f=$('#flyout');if(!f.hidden&&f.innerHTML)return;f.innerHTML=FLY.map(x=>x?`<button class="mi" role="menuitem" data-open="${x[0]}">${ic(x[1])}${x[2]}</button>`:'<div class="smsep"></div>').join('');f.hidden=false;f.classList.remove('in');void f.offsetWidth;f.classList.add('in');a.classList.add('open');const r=a.getBoundingClientRect(),fr=f.getBoundingClientRect();let left=r.right-2;if(left+fr.width>innerWidth)left=Math.max(0,innerWidth-fr.width-4);f.style.left=left+'px';f.style.top=Math.max(0,Math.min(r.bottom,innerHeight-30)-fr.height)+'px'};
 let flyT=0;sm.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const a=e.target.closest('[data-flyout]');clearTimeout(flyT);if(a){if($('#flyout').hidden)flyT=setTimeout(()=>{if(!sm.hidden)showFly(a)},T(300))}else if(e.target.closest('.mi')&&!$('#flyout').hidden)flyT=setTimeout(()=>{$('#flyout').hidden=true;$('[data-flyout]',sm).classList.remove('open')},T(300))});
 $('#flyout').addEventListener('pointerover',()=>clearTimeout(flyT));
