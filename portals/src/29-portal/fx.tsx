@@ -42,7 +42,7 @@ import { lehmer } from "../shared/engine/random";
 import { clock, edgeColours } from "./look";
 import { edgePoint, extent, isOpen } from "./portal";
 import { portals } from "./portals";
-import { roomsBuilt, type Opening, type Room } from "./world";
+import { CISTERN, roomsBuilt, type Opening, type Room } from "./world";
 
 // The air of the hall: the low sun pouring through the four slits as shafts of lit dust, motes drifting through them,
 // and the sparks, embers and droplets thrown off the portals' edges.
@@ -94,6 +94,18 @@ const sunlit = (p: any, o: Opening, sun: THREE.Vector3, soft: any) => {
     .mul(within(v0, o.v[0], o.v[1]))
     .mul(step(0, back)) as any;
 };
+// Port (env, dust round 3): in the cistern, each roof hole's beam only down to what it lands on (the gallery's deck, the
+// shrine's balcony, else the floor): below that the stone shades it, and dust there must stay dark. (The sum above runs
+// a beam on down through the deck, so motes glowed under the gallery, in front of its dark arches.)
+const landing = (o: Opening) => {
+  const at = (h: [number, number, number, number]) => Math.abs(o.u[0] - h[0]) < 0.01 && Math.abs(o.v[0] - h[2]) < 0.01;
+  return o.axis !== 1 ? -99 : at(CISTERN.galleryHole) ? CISTERN.gallery.top : at(CISTERN.shrineHole) ? CISTERN.shrine.top : CISTERN.walk;
+};
+const inBeam = (p: any, r: Room) => {
+  let sum: any = float(0);
+  for (const o of r.openings) sum = sum.add(sunlit(p, o, r.sun.dir, float(0.08)).mul(smoothstep(landing(o) - 0.05, landing(o) + 0.25, p.y)));
+  return sum.min(1) as any;
+};
 export const inSun = (p: any, r: Room) => {
   if (!r.openings.length) return float(0.4) as any;
   let sum: any = float(0);
@@ -126,7 +138,8 @@ function shaftsFor(room: Room, sceneZ: any) {
         { f0: backAt(o), fd: backD, lo: 0, hi: 40 },
         { f0: at(o, ua).add(backAt(o).mul(sun.getComponent(ua))), fd: at(d, ua).add(backD.mul(sun.getComponent(ua))), lo: op.u[0], hi: op.u[1] },
         { f0: at(o, va).add(backAt(o).mul(sun.getComponent(va))), fd: at(d, va).add(backD.mul(sun.getComponent(va))), lo: op.v[0], hi: op.v[1] },
-        { f0: o.y, fd: d.y, lo: room.inside.min.y, hi: Math.min(room.inside.max.y, 30) }
+        // (Port, env: in the cistern a beam ends on what it lands on, so no lit haze hangs under the gallery's deck.)
+        { f0: o.y, fd: d.y, lo: room.name === "cistern" ? Math.max(room.inside.min.y, landing(op)) : room.inside.min.y, hi: Math.min(room.inside.max.y, 30) }
       ];
       // Port: in the cistern the dust within a couple of metres of the lens is not counted: standing in the oculus's shaft
       // (on the platform) it lay as an even veil over every view, like fog, its side a hard line down the frame.
@@ -240,7 +253,9 @@ function motesFor(room: Room, count: number, quad: THREE.BufferGeometry) {
     // Port (polish): a mote never drawn under about 1.5 px across, and dimmed by the area it was grown by, so far dust is a
     // faint haze; at full brightness on a 1 px floor, every distant mote was a bright pixel and moving, they glittered.
     const base = (dust ? a.s.y.mul(0.0018).add(0.0009) : a.s.y.mul(0.004).add(0.0016)) as any;
-    const grown = base.max(away.mul(0.0017)) as any;
+    // (Port, env dust round 3: in the cistern never under about 4 px across, so no mote is a sharp point that the bloom
+    // and the temporal jitter turn into a star; dimmed by the same area rule, so a far one is a faint smudge.)
+    const grown = base.max(away.mul(dust ? 0.0034 : 0.0017)) as any;
     const radius = mix(grown, a.s.y.mul(0.008).add(0.004), a.lens) as any;
     const thin = varying(mix(base.div(grown).pow(2), float(1), a.lens)) as any;
     const toEye = normalize(cameraPosition.sub(a.centre)) as any;
@@ -273,19 +288,23 @@ function motesFor(room: Room, count: number, quad: THREE.BufferGeometry) {
     let out: any = colour.mul(shape);
     if (dust) {
       // Fix (playtest 9, "weird specks"): real dust. Seen almost only where it crosses a shaft of sun, and then mostly
-      // looking toward the sun (forward scatter, a Henyey-Greenstein lobe, g 0.6): from the side it all but vanishes. Few
-      // (a quarter of them), tiny, soft and a pale warm grey, never orange or bright; slow; faded out within 2 m of the
-      // eye so none grows into a flat disc at the lens. Nothing but the sun lights it, so none gathers round a lamp.
+      // looking toward the sun (forward scatter, a Henyey-Greenstein lobe, g 0.6): from the side it all but vanishes.
+      // Port (env, round 3, user: "the dust still causes issues"; in their shot dozens of sharp orange star-points hung over
+      // the lure and in front of the dark arches): fewer still (one in six), a third as bright, a soft round blob of a few
+      // pixels with no core, a neutral grey (the warm grade made the old warm grey orange), only inside a beam above where
+      // it lands (`inBeam`), and fully in it (its soft sides count for little). Faded out within 2 m of the eye.
       const sun = room.sun.dir.clone().normalize();
       const look = normalize(b.centre.sub(cameraPosition)) as any;
       const g = 0.6;
       const hg = float(1 - g * g).div(pow(float(1 + g * g).sub(dot(look, vec3(sun.x, sun.y, sun.z)).mul(2 * g)), 1.5)) as any;
       const peak = (1 - g * g) / Math.pow(1 - g, 3);
       const scatter = hg.div(peak).mul(0.92).add(0.08) as any;
-      const few = step(b.s.z, 0.25) as any;
+      const few = step(b.s.z, 0.16) as any;
       const near = smoothstep(0.9, 2.2, length(cameraPosition.sub(b.centre))) as any;
-      const grey = vec3(0.78, 0.75, 0.69).mul(inSun(b.centre, room).min(1)).mul(b.s.x.mul(0.5).add(0.5)) as any;
-      out = varying(grey.mul(scatter).mul(few).mul(near).mul(0.32)).mul(thin).mul(float(1).sub(smoothstep(0.1, 0.5, uv().sub(0.5).length())));
+      const beam = (room.name === "cistern" ? inBeam(b.centre, room) : inSun(b.centre, room).min(1)) as any;
+      const grey = vec3(0.7, 0.7, 0.68).mul(beam.mul(beam)).mul(b.s.x.mul(0.5).add(0.5)) as any;
+      const r2 = uv().sub(0.5).length().mul(2) as any;
+      out = varying(grey.mul(scatter).mul(few).mul(near).mul(0.11)).mul(thin).mul(exp(r2.mul(r2).mul(-4.5)));
     }
     material.colorNode = vec4(out.mul(step(sceneZ, positionView.z)), 1) as any;
     material.needsUpdate = true;
@@ -459,7 +478,7 @@ export function Sparks({ edge }: { edge: number }) {
     };
     for (const p of portals) {
       if (!isOpen(p) || p.scale < 0.05 || p.seamless) continue; // (a doorway sheds no sparks)
-      parts.owed[p.index] += kind.rate * dt * extent(p) * p.energy * p.energy * (p.twin ? 0.25 : 1);
+      parts.owed[p.index] += kind.rate * dt * extent(p) * p.energy * p.energy * (p.twin ? 0.1 : 1); // (Port, env dust round 3: the lure's ring a few glints, 0.25 → 0.1)
       const n = Math.floor(parts.owed[p.index]);
       parts.owed[p.index] -= n;
       emit(p.index, n);
@@ -493,11 +512,19 @@ export function Sparks({ edge }: { edge: number }) {
       const fade = (1 - k) * Math.min(1, s.age * 20);
       const flicker = kind.square ? (Math.sin(s.seed * 90 + s.age * 40) > -0.2 ? 1 : 0.1) : 0.75 + 0.25 * Math.sin(s.seed * 50 + s.age * 30);
       colour.copy(colours[s.portal][1]).lerp(colours[s.portal][0], Math.min(1, k * 1.4));
-      if (s.quiet) colour.lerp(PALE, 0.6); // no saturated orange points: a pale, warm glint
-      const bright = (edge === 4 || edge === 7 ? 1.6 : 3.2) * fade * flicker * (s.quiet ? 0.3 : 1);
+      if (s.quiet) colour.lerp(PALE, 0.8); // no saturated orange points: a pale, warm glint (Port, env: 0.6 → 0.8)
+      const bright = (edge === 4 || edge === 7 ? 1.6 : 3.2) * fade * flicker * (s.quiet ? 0.18 : 1);
       if (n >= MAX) break;
-      parts.place.set([s.p.x, s.p.y, s.p.z, s.size * (edge === 0 ? 1 - k * 0.5 : 1)], n * 4);
-      parts.tint.set([colour.r * bright, colour.g * bright, colour.b * bright, kind.square], n * 4);
+      // Port (perf): written in place (no two arrays per spark per frame)
+      const pl = parts.place, ti = parts.tint, o = n * 4;
+      pl[o] = s.p.x;
+      pl[o + 1] = s.p.y;
+      pl[o + 2] = s.p.z;
+      pl[o + 3] = s.size * (edge === 0 ? 1 - k * 0.5 : 1);
+      ti[o] = colour.r * bright;
+      ti[o + 1] = colour.g * bright;
+      ti[o + 2] = colour.b * bright;
+      ti[o + 3] = kind.square;
       n++;
     }
     parts.mesh.count = n;

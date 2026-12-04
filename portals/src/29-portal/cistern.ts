@@ -5,7 +5,7 @@ import { atan, float, mix, mx_noise_float, normalWorld, positionLocal, positionW
 import { isTouch } from "./touch";
 import type { Solids } from "../shared/engine/walk";
 import { CISTERN, CISTERN_ROOM } from "./world";
-import { envProps } from "./envprops";
+import { asCisternStone, envProps } from "./envprops";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- TSL's node types do not model every operator. */
 
@@ -182,6 +182,8 @@ export async function cisternProps() {
         m.material = own;
       }
       if (p.aged) m.material = aged(m, p.aged.seed, p.aged.broken ?? 0, p.at[1]);
+      // Port (env: the scan is pink granite, and read pink and purple on the floor): drawn in the cistern's limestone.
+      if (p.file === "fallen_stone") m.material = asCisternStone(m.material as THREE.MeshStandardMaterial, p.wet ?? 0, true);
     });
   }
   // Scanned plants, moss, rubble, chips and twigs, placed by light and damp (env ideas 2, 5, 12, 19, 22).
@@ -331,7 +333,16 @@ export function setEntryDoor(open: number) {
 //   - a lid over the side chamber and the passage of its arch, but for its oculus (the chamber's sun only ever comes
 //     in by that; its vault's courses and the arch's corbels are seams in the sun's map);
 //   - a band inside the foot of each wall the sun stands behind (the hall's south and east walls, the chamber's south,
-//     east and south-east faces), and in the entry's doorway behind its slab.
+//     east and south-east faces), and in the entry's doorway behind its slab;
+//   - (seams, user: "there's still lots of panel gaps") a seal in every joint of the room's stone: wherever two of its
+//     boxes meet face to face, a slab across the joint, a few centimetres into each and kept 5 mm inside both, so the map
+//     has no thread of uncovered texels along any joint (`seals`). Inside the stone, it shades nothing the stone doesn't;
+//   - (seams) a core in every block of the room's stone, its own shape a few centimetres in from every face (`cores`).
+//     The room's stone draws only its faces turned from the sun into the map, so where a wall or a step stands on the
+//     floor its shaded face meets the floor at the floor's own depth, and the map's bias let a sliver of sun under it: a
+//     thin line along the foot of every wall, jamb and threshold on its shaded side, dots where a corbel meets a jamb.
+//     The core's near side lies the stone's thickness nearer the sun, so nothing at a foot is let through; it never
+//     reaches a face, so no lit face shades itself.
 export const SHADOW_ONLY_LAYER = 8;
 export function shadowBlockers() {
   const C = CISTERN;
@@ -378,6 +389,8 @@ export function shadowBlockers() {
     const inX = -0.707 * (foot / 2), inZ = -0.707 * (foot / 2);
     add(px + inX - d, W + 0.05, pz + inZ - d, px + inX + d, 3.2, pz + inZ + d);
   }
+  seals(add);
+  cores(add);
   const geometry = mergeBoxes(parts);
   const material = new THREE.MeshBasicNodeMaterial({ colorWrite: false, depthWrite: false });
   material.shadowSide = THREE.DoubleSide;
@@ -388,6 +401,57 @@ export function shadowBlockers() {
   mesh.frustumCulled = false;
   mesh.name = "shadow-only stone";
   return { mesh, geometry, material };
+}
+// Every joint between two of the cistern's drawn boxes (those that meet face to face, or within 6 mm): a slab straddling
+// it, up to 5 cm into each box, over the face they share, kept 5 mm inside both all round. A crack between two pieces
+// of stone, a T where one face's edge runs past another's corners, rasterises into the sun's map as a broken line of
+// uncovered texels (the dashed line of sun across the floor before the side chamber's arch); the slab covers it.
+export function seals(add: (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => void, boxes = CISTERN_ROOM.boxes) {
+  const IN = 0.005;
+  const DEEP = 0.05;
+  const TOUCH = 0.006;
+  const list = boxes.filter((b) => b.kind !== "hidden" && b.kind !== "glow" && b.kind !== "water" && !b.tag);
+  const lo = [0, 0, 0];
+  const hi = [0, 0, 0];
+  let count = 0;
+  for (const A of list)
+    for (const B of list) {
+      if (A === B) continue;
+      for (let a = 0; a < 3; a++) {
+        const top = A.max.getComponent(a);
+        const bottom = B.min.getComponent(a);
+        if (Math.abs(bottom - top) > TOUCH) continue;
+        const c = (top + bottom) / 2;
+        let ok = true;
+        for (let x = 0; x < 3 && ok; x++) {
+          if (x === a) continue;
+          lo[x] = Math.max(A.min.getComponent(x), B.min.getComponent(x)) + IN;
+          hi[x] = Math.min(A.max.getComponent(x), B.max.getComponent(x)) - IN;
+          if (hi[x] - lo[x] < 0.01) ok = false;
+        }
+        const e = Math.min(DEEP, c - A.min.getComponent(a) - IN, B.max.getComponent(a) - c - IN);
+        if (!ok || e < 0.004) continue;
+        lo[a] = c - e;
+        hi[a] = c + e;
+        add(lo[0], lo[1], lo[2], hi[0], hi[1], hi[2]);
+        count++;
+      }
+    }
+  return count;
+}
+// Each of the cistern's drawn boxes again, in from every face: 4.5 cm for the worn stone kinds (shapes.ts rounds their
+// arrises by up to 11 cm, which a core 4.5 cm in on both faces stays inside of), 3 cm for the plain ones; none for a box
+// too thin for that (the arch's jamb plates, the skirting): those stand against stone that has one.
+export function cores(add: (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => void, boxes = CISTERN_ROOM.boxes) {
+  let count = 0;
+  for (const b of boxes) {
+    if (b.kind === "hidden" || b.kind === "glow" || b.kind === "water" || b.tag) continue;
+    const IN = b.kind === "floor" || b.kind === "accent" || b.kind === "block" ? 0.045 : 0.03;
+    if (Math.min(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z) < 2 * IN + 0.03) continue;
+    add(b.min.x + IN, b.min.y + IN, b.min.z + IN, b.max.x - IN, b.max.y - IN, b.max.z - IN);
+    count++;
+  }
+  return count;
 }
 function mergeBoxes(list: THREE.BufferGeometry[]) {
   let count = 0;

@@ -1,0 +1,95 @@
+/* The frame meter at the top of the workshop's sidebar (perfMeter.tsx), in the sidebar's own type and greys (tuner.css):
+   13/400 for the rate, 11/400 for the rest, tabular figures throughout; the accent only when frames run long. */
+.tw-perf {
+  display: grid;
+  gap: 8px;
+}
+.tw-perf-row {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  min-width: 0;
+}
+.tw-perf-fps {
+  flex: none;
+  color: var(--tw-text-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: color 0.3s;
+}
+.tw-perf-fps[data-level="low"] {
+  color: var(--tw-accent);
+}
+.tw-perf-fps[data-level="bad"] {
+  color: #f0846f;
+}
+.tw-perf-meta {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: right;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--tw-text-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tw-perf-spark {
+  display: block;
+  width: 100%;
+  height: 24px;
+}
+.tw-perf-actions {
+  align-items: center;
+  gap: 8px;
+}
+.tw-perf-actions .tw-quiet {
+  flex: none;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+.tw-perf-rec {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.tw-perf-rec i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.8;
+}
+.tw-perf-rec-on {
+  color: var(--tw-text);
+}
+.tw-perf-rec-on i {
+  border-radius: 2px;
+}
+.tw-perf-status {
+  margin: 0;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--tw-text-3);
+  font-variant-numeric: tabular-nums;
+}
+.tw-perf-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 8px 1px 0;
+  border-radius: 50%;
+  background: #f0846f;
+  animation: tw-perf-blink 1.6s ease-in-out infinite;
+}
+@keyframes tw-perf-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tw-perf-dot {
+    animation: none;
+  }
+}

@@ -45,6 +45,9 @@ import type { Look, QualityTier, RenderPhase, DepthOfField, SideBlur } from "./t
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- TSL's node types do not model swizzles or MRT lookups. */
 
+// Port (perf): `?noperf` in the address turns the performance changes off, to compare (ours/perf.ts).
+const noPerf = typeof location !== "undefined" && /[?&]noperf\b/.test(location.search);
+
 // Haze volumes draw only into the quarter-res volumetric pass, on this layer.
 export const HAZE_LAYER = 10;
 
@@ -250,12 +253,16 @@ export function Post({
     if (!extras) {
       color = scenePass.getTextureNode("output");
     } else {
+      // Port (perf): the motion buffer only for the temporal filter, its one reader. Without it (`temporal: false`) it
+      // was a full-screen half-float target written every frame and read by nothing, and every object's last-frame
+      // matrices kept for it on the CPU. `?noperf` puts it back, for comparison.
+      const wantVelocity = temporal !== false || noPerf;
       scenePass.setMRT(
         mrt({
           output,
           diffuseColor,
           normal: packNormalToRGB(normalView),
-          velocity
+          ...(wantVelocity ? { velocity } : {})
         })
       );
       scenePass.getTexture("normal").type = THREE.UnsignedByteType;

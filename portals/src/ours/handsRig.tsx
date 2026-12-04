@@ -93,7 +93,9 @@ export const powerSound = {
 
 export const handsCtl = {
   hands: null as HandsApi | null,
-  input: { moveSpeed: 0, onGround: true, yaw: 0, pitch: 0, holding: false, hang: 2.3 },
+  // `portal`: the portal the hands are working (called up, held, thrown, let go): their glow and sparks take its colour.
+  // null: both at once (the right hand orange, the left blue).
+  input: { moveSpeed: 0, onGround: true, yaw: 0, pitch: 0, holding: false, hang: 2.3, portal: null as number | null },
   discovered: false,
   // The moment the power is found: once, the first time the player takes control.
   discover() {
@@ -343,6 +345,7 @@ export function Hands({ fromCamera = false, visible = true, knife = false }: { f
     last.current.yaw = i.yaw;
     last.current.pitch = i.pitch;
     ctx.holding = i.holding;
+    (ctx as { portal?: number | null }).portal = i.portal;
     ctx.holdPoint.set(0, -0.12, -Math.min(i.hang, 2.2));
     (ctx as { knife?: boolean; pitch?: number }).knife = handsCtl.knifeInput.knife;
     (ctx as { pitch?: number }).pitch = i.pitch; // the look without the hands' tilt (the knife pickup looks down from it)

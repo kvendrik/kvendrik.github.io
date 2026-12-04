@@ -201,19 +201,21 @@ function hiss(x: Ctx, o: { type?: BiquadFilterType; from: number; to?: number; q
 type Hum = { type: OscillatorType; f: number; detune: number; lp: number; wobble: number; gain: number; rush: number };
 
 type Voice = {
-  summon: (x: Ctx) => void;
+  summon: (x: Ctx, swell?: number) => void;
   land: (x: Ctx, hard: number) => void;
   link: (x: Ctx) => void;
   through: (x: Ctx) => void;
-  close: (x: Ctx) => void;
+  close: (x: Ctx, swell?: number) => void;
   fizzle: (x: Ctx) => void;
   hum: Hum;
 };
 const WHOOMP: Voice = {
-  summon: (x) => {
-    tone(x, { from: 48, to: 110, glide: 0.45, attack: 0.25, release: 0.4, gain: 0.55 });
-    hiss(x, { type: "bandpass", from: 300, to: 2400, q: 0.7, attack: 0.3, release: 0.35, gain: 0.25 });
-    tone(x, { type: "triangle", from: 220, to: 440, attack: 0.3, release: 0.3, gain: 0.06 });
+  // `swell`: how long it builds (s; 0.25 by default). Port (cast timing): called up, it peaks as the portal is full open.
+  summon: (x, swell = 0.25) => {
+    const k = swell / 0.25;
+    tone(x, { from: 48, to: 110, glide: 0.45 * k, attack: 0.25 * k, release: 0.4, gain: 0.55 });
+    hiss(x, { type: "bandpass", from: 300, to: 2400, q: 0.7, attack: 0.3 * k, release: 0.35, gain: 0.25 });
+    tone(x, { type: "triangle", from: 220, to: 440, attack: 0.3 * k, release: 0.3, gain: 0.06 });
   },
   // Port: low and heavy, no audible pitch sweep (the old 150→34 Hz glide read as a cartoon "bloop"). A deep thud
   // with barely any pitch movement, a muffled body hit, a low wet splat of the jelly meeting the wall, and a dark rumble
@@ -235,9 +237,11 @@ const WHOOMP: Voice = {
     hiss(x, { type: "bandpass", from: 220, to: 3200, q: 0.9, attack: 0.18, release: 0.5, gain: 0.5 });
     tone(x, { from: 140, to: 40, attack: 0.01, release: 0.7, gain: 0.7 });
   },
-  close: (x) => {
-    tone(x, { from: 40, to: 160, glide: 0.3, attack: 0.25, release: 0.12, gain: 0.6 });
-    hiss(x, { type: "bandpass", from: 2400, to: 200, q: 0.8, attack: 0.28, release: 0.1, gain: 0.3 });
+  // `swell`: how long it builds (s; 0.25 by default). Port (cast timing): let go by hand, it peaks as the portal is gone.
+  close: (x, swell = 0.25) => {
+    const k = swell / 0.25;
+    tone(x, { from: 40, to: 160, glide: 0.3 * k, attack: 0.25 * k, release: 0.12, gain: 0.6 });
+    hiss(x, { type: "bandpass", from: 2400, to: 200, q: 0.8, attack: 0.28 * k, release: 0.1, gain: 0.3 });
   },
   fizzle: (x) => {
     tone(x, { from: 90, to: 60, attack: 0.004, release: 0.18, gain: 0.5 });
@@ -286,11 +290,11 @@ function pplay(make: (x: Ctx) => void, pan = 0, wet = 0.35) {
 }
 
 export const portalSound = {
-  summon: (pan = 0) => pplay((x) => WHOOMP.summon(x), pan, 0.3),
+  summon: (pan = 0, swell?: number) => pplay((x) => WHOOMP.summon(x, swell), pan, 0.3),
   land: (pan = 0, hard = 1) => pplay((x) => WHOOMP.land(x, hard), pan, 0.45),
   link: () => pplay((x) => WHOOMP.link(x), 0, 0.5),
   through: () => pplay((x) => through(x), 0, 0.4),
-  close: (pan = 0) => pplay((x) => WHOOMP.close(x), pan, 0.35),
+  close: (pan = 0, swell?: number) => pplay((x) => WHOOMP.close(x, swell), pan, 0.35),
   fizzle: () => pplay((x) => WHOOMP.fizzle(x), 0, 0.2),
   // Thrown: a whoosh that falls in pitch as it flies off, longer the further it goes.
   throw: (pan = 0, far = 4) =>

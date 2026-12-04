@@ -33,6 +33,14 @@ The full source is in the site's repository: https://github.com/kvendrik/kvendri
 - `tools/` holds the test harness (headless Playwright), the release script and the asset scripts.
 - To build it: `npm ci` in `portals/`, then the two esbuild commands in SKILL.md step 2.
 
+## Sending a performance trace
+
+- In the game, add `?fps` to the address (or press I) for a small readout: frame rate, the 1% low, draw calls and the resolution step.
+- In the workshop, the meter at the top of the sidebar shows the same numbers and a sparkline of recent frames. **Record**, play through the part that stutters, then **Stop**.
+- **Download** saves `portals-trace-YYYYMMDD-HHMM.json.gz`: each frame's time, where you stood and looked, the room and story step, draw calls, the resolution step, open portals, and flags for portal casts, door crossings, shader builds, texture uploads, long main-thread tasks, a hidden tab and a free cursor. A header gives the browser, the GPU as the browser names it, the screen, the build and the workshop settings in use. **Copy summary** puts a short text version on the clipboard instead.
+- Nothing is uploaded: the file and the summary only go where you send them.
+- To read one: `python3 tools/trace.py <file>` prints per-room stats and the spikes, and plots frame time over time and a top-down map of where it was slow.
+
 ## Licences
 
 - **Code:** MIT. Our code is © 2026 Koen Vendrik (`portals/LICENSE`). The Codevember parts it is built on are © 2026 Adam Chernick (`LICENSE-codevember.txt`).

@@ -77,6 +77,9 @@ export function plainBox(b: Box, seen: boolean[]) {
 
 // Which faces of a box can be seen (−x, +x, −y, +y, −z, +z): a face is hidden only when the room's other boxes cover all
 // of it, tested just outside it on a grid of points out to its corners.
+// (Seams: the grid is cut at every edge of the boxes round it, one point in each cell, so it misses no gap however
+// narrow. A plain 10 × 10 grid stepped over the 0.8 m slot of sky over the gallery along a 21 m roof, took that face of
+// the roof as covered and left it out, and the sun came through the missing face onto the gallery by the top door.)
 export function seenFaces(b: Box, all: Box[]) {
   const near = all.filter(
     (o) =>
@@ -92,17 +95,27 @@ export function seenFaces(b: Box, all: Box[]) {
   const inside = (p: V3) => near.some((o) => p.x > o.min.x - 1e-4 && p.x < o.max.x + 1e-4 && p.y > o.min.y - 1e-4 && p.y < o.max.y + 1e-4 && p.z > o.min.z - 1e-4 && p.z < o.max.z + 1e-4);
   const seen: boolean[] = [];
   const p = new THREE.Vector3();
-  const G = 9;
+  // the middles of the cells between every edge (of the face and of the boxes round it) along one of its axes
+  const cells = (x: number) => {
+    const lo = b.min.getComponent(x);
+    const hi = b.max.getComponent(x);
+    const cuts = [lo, hi, ...near.flatMap((o) => [o.min.getComponent(x), o.max.getComponent(x)])].filter((v) => v >= lo && v <= hi).sort((m, n) => m - n);
+    const mids: number[] = [];
+    for (let i = 0; i < cuts.length - 1; i++) if (cuts[i + 1] - cuts[i] > 2e-4) mids.push((cuts[i] + cuts[i + 1]) / 2);
+    return mids;
+  };
   for (let f = 0; f < 6; f++) {
     const axis = f >> 1;
     const [a, c] = [0, 1, 2].filter((x) => x !== axis);
     const at = (f & 1 ? b.max.getComponent(axis) + 0.02 : b.min.getComponent(axis) - 0.02) as number;
+    const as = cells(a);
+    const cs = cells(c);
     let covered = true;
-    for (let i = 0; i <= G && covered; i++)
-      for (let j = 0; j <= G; j++) {
+    for (let i = 0; i < as.length && covered; i++)
+      for (let j = 0; j < cs.length; j++) {
         p.setComponent(axis, at);
-        p.setComponent(a, b.min.getComponent(a) + (b.max.getComponent(a) - b.min.getComponent(a)) * (0.01 + (0.98 * i) / G));
-        p.setComponent(c, b.min.getComponent(c) + (b.max.getComponent(c) - b.min.getComponent(c)) * (0.01 + (0.98 * j) / G));
+        p.setComponent(a, as[i]);
+        p.setComponent(c, cs[j]);
         if (!inside(p)) {
           covered = false;
           break;
@@ -110,6 +123,8 @@ export function seenFaces(b: Box, all: Box[]) {
       }
     seen.push(!covered);
   }
+  // (kept with the answer for stoneBox, which wears an arris only where the faces either side of it are open)
+  Object.defineProperty(seen, "near", { value: near, enumerable: false });
   return seen;
 }
 
@@ -129,6 +144,18 @@ export function stoneBox(b: Box, seen: boolean[], radius: number, seed: number) 
   };
   const lo = [0, 1, 2].map((a) => (seen[a * 2] ? 1 : 0));
   const hi = [0, 1, 2].map((a) => (seen[a * 2 + 1] ? 1 : 0));
+  // (Seams: a face counts as seen if any of it is open, but where another box lies against it the arris beside it stays
+  // sharp. Worn there, it left a groove along the joint with nothing behind it, since the neighbour's face against it is
+  // never drawn: a crack you saw straight through, to the lit stone beyond, as a bright line along the floor at the side
+  // chamber's arch and dots up its jamb. So each point of an edge is worn only where the face across it is open there.)
+  const near = (seen as boolean[] & { near?: Box[] }).near ?? [];
+  const lap = new THREE.Vector3();
+  const against = (at: V3, x: number, side: number) => {
+    lap.copy(at).setComponent(x, side > 0 ? b.max.getComponent(x) + 0.02 : b.min.getComponent(x) - 0.02);
+    return near.some((o) => lap.x > o.min.x - 1e-4 && lap.x < o.max.x + 1e-4 && lap.y > o.min.y - 1e-4 && lap.y < o.max.y + 1e-4 && lap.z > o.min.z - 1e-4 && lap.z < o.max.z + 1e-4);
+  };
+  const loHere = [0, 0, 0];
+  const hiHere = [0, 0, 0];
   // Stations across a worn edge, as fractions of the widest it can be.
   const across = [0, 0.16, 0.4, 0.7, 1].map((s) => s * rMax);
   // Along the edges: fine on blocks and piers you walk up to, coarser on the long ledges and cornices.
@@ -163,7 +190,11 @@ export function stoneBox(b: Box, seen: boolean[], radius: number, seed: number) 
       p.setComponent(a, b.min.getComponent(a) + s);
       p.setComponent(c, b.min.getComponent(c) + t);
       const r = wear(p);
-      for (let x = 0; x < 3; x++) q.setComponent(x, Math.min(b.max.getComponent(x) - hi[x] * r, Math.max(b.min.getComponent(x) + lo[x] * r, p.getComponent(x))));
+      for (let x = 0; x < 3; x++) {
+        loHere[x] = lo[x] && !(near.length && against(p, x, -1)) ? 1 : 0;
+        hiHere[x] = hi[x] && !(near.length && against(p, x, 1)) ? 1 : 0;
+      }
+      for (let x = 0; x < 3; x++) q.setComponent(x, Math.min(b.max.getComponent(x) - hiHere[x] * r, Math.max(b.min.getComponent(x) + loHere[x] * r, p.getComponent(x))));
       d.subVectors(p, q);
       const len = d.length();
       if (len > 1e-7) p.copy(q).addScaledVector(d, r / len);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script src="/portals/v.js?v=c85709038d"></script>
+<script src="/portals/v.js?v=cc56c242b0"></script>
 <title>Portals</title>
 <meta name="description" content="A first-person portal game concept that runs in the browser: wake in a buried cistern, find the portals, find the way out.">
 <link rel="canonical" href="https://kvendrik.com/portals/">
@@ -43,7 +43,7 @@ body{color:var(--ink);font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-seri
 #play span:first-child{opacity:.28}
 #play span:last-child{opacity:.95}
 #load.ready #play{opacity:1;transition-delay:.9s}
-#load.done #play{transition-delay:0s;transition-duration:.8s}
+#load.done #play{opacity:0;transition-delay:0s;transition-duration:.8s} /* QA: the text goes in .8 s as the black starts to lift (.ready kept it at 1, so it hung over the room for the whole 2.8 s) */
 #bars i{position:fixed;left:0;right:0;height:11.5vh;background:#000;z-index:2;pointer-events:none;transition:transform 1.3s cubic-bezier(.45,0,.2,1)}
 #bars i:first-child{top:0;transform:translateY(-101%)}
 #bars i:last-child{bottom:0;transform:translateY(101%)}

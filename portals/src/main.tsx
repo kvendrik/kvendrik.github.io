@@ -7,7 +7,7 @@ import { createRoot } from "react-dom/client";
 import * as THREE from "three/webgpu";
 import "./shared/engine/instancing";
 import { Post } from "./shared/engine/Post";
-import { AdaptiveQuality, initialTier, topDpr, QualityProvider, scenePhase, useQuality } from "./shared/engine/quality";
+import { AdaptiveQuality, initialTier, topDpr, QualityProvider, scenePhase, useQuality, type QualityChoice } from "./shared/engine/quality";
 import { SettingsProvider, useCreateSettings } from "./shared/engine/settings";
 import { CameraRig, GrabProvider, useGrabRegistry } from "./shared/engine/controls";
 import { sound } from "./shared/engine/sound";
@@ -24,6 +24,7 @@ import { windAmount } from "./29-portal/plants";
 import { ambience } from "./ours/music";
 import { CanvasSlot } from "./ours/slot";
 import { uploadGradually } from "./ours/upload";
+import { mountReadout, PerfProbe, quality as perfQuality, STEPS as QUALITY_STEPS } from "./ours/perf";
 
 extend(THREE as never);
 
@@ -63,20 +64,10 @@ const finishLoading = () => {
 };
 THREE.DefaultLoadingManager.onProgress = (_url, done, total) => progress(0.1 + 0.6 * (done / Math.max(1, total)), "Loading the stone and brick");
 
-// ---- a hidden readout (I): which renderer, which tier, how fast
-const info = { renderer: "", tier: "", fps: 0, on: false };
-const showInfo = () => {
-  const el = document.getElementById("info");
-  if (!el) return;
-  el.hidden = !info.on;
-  el.textContent = `${info.renderer || "starting"} · ${info.tier} tier · ${Math.round(info.fps)} fps`;
-};
-window.addEventListener("keydown", (e) => {
-  if (e.code === "KeyI" && !e.repeat) {
-    info.on = !info.on;
-    showInfo();
-  }
-});
+// ---- a hidden readout (?fps in the address, or I): how fast, the 1% low, draw calls, the resolution step, which
+// renderer and tier (ours/perf.ts). Off unless asked for.
+const info = { renderer: "", tier: "", fps: 0 };
+mountReadout(document.getElementById("info"), () => `${info.renderer || "starting"} · ${info.tier} tier`);
 
 // ---- quiet music of our own (ours/music.ts), started by the first press; their sound engine plays the effects
 muffle.set = (seconds) => ambience.muffle(seconds);
@@ -185,7 +176,10 @@ function Warmup({ onReady }: { onReady: () => void }) {
       camera.updateMatrixWorld();
       progress(0.9 + 0.09 * (k / SPIN), "Almost there");
     }
-    if (k >= 3) return;
+    // Port (perf): hidden things (later in the story, the other side of a door) shown through the whole look round, not
+    // only its first three directions: the scene pass builds each object's node state on first sight even when its
+    // shader is already compiled, a few hundred ms in play for whatever first appears behind where the look round began.
+    if (k >= (NO_PERF ? 3 : SPIN)) return;
     scene.traverse((o) => {
       if (o.visible) return;
       o.visible = true;
@@ -250,6 +244,8 @@ function Pointer() {
   return null;
 }
 
+const ADAPT_OFF = /[?&]noadapt\b/.test(location.search);
+const NO_PERF = /[?&]noperf\b/.test(location.search);
 const PIXEL_BUDGET = 2.2e6;
 const pixelBudgetDpr = () => Math.max(0.75, Math.round(Math.sqrt(PIXEL_BUDGET / Math.max(1, innerWidth * innerHeight)) * 20) / 20);
 
@@ -270,8 +266,18 @@ function App() {
     window.addEventListener("resize", resize);
     return () => window.removeEventListener("resize", resize);
   }, []);
-  const dpr = Math.min(topDpr(), day.maxDpr ?? Infinity, budgetDpr);
+  // Port (perf): the safety net's resolution step (ours/perf.ts), a fraction of the budget's DPR, which stays the ceiling.
+  const [qualityStep, setQualityStep] = useState(perfQuality.step);
+  useEffect(() => {
+    perfQuality.listeners.add(setQualityStep);
+    return () => void perfQuality.listeners.delete(setQualityStep);
+  }, []);
+  const dpr = Math.round(Math.min(topDpr(), day.maxDpr ?? Infinity, budgetDpr) * QUALITY_STEPS[qualityStep] * 100) / 100;
+  perfQuality.dpr = dpr;
   const tier = autoTier;
+  // Port (perf): the tier (which rebuilds the whole post stack: a stall, and the bounce light swapped for plain occlusion)
+  // only steps down once the resolution has stepped as far as it goes; `?noadapt` holds both, `?noperf` is as before.
+  const tierChoice: QualityChoice = ADAPT_OFF ? tier : NO_PERF || qualityStep >= QUALITY_STEPS.length - 1 ? "auto" : tier;
   const p = day.passes ?? {};
   info.tier = tier;
 
@@ -318,11 +324,12 @@ function App() {
         <SettingsProvider value={settings}>
           <GrabProvider value={registry}>
             <Post look={look} quality={tier} hasHaze={p.haze !== false} bounce={p.bounce !== false} halfBounce={p.halfBounce === true} overlay={p.overlay === true} veil={p.veil === true} veilScale={p.veilScale} veilBare={p.veilBare === true} depthOfField={p.depthOfField} sideBlur={p.sideBlur} chromatic={p.chromatic} rush={p.rush ?? day.explore === true} toneMapping={p.toneMapping} temporal={p.temporal} occlusion={p.occlusion} phase={scenePhase} />
-            <AdaptiveQuality choice="auto" floor={day.autoFloor} tier={tier} phase={scenePhase} onDowngrade={setAutoTier} onFps={(fps) => { info.fps = fps; showInfo(); }} />
+            <AdaptiveQuality choice={tierChoice} floor={day.autoFloor} tier={tier} phase={scenePhase} onDowngrade={setAutoTier} onFps={(fps) => { info.fps = fps; }} />
             <CameraRig position={day.camera.position} target={day.camera.target} fov={day.camera.fov} sprintFov={day.camera.sprintFov ?? 0} limits={day.camera.limits} registry={registry} />
             <Keys settings={settings} />
             <Pointer />
             <CanvasSlot />
+            <PerfProbe />
             <Suspense fallback={null}>
               <day.Scene />
               <Warmup

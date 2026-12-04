@@ -803,15 +803,17 @@ const cistern = (): Room => {
     bounce: { pos: [k(-0.2), 4.2, k(-2.4)], colour: "#efd9c2", intensity: 57 },
     // A little warmth off the floor where the collapse's blade lands; the daylight off the gallery's floor by the door
     // (no brazier now: user).
-    // In the side chamber (a low cool fill, the shaft about 6-8 times brighter): the gold off the lit altar, the sky's
-    // light from the oculus down the vault, and a cool glow off the water up the walls.
+    // In the side chamber (a low fill, the shaft about 6-8 times brighter): the gold off the lit altar, the shaft's
+    // light thrown back up the vault, and a cool glow off the water up the walls. (Coordinator, altar room: the vault's
+    // lamp was the sky's blue, hung inside the vault, and every course's face toward it read as a blue band. It is the
+    // bounce off the altar and the lit air now, warm, from below the first course: the vault the same stone as its walls.)
     lamps: [
       { pos: [k(2.4), 3.0, k(1.9)], colour: "#ffc890", intensity: 12.8 },
       // and off the third hole's patch, on and round the fallen block (a pace east of it, so its face isn't a hot spot)
       { pos: [k(-4.5) + 1.04, 2.4, k(-6.4)], colour: "#ffc890", intensity: 8 },
       { pos: [k(7.0), 6.6, k(-10.0)], colour: "#ffd9ad", intensity: 10.6 },
       { pos: [SIDE.altar[0] - 0.2, SIDE.altar[1] + 0.7, SIDE.altar[2] - 0.2], colour: "#ffcb8e", intensity: 6 },
-      { pos: [SIDE.oculusCentre[0] - 0.6, SIDE.crown - 1.4, SIDE.oculusCentre[1] - 0.9], colour: "#a9c2da", intensity: 3.5 },
+      { pos: [SIDE.centre[0] - 0.4, SIDE.wallTop - 0.3, SIDE.centre[1] - 0.6], colour: "#f2cfa2", intensity: 4 },
       // (Under the water's surface, as the old teal lamp was: it lights the walls round the pool, not the water.)
       { pos: [SIDE.centre[0] + 1.2, 0.15, SIDE.centre[1] - 1.4], colour: "#86b6c2", intensity: 2.5 }
     ],

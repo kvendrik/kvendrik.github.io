@@ -25,6 +25,8 @@ import {
   type PortalUniforms
 } from "./look";
 import { ENTRY_DOOR } from "./cistern";
+import { DETAIL_LAYER } from "./plants";
+import { addDoorAir } from "../ours/doorAir";
 import { CISTERN } from "./world";
 import { CARRY_SCALE, extent, HALF, isOpen, local, makePortal, MAX_PORTALS, partnerOf, REACH, stepPortal, through, type Portal } from "./portal";
 
@@ -58,7 +60,9 @@ const VIEW_FILL = 1.8;
 const DOOR_RES: Record<QualityTier, number> = { high: 1, medium: 0.85, low: 0.7 };
 // Port: how a doorway's view is lit and scaled to match the frame you step into: the sky fill raised for it (in place of
 // bounce light and occlusion, as VIEW_FILL), and a gain on what it shows. Matched on crossing frames (tools/ccross.js).
-export const DOOR_FILL = { value: VIEW_FILL, gain: 1 };
+// (Door light: the fill is raised only where the frame has bounce light to stand in for, WebGPU on High; elsewhere the
+// frame has none, and the raised fill lit the room through the door brighter than the room you stepped into: `flat`.)
+export const DOOR_FILL = { value: VIEW_FILL, flat: 1, gain: 1 };
 (globalThis as unknown as { __doorFill: unknown }).__doorFill = DOOR_FILL;
 
 function makeTarget() {
@@ -360,7 +364,7 @@ export function Portals({ edge, tier }: { edge: number; tier: QualityTier }) {
       const door = p.seamless ? doorwayOf(p) : null;
       tmp.sphere.set(p.pos, door ? door.half.length() : HALF.y * REACH * s);
       const d = tmp.eye.distanceTo(p.pos);
-      const seen = tmp.frustum.intersectsSphere(tmp.sphere) && tmp.eye.clone().sub(p.pos).dot(p.normal) > -0.05;
+      const seen = tmp.frustum.intersectsSphere(tmp.sphere) && tmp.eye.dot(p.normal) - p.pos.dot(p.normal) > -0.05; // Port (perf): no clone a portal a frame
       // Nearer and bigger first, the one in hand above all.
       let weight = (seen ? 1 : 0.001) * (s / Math.max(d, 0.5)) * (p.state === "carried" ? 4 : 1);
       // Port: a doorway in sight always gets its view first (it reads as a doorway only with one); one behind the entry's
@@ -468,6 +472,7 @@ export function Portals({ edge, tier }: { edge: number; tier: QualityTier }) {
       });
       try {
         draw(target, parts.virtual);
+        if (parts.doorTargets.includes(target)) addDoorAir(renderer, target, parts.virtual); // (its shafts' pipeline too)
       } finally {
         for (const o of culled) o.frustumCulled = true;
         for (const o of hidden) o.visible = false;
@@ -541,9 +546,15 @@ export function Portals({ edge, tier }: { edge: number; tier: QualityTier }) {
       const slab = ENTRY_DOOR.mesh;
       const shut = !!slab?.visible;
       if (slab) slab.visible = false;
+      // (Door light: the view has what the frame you step into has: its fine detail, plants.ts, and the sun's shafts,
+      // ours/doorAir.ts; and its fill raised only where the frame has bounce light.)
+      const bounceLit = tier === "high" && (renderer.backend as unknown as { isWebGPUBackend?: boolean }).isWebGPUBackend === true;
+      v.layers.enable(DETAIL_LAYER);
       try {
-        draw(target, v, rect, tmp.doorSize, DOOR_FILL.value);
+        draw(target, v, rect, tmp.doorSize, bounceLit ? DOOR_FILL.value : DOOR_FILL.flat);
+        addDoorAir(renderer, target, v);
       } finally {
+        v.layers.disable(DETAIL_LAYER);
         for (const m of veiled) m.visible = true;
         parts.lights.forEach((l, k) => (l.intensity = doorVeil.glow[k]));
         if (slab) slab.visible = shut;

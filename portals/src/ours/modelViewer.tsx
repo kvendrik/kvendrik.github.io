@@ -138,7 +138,7 @@ const step = (d: number) => {
   openModel(MODELS[(i + d + MODELS.length) % MODELS.length].id);
 };
 // for checks (tools/): the viewer from outside
-if (typeof window !== "undefined") Object.assign(window, { __viewer: { open: openModel, close: closeViewer, state: () => state, set, frame: () => engine?.frame(true), renders: () => engine?.renders ?? 0, engine: () => engine, debugContact: (on: boolean) => engine?.debugContact(on) } });
+if (typeof window !== "undefined") Object.assign(window, { __viewer: { open: openModel, close: closeViewer, state: () => state, set, frame: () => engine?.frame(true), renders: () => engine?.renders ?? 0, engine: () => engine, debugContact: (on: boolean) => engine?.debugContact(on), parts: () => { const out: { name: string; min: number[]; max: number[] }[] = []; if (engine?.pivot) measure(engine.pivot, new THREE.Box3(), out); return out; } } });
 
 // ---------------------------------------------------------------------------------------------------- helpers
 const BACKDROPS: Record<Backdrop, { centre: string; edge: string; wire: string; grid: string }> = {
@@ -161,13 +161,15 @@ function meshesOf(root: THREE.Object3D) {
   return out;
 }
 // The world box of what can be seen (skinned meshes posed as they are; instanced sparks and helpers left out).
-function measure(root: THREE.Object3D, box = new THREE.Box3()) {
+function measure(root: THREE.Object3D, box = new THREE.Box3(), parts?: { name: string; min: number[]; max: number[] }[]) {
   box.makeEmpty();
   root.updateWorldMatrix(true, true); // its parents too (the holder's scale)
   const b = new THREE.Box3();
   for (const m of meshesOf(root)) {
     let hidden = false;
     for (let o: THREE.Object3D | null = m; o; o = o.parent) if (!o.visible) hidden = true;
+    const mats = ([] as THREE.Material[]).concat(m.material as THREE.Material);
+    if (mats.every((x) => !x.visible || x.colorWrite === false || (x.transparent && x.opacity === 0))) hidden = true;
     if (hidden) continue;
     if ((m as THREE.SkinnedMesh).isSkinnedMesh) {
       (m as THREE.SkinnedMesh).skeleton.update(); // posed as it is now, not as last drawn
@@ -178,6 +180,7 @@ function measure(root: THREE.Object3D, box = new THREE.Box3()) {
       b.copy(m.geometry.boundingBox as THREE.Box3).applyMatrix4(m.matrixWorld);
     }
     box.union(b);
+    parts?.push({ name: m.name || m.type, min: b.min.toArray().map((v) => +v.toFixed(3)), max: b.max.toArray().map((v) => +v.toFixed(3)) });
   }
   return box;
 }
@@ -350,14 +353,14 @@ class Viewer {
     for (const [r, a, w] of taps) {
       const h = texture(this.contactRT.texture, at.add(vec2(Math.cos(a) * r, Math.sin(a) * r).mul(u.contactBlur))).r;
       const o = float(1).sub(h);
-      dark = dark.add(o.mul(o).mul(w)) as typeof dark;
+      dark = dark.add(o.mul(o.add(1)).mul(0.5).mul(w)) as typeof dark;
       weight += w;
     }
     const edge = smoothstep(0, 0.08, at.x).mul(smoothstep(0, 0.08, at.y)).mul(smoothstep(0, 0.08, float(1).sub(at.x))).mul(smoothstep(0, 0.08, float(1).sub(at.y)));
     // (debug, for checks: the raw texture shown opaque)
     const raw = texture(this.contactRT.texture, at).r;
     cm.colorNode = mix(vec3(0), vec3(raw), u.debug);
-    cm.opacityNode = mix(dark.div(weight).mul(0.85).mul(edge), float(1), u.debug);
+    cm.opacityNode = mix(dark.div(weight).mul(0.9).mul(edge), float(1), u.debug);
     this.contact = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), cm);
     this.contact.rotation.x = -Math.PI / 2;
     this.contact.renderOrder = 2;
@@ -640,7 +643,7 @@ class Viewer {
     this.controls.maxDistance = r * 25;
     // ground
     this.catcher.scale.setScalar(r * 12);
-    const span = foot * 0.75 + Math.min(size.y, foot) * 0.35 + r * 0.1;
+    const span = foot * 0.8 + Math.min(size.y, foot) * 0.35 + r * 0.1;
     this.contact.scale.setScalar(span * 2);
     this.contact.position.set(0, r * 0.0004, 0);
     this.contactCam.left = this.contactCam.bottom = -span;
@@ -653,7 +656,7 @@ class Viewer {
     this.contactCam.updateMatrixWorld();
     this.u.contactM.value.multiplyMatrices(this.contactCam.projectionMatrix, this.contactCam.matrixWorldInverse);
     // a soft spread about a twelfth of its footprint (a few cm for the knife, a hand's width for a statue)
-    this.u.contactBlur.value = Math.min(0.12, (foot * 0.085 + r * 0.02) / (2 * span));
+    this.u.contactBlur.value = Math.min(0.16, (foot * 0.17 + r * 0.04) / (2 * span));
     // the grid's cell: a power of ten (10 cm for the knife, 1 m for a statue)
     const cell = Math.pow(10, Math.floor(Math.log10(Math.max(size.x, size.y, size.z) * 0.6)));
     this.u.cell.value = cell;

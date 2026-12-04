@@ -3,6 +3,7 @@
 // thick and big round each sun patch, thinning and paling away from it; mossy stones and rubble under the holes; twigs
 // and chips along the walls' feet; ivy hanging from the holes' rims. Each model's meshes drawn instanced.
 import * as THREE from "three/webgpu";
+import { dot, float, mix, smoothstep, texture, vec3 } from "three/tsl";
 import { loadGltfJson } from "../ours/gltfLoad";
 import { CISTERN, CISTERN_ROOM } from "./world";
 
@@ -41,6 +42,7 @@ async function kits(name: string, split = false): Promise<Kit[]> {
         material.transparent = false;
         material.alphaTest = 0.45;
       }
+      if (name === "rocks") return { geometry, material: asCisternStone(material) };
       return { geometry, material };
     });
     const box = new THREE.Box3();
@@ -53,6 +55,39 @@ async function kits(name: string, split = false): Promise<Kit[]> {
     const s = box.getSize(new THREE.Vector3());
     return { parts, height: s.y, across: Math.max(s.x, s.z) };
   });
+}
+
+// Port (env, user's shot: the "Lowpoly Rocks" chips read pink, purple and blue, blotchy and flat): the set's scans are
+// of many stones (pink and white granite, grey basalt, yellow sandstone), each painted on a black atlas, and under the
+// room's warm light their own colours showed as paint. Each is now drawn in the cistern's limestone: only the scan's
+// light and dark kept (its brightness, eased so no stone is near black or white), laid on the paving's own range of
+// colour (the scan's 10th to 90th percentile, as the floor tints it), matt, its normal map kept for the chipped detail.
+// (Also the fallen roof stones, cistern.ts: the same pink granite scan.) `wet` darker and less matt, as cistern.ts's.
+export function asCisternStone(from: THREE.MeshStandardMaterial, wet = 0, scan = false) {
+  const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.9 * (1 - wet * 0.6), metalness: 0, side: THREE.DoubleSide });
+  const dark = vec3(0.13, 0.1, 0.05);
+  const light = vec3(0.37, 0.29, 0.17);
+  if (from.map && scan) {
+    // (Coordinator, the fallen roof stones: eased to a narrow band they read as clay, smooth and even. A whole stone's
+    // scan, not an atlas on black, so its own blur can be taken from a coarser mip: the broad light and dark of the
+    // stone (its bands and weathered faces) kept wide, and the fine grain, the scan less that blur, pushed up over it;
+    // a little rougher in the grain's dark pits, smoother on its worn highs. Still only the scan's brightness: no pink.)
+    const lumOf = (rgb: any) => dot(rgb, vec3(0.2126, 0.7152, 0.0722)).sqrt() as any;
+    const fine = lumOf(texture(from.map).rgb);
+    const broad = lumOf(texture(from.map).level(4).rgb);
+    const grain = fine.sub(broad).mul(3.2) as any;
+    const v = smoothstep(0.58, 0.84, broad).mul(0.62).add(0.16).add(grain).clamp(0, 1.15) as any;
+    m.colorNode = mix(vec3(0.1, 0.085, 0.06), vec3(0.4, 0.35, 0.26), v).mul(1 - wet * 0.5) as any;
+    m.roughnessNode = float(0.9).sub(grain.mul(0.5)).sub(v.mul(0.08)).clamp(0.6, 1).mul(1 - wet * 0.6) as any;
+  } else if (from.map) {
+    const lum = dot(texture(from.map).rgb, vec3(0.2126, 0.7152, 0.0722)).sqrt() as any;
+    m.colorNode = mix(dark, light, smoothstep(0.2, 0.85, lum).mul(0.8).add(0.1)).mul(1 - wet * 0.5) as any;
+  } else m.color.setRGB(0.24, 0.19, 0.11).multiplyScalar(1 - wet * 0.5);
+  if (from.normalMap) {
+    m.normalMap = from.normalMap;
+    m.normalScale.setScalar(scan ? 1.35 : 0.8);
+  }
+  return m;
 }
 
 function instance(group: THREE.Group, kit: Kit, places: Place[]) {
@@ -189,7 +224,7 @@ export async function envProps() {
       if (!free(px, pz, 0.05)) continue;
       const s = big * (1 - d / spread) * (0.4 + r() * 0.8) + 0.04;
       if (s > 0.22 && r() < 0.5) mossy.push({ x: px, y: W, z: pz, size: s * 1.2, yaw: r() * 6.28, tilt: (r() - 0.5) * 0.5, sink: 0.12, by: "across" });
-      else stones[Math.floor(r() * stones.length)].push({ x: px, y: W, z: pz, size: s, yaw: r() * 6.28, tilt: (r() - 0.5) * 0.6, sink: 0.1, by: "across", colour: new THREE.Color(0.6, 0.53, 0.42).multiplyScalar(0.65 + r() * 0.35) });
+      else stones[Math.floor(r() * stones.length)].push({ x: px, y: W, z: pz, size: s, yaw: r() * 6.28, tilt: (r() - 0.5) * 0.6, sink: 0.1, by: "across", colour: new THREE.Color(1, 1, 1).multiplyScalar(0.7 + r() * 0.3) });
     }
   };
   heap((C.collapse[0] + C.collapse[1]) / 2, (C.collapse[2] + C.collapse[3]) / 2, 1.7, 70, 0.45);
