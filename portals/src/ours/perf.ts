@@ -47,6 +47,13 @@ const off = typeof location !== "undefined" && /[?&](noadapt|noperf)\b/.test(loc
 export const quality = {
   step: 0,
   dpr: 1, // the DPR in use (set by main.tsx)
+  // Held: no change of resolution (each one resizes the canvas and the render targets: a stall and a flash). The opening
+  // holds it by itself, from the loader until the controls are the player's (see `heldNow`); `hold(true/false)` is for
+  // any other shot that must not be cut into. A spell that was short of 60 while held steps down once, at the release.
+  held: false,
+  hold(on: boolean) {
+    this.held = on;
+  },
   listeners: new Set<(step: number) => void>(),
   set(step: number) {
     step = Math.max(0, Math.min(STEPS.length - 1, step));
@@ -62,14 +69,29 @@ let changedAt = 0;
 // the adaptive state: one-second windows
 const judge = { t: 0, frames: 0, sum: 0, slow: 0, bad: 0, good: 0, upWait: 8, triedUpAt: -1e9 };
 const BUDGET = 1000 / 54; // a window averaging slower than this (under ~54 fps) is short of 60
+// the opening (intro.ts) runs from the loader's "Click to play" until it hands the controls over: held all through
+const heldNow = () => quality.held || ((globalThis as unknown as { __intro?: { phase: string } }).__intro?.phase ?? "done") !== "done";
+let wasHeld = false;
 function judgeWindow(now: number) {
   const avg = judge.sum / Math.max(1, judge.frames);
   const over = avg > BUDGET || judge.slow > judge.frames * 0.25;
   const fine = avg < 17.2 && judge.slow <= 1;
   judge.t = judge.frames = judge.sum = judge.slow = 0;
+  const held = heldNow();
+  if (held !== wasHeld) {
+    wasHeld = held;
+    if (!off) console.info(held ? "Portal resolution held (the opening)" : `Portal resolution released at step ${quality.step}${judge.bad >= 3 ? ", short of 60 while held: one step down" : ""}`);
+    // short of 60 through the end of the hold: the one step down now, at the hand-off, not mid-shot
+    if (!held && !off && judge.bad >= 3 && quality.step < STEPS.length - 1) {
+      judge.bad = judge.good = 0;
+      quality.set(quality.step + 1);
+      return;
+    }
+  }
   if (off || now - changedAt < 2500) return; // a change is let settle (targets reallocated) before it is judged
   judge.bad = over ? judge.bad + 1 : 0;
   judge.good = fine ? judge.good + 1 : 0;
+  if (held) return; // counted, never acted on
   if (judge.bad >= 3 && quality.step < STEPS.length - 1) {
     // fell short soon after trying the step above: wait twice as long before trying again
     if (now - judge.triedUpAt < 10000) judge.upWait = Math.min(120, judge.upWait * 2);
@@ -156,7 +178,8 @@ export function mountReadout(el: HTMLElement | null, extra: () => string) {
   };
   const apply = () => {
     el.hidden = !on;
-    el.style.fontVariantNumeric = "tabular-nums";
+    // top left, clear of the hints at the bottom; a soft shadow to read over bright stone
+    Object.assign(el.style, { fontVariantNumeric: "tabular-nums", top: "max(14px, env(safe-area-inset-top, 0px))", bottom: "auto", right: "16px", textShadow: "0 1px 2px rgba(0,0,0,0.6)" });
     if (on && !stop) stop = onMeter(paint);
     if (!on && stop) {
       stop();
@@ -495,8 +518,11 @@ export function traceSummary() {
     y = r.column("y"),
     z = r.column("z"),
     q = r.column("q");
-  // pauses (a hidden tab, a gap of a second or more) aren't play; frames with the cursor free still are (only flagged)
-  const play = [...dt.keys()].filter((i) => !(flags[i] & FLAG.hidden) && dt[i] < 1000);
+  // pauses (a hidden tab, a gap of a second or more, unless every frame is that slow) aren't play; frames with the cursor
+  // free still are (only flagged)
+  const shown = [...dt.keys()].filter((i) => !(flags[i] & FLAG.hidden)).map((i) => dt[i]).sort((a, b) => a - b);
+  const gap = Math.max(1000, 10 * (shown[shown.length >> 1] ?? 0));
+  const play = [...dt.keys()].filter((i) => !(flags[i] & FLAG.hidden) && dt[i] < gap);
   const total = play.reduce((a, i) => a + dt[i], 0);
   const s = play.map((i) => dt[i]).sort((a, b) => a - b);
   const p99 = s.length ? s[Math.min(s.length - 1, Math.floor(s.length * 0.99))] : 0;

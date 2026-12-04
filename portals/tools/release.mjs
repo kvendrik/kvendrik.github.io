@@ -110,6 +110,21 @@ let wh = fs.readFileSync(path.join(WS, "index.html"), "utf8");
 wh = wh.replace(/(src|href)="(?!https?:|\/|#|\.\.\/|data:)([^"]+\.(?:js|css))"/g, (m, a, f) => `${a}="workshop/${f}"`);
 fs.writeFileSync(path.join(PUB, "workshop/index.html"), page(noTitle(wh), '<base href="../">\n' +
   meta("Portals workshop", "Play Portals from the start and tune its sounds, music and feel as you go, then copy the settings.", "https://kvendrik.com/portals/workshop/")));
+// The workshop's own pages, each a folder of ws/ with an index.html (ws/timeline/): published one folder below the
+// workshop, sharing the same assets. Their <base> goes one level deeper (ws/<dir>/ reaches ws/ with "../";
+// /portals/workshop/<dir>/ needs "../../" to reach /portals/), their scripts and styles load as "workshop/<dir>/<file>",
+// and each keeps its own title and description. Cache busting and the privacy check below cover them as every page.
+for (const d of fs.readdirSync(WS, { withFileTypes: true })) {
+  if (!d.isDirectory() || !fs.existsSync(path.join(WS, d.name, "index.html"))) continue;
+  const from = path.join(WS, d.name), to = path.join(PUB, "workshop", d.name);
+  mk(to);
+  for (const f of fs.readdirSync(from)) if (/\.(js|css)$/.test(f)) fs.writeFileSync(path.join(to, f), rewrite(fs.readFileSync(path.join(from, f), "utf8")));
+  let h = fs.readFileSync(path.join(from, "index.html"), "utf8");
+  const title = h.match(/<title>([^<]*)<\/title>/)?.[1] ?? d.name, desc = h.match(/<meta name="description" content="([^"]*)"/)?.[1] ?? "";
+  h = h.replace(/<base href="((?:\.\.\/)*)">/, (m, up) => `<base href="${up}../">`);
+  h = h.replace(new RegExp(`(src|href)="${d.name}/([^"]+\\.(?:js|css))"`, "g"), (m, a, f) => `${a}="workshop/${d.name}/${f}"`);
+  fs.writeFileSync(path.join(to, "index.html"), page(noTitle(h), meta(title, desc, `https://kvendrik.com/portals/workshop/${d.name}/`)));
+}
 
 // 4. Docs for agents.
 copy(path.join(S, "release/llms.md"), path.join(PUB, "llms.md"));

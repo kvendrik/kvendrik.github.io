@@ -68,7 +68,9 @@ export function chamberGeometry() {
     const x = c[0] - S.inradius;
     const [z0, z1] = [lo[k].z, lo[k1].z].sort((p, q) => p - q);
     const [a0, a1] = S.arch.z;
-    const yTop = S.arch.y[1];
+    // (from the top of the arch's lintel: below that, the lintel's own end is the wall, as world.ts draws it; both drawn
+    // there, they z-fought)
+    const yTop = S.arch.y[1] + S.arch.lintel;
     walls.quad(v(x, W, z0), v(x, W, a0), v(x, S.wallTop, a0), v(x, S.wallTop, z0), inward);
     walls.quad(v(x, W, a1), v(x, W, z1), v(x, S.wallTop, z1), v(x, S.wallTop, a1), inward);
     walls.quad(v(x, yTop, a0), v(x, yTop, a1), v(x, S.wallTop, a1), v(x, S.wallTop, a0), inward);

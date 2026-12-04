@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script src="/portals/v.js?v=cc56c242b0"></script>
+<script src="/portals/v.js?v=b92688a851"></script>
 <base href="../">
 <title>Portals workshop</title>
 <meta name="description" content="Play Portals from the start and tune its sounds, music and feel as you go, then copy the settings.">
@@ -22,7 +22,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@kvendrik">
 <meta name="twitter:image" content="https://kvendrik.com/portals/og.png">
-<link rel="stylesheet" href="workshop/workshop.css?v=1d90b28202">
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="workshop/workshop.css?v=01f7dc7091">
 <style>
 /* The workshop: the game's own page (out/index.html), with the tuning sidebar on the right (src/ours/tuner.css, built
    into workshop.css). Its fonts, self-hosted: Inter and JetBrains Mono, SIL Open Font License 1.1. */
@@ -42,6 +43,11 @@ html,body{height:100%;margin:0;background:var(--bg);overflow:hidden}
 body{color:var(--ink);font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
 #root{position:fixed;inset:0}
 #root canvas{display:block;touch-action:none;outline:none}
+/* The opening: black from the first paint (the color-scheme meta darkens the page before any CSS), and the canvas is
+   never seen before the scene has drawn: it shows only once the loader is ready, its warm-up frames drawn behind it */
+#root,#root canvas{background:#000}
+#root{visibility:hidden}
+body:has(#load.ready) #root,body:has(#load.done) #root{visibility:visible}
 #load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#000;transition:opacity 2.8s ease;z-index:2}
 #load.done{opacity:0;pointer-events:none}
 #bar,#label{transition:opacity 1.2s ease}
@@ -77,7 +83,7 @@ body{color:var(--ink);font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-seri
 <a id="credits" href="credits.md" target="_blank" rel="noopener">credits</a>
 <div id="hint" aria-live="polite"></div>
 <!-- Codevember Day 29 "Portal" © 2026 Adam Chernick, MIT License (LICENSE-codevember.txt). Scans: Poly Haven and ambientCG, CC0. Stand-in sounds: Freesound, CC0. -->
-<script type="module" src="workshop/workshop.js?v=d001e88d3e"></script>
+<script type="module" src="workshop/workshop.js?v=96f78cd961"></script>
 
 </body>
 </html>

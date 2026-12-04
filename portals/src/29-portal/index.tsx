@@ -14,7 +14,7 @@ import { AIR, EDGES } from "./look";
 import { CARRY_SCALE, extent, HALF, isOpen, landing, local, partnerOf, poke, quatFrom, resetShape, shiver, SIZES, splat, through, within, type Portal } from "./portal";
 import { aim, partner, Portals, portals } from "./portals";
 import { Rooms, wetMaps } from "./room";
-import { devHold, Hands, handsCtl, powerSound, storyCtl } from "../ours/handsRig";
+import { CAST_TIMING, devHold, Hands, handsCtl, powerSound, storyCtl } from "../ours/handsRig";
 import { Swarm, swarmCtl, warmSwarm } from "../ours/swarm";
 import { addWake } from "../ours/wakes";
 import { wadeFrame, wadePlunge, wadeSlow, wadeStride, waterDepth } from "../ours/wading";
@@ -22,7 +22,7 @@ import { land, makeLoop, portalSound, reverbRoom, step, stoneDoor, warmDoor, war
 import { isTouch, stick, touchActions, TouchControls, touchState } from "./touch";
 import { CISTERN, CISTERN_ROOM, raycast, room, ROOMS, setRoom, type RoomName } from "./world";
 import { cisternListener, cisternSound } from "../ours/cisternSound";
-import { intro, locked as introLocked, stepIntro } from "../ours/intro";
+import { intro, introWalk, locked as introLocked, START_FROM_WALL, stepIntro } from "../ours/intro";
 import * as CisternLevel from "./world";
 import * as CisternBits from "./cistern";
 import { arrivedThroughDoor, DOOR_PAIR, doorShake, placeDoorPortals, resetDoorLoop, slabMesh, stepDoorLoop, type Doorway } from "../ours/doorLoop";
@@ -61,10 +61,13 @@ const JUMP = 6.6;
 const STEP = 0.36;
 // A new portal's size: big enough to walk through without ducking.
 const START_SIZE = 1.6;
-// Port (cast timing, 3 Dec): let go by Q, the portal is gone this long after the press, as the fist shuts (hands.js
-// ACTIONS.dismiss closes it by then); called up, it waits this long before it opens, so the hand moves first.
-const CLOSE_DUR = 0.22;
-const SUMMON_WAIT = 0.06;
+// Port (cast timing, 3 Dec): the cast and close timing lives in one place, hands.js CAST_TIMING. Let go by Q, the portal
+// is gone closeDur after the press, as the fist shuts; called up, it waits summonWait before it opens, so the hand moves first.
+// Workshop (the animation timeline, src/timeline): it may also set these on CAST_TIMING (seconds after the press; summonOpen
+// speeds the opening spring). Unset in the game, so each part starts at the press, as above.
+type AnimWaits = { dismissWait?: number; closeWait?: number; closeSoundWait?: number; closeSwell?: number; summonHandWait?: number; summonSoundWait?: number; summonOpen?: number };
+const WAITS = CAST_TIMING as typeof CAST_TIMING & AnimWaits;
+const after = (s: number | undefined, fn: () => void) => void (s && s > 0 ? window.setTimeout(fn, s * 1000) : fn());
 // Port (playtest 12): the size, shown under the middle of the view while it changes: the oval's height and where it sits
 // in the range, fading a moment after the last change. Made here, styled like the hint (out/index.html #hint).
 let sizeEl: HTMLDivElement | null = null;
@@ -245,10 +248,11 @@ function Scene() {
         intro.cinematic = true;
         const entry = cisternExtras().entry;
         if (entry) {
-          // 0.62 m in from the (sealed) doorway he will one day come back through, facing the room
+          // right at the (sealed) doorway he will one day come back through, his back to it, facing the room (the opening
+          // walks him in from there: ours/intro.ts)
           const n = Math.hypot(entry.normal[0], entry.normal[2]) || 1;
-          state.feet.x = entry.pos[0] - (entry.normal[0] / n) * 0.62 + 0.0;
-          state.feet.z = entry.pos[2] - (entry.normal[2] / n) * 0.62;
+          state.feet.x = entry.pos[0] - (entry.normal[0] / n) * START_FROM_WALL;
+          state.feet.z = entry.pos[2] - (entry.normal[2] / n) * START_FROM_WALL;
         }
       }
     }
@@ -320,29 +324,33 @@ function Scene() {
     p.scaleVel = 0;
     window.dispatchEvent(new CustomEvent("portal:closed", { detail: { index: p.index } }));
   };
-  const close = (p: Portal, snap = false) => {
+  const close = (p: Portal, snap = false, quiet = false) => {
     if (p.state === "off" || p.state === "closing") return;
     p.state = "closing";
     p.goal = null;
     p.box = -1;
     // Port (playtest 11; cast timing): let go by the hand, it shuts on a timed curve that keeps pace with the fist
     // closing (portal.ts collapse; hands.js ACTIONS.dismiss), its sound peaking as it goes.
-    if (snap) p.collapse = { t: 0, dur: CLOSE_DUR, from: Math.max(p.scale, 0.05) };
-    portalSound.close(panOf(p), snap ? CLOSE_DUR : undefined);
+    if (snap) p.collapse = { t: 0, dur: CAST_TIMING.closeDur, from: Math.max(p.scale, 0.05) };
+    if (!quiet) portalSound.close(panOf(p), snap ? CAST_TIMING.closeDur : undefined);
     window.dispatchEvent(new CustomEvent("portal:closed", { detail: { index: p.index } }));
   };
   // Port (playtest 11; cast timing, 3 Dec): Q lets portals go by hand. The user: "it feels a bit slow because we're
   // waiting for him to do the whole animation with his hand". So the press acts at once: the hand closes into a fist
   // straight from the hold (no wind-up) and the portal shrinks with the curl from the next frame, gone as the fist shuts
-  // (CLOSE_DUR), the sound peaking there; the hand's follow-through plays on after it and blocks nothing.
+  // (CAST_TIMING.closeDur), the sound peaking there; the hand's follow-through plays on after it and blocks nothing.
   const dismiss = (list: Portal[]) => {
     const go = list.filter((q) => q.state !== "off" && q.state !== "closing");
     if (!go.length) return;
     handsCtl.input.portal = go.length === 1 ? go[0].index : null;
-    handsCtl.trigger("dismiss");
+    after(WAITS.dismissWait, () => handsCtl.trigger("dismiss"));
+    const ownSound = WAITS.closeSoundWait !== undefined; // (the timeline's sound layer, moved apart from the portal)
     for (const q of go) {
-      shiver(q, 3);
-      close(q, true);
+      after(WAITS.closeWait, () => {
+        shiver(q, 3);
+        close(q, true, ownSound);
+      });
+      if (ownSound) after(WAITS.closeSoundWait, () => portalSound.close(panOf(q), WAITS.closeSwell ?? CAST_TIMING.closeDur));
     }
   };
 
@@ -375,15 +383,16 @@ function Scene() {
     p.scaleVel = 0;
     // Port (cast timing): the hand starts first, the portal opening a frame or two into the gesture (portal.ts wait).
     p.collapse = null;
-    p.wait = SUMMON_WAIT;
+    p.wait = CAST_TIMING.summonWait;
+    p.openRate = WAITS.summonOpen;
     handsCtl.input.portal = p.index;
     // A twin takes its partner's size.
     const other = partner(p);
     p.size = p.sizeGoal = isOpen(other) ? other.sizeGoal : START_SIZE;
     resetShape(p);
     p.state = "carried";
-    portalSound.summon(0, 0.24); // (its swell peaks as the portal is full open, about 0.24 s in)
-    handsCtl.trigger("summon");
+    after(WAITS.summonSoundWait, () => portalSound.summon(0, CAST_TIMING.summonSwell)); // (its swell peaks as the portal is full open)
+    after(WAITS.summonHandWait, () => handsCtl.trigger("summon"));
     window.dispatchEvent(new CustomEvent("portal:summoned", { detail: { index: p.index } }));
     // Port: the first portal he ever holds, he stops and marvels at it.
     handsCtl.firstHold(() => portals.some((q) => q.state === "carried"));
@@ -399,6 +408,7 @@ function Scene() {
     p.state = "carried";
     p.goal = null;
     p.box = -1;
+    p.returning = true; // QA: back through whatever stands between (portal.ts stepPortal)
     handsCtl.input.portal = p.index;
     handsCtl.trigger("peel");
     poke(p, Math.PI / 2, 4);
@@ -537,7 +547,12 @@ function Scene() {
     document.addEventListener("pointerlockerror", refuse);
     // Port (body): the held keys start afresh whenever the cursor is captured or let go (Esc), so a key whose release
     // was lost meanwhile (Shift: running) doesn't stay held.
-    const lockChange = () => releaseKeys();
+    // (input) when it changed: the first locked move can carry a jump of half the view (headless Chromium: -W/2, -H/2)
+    let lockAt = -1e9;
+    const lockChange = () => {
+      lockAt = performance.now();
+      releaseKeys();
+    };
     document.addEventListener("pointerlockchange", lockChange);
     const down = (event: PointerEvent) => {
       if (introLocked()) return; // Port: the opening plays
@@ -547,7 +562,7 @@ function Scene() {
           else if (portals[0].state === "off" || portals[1].state === "off") summon();
         } else if (event.button === 2) {
           const p = carried();
-          if (p) close(p);
+          if (p) dismiss([p]); // Port (QA): let go by hand, as Q does (was close(): no gesture, the hand just dropped away)
         }
         return;
       }
@@ -566,6 +581,8 @@ function Scene() {
     const move = (event: PointerEvent) => {
       if (introLocked()) return;
       if (locked()) {
+        // Port (QA): drop a jump of over a quarter of the view just after the cursor was captured; it isn't the mouse.
+        if (performance.now() - lockAt < 100 && (Math.abs(event.movementX) > innerWidth / 4 || Math.abs(event.movementY) > innerHeight / 4)) return;
         state.yaw -= event.movementX * LOOK * 0.55;
         state.pitch = Math.max(-1.5, Math.min(1.5, state.pitch - event.movementY * LOOK * 0.55));
         return;
@@ -593,7 +610,7 @@ function Scene() {
       if (press.button === 0) fire();
       else if (press.button === 2) {
         const p = carried();
-        if (p) close(p);
+        if (p) dismiss([p]); // (as above)
       }
     };
     const menu = (event: Event) => event.preventDefault();
@@ -750,6 +767,14 @@ function Scene() {
   const overOpening = (p: Portal, l: THREE.Vector3) => {
     const hx = HALF.x * extent(p);
     const hy = HALF.y * extent(p);
+    // Port (QA: off-centre through the top door, you came out inside the south wall beside the bottom one, and stuck).
+    // A doorway's pair is an oval a little larger than its doorway (the frame hides the rest): its outline and its width
+    // let the body into the jambs' stone either side, and through, at an offset that is wall at the other doorway. So
+    // there it is the doorway's own width less the body's (a hair over, so a body sliding along a jamb still goes in).
+    if (p.seamless) {
+      const d = p.index === DOOR_PAIR[0] ? cisternExtras().exit : cisternExtras().entry;
+      if (d) return Math.abs(l.x) < d.width / 2 - RADIUS + 0.01 && l.y > -hy - 0.7 && l.y < hy + 0.5;
+    }
     if (within(p, l, 1.35)) return true;
     if (Math.abs(p.normal.y) > 0.5) return Math.hypot(l.x / (hx + RADIUS), l.y / (hy + RADIUS)) < 1.1;
     return Math.abs(l.x) < hx * 1.05 + RADIUS && l.y > -hy - 0.7 && l.y < hy + 0.5;
@@ -908,6 +933,8 @@ function Scene() {
     else if (handsCtl.marveling) wish.multiplyScalar(0.4);
     // Port: knee-deep in water, the going is slower.
     wish.multiplyScalar(wadeSlow(waterDepth(room.current.name, state.feet.x, state.feet.z, state.feet.y)));
+    // Port: the opening walks him in a few slow steps from the back wall (ours/intro.ts); the keys aren't his yet.
+    if (introWalk.stride) wish.set(introWalk.x, 0, introWalk.z);
     // Coming to a halt after the lure vanishes is a slow drift, not a stop.
     const halting = story.phase === "vanish" || story.phase === "discover";
     // Full grip on the ground; in the air, only a little, so a fling out of a portal carries.
@@ -959,7 +986,7 @@ function Scene() {
       const speedNow = Math.hypot(state.vel.x, state.vel.z);
       // Port (body): crouched, short steps (0.72 m); when the length changes the stride keeps its proportion, so the
       // head bob and the footsteps never jump.
-      const len = run ? 1.7 : 1.4 + (CROUCH.stride - 1.4) * feel.crouch;
+      const len = introWalk.stride || (run ? 1.7 : 1.4 + (CROUCH.stride - 1.4) * feel.crouch); // Port: the opening's slow steps
       if (len !== state.strideLen) {
         state.stride *= len / state.strideLen;
         state.strideLen = len;
@@ -1054,6 +1081,11 @@ function Scene() {
         if (x.entry) {
           // you stepped off the top threshold a little before the portal: come in standing on the bottom one
           state.feet.y = Math.max(state.feet.y, x.entry.pos[1]);
+          // and within it, side to side (QA: never in the wall beside it; overOpening keeps you to the width already)
+          const side = new THREE.Vector3(-x.entry.normal[2], 0, x.entry.normal[0]);
+          const off = (state.feet.x - x.entry.pos[0]) * side.x + (state.feet.z - x.entry.pos[2]) * side.z;
+          const lim = x.entry.width / 2 - RADIUS;
+          if (Math.abs(off) > lim) state.feet.addScaledVector(side, Math.sign(off) * lim - off);
           state.vel.y = Math.max(0, state.vel.y);
           state.grounded = true;
         }
@@ -1073,7 +1105,7 @@ function Scene() {
 
     // Port (body): the head bob and the breathing, driven by the stride the footsteps keep (ours/bodyFeel.ts).
     const speedXZ = Math.hypot(state.vel.x, state.vel.z);
-    const feelIn = { dt, speed: speedXZ, walk: WALK, grounded: state.grounded, run: state.sprint, phase: state.stride / state.strideLen, running: state.sprint > 0.5 && state.grounded && speedXZ > WALK * 1.1 };
+    const feelIn = { dt, speed: speedXZ, walk: introWalk.gait || WALK, grounded: state.grounded, run: state.sprint, phase: state.stride / state.strideLen, running: state.sprint > 0.5 && state.grounded && speedXZ > WALK * 1.1 };
     const bob = feelFrame(feel, feelIn);
     breathFrame(feel, feelIn, breathSound);
     tmp.euler.set(Math.max(-1.55, Math.min(1.55, state.pitch + handsCtl.pitchOffset + bob.pitch)), state.yaw, bob.roll);

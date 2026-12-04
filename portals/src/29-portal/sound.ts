@@ -19,7 +19,11 @@ const SPACES: Record<"hall" | "cistern", Space> = {
   hall: { seconds: 3.4, rt: [3.6, 3.2, 1.6], pre: 0.012, level: 1 },
   cistern: { seconds: 5.6, rt: [5.2, 4.6, 2.0], pre: 0.028, level: 1.12 }
 };
-function impulse(c: BaseAudioContext, s: Space) {
+// Port (perf): the impulse is written a slice at a time (a generator: `yield` every SLICE samples), so the reverb can be
+// built over idle moments after audio wakes instead of all at once in one task (about a million random samples and two
+// convolvers: a stall of tens of ms right as the black lifts). The samples are the same as when it was built in one go.
+const SLICE = 32768;
+function* impulse(c: BaseAudioContext, s: Space): Generator<void, AudioBuffer> {
   const sr = c.sampleRate, n = Math.ceil(sr * s.seconds);
   const buffer = c.createBuffer(2, n, sr);
   const a1 = Math.exp((-2 * Math.PI * 300) / sr), a2 = Math.exp((-2 * Math.PI * 2500) / sr);
@@ -27,43 +31,83 @@ function impulse(c: BaseAudioContext, s: Space) {
   for (let ch = 0; ch < 2; ch++) {
     const data = buffer.getChannelData(ch);
     let l1 = 0, l2 = 0, d0 = 1, d1 = 1, d2 = 1;
-    for (let i = 0; i < n; i++) {
-      const t = i / sr, w = Math.random() * 2 - 1;
-      l1 = (1 - a1) * w + a1 * l1;
-      l2 = (1 - a2) * w + a2 * l2;
-      // complementary bands (they sum back to the noise), each with its own decay
-      const v = l1 * d0 + (l2 - l1) * d1 + (w - l2) * d2;
-      d0 *= m[0]; d1 *= m[1]; d2 *= m[2];
-      const onset = t < s.pre ? 0 : t < s.pre + 0.01 ? (t - s.pre) / 0.01 : 1;
-      data[i] = v * onset * (t > s.seconds - 0.3 ? (s.seconds - t) / 0.3 : 1);
+    for (let i0 = 0; i0 < n; i0 += SLICE) {
+      const end = Math.min(n, i0 + SLICE);
+      for (let i = i0; i < end; i++) {
+        const t = i / sr, w = Math.random() * 2 - 1;
+        l1 = (1 - a1) * w + a1 * l1;
+        l2 = (1 - a2) * w + a2 * l2;
+        // complementary bands (they sum back to the noise), each with its own decay
+        const v = l1 * d0 + (l2 - l1) * d1 + (w - l2) * d2;
+        d0 *= m[0]; d1 *= m[1]; d2 *= m[2];
+        const onset = t < s.pre ? 0 : t < s.pre + 0.01 ? (t - s.pre) / 0.01 : 1;
+        data[i] = v * onset * (t > s.seconds - 0.3 ? (s.seconds - t) / 0.3 : 1);
+      }
+      yield;
     }
   }
   return buffer;
 }
-const halls = new WeakMap<BaseAudioContext, { send: GainNode; rooms: Record<string, GainNode> }>();
+type Hall = { send: GainNode; rooms: Record<string, GainNode> };
+const halls = new WeakMap<BaseAudioContext, Hall>();
 let roomNow: "hall" | "cistern" = "hall";
-function hall(c: AudioContext, master: AudioNode) {
-  let h = halls.get(c);
-  if (!h) {
-    const send = c.createGain();
-    mixParam("reverb", c, send.gain, 0.5); // the dev mixer's reverb (0.5 at 100%)
-    const tone = c.createBiquadFilter();
-    tone.type = "lowpass";
-    tone.frequency.value = 5200;
-    tone.connect(master);
-    const rooms: Record<string, GainNode> = {};
-    for (const name of Object.keys(SPACES) as (keyof typeof SPACES)[]) {
-      const convolver = c.createConvolver();
-      convolver.buffer = impulse(c, SPACES[name]);
-      const g = c.createGain();
-      g.gain.value = name === roomNow ? SPACES[name].level : 0;
-      send.connect(g).connect(convolver).connect(tone);
-      rooms[name] = g;
-    }
-    h = { send, rooms };
-    halls.set(c, h);
+// The build, as steps: each impulse a slice at a time, each convolver given its impulse in a step of its own.
+function* buildHall(c: AudioContext, master: AudioNode): Generator<void, Hall> {
+  const send = c.createGain();
+  mixParam("reverb", c, send.gain, 0.5); // the dev mixer's reverb (0.5 at 100%)
+  const tone = c.createBiquadFilter();
+  tone.type = "lowpass";
+  tone.frequency.value = 5200;
+  tone.connect(master);
+  const rooms: Record<string, GainNode> = {};
+  for (const name of Object.keys(SPACES) as (keyof typeof SPACES)[]) {
+    const convolver = c.createConvolver();
+    const buffer = yield* impulse(c, SPACES[name]);
+    convolver.buffer = buffer;
+    yield;
+    const g = c.createGain();
+    g.gain.value = name === roomNow ? SPACES[name].level : 0;
+    send.connect(g).connect(convolver).connect(tone);
+    rooms[name] = g;
   }
+  const h = { send, rooms };
+  halls.set(c, h);
   return h;
+}
+const building = new WeakMap<BaseAudioContext, Generator<void, Hall>>();
+function hall(c: AudioContext, master: AudioNode) {
+  const h = halls.get(c);
+  if (h) return h;
+  // wanted now (a sound before the build in idle time is done): the rest of it at once
+  const b = building.get(c) ?? buildHall(c, master);
+  building.set(c, b);
+  for (;;) {
+    const r = b.next();
+    if (r.done) return r.value;
+  }
+}
+// The build in idle moments, a few ms at a time (true once done).
+function hallSoon(c: AudioContext, master: AudioNode) {
+  if (halls.get(c)) return true;
+  if (building.get(c)) return false;
+  const b = buildHall(c, master);
+  building.set(c, b);
+  const idle = (globalThis as unknown as { requestIdleCallback?: (f: (d: { timeRemaining(): number }) => void, o?: { timeout: number }) => number }).requestIdleCallback;
+  const run = (d?: { timeRemaining(): number }) => {
+    const until = performance.now() + Math.min(4, d ? Math.max(1, d.timeRemaining()) : 4);
+    let steps = 0; // and at most 2 steps (~65k samples) a go, wherever the clock can't be trusted
+    while (!halls.get(c)) {
+      b.next();
+      if (performance.now() > until || ++steps >= 2) break;
+    }
+    if (!halls.get(c)) {
+      if (idle) idle(run, { timeout: 200 });
+      else window.setTimeout(run, 16);
+    }
+  };
+  if (idle) idle(run, { timeout: 200 });
+  else window.setTimeout(run, 16);
+  return false;
 }
 // Which room's echo every sound goes into (the game sets it as it enters a room); crossfaded over a second.
 export function reverbRoom(name: string) {
@@ -449,10 +493,9 @@ export function warmSound() {
   loadRecordings();
   if (warmed) return true;
   sound.custom((c, master) => {
-    hall(c, master);
     noise(c);
     loadSteps(c);
-    warmed = true;
+    warmed = hallSoon(c, master); // Port (perf): built over idle moments; done on a later call (this runs every 400 ms)
   });
   if (warmed) for (const loop of loops) loop.update(0.0011, 0, 0, false);
   return warmed;

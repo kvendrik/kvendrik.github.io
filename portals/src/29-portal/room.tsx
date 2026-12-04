@@ -208,8 +208,19 @@ function standard(colour: any, normal: any, roughness: any, metalness = 0) {
 }
 
 // A floor whose puddles lie flat and mirror the room: its normal map gives way to the water's in them.
-function wetFloor(f: { colour: any; roughness: any; shine: any; puddle: any; flat: any }, normal: any) {
-  const m = standard(f.colour, f.flat ? mix(normal, f.flat, f.puddle) : normal, f.roughness);
+// `glint`: how much of the lights' own highlight a puddle keeps (its F0 and F90; the mirror, the traced `shine`, is not
+// touched): under 1, a physical material for its specular intensity.
+function wetFloor(f: { colour: any; roughness: any; shine: any; puddle: any; flat: any }, normal: any, glint = 1) {
+  const n = f.flat ? mix(normal, f.flat, f.puddle) : normal;
+  let m: THREE.MeshStandardNodeMaterial;
+  if (glint < 1) {
+    const p = new THREE.MeshPhysicalNodeMaterial({ metalness: 0 });
+    p.colorNode = f.colour;
+    p.normalNode = n;
+    p.roughnessNode = f.roughness;
+    p.specularIntensityNode = mix(float(1), float(glint), f.puddle);
+    m = p;
+  } else m = standard(f.colour, n, f.roughness);
   if (f.flat) m.emissiveNode = f.shine;
   return m;
 }
@@ -391,7 +402,8 @@ function weathered(r: Room, tex: Textures, ground: Ground, colour: any, roughnes
     colour: mix(base0, mossColour, cover)
       .mul(float(1).sub(damp.mul(0.35)))
       .mul(float(1).sub(puddle.mul(0.45))) as any,
-    roughness: mix(mix(mix(rough, float(0.95), max(grime.mul(0.7), max(cover, earth))), float(0.3), damp), float(0.1), puddle) as any,
+    // (Port, the opening: the cistern's puddles a little less sharp; see its floor in cisternMaterials.)
+    roughness: mix(mix(mix(rough, float(0.95), max(grime.mul(0.7), max(cover, earth))), float(0.3), damp), float(r.name === "cistern" ? 0.16 : 0.1), puddle) as any,
     // For a floor: the puddles' reflection (as emissive) and their flat, rippled normal (view space) where they are.
     shine,
     puddle,
@@ -751,7 +763,13 @@ function cisternMaterials(r: Room, tex: Textures, ground: Ground, ctex: CisternT
       .mul(float(1).sub(lit.mul(0.8))) as any;
     floors.colour = mix(floors.colour, mossScan, amount.mul(smoothstep(0.5, 0.9, normalWorld.y)));
   }
-  const floor = wetFloor(floors, normalMap(texture(ctex.stoneNormal, f), vec2(0.8)));
+  // (Port, the opening: the lamp nearest the entry, 12.8 and only a stand-in for light off the sunlit stone, glinted in the
+  // puddle 2-3 m ahead of the start as a pin-point, the brightest thing on screen, sparkling as the head moved and
+  // flaring under the bloom: likely the user's white flash at the start. Spread wider, it was a big hot blob instead; at a
+  // fifth it still burned out. The puddles keep a twentieth of the lights' highlight, a little softer (roughness 0.16,
+  // above): its lamps are no lamps to see in their water (as `lamps` in the reflection, below); their mirror, the traced
+  // reflection of the room and its sky, is as it was, so they read as wet as before.)
+  const floor = wetFloor(floors, normalMap(texture(ctex.stoneNormal, f), vec2(0.8)), 0.05);
   const trim = standard(walls.colour.mul(0.55), null, 0.8);
   // The water: dark and green, mirroring the room; where the light comes down into it, the murk in it lit.
   const pools = weathered(r, tex, ground, vec3(0.014, 0.03, 0.026), 0.06, { moss: 0, damp: 0, grime: 0, tone, dirt });

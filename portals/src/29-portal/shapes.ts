@@ -123,8 +123,21 @@ export function seenFaces(b: Box, all: Box[]) {
       }
     seen.push(!covered);
   }
-  // (kept with the answer for stoneBox, which wears an arris only where the faces either side of it are open)
-  Object.defineProperty(seen, "near", { value: near, enumerable: false });
+  // (kept with the answer for stoneBox, which wears an arris only where the faces either side of it are open: open of
+  // the hidden boxes too, the solid whose skin something else draws, as the side chamber's floor round its pool)
+  const solid = near.concat(
+    all.filter(
+      (o) =>
+        o.kind === "hidden" &&
+        o.min.x <= b.max.x + 0.05 &&
+        o.max.x >= b.min.x - 0.05 &&
+        o.min.y <= b.max.y + 0.05 &&
+        o.max.y >= b.min.y - 0.05 &&
+        o.min.z <= b.max.z + 0.05 &&
+        o.max.z >= b.min.z - 0.05
+    )
+  );
+  Object.defineProperty(seen, "near", { value: solid, enumerable: false });
   return seen;
 }
 
@@ -147,7 +160,9 @@ export function stoneBox(b: Box, seen: boolean[], radius: number, seed: number) 
   // (Seams: a face counts as seen if any of it is open, but where another box lies against it the arris beside it stays
   // sharp. Worn there, it left a groove along the joint with nothing behind it, since the neighbour's face against it is
   // never drawn: a crack you saw straight through, to the lit stone beyond, as a bright line along the floor at the side
-  // chamber's arch and dots up its jamb. So each point of an edge is worn only where the face across it is open there.)
+  // chamber's arch and dots up its jamb. So each point of an edge is worn only where the face across it is open there.
+  // Against a hidden box as well: the arch's floor ran on into the side chamber's, which sideChamber.ts draws as a single
+  // sheet over hidden boxes, and the groove along that joint showed the lit pool under the sheet as a line of light.)
   const near = (seen as boolean[] & { near?: Box[] }).near ?? [];
   const lap = new THREE.Vector3();
   const against = (at: V3, x: number, side: number) => {

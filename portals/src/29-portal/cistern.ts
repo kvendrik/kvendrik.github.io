@@ -281,18 +281,50 @@ export function doorway(d: Doorway) {
   if (out > 0) geometry.rotateY(Math.PI);
   geometry.translate(cx, y0 + 7, face + out * 18);
   const mesh = new THREE.Mesh(geometry, material);
-  const light = new THREE.PointLight("#ffdcae", 26, 11, 1.4);
-  light.position.set(cx, y0 + 1.8, face - out * 0.7);
+  const light = new THREE.PointLight("#ffdcae", DOOR_GLOW, 11, 1.4);
+  light.position.copy(glowAt(d));
   return { mesh, geometry, material, light };
 }
+// Each doorway's daylight: 0.7 m in from its wall, 1.8 m over its floor.
+export const DOOR_GLOW = 26;
+const glowAt = (d: Doorway) => new THREE.Vector3(d.pos[0], d.pos[1] + 1.8, d.pos[2] - d.normal[2] * 0.7);
 
 // The stone slab that shuts the entry: its face a hair behind the wall's either side, in the same stone (the room's wall
 // material, laid in world space, so its courses run on from the wall's), so shut it reads as the wall; it slides
 // east into the wall to open. room.tsx makes it with the room; the game moves it with setEntryDoor.
-// `glow` is the daylight the open entry lets in. It is 0: the entry only ever opens behind you as you come in through
-// the door loop, and the room must look then just as it did through the top door a moment before (a lamp switching on
-// there was the "light suddenly changes" on the way through).
-export const ENTRY_DOOR = { open: 0, mesh: null as THREE.Mesh | null, skirt: null as THREE.Mesh | null, light: null as THREE.PointLight | null, glow: 0 };
+// `glow` is the daylight the open entry lets in (its `light`, doorway() above). The entry only ever opens behind you as
+// you come in through the door loop, and the room must look then just as it did through the top door a moment before.
+// Once that meant no daylight here at all (0: a lamp switching on as you came through was the "light suddenly changes").
+// But the top door's daylight lights its jambs, lintel and sill, and through the door you see the last 0.6 m of this
+// doorway's: the lit stone went dark in a straight line where the one passage meets the other (user: "why does the
+// light stop so abruptly at a doorway"). So this doorway has its daylight too, as strong, wherever this doorway is seen
+// open: in the top door's view (portals.tsx calls entryGlowInView round it, as it hides the slab), and here once the
+// slab opens, fading as it shuts. Shut, it hangs out of reach of anything (a light's strength is set once a frame, its
+// place for each view), so the room round the shut slab is as it was. (Its strength matched where the two passages meet,
+// on the jambs and sill from two places on the gallery (tools/dseam.js): at the top door's 26 the far side read up to a
+// quarter brighter, at 0 half as bright; at 19 the step is within the stone's own mottle.)
+const ENTRY_GLOW = 19;
+const PARKED = new THREE.Vector3(0, -1000, 0);
+export const ENTRY_DOOR = { open: 0, mesh: null as THREE.Mesh | null, skirt: null as THREE.Mesh | null, light: null as THREE.PointLight | null, glow: ENTRY_GLOW };
+(globalThis as unknown as { __entryDoor: unknown }).__entryDoor = ENTRY_DOOR;
+// Its strength and place for the frame (doorLoop.ts, every frame in the cistern; setEntryDoor).
+export function entryGlow() {
+  const l = ENTRY_DOOR.light;
+  if (!l) return;
+  const k = ENTRY_DOOR.open;
+  l.intensity = ENTRY_DOOR.glow * (k > 0 ? k : 1);
+  if (k > 0) l.position.copy(glowAt(CISTERN.entry));
+  else l.position.copy(PARKED);
+}
+// Round the top door's view: the doorway it shows is open, and lit; and the skirting that runs across it while it is
+// shut is not there either (it was a dark bar across the view's threshold that went as you came through).
+export function entryGlowInView(on: boolean) {
+  if (ENTRY_DOOR.skirt) ENTRY_DOOR.skirt.visible = !on && ENTRY_DOOR.open < 0.001;
+  const l = ENTRY_DOOR.light;
+  if (!l) return;
+  if (on) l.position.copy(glowAt(CISTERN.entry));
+  else entryGlow();
+}
 // (Playtest 2: shut, it must be plain wall: no seam of light at its foot or sides. So the stone runs on past the opening
 // into the jambs, the lintel and down under the floor, its face 2 mm behind the wall's; and the wall's skirting runs on
 // across it, as it does along the rest of the wall, while it is shut.)
@@ -321,7 +353,7 @@ export function setEntryDoor(open: number) {
   ENTRY_DOOR.open = k;
   if (ENTRY_DOOR.mesh) ENTRY_DOOR.mesh.position.set(e.pos[0] + k * (e.width + 2 * SLAB_LAP + 0.02), e.pos[1], e.pos[2] + 0.002);
   if (ENTRY_DOOR.skirt) ENTRY_DOOR.skirt.visible = k < 0.001;
-  if (ENTRY_DOOR.light) ENTRY_DOOR.light.intensity = ENTRY_DOOR.glow * k;
+  entryGlow();
 }
 // ---- Shadow-only stone (playtest 5 and 7: no light through cracks) ------------------------------------------------
 // The sun's shadow map is a few centimetres a texel, so a crack between two pieces of stone, or the foot of a wall in the

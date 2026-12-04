@@ -6,7 +6,7 @@
 // door), cut short by what the view itself shows: drawn into a target of their own, reading the view's depth, then added
 // to the view. With them there, the frame keeps its shafts all the way to the door and through it.
 import * as THREE from "three/webgpu";
-import { cameraPosition, exp, float, Fn, max, min, mx_noise_float, normalize, positionView, positionWorld, screenUV, smoothstep, step, texture, uniform, vec2, vec3, vec4 } from "three/tsl";
+import { abs, cameraPosition, exp, float, Fn, max, min, mx_noise_float, normalize, positionView, positionWorld, screenUV, smoothstep, step, texture, uniform, vec2, vec3, vec4 } from "three/tsl";
 import { clock } from "../29-portal/look";
 import { CISTERN, CISTERN_ROOM, type Opening, type Room } from "../29-portal/world";
 
@@ -64,15 +64,16 @@ function shafts(room: Room, depth: any, row: any, focal: any) {
       ];
       let enter: any = float(room.name === "cistern" ? 2.2 : 0);
       let leave: any = tScene;
+      // (Fix, as fx.tsx's: a divisor never under 1e-4, its sign kept, and the middle kept in reach, so no NaN line along the sun.)
       for (const m of measures) {
-        const fd = (m.fd as any).add(1e-5) as any;
+        const fd = step(0, m.fd as any).mul(2).sub(1).mul(abs(m.fd as any).max(1e-4)) as any;
         const a = float(m.lo).sub(m.f0).div(fd) as any;
         const b = float(m.hi).sub(m.f0).div(fd) as any;
         enter = max(enter, min(a, b));
         leave = min(leave, max(a, b));
       }
       const span = leave.sub(enter).max(0) as any;
-      const middle = enter.add(leave).mul(0.5) as any;
+      const middle = enter.add(leave).mul(0.5).clamp(0, 200) as any;
       const mid = o.add(d.mul(middle)) as any;
       const edge = sunlit(mid, op, sun, float(room.name === "cistern" ? 0.45 : 0.12)) as any;
       const lit = span.mul(edge).mul(exp(backAt(mid).mul(-0.05))) as any;

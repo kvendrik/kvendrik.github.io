@@ -384,6 +384,25 @@ body.tw-open #credits {
 .tw-dim {
   color: var(--tw-text-3);
 }
+/* a link to a page beside the workshop: the note's grey, a hairline under it, brighter on hover */
+.tw-link {
+  color: var(--tw-text-2);
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.24);
+  text-underline-offset: 3px;
+  transition: color 0.15s ease-out, text-decoration-color 0.15s ease-out;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tw-link:hover {
+    color: var(--tw-text);
+    text-decoration-color: var(--tw-text-3);
+  }
+}
+.tw-link:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.8);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
 .tw-miss {
   display: none !important;
 }

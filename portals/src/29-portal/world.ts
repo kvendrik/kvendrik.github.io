@@ -435,7 +435,8 @@ const SIDE = (() => {
     island: [centre[0] - 1.1, centre[0] + 1.1, centre[1] - 1.1, centre[1] + 1.1] as [number, number, number, number],
     altar: [centre[0], altarTop, centre[1]] as [number, number, number],
     // The arch through the cistern's east wall (and the chamber's west wall behind it): x, z, its height to the cap.
-    arch: { x: [HALL.x, centre[0] - inradius] as [number, number], z: [-1.5, 0.5] as [number, number], y: [0.7, 3.4] as [number, number], spring: 2.4 },
+    // (lintel: the band of stone over it, whose end shows in the chamber's wall as the corbels' do: sideChamber.ts)
+    arch: { x: [HALL.x, centre[0] - inradius] as [number, number], z: [-1.5, 0.5] as [number, number], y: [0.7, 3.4] as [number, number], spring: 2.4, lintel: 0.3 },
     stela: { x: [centre[0] + inradius - 0.9, centre[0] + inradius - 0.55] as [number, number], z: [centre[1] - 0.55, centre[1] + 0.55] as [number, number], height: 2.6 }
   };
 })();
@@ -522,14 +523,18 @@ function sideChamber(list: Box[]) {
     add(ax0, y0, az0, ax1, y0 + rise, az0 + inset * (i + 1), "accent");
     add(ax0, y0, az1 - inset * (i + 1), ax1, y0 + rise, az1, "accent");
   }
-  add(ax0, S.arch.y[1], az0, ax1, S.arch.y[1] + 0.3, az1, "accent");
-  add(ax0, S.arch.y[1] + 0.3, az0, HALL.x + T, CISTERN.roof, az1, "block");
-  add(HALL.x + T, S.arch.y[1] + 0.3, az0, ax1, S.wallTop, az1, "block");
+  // (Z-fighting: the stone round the arch stops 2 cm short of the chamber's west wall, which sideChamber.ts draws in
+  // that plane: flush with it, the two faces fought, in blocky patches of two textures, round the doorway. Only the arch's
+  // own stones, inside its opening, run to the plane.)
+  const shy = ax1 - 0.02;
+  add(ax0, S.arch.y[1], az0, ax1, S.arch.y[1] + S.arch.lintel, az1, "accent");
+  add(ax0, S.arch.y[1] + S.arch.lintel, az0, HALL.x + T, CISTERN.roof, az1, "block");
+  add(HALL.x + T, S.arch.y[1] + S.arch.lintel, az0, shy, S.wallTop, az1, "block");
   add(ax0 - 0.07, W, az0 - 0.32, ax0, S.arch.y[1], az0, "accent");
   add(ax0 - 0.07, W, az1, ax0, S.arch.y[1], az1 + 0.32, "accent");
   add(ax0 - 0.07, S.arch.y[1], az0 - 0.32, ax0, S.arch.y[1] + 0.32, az1 + 0.32, "accent");
-  add(HALL.x + T, 0, az0 - T, ax1, S.wallTop, az0, "block");
-  add(HALL.x + T, 0, az1, ax1, S.wallTop, az1 + T, "block");
+  add(HALL.x + T, 0, az0 - T, shy, S.wallTop, az0, "block");
+  add(HALL.x + T, 0, az1, shy, S.wallTop, az1 + T, "block");
   // The floor round the pool, the pool's floor, the walls on the square round the octagon, and its four diagonal walls
   // as steps behind their faces.
   const pool: [number, number, number, number] = [S.pool.x[0], S.pool.x[1], S.pool.z[0], S.pool.z[1]];
@@ -746,12 +751,14 @@ const cistern = (): Room => {
   }
   // Beams across the nave, between the holes in the roof, resting on the west piers (none in front of the gallery, which
   // stands clear to the roof).
-  for (const c of C.piers.slice(1)) boxes.push(box(k(-9.15), h - 0.6, c - 0.26, x, h, c + 0.26, "accent"));
+  // (their ends 10 cm into the piers, not flush with the piers' faces: z-fighting)
+  for (const c of C.piers.slice(1)) boxes.push(box(k(-9.15) + 0.1, h - 0.6, c - 0.26, x, h, c + 0.26, "accent"));
   // Skirting stones along the foot of the walls (broken by the entry).
   boxes.push(
     box(-x, W, -z, -x + 0.08, W + 0.16, z, "trim"),
-    box(x - 0.08, W, -z, x, W + 0.16, SIDE.arch.z[0], "trim"),
-    box(x - 0.08, W, SIDE.arch.z[1], x, W + 0.16, z, "trim"),
+    // (ending inside the arch's pilasters, not flush with their sides: z-fighting)
+    box(x - 0.08, W, -z, x, W + 0.16, SIDE.arch.z[0] - 0.16, "trim"),
+    box(x - 0.08, W, SIDE.arch.z[1] + 0.16, x, W + 0.16, z, "trim"),
     box(-x, W, -z, x, W + 0.16, -z + 0.08, "trim"),
     box(-x, W, z - 0.14, ex0, W + 0.16, z - 0.06, "trim"),
     box(ex1, W, z - 0.14, x, W + 0.16, z - 0.06, "trim")

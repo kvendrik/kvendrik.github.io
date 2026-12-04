@@ -10,7 +10,7 @@
 // 'entryDoor').
 import * as THREE from "three/webgpu";
 import { slabClose, warmDoor } from "../29-portal/sound";
-import { puffDust, stepEntryDust } from "../29-portal/cistern";
+import { entryGlow, puffDust, stepEntryDust } from "../29-portal/cistern";
 import { overlayLevel } from "../shared/engine/Post";
 import { HALF, quatFrom, resetShape, type Portal } from "../29-portal/portal";
 import { voiceLine } from "./moments";
@@ -156,6 +156,9 @@ export function stepDoorLoop(feet: THREE.Vector3, dt: number, camera: THREE.Came
   // back in over 1.8 s once through, since the door's view had none: the light changing as you walked through. The view
   // has its shafts now (ours/doorAir.ts), so the overlay stays.
   overlayLevel.value = 1;
+  // (The entry's daylight: its strength for this frame, before anything is drawn; out of reach while the slab is shut,
+  // but for the top door's view of it. cistern.ts's entryGlow.)
+  entryGlow();
   shake.t += dt;
   stepEntryDust(dt, camera);
   if (!entry) return;
