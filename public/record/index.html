@@ -207,7 +207,11 @@ button:focus-visible{outline:2px solid var(--rec);outline-offset:2px}
 <script>
 {
 const $ = id => document.getElementById(id);
+// avc3 first: unlike avc1 it survives the tab changing size mid-recording (see tidy)
 const FORMATS = [
+  ['video/mp4;codecs=avc3.640033,mp4a.40.2', 'mp4'],
+  ['video/mp4;codecs=avc3.640033,opus', 'mp4'],
+  ['video/mp4;codecs=avc3.640033', 'mp4'],
   ['video/mp4;codecs=avc1.640033,mp4a.40.2', 'mp4'],
   ['video/mp4;codecs=avc1.640033,opus', 'mp4'],
   ['video/mp4;codecs=avc1.640033', 'mp4'],
@@ -338,6 +342,7 @@ async function start() {
     try { blob = await tidy(raw); } finally { finishing = false; }
     $('go').disabled = false; $('idle').hidden = true;
     if ($('msg').dataset.res) say('');
+    if (fitted) say(`The tab changed size while you were recording, so the whole video was fitted into ${fitted}.`);
     playUrl = URL.createObjectURL(blob);
     pv.onloadedmetadata = () => { pv.onloadedmetadata = pv.onerror = null; setupEdit(); };
     pv.onerror = () => { pv.onloadedmetadata = pv.onerror = null; brokenResult(); };
@@ -370,14 +375,78 @@ let mbP = null;
 const loadMB = () => mbP || (mbP = import('./mediabunny.min.mjs').catch(() => import('./mediabunny.min.mjs?retry=' + Date.now())).catch(e => { mbP = null; throw e; }));
 if (fmt) (window.requestIdleCallback || setTimeout)(() => loadMB().catch(() => {}));
 const outFormat = MB => fmt[1] === 'mp4' ? new MB.Mp4OutputFormat({ fastStart: false }) : new MB.WebMOutputFormat();
+// Chrome's "Sharing this tab" bar shrinks the tab a moment after recording starts, and a resized window or a
+// full-screen video changes its size again later. Every size starts a new run of frames with its own header.
+function spsInfo(n) {
+  const b = []; for (let i = 1; i < n.length; i++) if (!(i >= 3 && n[i] === 3 && !n[i - 1] && !n[i - 2])) b.push(n[i]);
+  let p = 0;
+  const u = k => { let v = 0; while (k--) { v = v * 2 + ((b[p >> 3] >> (7 - (p & 7))) & 1); p++; } return v; };
+  const ue = () => { let z = 0; while (z < 32 && !u(1)) z++; return 2 ** z - 1 + u(z); }, se = () => { const k = ue(); return k & 1 ? (k + 1) / 2 : -k / 2; };
+  const prof = u(8); u(16); ue();
+  let chroma = 1, sep = 0, luma = 0, cdepth = 0;
+  if ([100, 110, 122, 244, 44, 83, 86, 118, 128, 138, 139, 134, 135].includes(prof)) {
+    chroma = ue(); if (chroma === 3) sep = u(1); luma = ue(); cdepth = ue(); u(1);
+    if (u(1)) for (let i = 0; i < (chroma === 3 ? 12 : 8); i++) if (u(1)) for (let j = 0, last = 8, next = 8; j < (i < 6 ? 16 : 64); j++) { if (next) next = (last + se() + 256) % 256; last = next || last; }
+  }
+  ue(); const poc = ue();
+  if (poc === 0) ue(); else if (poc === 1) { u(1); se(); se(); for (let i = ue(); i > 0; i--) se(); }
+  ue(); u(1);
+  const mw = ue() + 1, mh = ue() + 1, frames = u(1); if (!frames) u(1); u(1);
+  const c = u(1) ? [ue(), ue(), ue(), ue()] : [0, 0, 0, 0];
+  const cx = !sep && (chroma === 1 || chroma === 2) ? 2 : 1, cy = (!sep && chroma === 1 ? 2 : 1) * (2 - frames);
+  return { w: mw * 16 - (c[0] + c[1]) * cx, h: mh * 16 * (2 - frames) - (c[2] + c[3]) * cy, chroma, luma, cdepth };
+}
+async function sizeRuns(MB, vt) {
+  const sink = new MB.EncodedPacketSink(vt), runs = [];
+  for (let p = await sink.getFirstPacket(); p; p = await sink.getNextKeyPacket(p)) {
+    const d = p.data; let sps, pps;
+    for (let i = 0; i + 4 < d.length;) {
+      const n = ((d[i] << 24) | (d[i + 1] << 16) | (d[i + 2] << 8) | d[i + 3]) >>> 0, t = d[i + 4] & 31;
+      if (t === 7) sps = d.slice(i + 4, i + 4 + n); else if (t === 8) pps = d.slice(i + 4, i + 4 + n); else if (t === 1 || t === 5) break;
+      i += 4 + n;
+    }
+    if (!sps || !pps) return null;
+    const last = runs[runs.length - 1];
+    if (!last || last.sps.length !== sps.length || last.sps.some((x, i) => x !== sps[i])) runs.push({ t: p.timestamp, sps, pps, ...spsInfo(sps) });
+  }
+  return runs;
+}
+// The header of a regular MP4 (avc1) for one run, so every player can open the file
+function avcHeader(r) {
+  const s = r.sps, p = r.pps, ext = [100, 110, 122, 144].includes(s[1]) ? [0xfc | r.chroma, 0xf8 | r.luma, 0xf8 | r.cdepth, 0] : [];
+  return { codec: 'avc1.' + [s[1], s[2], s[3]].map(x => x.toString(16).padStart(2, '0')).join(''), codedWidth: r.w, codedHeight: r.h,
+    description: new Uint8Array([1, s[1], s[2], s[3], 0xff, 0xe1, s.length >> 8, s.length & 255, ...s, 1, p.length >> 8, p.length & 255, ...p, ...ext]) };
+}
+const LEAD = 2;
+let fitted = '';
 async function tidy(raw) {
+  fitted = '';
   try {
     const MB = await loadMB();
+    const input = new MB.Input({ source: new MB.BlobSource(raw), formats: MB.ALL_FORMATS });
     const target = new MB.BufferTarget();
-    const conv = await MB.Conversion.init({
-      input: new MB.Input({ source: new MB.BlobSource(raw), formats: MB.ALL_FORMATS }),
-      output: new MB.Output({ format: outFormat(MB), target }),
-    });
+    const o = { input, output: new MB.Output({ format: outFormat(MB), target }), showWarnings: false };
+    const vt = fmt[0].includes('avc3') && await input.getPrimaryVideoTrack();
+    const runs = vt && await sizeRuns(MB, vt);
+    if (runs && runs.length) {
+      // Drop what came before the sharing bar settled: a lossless cut, since each run starts on a key frame
+      const rest = runs.slice(runs.findLastIndex(r => r.t <= runs[0].t + LEAD));
+      if (rest[0] !== runs[0]) o.trim = { start: rest[0].t };
+      if (rest.length === 1) {
+        const header = { ...(await vt.getDecoderConfig()), ...avcHeader(rest[0]) };
+        vt.getDecoderConfig = async () => header;
+      } else {
+        // Sizes changed later on too: re-encode once so the file has a single size
+        const w = even(Math.max(...rest.map(r => r.w))), h = even(Math.max(...rest.map(r => r.h)));
+        const bps = Math.round(Math.max(3e5, (await vt.computePacketStats()).averageBitrate || 0));
+        // Every frame is drawn by hand so they all take the same path: mixing drawn and untouched frames shifts colours
+        const cv = new OffscreenCanvas(w, h), cx = cv.getContext('2d', { alpha: false });
+        const draw = f => { const k = Math.min(w / f.displayWidth, h / f.displayHeight), dw = f.displayWidth * k, dh = f.displayHeight * k; cx.fillRect(0, 0, w, h); f.draw(cx, (w - dw) / 2, (h - dh) / 2, dw, dh); return cv; };
+        o.video = { forceTranscode: true, process: draw, processedWidth: w, processedHeight: h, keyFrameInterval: 2, quality: new MB.Quality({ bitrate: bps, bitrateMode: 'constant' }) };
+        fitted = w + '×' + h;
+      }
+    }
+    const conv = await MB.Conversion.init(o);
     if (!conv.isValid) throw new Error('nothing to convert');
     conv.onProgress = p => { $('idle').textContent = `Finishing your video… ${Math.round(p * 100)}%`; };
     await conv.execute();
@@ -385,6 +454,7 @@ async function tidy(raw) {
   } catch (e) {
     console.warn('Could not tidy the recording, keeping it as is', e);
     if (!mbP) noTools = true;
+    fitted = '';
     return raw;
   }
 }

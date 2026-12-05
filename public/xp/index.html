@@ -26,7 +26,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/xp/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/xp/favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/xp/apple-touch-icon.png">
-<meta name="theme-color" content="#004E98">
+<meta name="theme-color" content="#000000">
 <style>
 /* VOICE an occasion: you are logging on to your family computer in December 2001
    IDEA the brand guide is a real XP-era desktop session, every surface working
@@ -1189,7 +1189,13 @@ body.dim #fsb{filter:grayscale(1)}
 [data-style=classic] .tscroll button{border:0;border-radius:0;background:#D4D0C8;color:#000;box-shadow:inset -1px -1px #404040,inset 1px 1px #fff,inset -2px -2px #808080}
 [data-style=classic] .tscroll button[disabled]{color:#808080}
 @media(max-width:600px){.tasks{--task-min:44px}.task{padding:0 6px;gap:4px}}
-@media (pointer:coarse){.tscroll{width:22px}.tscroll button::after{content:'';position:absolute;inset:-2px -2px}.tscroll button:first-child::after{top:-4px}.tscroll button:last-child::after{bottom:-4px}}
+/* touch: the arrows keep their drawn size (22x12) but each answers a thumb over 44 px across: 18 px to the left (l.js leaves that gap) and 4 px to the right (the bar's own padding).
+   The up arrow reaches 29 px above the taskbar (44 px tall in all), over the strip of status bar above it; the down arrow reaches down to the screen's bottom edge.
+   .tasks lets them out only when it is paged (the buttons are then sized to fit exactly) */
+@media (pointer:coarse){.tasks.paged{overflow:visible}.tscroll{width:22px}
+ .tscroll button::after{content:'';position:absolute;left:-19px;right:-5px;top:-1px;bottom:-1px}
+ .tscroll button:first-child::after{top:-33px;bottom:-2px}
+ .tscroll button:last-child::after{top:-1px;bottom:calc(-8px - var(--sab))}}
 /* the group's menu: a plain XP menu, one window per line */
 .ctx.grp{min-width:0;max-width:min(340px,calc(100vw - 4px))}
 .ctx .mi.gmi{gap:5px;padding:3px 20px 3px 3px;white-space:nowrap}
@@ -1294,12 +1300,15 @@ body.dim #fsb{filter:grayscale(1)}
 .msncv.short .msntb{display:none}
 .msnto{flex:none;display:flex;align-items:center;gap:5px;height:20px;padding:0 6px;border:1px solid var(--well-edge);background:#fff;white-space:nowrap;overflow:hidden}
 .msnto>span:first-child{color:#6E6E6E}
-.msnto [data-tost]{color:#6E6E6E}
+.msnto [data-tost]{flex:none;color:#6E6E6E}
+/* his nickname as it is now, emoticons drawn; a long one ends in "..." */
+.msnto [data-to]{min-width:0;overflow:hidden;text-overflow:ellipsis;line-height:19px}
+.msnto [data-to] .emo{display:inline-block;vertical-align:top;margin:0}
 .msnhist{flex:1;min-height:48px;overflow:auto;padding:6px 8px 8px;border:1px solid var(--well-edge);background:#fff;font:12px/1.4 var(--ui);user-select:text;-webkit-user-select:text;overscroll-behavior:contain}
 .msnhist:focus-visible{outline:1px dotted #000;outline-offset:-3px}
 .msnwarn{margin:0 0 8px;color:#808080;font:11px/1.45 var(--ui)}
 .msnm{margin:0 0 6px}
-.msnm .who{color:#808080;font-size:11px}
+.msnm .who{color:#808080;font-size:11px;overflow-wrap:anywhere}
 .msnm .msnmt{padding:1px 0 0 12px;color:#000;font-size:13px;overflow-wrap:anywhere}
 .msnm .emo{display:inline-block;vertical-align:-5px;margin:-2px 0}
 .msnfmt{flex:none;display:flex;gap:2px;height:24px}
@@ -1334,11 +1343,16 @@ body.dim #fsb{filter:grayscale(1)}
 @media(hover:hover) and (pointer:fine){.msntx:hover{border-color:#7F9DB9;background:#fff;color:#C0301E}}
 .msntbd{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 10px 4px;color:#0B3BB8;text-align:left;line-height:1.45}
 .msntbd .ico{flex:none}
-/* a long word or address wraps at any character and ends in "..." after three lines, like MSN 6's toasts */
-.msntbd span{min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
-.msntbd b{font-weight:700}
-@media(hover:hover) and (pointer:fine){.msnt:hover .msntbd span{text-decoration:underline}}
-.msntbd .emo{display:inline-block;vertical-align:-5px;margin:-2px 0}
+/* the nickname on one line ending in "..." with " says:" always whole after it; the message under it on up to two lines,
+   a long word or address wrapping at any character and ending in "...". Every line is as tall as an emoticon (19 px),
+   so a clipped line never shows the top of one */
+.msntc{flex:1;min-width:0;display:flex;flex-direction:column}
+.msntn{display:flex;min-width:0;white-space:nowrap;line-height:19px;font-weight:700}
+.msntk{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.msnts{flex:none}
+.msntm{min-width:0;max-height:38px;overflow:hidden;overflow-wrap:anywhere;line-height:19px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+@media(hover:hover) and (pointer:fine){.msnt:hover .msntc{text-decoration:underline}}
+.msntbd .emo{display:inline-block;vertical-align:top;margin:0}
 
 /* phones: bigger hit areas, and room for the history when the keyboard is up */
 @media (pointer:coarse){
@@ -1712,13 +1726,16 @@ return S})();
    visitor is sent), made only when Koen is about to say something, 3 s timeout, kept in memory. Fails -> time-of-day lines instead.
 
    The seam for a future model (window.Messenger, also __kv.msn):
-     Messenger.receive(text, {from:'Koen'})  deliver an incoming message now, with the 2001 notification rules:
-                                             no conversation window -> new-message sound + "Koen says: ..." toast, window created minimized, taskbar button flashing
-                                             window open, not in front -> sound + flashing taskbar button (no toast)
+     Messenger.receive(text, {from:'Koen', nick?})  deliver an incoming message now, with the 2001 notification rules:
+                                             no conversation window -> new-message sound + "<his nickname> says: ..." toast, window created minimized, taskbar button flashing
+                                             window open, not in front -> sound + flashing taskbar button (no toast, on phones too)
+                                             one chime per burst of lines (his greeting rings once)
                                              window in front -> no sound. Returns false when signed out or Koen is offline.
+                                             `from` stays 'Koen' (his identity); `nick` is the display name the line was sent under (default: his nickname now).
      Messenger.typing(on)                    show / clear "Koen is typing a message." in the conversation's status bar
      Messenger.type(['line', ...], done?)    the human-paced version: typing indicator for about as long as each line takes, then receive()
-     Messenger.onSend(handler)               handler(text, {from, to, status:'on'|'away', history}) runs for every message you send.
+     Messenger.onSend(handler)               handler(text, {from, to, nick, status:'on'|'away', history}) runs for every message you send.
+                                             history: the last 100 messages, oldest first, each {from, nick (Koen's lines: his display name then), text, at}.
                                              Return a string / array of strings / Promise of either to have Koen type it back,
                                              or return nothing and call receive()/type() later yourself. Returns the previous handler;
                                              onSend(null) restores the built-in script (which is just the default handler).
@@ -1870,14 +1887,15 @@ const WMO=n=>n==null?null:n<=1?'clear':n<=3?'cloudy':n<=48?'fog':n<=57?'drizzle'
 const amsHour=()=>{try{return+new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Amsterdam',hour:'2-digit',hourCycle:'h23'}).format(new Date())%24}catch(e){return(new Date().getUTCHours()+1)%24}};
 let KC=null,kcP=null;
 const kcNow=()=>{const h=amsHour(),c={city:'Amsterdam',condition:null,temp:null,isDay:null,weather:'pending',...KC,localHour:h};if(c.isDay==null)c.isDay=h>=7&&h<19;return c};
-function koenContext(){if(kcP)return kcP;KC={weather:'pending'};
- if(typeof fetch!=='function'){KC.weather='failed';return kcP=Promise.resolve().then(kcNow)}
+/* the request is made once; every call answers with the hour as it is now (his name and lines follow the clock through a long visit) */
+function koenContext(){if(kcP)return kcP.then(kcNow);KC={weather:'pending'};
+ if(typeof fetch!=='function'){KC.weather='failed';kcP=Promise.resolve();return kcP.then(kcNow)}
  const ab=typeof AbortController==='function'?new AbortController():null;let to=0;
  const req=fetch(`https://api.open-meteo.com/v1/forecast?latitude=${AMS.lat}&longitude=${AMS.lon}&current=temperature_2m,weather_code,is_day&timezone=Europe%2FAmsterdam`,{signal:ab&&ab.signal,credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'})
   .then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})
   .then(j=>{const c=j&&j.current;if(!c||typeof c.temperature_2m!=='number'||typeof c.weather_code!=='number')throw new Error('shape');Object.assign(KC,{temp:Math.round(c.temperature_2m),condition:WMO(c.weather_code),isDay:c.is_day==null?null:!!+c.is_day,weather:'ok'})});
  const cap=new Promise((_,no)=>{to=setTimeout(()=>{if(ab)ab.abort();no(new Error('timeout'))},3000)});
- return kcP=Promise.race([req,cap]).catch(()=>{KC.weather='failed'}).then(()=>{clearTimeout(to);return kcNow()})}
+ kcP=Promise.race([req,cap]).catch(()=>{KC.weather='failed'}).then(()=>{clearTimeout(to)});return kcP.then(kcNow)}
 /* conditions for picking lines */
 const W=c=>c.weather==='ok',IS=(...k)=>c=>W(c)&&k.includes(c.condition),WET=IS('drizzle','rain','thunderstorm');
 const COLD=c=>W(c)&&c.temp<=4,VCOLD=c=>W(c)&&c.temp<=-2,HOT=c=>W(c)&&c.temp>=28,SUNNY=c=>IS('clear')(c)&&c.isDay,NIGHT=c=>!c.isDay;
@@ -1951,8 +1969,12 @@ const SAID=new Set();
 const pick=(kind,c)=>{const L=OPEN[kind].map((x,i)=>[kind+i,x]).filter(([k,[ok]])=>!SAID.has(k)&&ok(c));if(!L.length)return[{greet:'heyy :)',again:'wb :)',hello:'psst',fb:'lol idk',quiet:'u there?'}[kind]];const[k,[,f]]=ONE(L);SAID.add(k);return f(c)};
 /* say: get Koen's context the first time (one weather request; typing shows meanwhile), then type the lines */
 let nick='Koen';
-function say(make,done){const w=WINS.get(CID);if(w&&!KC)typing(true);koenContext().then(c=>{const n=NICK(c);if(n!==nick){nick=n;renderMain()}if(st!=='on'||koen==='off'){typing(false);return}const L=make(c);if(L&&L.length)type(L,done);else typing(false)})}
-const conv={used:new Set(),fb:0,queue:[],typing:false,busy:false,tq:0,started:false,met:false,nudged:false,replies:0,replied:0,pending:'',last:''};
+/* gen: one per signed-in stretch. Anything still on its way when you sign out or log off (the weather answer, a reply promise) is dropped */
+let gen=0;
+function say(make,done){const g=gen,w=WINS.get(CID);if(w&&!KC)typing(true);koenContext().then(c=>{if(g!==gen)return;setNick(NICK(c));if(st!=='on'||koen==='off'){typing(false);return}const L=make(c);if(L&&L.length)type(L,done);else typing(false)})}
+/* his display name changed: the contact list, the conversation's title, its taskbar button and its "To:" line follow */
+function setNick(n){if(n===nick)return;nick=n;renderMain();convHead()}
+const conv={used:new Set(),fb:0,queue:[],typing:false,busy:false,run:0,tq:0,started:false,met:false,nudged:false,replies:0,replied:0,pending:'',last:''};
 const later=(fn,ms)=>{const t=setTimeout(()=>{timers=timers.filter(x=>x!==t);fn()},ms);timers.push(t);return t};
 const clearAll=()=>{timers.forEach(clearTimeout);timers=[]};
 addEventListener('pointerdown',e=>{ptr=e.pointerType||'mouse'},true);
@@ -1976,14 +1998,22 @@ if(tray){tray.innerHTML=tray16();tray.classList.add('msnti');setTray();
 document.addEventListener('click',e=>{const el=e.target.closest('[data-ctx^="msn:"]');if(!el||el.getAttribute('aria-disabled'))return;const a=el.dataset.ctx.slice(4);
  if(a==='open')open();else if(a==='im')openConv();else if(a==='signin')signIn(true);else if(a==='signout')signOut();else if(a==='close'){const w=el._w||WINS.get('msn');if(w)closeWin(w)}else if(a==='closeconv'){const w=WINS.get('msnc-koen');if(w)closeWin(w)}});
 
-/* ---- toasts: slide up out of the taskbar, hold, slide back down. Several in a row stack upwards, like the real ones did. ---- */
+/* ---- toasts: slide up out of the taskbar, hold, slide back down. Several in a row stack upwards, like the real ones did,
+   but never past the top of the screen: when the next one would not fit, the oldest one goes. ---- */
 const TOAST={up:500,hold:6500,down:500,h:118};
-const slots=[];
-function toast(html,onClick,label){
- let slot=0;while(slots[slot])slot++;
- const wrap=document.createElement('div');wrap.className='toast msntw';slots[slot]=wrap;
+const slots=[];let satEl=null;
+/* the room above the taskbar, below the top safe area */
+const toastRoom=()=>{const tb=$('#taskbar'),top=tb?tb.getBoundingClientRect().top:innerHeight;
+ if(!satEl){satEl=document.createElement('div');satEl.setAttribute('aria-hidden','true');satEl.style.cssText='position:fixed;top:0;left:0;width:0;height:var(--sat,0px);visibility:hidden;pointer-events:none';document.body.append(satEl)}
+ return Math.max(0,top-satEl.offsetHeight)};
+const toastCap=()=>Math.max(1,Math.floor(toastRoom()/TOAST.h));
+addEventListener('resize',()=>{const cap=toastCap();slots.forEach((t,i)=>{if(t&&i>=cap)t._drop()})});
+function toast(html,onClick,label,kind){
+ const cap=toastCap();let slot=0;while(slots[slot])slot++;
+ while(slot>=cap){let old=-1;slots.forEach((t,i)=>{if(t&&(old<0||t._at<slots[old]._at))old=i});if(old<0)break;slots[old]._drop();slot=0;while(slots[slot])slot++}
+ const wrap=document.createElement('div');wrap.className='toast msntw';wrap._at=performance.now();if(kind)wrap.dataset.k=kind;slots[slot]=wrap;
  wrap.innerHTML=`<div class="msnt" role="status" aria-label="${esc(label||'')}"><div class="msntt">${ic('m-app16')}<span>Messenger</span><button class="msntx" aria-label="Close" data-tip="Close"><svg width="8" height="8" viewBox="0 0 8 8"><path d="M1 1l6 6M7 1L1 7" stroke="currentColor" stroke-width="1.4"/></svg></button></div><div class="msntbd">${html}</div></div>`;
- let base=0;const b=$('#balloon');if(b&&!b.hidden&&!slot){const r=b.getBoundingClientRect(),tb=$('#taskbar').getBoundingClientRect();base=Math.max(0,Math.round(tb.top-r.top+6))}
+ let base=0;const b=$('#balloon');if(b&&!b.hidden&&!slot){const r=b.getBoundingClientRect(),tb=$('#taskbar').getBoundingClientRect();base=Math.max(0,Math.min(Math.round(tb.top-r.top+6),toastRoom()-TOAST.h))}
  if(base||slot)wrap.style.setProperty('--lift',(base+slot*TOAST.h)+'px');
  document.body.append(wrap);const t=wrap.firstElementChild;let hold=0,gone=false;
  const out=()=>{if(gone)return;gone=true;clearTimeout(hold);if(vis)document.removeEventListener('visibilitychange',vis);t.classList.remove('in');t.classList.add('out');setTimeout(()=>{wrap.remove();if(slots[slot]===wrap)slots[slot]=null},RM?160:TOAST.down+40)};
@@ -1991,28 +2021,46 @@ function toast(html,onClick,label){
  requestAnimationFrame(()=>requestAnimationFrame(()=>{t.classList.add('in');hold=setTimeout(arm,RM?150:TOAST.up)}));
  t.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')clearTimeout(hold)});t.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!gone)arm()});
  t.addEventListener('click',e=>{e.stopPropagation();out();if(!e.target.closest('.msntx')&&onClick)onClick()});
+ /* _drop: gone at once (no room left for it) */
+ wrap._drop=()=>{gone=true;clearTimeout(hold);if(vis)document.removeEventListener('visibilitychange',vis);wrap.remove();if(slots[slot]===wrap)slots[slot]=null};
  wrap._out=out;return wrap}
+/* the nickname on one line (cut with "..."), " says:" always whole after it; the message on up to two lines under it */
+const nickLine=(n,tail)=>`<b class="msntn"><span class="msntk">${emo(n)}</span>${tail?`<span class="msnts">${tail}</span>`:''}</b>`;
+const saysHTML=(n,cut)=>`${ic('m-conv',16)}<span class="msntc">${nickLine(n,'&nbsp;says:')} <span class="msntm" dir="auto">${emo(cut)}</span></span>`;
+/* the toast's preview: the first line, cut on whole characters (never half an emoji), never inside an emoticon code, at a word break when there is one */
+const graphemes=s=>{try{if(typeof Intl==='object'&&Intl.Segmenter)return Array.from(new Intl.Segmenter('en',{granularity:'grapheme'}).segment(s),x=>x.segment)}catch(e){}return Array.from(s)};
+function preview(text){const first=String(text).split('\n')[0],g=graphemes(first);if(g.length<=44)return first;
+ let cut=g.slice(0,42).join('');const L=cut.length;let inCode=false;
+ for(const m of first.matchAll(EMO_RX)){if(m.index>=L)break;if(m.index+m[0].length>L){cut=cut.slice(0,m.index);inCode=true;break}}
+ if(!inCode&&!/\s/.test(first.charAt(L)))cut=cut.replace(/\s+\S*$/,'')||cut;
+ return cut.replace(/\s+$/,'')+'...'}
+/* the "says:" toast (it opened the conversation), and the burst of incoming lines: one chime per burst */
+let says=null,inb={run:-1,at:-1e9};const BURST_GAP=5000;
+/* a toast's job is done once you open what it points to: it falls back behind the taskbar as it would at the end of its hold */
+const toastsDone=(...k)=>$$('.msntw').forEach(t=>{if(k.includes(t.dataset.k)&&t._out)t._out()});
 const dropToasts=(anim)=>{$$('.msntw').forEach(t=>anim&&t._out?t._out():t.remove());slots.length=0};
 
 /* ---- sign in / out ---- */
 function signIn(manual){if(st!=='off')return;st='signing';setTray();renderMain();koenContext();
  later(()=>{st='on';setTray();renderMain();if(manual)snd('signin',.4);if(onSigned){const f=onSigned;onSigned=null;f()}later(koenOn,manual?2200:2600)},T(manual?2200:2400))}
 /* he signs in with his nickname already set: the weather was asked for while Messenger signed in (3 s cap) */
-function koenOn(){if(st!=='on'||koen!=='off')return;koenContext().then(c=>{if(st!=='on'||koen!=='off')return;nick=NICK(c);koen='on';renderMain();updConv();snd('online');
- toast(`${ic('m-on',16)}<span><b>${emo(nick)}</b> has just signed in.</span>`,()=>openConv(),`${nick} has just signed in.`);
+function koenOn(){if(st!=='on'||koen!=='off')return;const g=gen;koenContext().then(c=>{if(g!==gen||st!=='on'||koen!=='off')return;koen='on';setNick(NICK(c));renderMain();updConv();snd('online');
+ toast(`${ic('m-on',16)}<span class="msntc">${nickLine(nick)} <span class="msntm">has just signed in.</span></span>`,()=>openConv(),`${spoken(nick)} has just signed in.`,'signin');
  /* a few seconds after he signs in, Koen starts the conversation himself if you haven't: a "says:" toast and a flashing taskbar button.
     The first time he opens with his greeting; after a sign out / in, with a "psst" */
  if(!conv.nudged)later(()=>{if(st==='on'&&koen==='on'&&!conv.started&&!conv.nudged&&!WINS.has(CID)){conv.nudged=true;conv.started=true;const again=conv.met;conv.met=true;say(c=>again?pick('hello',c):[...pick('greet',c),...SCRIPT.intro])}},API.cfg.helloAfter)})}
-function signOut(){clearAll();st='off';koen='off';unread=false;conv.started=false;dropToasts(1);const c=WINS.get('msnc-koen');if(c)closeWin(c);resetConv();setTray();renderMain()}
-const resetConv=()=>{clearTimeout(conv.tq);if(conv.burst){clearTimeout(conv.burst.t);conv.burst=null}conv.queue=[];conv.typing=false;conv.pending='';conv.last=''};
+/* signing out drops whatever he was still typing; signed in again, he says hello again (a "psst") if you don't talk first */
+function signOut(){clearAll();st='off';koen='off';unread=false;conv.started=false;conv.nudged=false;dropToasts(1);const c=WINS.get('msnc-koen');if(c)closeWin(c);resetConv();setTray();renderMain()}
+/* everything in flight: the typing queue and its timer (busy too, or he never types again), a burst he was reading, the "u there?" check */
+const resetConv=()=>{gen++;clearTimeout(conv.tq);clearTimeout(quietT);if(conv.burst){const b=conv.burst;conv.burst=null;clearTimeout(b.t);b.r(null)}conv.queue=[];conv.busy=false;conv.typing=false;conv.pending='';conv.last='';says=null;inb={run:-1,at:-1e9}};
 
 /* ---- the main window ---- */
-function open(){const w=WINS.get('msn');if(w)return openWin({id:'msn'});
+function open(){const w=WINS.get('msn');if(w){const r=openWin({id:'msn'});toastsDone('signin');return r}
  const r=mainRect;
  const L=$('#layer'),LW=L?L.clientWidth:innerWidth;
   return openWin({id:'msn',title:'Messenger',icon:'m-app16',cls:'msnw',w:r?r.w:232,h:r?r.h:Math.min(440,innerHeight-90),...(r?{x:r.x,y:r.y}:{x:Math.max(0,LW-232-24),y:24}),minW:200,minH:280,
   html:`<div class="menubar"><span data-mm="file">File</span><span>Tools</span><span>Help</span></div><div class="msnmain" data-main></div>`,
-  onOpen:w=>{renderMain();w.addEventListener('click',mainClick);w.addEventListener('pointerdown',e=>{const c=e.target.closest('[data-contact]');if(c&&X.dbl)X.dbl(e,c,()=>{if(koen!=='off')openConv()})});w.addEventListener('dblclick',e=>{const c=e.target.closest('[data-contact]');if(c&&koen!=='off'&&!(X.dblSkip&&X.dblSkip()))openConv()});
+  onOpen:w=>{renderMain();toastsDone('signin');new MutationObserver(()=>{if(isActive(w))toastsDone('signin')}).observe(w,{attributes:true,attributeFilter:['class','hidden']});w.addEventListener('click',mainClick);w.addEventListener('pointerdown',e=>{const c=e.target.closest('[data-contact]');if(c&&X.dbl)X.dbl(e,c,()=>{if(koen!=='off')openConv()})});w.addEventListener('dblclick',e=>{const c=e.target.closest('[data-contact]');if(c&&koen!=='off'&&!(X.dblSkip&&X.dblSkip()))openConv()});
    w.addEventListener('keydown',e=>{const c=e.target.closest('[data-contact]');if(c&&e.key==='Enter'){e.preventDefault();openConv()}})},
   onClose:w=>{if(!w.classList.contains('max'))mainRect={x:w.offsetLeft,y:w.offsetTop,w:w.offsetWidth,h:w.offsetHeight}}})}
 function mainClick(e){const w=e.currentTarget,t=e.target;let el;
@@ -2033,18 +2081,21 @@ function renderMain(){const w=WINS.get('msn');if(!w)return;const m=w.querySelect
 
 
 /* ---- the conversation window ---- */
-const emo=s=>{s=String(s);let h='',i=0;s.replace(EMO_RX,(m,at)=>{h+=esc(s.slice(i,at))+`<svg class="emo" width="19" height="19" role="img" aria-label="${esc(m)}"><title>${esc(m)}</title><use href="#m-e-${EMO_MAP.get(m.toLowerCase())}"/></svg>`;i=at+m.length;return m});return(h+esc(s.slice(i))).replace(/\n/g,'<br>')};
+/* emoticons as drawn icons: a screen reader hears the emoticon's name ("Sad"), the mouse tip shows the code (":(") */
+const emo=s=>{s=String(s);let h='',i=0;s.replace(EMO_RX,(m,at)=>{const k=EMO_MAP.get(m.toLowerCase());h+=esc(s.slice(i,at))+`<svg class="emo" width="19" height="19" role="img" aria-label="${esc(EMO[k][0])}"><title>${esc(m)}</title><use href="#m-e-${k}"/></svg>`;i=at+m.length;return m});return(h+esc(s.slice(i))).replace(/\n/g,'<br>')};
+/* the same text for a label: codes become their names */
+const spoken=s=>String(s).replace(EMO_RX,m=>`(${EMO[EMO_MAP.get(m.toLowerCase())][0]})`);
 const CID='msnc-koen';
 /* bg: create it without taking focus, minimized with its taskbar button flashing (an incoming message never steals focus) */
 function openConv(bg){if(st!=='on'||koen==='off')return null;let w=WINS.get(CID);
- if(w){if(!bg){unread=false;setTray();openWin({id:CID})}return w}
+ if(w){if(!bg){unread=false;setTray();openWin({id:CID});toastsDone('says','signin')}return w}
  const prev=X.act();
  /* placement: where the last conversation was closed; else just left of the contact list; else XP's cascade */
  const m=WINS.get('msn'),cr=convRect,pos=cr?{x:cr.x,y:cr.y}:m&&m.dataset.state==='open'&&!m.classList.contains('max')?{x:Math.max(0,m.offsetLeft-470-8),y:m.offsetTop}:{};
- w=openWin({id:CID,title:`${KOEN} - Conversation`,icon:'m-conv',cls:'msncv',w:cr?cr.w:470,h:cr?cr.h:Math.min(450,innerHeight-80),...pos,minW:320,minH:360,
+ w=openWin({id:CID,title:convTitle(),icon:'m-conv',cls:'msncv',w:cr?cr.w:470,h:cr?cr.h:Math.min(450,innerHeight-80),...pos,minW:320,minH:360,
  html:`<div class="menubar">${['File','Edit','View','Actions','Help'].map(m=>`<span${m==='File'?' data-cm="file"':''}>${m}</span>`).join('')}</div>
 <div class="msntb">${Object.entries(TB).map(([k,v])=>`<button class="msntbb" disabled aria-disabled="true" tabindex="-1">${ic('m-t-'+k,32)}<span>${v[0]}</span></button>`).join('')}</div>
-<div class="msncb"><div class="msnto"><span>To:</span><b>${KOEN}</b><span data-tost></span></div>
+<div class="msncb"><div class="msnto"><span>To:</span><b data-to data-tip="${esc(nick)}">${emo(nick)}</b><span data-tost></span></div>
 <div class="msnhist" data-hist role="log" aria-live="polite" tabindex="0"><p class="msnwarn">Remember: never share your password or credit card number in a chat.</p></div>
 <div class="msnfmt"><button class="msnfb" disabled tabindex="-1"><b class="fa">A</b>Font</button><button class="msnfb" data-emo aria-haspopup="menu" aria-expanded="false" aria-label="Emoticons" data-tip="Emoticons">${ic('m-e-smile',19)}<svg width="7" height="4" viewBox="0 0 7 4" aria-hidden="true"><path d="M0 0h7L3.5 4z"/></svg></button></div>
 <div class="msnin"><span class="t16" style="--s:.75"><textarea data-in dir="auto" aria-label="Type your message" maxlength="400" rows="3" spellcheck="true" enterkeyhint="send"></textarea></span><button class="btn msnsend" data-send disabled>Send</button></div></div>
@@ -2075,15 +2126,21 @@ function openConv(bg){if(st!=='on'||koen==='off')return null;let w=WINS.get(CID)
    /* typing while the history has focus goes to the input box */
    if(e.target===hist&&e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey)inp.focus({preventScroll:true})});
   /* the unread state ends as soon as the window is the active one again */
-  new MutationObserver(()=>{if(isActive(w)){if(unread){unread=false;setTray()}}}).observe(w,{attributes:true,attributeFilter:['class','hidden']});
+  new MutationObserver(()=>{if(isActive(w)){if(unread){unread=false;setTray()}toastsDone('says','signin')}}).observe(w,{attributes:true,attributeFilter:['class','hidden']});
   /* closing the window doesn't end the conversation: opening it again shows everything said so far, and what you were typing */
-  w._pinned=true;for(const m of HIST)addMsg(w,m.from,m.text);hist.scrollTop=hist.scrollHeight;if(draft){inp.value=draft;sync()}
+  /* one parse into one fragment, one append, one scroll: no layout per line */
+  w._pinned=true;if(HIST.length){const tp=document.createElement('template');tp.innerHTML=HIST.map(msgHTML).join('');hist.append(tp.content)}hist.scrollTop=hist.scrollHeight;if(draft){inp.value=draft;sync()}
   w._lastFocus=inp;updConv();if(!bg&&!coarse())setTimeout(()=>inp.focus({preventScroll:true}),30)},
  onClose:w=>{unread=false;setTray();draft=w.querySelector('[data-in]').value;if(!w.classList.contains('max'))convRect={x:w.offsetLeft,y:w.offsetTop,w:w.offsetWidth,h:w.offsetHeight}}});
  if(bg){w.dataset.state='min';w.hidden=true;w.classList.add('inactive');if(prev&&WINS.get(prev._o.id)===prev&&prev.dataset.state==='open')focus(prev);else renderTasks()}
- else{unread=false;setTray();if(!conv.started&&!conv.queue.length&&!conv.typing){conv.started=true;const again=conv.met;conv.met=true;later(()=>say(c=>again?pick('again',c):[...pick('greet',c),...SCRIPT.intro]),T(900))}}
+ else{unread=false;setTray();toastsDone('says','signin');if(!conv.started&&!conv.queue.length&&!conv.typing){conv.started=true;const again=conv.met;conv.met=true;later(()=>say(c=>again?pick('again',c):[...pick('greet',c),...SCRIPT.intro]),T(900))}}
  return w}
 const isActive=w=>!!w&&X.act()===w&&w.dataset.state==='open'&&!w.hidden;
+/* the title bar and the taskbar are plain text: the nickname as he typed it, emoticon codes and all */
+const convTitle=()=>`${nick} - Conversation`;
+function convHead(){const w=WINS.get(CID);if(!w)return;const t=convTitle();
+ if(w._o.title!==t){w._o.title=t;const s=w.querySelector('.tb .t');if(s)s.textContent=t;w.setAttribute('aria-label',t);renderTasks()}
+ const b=w.querySelector('[data-to]');if(b&&b.dataset.tip!==nick){b.innerHTML=emo(nick);b.dataset.tip=nick}}
 function emoPick(w,b,kb){const old=w.querySelector('.msnpick');if(old){closePick(w);return}const p=document.createElement('div');p.className='msnpick'+(kb?' kb':'');p.setAttribute('role','menu');
  p.innerHTML=EMO_ORDER.map(k=>[k,EMO[k]]).map(([k,v])=>`<button role="menuitem" data-pick="${v[1]}" data-tip="${v[0]} ${v[1]}" aria-label="${v[0]}">${ic('m-e-'+k,19)}</button>`).join('');
  w.querySelector('.msncb').append(p);const br=b.getBoundingClientRect(),cr=w.querySelector('.msncb').getBoundingClientRect();p.style.left=Math.round(Math.max(2,br.left-cr.left))+'px';p.style.bottom=Math.round(cr.bottom-br.top+2)+'px';b.setAttribute('aria-expanded','true');
@@ -2094,30 +2151,37 @@ function status(w){const s=w.querySelector('[data-st]');if(!s)return;const sb=s.
  if(conv.typing)s.innerHTML=`${ic('m-pen')}<span>${KOEN} is typing a message.</span>`;
  else if(koen==='away')s.textContent=`${KOEN} is Away and may not answer right now.`;
  else s.textContent=conv.last?`Last message received at ${conv.last}.`:''}
-function addMsg(w,who,text){const h=w.querySelector('[data-hist]');const d=document.createElement('div');d.className='msnm'+(who===ME?' me':'');d.innerHTML=`<div class="who">${esc(who)} says:</div><div class="msnmt" dir="auto">${emo(text)}</div>`;h.append(d);if(who===ME||w._pinned!==false)h.scrollTop=h.scrollHeight}
-const HIST=[];let draft='';
-function sendMsg(w){const inp=w.querySelector('[data-in]'),v=inp.value.replace(/\s+$/,'').replace(/^\n+/,'');if(!v.trim())return;inp.value='';w.querySelector('[data-send]').disabled=true;closePick(w);addMsg(w,ME,v);HIST.push({from:ME,text:v,at:Date.now()});conv.started=true;
- if(koen==='off')return;let r;try{r=handler(v,{from:ME,to:KOEN,status:koen,history:HIST.slice(),context:kcNow()});quiet()}catch(e){console.warn(e);return}
- Promise.resolve(r).then(x=>{if(x==null||x===false)return;const L=(Array.isArray(x)?x:[x]).filter(s=>typeof s==='string'&&s.trim());if(L.length)type(L)},e=>console.warn(e))}
+/* his lines carry the nickname he had when he sent them, the way the 2001 client wrote them: "<nickname> says:" */
+const msgHTML=m=>`<div class="msnm${m.from===ME?' me':''}"><div class="who">${m.from===KOEN?emo(m.nick||KOEN):esc(m.from)} says:</div><div class="msnmt" dir="auto">${emo(m.text)}</div></div>`;
+function addMsg(w,m){const h=w.querySelector('[data-hist]');h.insertAdjacentHTML('beforeend',msgHTML(m));if(m.from===ME||w._pinned!==false)h.scrollTop=h.scrollHeight}
+/* what reopening the window shows (and onSend's history): the last 100 messages */
+const HIST=[],HIST_MAX=100;let draft='';
+const remember=m=>{HIST.push(m);if(HIST.length>HIST_MAX)HIST.splice(0,HIST.length-HIST_MAX)};
+function sendMsg(w){const inp=w.querySelector('[data-in]'),v=inp.value.replace(/\s+$/,'').replace(/^\n+/,'');if(!v.trim())return;inp.value='';w.querySelector('[data-send]').disabled=true;closePick(w);const m={from:ME,text:v,at:Date.now()};addMsg(w,m);remember(m);conv.started=true;
+ if(koen==='off')return;let r;const g=gen;try{r=handler(v,{from:ME,to:KOEN,nick,status:koen,history:HIST.slice(),context:kcNow()});quiet()}catch(e){console.warn(e);return}
+ Promise.resolve(r).then(x=>{if(g!==gen||x==null||x===false)return;const L=(Array.isArray(x)?x:[x]).filter(s=>typeof s==='string'&&s.trim());if(L.length)type(L)},e=>console.warn(e))}
 
 /* ---- incoming: the 2001 rules ----
-   no window      -> new-message sound, "Koen says: ..." toast, the window is created minimized with its taskbar button flashing (no focus stealing)
-   window behind  -> sound, taskbar button flashes until you switch to it (no toast)
-   window in front-> no sound; the message just appears (after "Koen is typing a message.") */
+   no window      -> new-message sound, "<nickname> says: ..." toast, the window is created minimized with its taskbar button flashing (no focus stealing)
+   window behind  -> sound, taskbar button flashes until you switch to it (no toast, on phones too: 2001's client raised the
+                     "says:" alert only for the message that opened a new conversation)
+   window in front-> no sound; the message just appears (after "Koen is typing a message.")
+   One chime per burst: the lines of one typed run (his greeting), or lines less than 5 s apart; a new conversation always rings */
 function receive(text,o={}){text=String(text==null?'':text).slice(0,2000);if(!text.trim()||st!=='on'||koen==='off')return false;
+ const from=o.from||KOEN,m={from,text,at:Date.now()};if(from===KOEN)m.nick=String(o.nick||nick);
  let w=WINS.get(CID);const fresh=!w;if(fresh){w=openConv(true);if(!w)return false}
- addMsg(w,o.from||KOEN,text);HIST.push({from:o.from||KOEN,text,at:Date.now()});conv.started=true;conv.last=`${time()} on ${date01()}`;if(!conv.typing)status(w);
+ addMsg(w,m);remember(m);conv.started=true;conv.last=`${time()} on ${date01()}`;if(!conv.typing)status(w);
  const front=isActive(w)&&!document.hidden;
- if(!front){snd('msg');if(!isActive(w)){flash(w);unread=true;setTray()}}
- if(fresh||(!isActive(w)&&X.narrow&&X.narrow())){const first=text.split('\n')[0],cut=first.length>44?first.slice(0,42).replace(/\s+\S*$/,'')+'...':first;
-  const who=(o.from||KOEN)===KOEN?nick:o.from;toast(`${ic('m-conv',16)}<span><b>${emo(who)} says:</b><br>${emo(cut)}</span>`,()=>openConv(),`${who} says: ${cut}`)}
+ if(!front){const n=performance.now(),same=!fresh&&(conv.busy&&inb.run===conv.run||n-inb.at<BURST_GAP);inb.run=conv.busy?conv.run:-1;inb.at=n;
+  if(!same)snd('msg');if(!isActive(w)){flash(w);unread=true;setTray()}}
+ if(fresh){const who=from===KOEN?m.nick:from,cut=preview(text);says=toast(saysHTML(who,cut),()=>openConv(),`${spoken(who)} says: ${spoken(cut)}`,'says')}
  return true}
 function typing(on){const was=conv.typing;conv.typing=!!on;const w=WINS.get(CID);if(w){status(w);const l=w.querySelector('[data-live]');if(l&&was!==conv.typing)l.textContent=conv.typing?`${KOEN} is typing a message.`:''}}
 /* type: show "typing" for about as long as the line takes, then receive it; lines queue up */
 /* a line over 80 characters goes out as two or three messages, split where a sentence ends */
 const split=l=>{l=String(l);if(l.length<=80)return[l];const out=[];let cur='';for(const s of l.match(/[^.!?]+(?:[.!?]+|$)\s*/g)||[l]){if(cur&&(cur+s).trim().length>80){out.push(cur.trim());cur=''}cur+=s}if(cur.trim())out.push(cur.trim());return out};
 const typeMs=l=>Math.max(1400,Math.min(7000,700+l.length*70));
-function type(lines,done){conv.queue.push(...lines.flatMap(split).map(l=>[l,null]));if(done)conv.queue[conv.queue.length-1][1]=done;if(!conv.busy)next()}
+function type(lines,done){conv.queue.push(...lines.flatMap(split).map(l=>[l,null]));if(done)conv.queue[conv.queue.length-1][1]=done;if(!conv.busy){conv.run++;next()}}
 function next(){const it=conv.queue.shift();if(!it||st!=='on'||koen==='off'){conv.busy=false;typing(false);return}conv.busy=true;
  conv.tq=later(()=>{typing(true);conv.tq=later(()=>{typing(false);receive(it[0]);if(it[1])it[1]();conv.tq=later(next,conv.queue.length?380:0)},typeMs(it[0]))},conv.queue.length||conv.replied?0:500)}
 /* the scripted 2001-Koen: the default onSend handler. A future model can replace it with Messenger.onSend(...) */
@@ -2143,7 +2207,7 @@ function onSend(fn){const old=handler;handler=typeof fn==='function'?fn:script;r
 function logon(cb){if(st==='off'){onSigned=cb||null;later(()=>signIn(false),T(1200))}else if(cb)cb()}
 function end(){clearAll();dropToasts();st='off';koen='off';unread=false;resetConv();Object.assign(conv,{started:false,met:false,nudged:false,quieted:false,replies:0,replied:0,used:new Set()});HIST.length=0;draft='';mainRect=convRect=onSigned=null;setTray()}
 const API={open,openConv:()=>openConv(),receive,typing,type,onSend,context:koenContext,logon,end,signIn:()=>signIn(true),signOut,setStatus:s=>{if(st==='on'&&['on','away'].includes(s)){koen=s;if(s==='away')hush();renderMain();updConv()}},
- state:()=>({st,koen,unread,typing:conv.typing,replies:conv.replies||0,toasts:$$('.msntw').length}),TOAST,cfg:{helloAfter:HELLO_AFTER,quietAfter:QUIET_AFTER},icons:{tray16,app32,EMO,TB}};
+ state:()=>({st,koen,nick,unread,typing:conv.typing,busy:conv.busy,replies:conv.replies||0,hist:HIST.length,toasts:$$('.msntw').length}),TOAST,cfg:{helloAfter:HELLO_AFTER,quietAfter:QUIET_AFTER},icons:{tray16,app32,EMO,TB}};
 window.Messenger=API;return API};
 })();
 
@@ -2193,7 +2257,7 @@ const PHOTO='data:image/jpeg;base64,/9j/4AAQSkZJRgABAgAAAQABAAD/4gxYSUNDX1BST0ZJ
 const WPS={hills:{name:'Green Hills',css:`url(${PHOTO}) center 62%/cover no-repeat #4A8FD8`},teal:{name:'Teal (1995)',css:'#008080'},azure:{name:'Azure',css:'#3A6EA5'},none:{name:'(None)',css:'#004E98'}};
 const S={wp:store.get('wp','hills'),scheme:store.get('scheme','blue'),style:store.get('style','xp'),saver:({on:'pipes',off:'none'})[store.get('saver','pipes')]||store.get('saver','pipes'),vol:store.get('vol',70),mute:store.get('mute',false)};
 if(!WPS[S.wp])S.wp='hills';
-const applyLook=()=>{$('#wall').style.background=WPS[S.wp].css;root.dataset.scheme=S.scheme;if(S.style==='classic')root.dataset.style='classic';else delete root.dataset.style;setTimeout(()=>{try{snapBar()}catch(e){}},0)};
+const applyLook=()=>{$('#wall').style.background=WPS[S.wp].css;if(typeof syncTheme==='function')try{syncTheme()}catch(e){}root.dataset.scheme=S.scheme;if(S.style==='classic')root.dataset.style='classic';else delete root.dataset.style;setTimeout(()=>{try{snapBar()}catch(e){}},0)};
 applyLook();
 
 /* ---------- sound ---------- */
@@ -2210,12 +2274,15 @@ const SFX={"startup":"data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjY
 const applyVol=()=>{const v=S.mute?0:S.vol/100;if(master)master.gain.value=v*v*1.3;dialAudio.volume=Math.min(1,v*v*1.3)*.85};
 const ac=()=>{try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.connect(AC.destination);applyVol();
  Object.entries(SFX).forEach(([k,u])=>{try{const b=atob(u.slice(u.indexOf(',')+1)),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);BUF[k]=new Promise(r=>AC.decodeAudioData(a.buffer,r,()=>r(null))).then(x=>BUF[k]=x)}catch(e){}})}
- if(AC.state==='suspended')AC.resume()}catch(e){}return AC};
+ if(AC.state!=='running')AC.resume()}catch(e){}return AC};  /* 'suspended', or iOS 'interrupted' after switching apps */
 /* iOS unlocks audio only from touchend/click/keydown, not pointerdown */
 ['touchend','click','keydown'].forEach(ev=>addEventListener(ev,()=>{if(AC&&AC.state!=='running')try{AC.resume()}catch(e){}},{capture:true,passive:true}));
 /* play a recorded sound; quick UI sounds are skipped if not decoded yet, chimes wait for it */
 const PLAYED=[];
-const play=(k,v=1,wait,ramp=.003)=>{if(!ac())return;PLAYED.push(k);const go_=b=>{if(!b||!AC)return;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;const t=AC.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+ramp);s.connect(g).connect(master);s.start(t)};const b=BUF[k];if(b instanceof AudioBuffer)go_(b);else if(b&&wait)b.then(go_)};
+/* a sound plays on time or not at all: while the audio is paused (iOS after switching apps) a started sound would wait and then go off late,
+   together with every other one, at the next tap. So it plays only if the audio is (back) running within 250 ms */
+const play=(k,v=1,wait,ramp=.003)=>{if(!ac())return;PLAYED.push(k);const go_=b=>{if(!b||!AC)return;const fire=()=>{const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;const t=AC.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+ramp);s.connect(g).connect(master);s.start(t)};
+ if(AC.state==='running')fire();else{const t0=performance.now();try{AC.resume().then(()=>{if(AC.state==='running'&&performance.now()-t0<250)fire()},()=>{})}catch(e){}}};const b=BUF[k];if(b instanceof AudioBuffer)go_(b);else if(b&&wait)b.then(go_)};
 /* the default scheme, as it was: sounds for logon/off, startup/shutdown, balloons, message boxes, Explorer navigation and the Recycle Bin. Menus, windows and the Start button stay silent. */
 const SND={startup:()=>play('startup',1,1),logon:()=>play('logon',1,1),logoff:()=>play('logoff',1,1),shutdown:()=>play('shutdown',1,1),ding:()=>play('ding',.7),pop:()=>play('pop',.9),click:()=>play('click',1.4,0,.0005),crumple:()=>play('crumple',1.25)};
 const playDial=()=>{ac();applyVol();try{dialAudio.currentTime=0}catch(e){}const p=dialAudio.play();if(p&&p.catch)p.catch(()=>{})};
@@ -2345,11 +2412,13 @@ function renderTasks(){const ws=[...WINS.values()].filter(w=>w._o.task!==false),
  while(!fits(n)){let best=null;G.forEach(g=>{if(!fold.has(g.k[0])&&g.ws.length>1&&(!best||g.ws.length>best.ws.length))best=g});if(!best)break;fold.add(best.k[0]);n-=best.ws.length-1}
  const items=[],seen=new Set();ws.forEach(w=>{const key=KIND(w)[0];if(!fold.has(key))items.push({w});else if(!seen.has(key)){seen.add(key);items.push({g:G.get(key)})}});
  const on=w=>w===active&&w.dataset.state==='open';
- /* still too many: one row at a time; the row with the active window's button comes into view when you switch windows */
- const AW=coarse()?24:19,paged=items.length>1&&!fits(items.length),per=paged?Math.max(1,Math.floor((W-AW+gap)/(min+gap))):items.length||1,pages=Math.max(1,Math.ceil(items.length/per));
+ /* still too many: one row at a time; the row with the active window's button comes into view when you switch windows.
+    AW: the room the arrows take. On touch it includes the 18 px their (invisible) hit area reaches to the left, so a thumb on an arrow never lands on a button;
+    the row is fitted 1 px short so rounding never makes it overflow */
+ const AW=coarse()?40:19,RW=W-AW-1,paged=items.length>1&&!fits(items.length),per=paged?Math.max(1,Math.floor((RW+gap)/(min+gap))):items.length||1,pages=Math.max(1,Math.ceil(items.length/per));
  if(active!==tAct){tAct=active;const i=items.findIndex(it=>it.w?it.w===active:it.g.ws.includes(active));if(i>=0)tPage=Math.floor(i/per)}
  tPage=Math.max(0,Math.min(pages-1,tPage));
- tasksEl.classList.toggle('paged',paged);if(paged)tasksEl.style.setProperty('--tw',Math.max(min,Math.floor((W-AW-(per-1)*gap)/per))+'px');
+ tasksEl.classList.toggle('paged',paged);if(paged)tasksEl.style.setProperty('--tw',Math.max(min,Math.floor((RW-(per-1)*gap)/per))+'px');
  const html=items.slice(tPage*per,tPage*per+per).map(it=>{
   if(it.w){const w=it.w,[fc,fs]=flashBits(w._flash&&w);return`<button class="task${fc}"${fs} data-task="${w._o.id}" data-tip="${esc(w._o.title)}" aria-pressed="${on(w)}">${ic(w._o.icon||'i-window')}<span>${esc(w._o.title)}</span></button>`}
   const g=it.g,[key,name,icon]=g.k,fw=g.ws.filter(w=>w._flash).sort((a,b)=>(a._flashAt||0)-(b._flashAt||0))[0],[fc,fs]=flashBits(fw),open=!$('#ctx').hidden&&$('#ctx').dataset.grp===key;
@@ -3037,6 +3106,24 @@ function startSaver(kind){stopSaver();kind=svKind(kind||S.saver);saverOn=true;sa
  if(kind!=='koenos'){saverStop=SAVERS[kind].start(s,svOpts(()=>saverOn&&s._id===id));return}
  const hop=()=>{m.style.opacity=0;setTimeout(()=>{if(!saverOn||s._id!==id)return;m.style.left=Math.random()*Math.max(0,innerWidth-m.offsetWidth)+'px';m.style.top=Math.random()*Math.max(0,innerHeight-m.offsetHeight)+'px';m.style.opacity=1},1300)};hop();saverIv=setInterval(hop,7000)}
 function stopSaver(){saverOn=false;clearInterval(saverIv);const s=$('#saver');s._id=0;if(saverStop){saverStop();saverStop=null}s.hidden=true;$('#saverMark').style.opacity=0}
+
+/* ---------- the browser's own bar (theme-color) matches the top edge of what is on screen: black for boot, shutdown, "safe to turn off" and the
+   screen saver; the welcome screen's dark blue band (also on the shutting-down screen); on the desktop the wallpaper's top edge (for the hills photo,
+   its sky as it is cropped at this size). Set only when the value changes, so the bar never flickers between two ---------- */
+const themeMeta=$('meta[name=theme-color]');let themeNow=themeMeta?themeMeta.getAttribute('content'):'',skyImg=null,skyAt='',skyC='#8EB3D3';
+const WP_TOP={teal:'#008080',azure:'#3A6EA5',none:'#004E98'};
+function skyTop(){if(!skyImg){skyImg=new Image();skyImg.onload=()=>syncTheme();skyImg.src=PHOTO}
+ const W=innerWidth,H=innerHeight,k0=W+'x'+H;if(!skyImg.naturalWidth||skyAt===k0)return skyC;
+ try{const iw=skyImg.naturalWidth,ih=skyImg.naturalHeight,k=Math.max(W/iw,H/ih),sw=W/k,sy=Math.max(0,(ih-H/k)*.62);
+  const c=document.createElement('canvas');c.width=16;c.height=1;const x=c.getContext('2d');x.drawImage(skyImg,(iw-sw)/2,sy,sw,Math.max(1,3/k),0,0,16,1);
+  const d=x.getImageData(0,0,16,1).data,a=[0,0,0];for(let i=0;i<d.length;i+=4)for(let j=0;j<3;j++)a[j]+=d[i+j];
+  skyC='#'+a.map(v=>Math.round(v/16).toString(16).padStart(2,'0')).join('').toUpperCase();skyAt=k0}catch(e){}
+ return skyC}
+function syncTheme(){if(!themeMeta)return;const up=id=>{const e=$('#'+id);return!!e&&!e.hidden};
+ const c=up('saver')||up('boot')||up('black')?'#000000':up('welcome')||up('shut')?'#00309C':WP_TOP[S.wp]||skyTop();
+ if(c!==themeNow){themeNow=c;themeMeta.setAttribute('content',c)}}
+{const mo=new MutationObserver(syncTheme);['saver','boot','black','welcome','shut'].forEach(id=>{const e=$('#'+id);if(e)mo.observe(e,{attributes:true,attributeFilter:['hidden']})});
+ let rq=0;addEventListener('resize',()=>{if(!rq)rq=requestAnimationFrame(()=>{rq=0;syncTheme()})});syncTheme()}
 
 boot(true);
 window.__kv={msn:MSN,gain:()=>master?master.gain.value:null,boot,PLAYED,snd:()=>Object.fromEntries(Object.entries(BUF).map(([k,v])=>[k,v&&v.duration?+v.duration.toFixed(2):String(v)])),openApp,logon,power,startSaver,stopSaver,saverStats:()=>saverStop&&saverStop.stats(),WINS,balloon,finishDial:()=>{const w=WINS.get('dial');if(w)finishDial(w)}};
