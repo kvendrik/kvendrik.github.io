@@ -5,10 +5,16 @@
 //   <repo>/public/portals/workshop/   index.html (with <base href="../">), workshop.js
 //   <repo>/public/portals/assets/     everything both load: textures, models/, sounds/, fonts
 //   <repo>/public/portals/llms/       SKILL.md, RESEARCH.md and the notes
-//   <repo>/portals/                   the source (MIT), not served
+//   <repo>/portals/                   the source (MIT), not served; with pages/ (the page fragments) and release/ (site/,
+//                                     exclude.json, tools.json): the release's own inputs, so a checkout can make the next one
+// Inputs come from the working copy (<root>/port/out, port/ws, release/, tools/, the notes); any that is missing there is
+// taken from the repository's last release instead (portals/pages, portals/release, portals/*.md, portals/tools,
+// public/portals/llms.md), so a fresh working copy needs only the source and its builds. The working copy wins where both
+// exist: it is where pages and notes are edited, and the release writes what it used back into the repository.
 // Every file is copied fresh into new folders; it refuses to run if anything private is left in what it wrote.
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
 import { fileURLToPath } from "node:url";
 
 const S = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."); // the project root (scratchpad)
@@ -16,17 +22,35 @@ if (!process.argv[2]) throw new Error("usage: node tools/release.mjs <website re
 const REPO = path.resolve(process.argv[2]);
 const OUT = path.resolve(process.env.OUT_DIR || path.join(S, "port/out")), WS = path.resolve(process.env.WS_DIR || path.join(S, "port/ws"));
 const PUB = path.join(REPO, "public/portals"), SRC = path.join(REPO, "portals");
-const EXCLUDE = new Set(JSON.parse(fs.existsSync(path.join(S, "release/exclude.json")) ? fs.readFileSync(path.join(S, "release/exclude.json"), "utf8") : "[]"));
+// The repository's last release, staged before it is wiped below: the fallback for any input the working copy lacks.
+const STAGE = fs.mkdtempSync(path.join(os.tmpdir(), "portals-release-"));
+if (fs.existsSync(SRC)) fs.cpSync(SRC, path.join(STAGE, "portals"), { recursive: true });
+if (fs.existsSync(path.join(PUB, "llms.md"))) fs.copyFileSync(path.join(PUB, "llms.md"), path.join(STAGE, "llms.md"));
+// input(working-copy path, staged path): the first that exists (null if neither does). Paths: absolute, or relative to
+// the working copy's root and to the stage.
+const used = [];
+function input(mine, staged) {
+  const a = path.isAbsolute(mine) ? mine : path.join(S, mine), b = staged && path.join(STAGE, staged);
+  const hit = fs.existsSync(a) ? a : b && fs.existsSync(b) ? b : null;
+  if (hit === b && b) used.push(`${staged} (from the repository's last release)`);
+  return hit;
+}
+const exclusions = input("release/exclude.json", "portals/release/exclude.json");
+const EXCLUDE = new Set(JSON.parse(exclusions ? fs.readFileSync(exclusions, "utf8") : "[]"));
 
 const rm = (p) => fs.rmSync(p, { recursive: true, force: true });
 const mk = (p) => fs.mkdirSync(p, { recursive: true });
 let copied = 0;
-function copy(from, to, filter = () => true) {
+function copy(from, to, filter = () => true, seen = new Set()) {
   const st = fs.statSync(from); // follows symlinks
   if (st.isDirectory()) {
+    // A link back into a folder already being copied (out/assets/assets → out/assets) would recurse forever: skip it.
+    const real = fs.realpathSync(from);
+    if (seen.has(real)) return console.warn(`skipped a link back into itself: ${from}`);
+    const inner = new Set(seen).add(real);
     for (const n of fs.readdirSync(from)) {
       if (n === ".DS_Store" || n === "__pycache__" || n === "node_modules" || n === ".git") continue;
-      copy(path.join(from, n), path.join(to, n), filter);
+      copy(path.join(from, n), path.join(to, n), filter, inner);
     }
     return;
   }
@@ -37,7 +61,8 @@ function copy(from, to, filter = () => true) {
 }
 // Asset paths in the bundles are relative to the page ("sounds/…", "models/…", "assets/…"); on the site every one lives
 // under assets/.
-const rewrite = (js) => js.replace(/(["'`])(models|sounds)\//g, "$1assets/$2/");
+// Only a path with something after the folder: a bare "models/" is the workshop's Models page (wsNav.tsx), not an asset.
+const rewrite = (js) => js.replace(/(["'`])(models|sounds)\/(?!["'`])/g, "$1assets/$2/");
 
 rm(PUB);
 rm(SRC);
@@ -49,7 +74,7 @@ const assetOk = (f) => !excluded(f) && !/\.(py|txt|md|orig|bak)$/.test(f) || /CR
 copy(path.join(OUT, "assets"), path.join(PUB, "assets"), assetOk);
 // A folder of ws/ can also be one of the workshop's pages (ws/models/ is the model viewer's, beside the models): its
 // page, script and style are published with the pages (3. below), not as assets.
-const pageFile = (f) => /\.(html|js|css)$/.test(f) && fs.existsSync(path.join(path.dirname(f), "index.html"));
+const pageFile = (f) => /\.(html|js|css)$/.test(f) && (fs.existsSync(path.join(path.dirname(f), "index.html")) || (path.dirname(path.dirname(f)) === WS && fs.existsSync(path.join(STAGE, "portals/pages/ws", path.basename(path.dirname(f)), "index.html"))));
 for (const b of [OUT, WS]) for (const d of ["models", "sounds"]) if (fs.existsSync(path.join(b, d))) copy(path.join(b, d), path.join(PUB, "assets", d), (f) => assetOk(f) && !pageFile(f));
 
 // 2. The game.
@@ -94,8 +119,11 @@ function meta(title, desc, url) {
 `;
 }
 const noTitle = (h) => h.replace(/<title>[^<]*<\/title>\s*/, "").replace(/<meta name="description"[^>]*>\s*/g, "");
-for (const f of fs.readdirSync(path.join(S, "release/site"))) copy(path.join(S, "release/site", f), path.join(PUB, f));
-fs.writeFileSync(path.join(PUB, "index.html"), page(noTitle(fs.readFileSync(path.join(OUT, "index.html"), "utf8")).replace('href="credits.md"', 'href="credits/"'),
+const SITE = input("release/site", "portals/release/site");
+for (const f of fs.readdirSync(SITE)) copy(path.join(SITE, f), path.join(PUB, f));
+const PAGES = {}; // the page fragments used, by their path under portals/pages/
+PAGES["out/index.html"] = input(path.join(OUT, "index.html"), "portals/pages/out/index.html");
+fs.writeFileSync(path.join(PUB, "index.html"), page(noTitle(fs.readFileSync(PAGES["out/index.html"], "utf8")).replace('href="credits.md"', 'href="credits/"'),
   meta("Portals", "A first-person portal game concept that runs in the browser: wake in a buried cistern, find the portals, find the way out.", "https://kvendrik.com/portals/")));
 copy(path.join(OUT, "credits.md"), path.join(PUB, "credits.md"));
 // /portals/credits/: credits.md set as a plain page, rebuilt from the .md every release.
@@ -109,7 +137,8 @@ mk(path.join(PUB, "workshop"));
 for (const f of fs.readdirSync(WS)) {
   if (/\.(js|css)$/.test(f)) fs.writeFileSync(path.join(PUB, "workshop", f), rewrite(fs.readFileSync(path.join(WS, f), "utf8")));
 }
-let wh = fs.readFileSync(path.join(WS, "index.html"), "utf8");
+PAGES["ws/index.html"] = input(path.join(WS, "index.html"), "portals/pages/ws/index.html");
+let wh = fs.readFileSync(PAGES["ws/index.html"], "utf8");
 wh = wh.replace(/(src|href)="(?!https?:|\/|#|\.\.\/|data:)([^"]+\.(?:js|css))"/g, (m, a, f) => `${a}="workshop/${f}"`);
 fs.writeFileSync(path.join(PUB, "workshop/index.html"), page(noTitle(wh), '<base href="../">\n' +
   meta("Portals workshop", "Play Portals from the start and tune its sounds, music and feel as you go, then copy the settings.", "https://kvendrik.com/portals/workshop/")));
@@ -118,11 +147,13 @@ fs.writeFileSync(path.join(PUB, "workshop/index.html"), page(noTitle(wh), '<base
 // /portals/workshop/<dir>/ needs "../../" to reach /portals/), their scripts and styles load as "workshop/<dir>/<file>",
 // and each keeps its own title and description. Cache busting and the privacy check below cover them as every page.
 for (const d of fs.readdirSync(WS, { withFileTypes: true })) {
-  if (!d.isDirectory() || !fs.existsSync(path.join(WS, d.name, "index.html"))) continue;
+  const pageHtml = d.isDirectory() && input(path.join(WS, d.name, "index.html"), `portals/pages/ws/${d.name}/index.html`);
+  if (!pageHtml) continue;
+  PAGES[`ws/${d.name}/index.html`] = pageHtml;
   const from = path.join(WS, d.name), to = path.join(PUB, "workshop", d.name);
   mk(to);
   for (const f of fs.readdirSync(from)) if (/\.(js|css)$/.test(f)) fs.writeFileSync(path.join(to, f), rewrite(fs.readFileSync(path.join(from, f), "utf8")));
-  let h = fs.readFileSync(path.join(from, "index.html"), "utf8");
+  let h = fs.readFileSync(pageHtml, "utf8");
   const title = h.match(/<title>([^<]*)<\/title>/)?.[1] ?? d.name, desc = h.match(/<meta name="description" content="([^"]*)"/)?.[1] ?? "";
   h = h.replace(/<base href="((?:\.\.\/)*)">/, (m, up) => `<base href="${up}../">`);
   h = h.replace(new RegExp(`(src|href)="${d.name}/([^"]+\\.(?:js|css))"`, "g"), (m, a, f) => `${a}="workshop/${d.name}/${f}"`);
@@ -130,20 +161,35 @@ for (const d of fs.readdirSync(WS, { withFileTypes: true })) {
 }
 
 // 4. Docs for agents.
-copy(path.join(S, "release/llms.md"), path.join(PUB, "llms.md"));
-const docs = { "SKILL.md": "SKILL.md", "RESEARCH.md": "RESEARCH.md", "MODELS-SKILL.md": "MODELS-SKILL.md", "DECISIONS.md": "DECISIONS.md", "port/LEVEL-STATUS.md": "LEVEL.md", "port/CHARACTER-FEEL.md": "CHARACTER-FEEL.md", "port/KNIFE-NOTES.md": "KNIFE-NOTES.md" };
-for (const [from, to] of Object.entries(docs)) if (fs.existsSync(path.join(S, from))) copy(path.join(S, from), path.join(PUB, "llms", to));
+copy(input("release/llms.md", "llms.md"), path.join(PUB, "llms.md"));
+const docs = { "SKILL.md": "SKILL.md", "RESEARCH.md": "RESEARCH.md", "MODELS-SKILL.md": "MODELS-SKILL.md", "DECISIONS.md": "DECISIONS.md", "port/LEVEL-STATUS.md": "LEVEL.md", "port/CHARACTER-FEEL.md": "CHARACTER-FEEL.md", "port/KNIFE-NOTES.md": "KNIFE-NOTES.md", "port/TIMELINE.md": "TIMELINE.md" };
+const doc = (from) => input(from, "portals/" + path.basename(from)); // the notes: port/X.md and X.md are both portals/X.md
+for (const [from, to] of Object.entries(docs)) if (doc(from)) copy(doc(from), path.join(PUB, "llms", to));
 
 // 5. The source (MIT), not served.
 const srcOk = (f) => !/\.(orig|bak|pyc)$/.test(f) && !/_dbg|\.cjs$/.test(f);
 copy(path.join(S, "port/src"), path.join(SRC, "src"), srcOk);
 copy(path.join(S, "port/test"), path.join(SRC, "test"), (f) => f.endsWith(".ts") && !/_dbg/.test(f));
 copy(path.join(S, "port/tools"), path.join(SRC, "tools/port"), srcOk);
-for (const f of ["package.json", "package-lock.json", "LICENSE-codevember.txt", "STATUS.md", "LEVEL-STATUS.md", "CHARACTER-FEEL.md", "KNIFE-NOTES.md"]) if (fs.existsSync(path.join(S, "port", f))) copy(path.join(S, "port", f), path.join(SRC, f));
-for (const f of ["SKILL.md", "RESEARCH.md", "MODELS-SKILL.md", "DECISIONS.md"]) if (fs.existsSync(path.join(S, f))) copy(path.join(S, f), path.join(SRC, f));
-for (const f of JSON.parse(fs.readFileSync(path.join(S, "release/tools.json"), "utf8"))) copy(path.join(S, "tools", f), path.join(SRC, "tools", f));
-copy(path.join(S, "release/LICENSE"), path.join(SRC, "LICENSE"));
-copy(path.join(S, "release/README.md"), path.join(SRC, "README.md"));
+for (const f of ["package.json", "package-lock.json", "LICENSE-codevember.txt", "STATUS.md", "LEVEL-STATUS.md", "CHARACTER-FEEL.md", "KNIFE-NOTES.md", "TIMELINE.md"]) {
+  const from = input(path.join("port", f), "portals/" + f);
+  if (from) copy(from, path.join(SRC, f));
+}
+for (const f of ["SKILL.md", "RESEARCH.md", "MODELS-SKILL.md", "DECISIONS.md"]) if (doc(f)) copy(doc(f), path.join(SRC, f));
+const toolList = input("release/tools.json", "portals/release/tools.json");
+for (const f of JSON.parse(fs.readFileSync(toolList, "utf8"))) {
+  const from = input(path.join("tools", f), "portals/tools/" + f);
+  if (from) copy(from, path.join(SRC, "tools", f));
+  else console.warn(`tools.json lists ${f}, found in neither the working copy nor the last release`);
+}
+copy(input("release/LICENSE", "portals/LICENSE"), path.join(SRC, "LICENSE"));
+copy(input("release/README.md", "portals/README.md"), path.join(SRC, "README.md"));
+// The release's own inputs, so the next release can be made from a checkout: the page fragments (portals/pages/, the
+// same paths as under port/), the site's extra files and the two lists (portals/release/).
+for (const [rel, from] of Object.entries(PAGES)) copy(from, path.join(SRC, "pages", rel));
+copy(SITE, path.join(SRC, "release/site"));
+if (exclusions) copy(exclusions, path.join(SRC, "release/exclude.json"));
+copy(toolList, path.join(SRC, "release/tools.json"));
 // tools refer to the project root by its absolute session path; make it relative to the tool
 for (const f of walk(path.join(SRC, "tools"))) {
   if (!/\.(js|mjs|cjs|py|sh)$/.test(f)) continue;
@@ -175,10 +221,13 @@ for (const f of [...walk(PUB), ...walk(SRC)]) {
 }
 if (hits.length) {
   console.error("PRIVATE DETAILS LEFT:\n" + hits.join("\n"));
+  fs.rmSync(STAGE, { recursive: true, force: true });
   process.exit(1);
 }
 const size = walk(PUB).reduce((a, f) => a + fs.statSync(f).size, 0);
 const big = walk(PUB).filter((f) => fs.statSync(f).size > 25e6);
+fs.rmSync(STAGE, { recursive: true, force: true });
+if (used.length) console.log("taken from the repository's last release (missing in the working copy):\n  " + [...new Set(used)].join("\n  "));
 console.log(`release: ${copied} files, public ${(size / 1e6).toFixed(1)} MB${big.length ? `, OVER 25 MB: ${big.join(", ")}` : ""}`);
 
 function walk(d) {

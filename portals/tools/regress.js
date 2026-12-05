@@ -1,12 +1,15 @@
 // Regression check for Portal Rooms (game) and the Portal Workshop. Run before every publish:
 //   node tools/regress.js            (both)     node tools/regress.js game|workshop
-// Serves scratchpad/port/out and scratchpad/port/ws as https://local.test, maps the three CDN to the local install,
+// Serves the game and workshop builds (PORT below: <root>/port or <root>) as https://local.test, maps the three CDN to the local install,
 // drives the real pages in headless Chromium (WebGL 2 fallback) and prints PASS/FAIL per check.
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
-const S = '..';
+// The working copy's root: PORTALS_ROOT, else the folder above this script. The builds are in <root>/port/out and
+// port/ws there, or in <root>/out and <root>/ws in a checkout of the repository's portals/ folder.
+const S = process.env.PORTALS_ROOT || path.resolve(__dirname, '..');
+const PORT = fs.existsSync(path.join(S, 'port', 'src')) ? path.join(S, 'port') : S;
 const THREE_ROOT = S + '/npm/node_modules/three';
-const PORT_THREE = S + '/port/node_modules/three';
+const PORT_THREE = PORT + '/node_modules/three';
 const NOISE = /GL Driver|Feedback loop|THREE\.Clock|WebGPU is not available|GPU stall/;
 const results = [];
 // Every file a page asked for, by root: written out at the end, so a publish can be checked to carry all of them
@@ -45,7 +48,7 @@ async function open(browser, root) {
 
 async function game(browser) {
   console.log('\n== Game');
-  const { page, errors, missing } = await open(browser, S + '/port/out');
+  const { page, errors, missing } = await open(browser, PORT + '/out');
   const t0 = Date.now();
   await page.goto('https://local.test/#hall');
   const ready = await page.waitForFunction(() => window.__portalReady, null, { timeout: 180000 }).then(() => true, () => false);
@@ -152,7 +155,7 @@ async function game(browser) {
 // toward it makes it vanish and starts finding the power.
 async function cistern(browser) {
   console.log('\n== Cistern (default start)');
-  const { page, errors, missing } = await open(browser, S + '/port/out');
+  const { page, errors, missing } = await open(browser, PORT + '/out');
   await page.goto('https://local.test/');
   const ready = await page.waitForFunction(() => window.__portalReady, null, { timeout: 180000 }).then(() => true, () => false);
   check('C1 the game starts in the cistern', ready && (await page.evaluate(() => window.__portalState.state.feet.y > 0.6)));
@@ -191,7 +194,7 @@ async function cistern(browser) {
 // what changed.
 async function workshop(browser) {
   console.log('\n== Workshop');
-  const { page, errors, missing } = await open(browser, S + '/port/ws');
+  const { page, errors, missing } = await open(browser, PORT + '/ws');
   await page.goto('https://local.test/');
   const ready = await page.waitForFunction(() => window.__portalReady, null, { timeout: 240000 }).then(() => true, () => false);
   check('W1 loads the game, in the cistern', ready && (await page.evaluate(() => window.__portalState.state.feet.y > 0.6)));
