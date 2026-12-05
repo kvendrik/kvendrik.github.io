@@ -165,12 +165,12 @@ async function cistern(browser) {
   const playText = await page.evaluate(() => document.getElementById('play').textContent.trim());
   await page.evaluate(() => document.getElementById('load').click());
   await page.waitForTimeout(400);
-  // (The opening walks him in from the click now (intro.ts WALK_AT 0): so W and A held must add nothing to his own walk,
-  // straight ahead (-z) at no more than INTRO.walkV: no sideways step, and no further than that walk could take him.)
-  const yaw0 = await page.evaluate(() => [...window.__portalState.state.feet.toArray(), window.__intro.t]);
+  // (He stands still through the opening, his back to the sealed doorway, INTRO.startFromWall in from it (5 Dec: the
+  // walk-in removed; the entry's face is at z 9.8 in levels/cistern.level.json): W and A held move him nowhere.)
+  const yaw0 = await page.evaluate(() => window.__portalState.state.feet.toArray());
   await page.keyboard.down('KeyW'); await page.keyboard.down('KeyA'); await page.waitForTimeout(1500); await page.keyboard.up('KeyA'); await page.keyboard.up('KeyW');
-  const op = await page.evaluate(() => ({ phase: window.__intro.phase, cin: window.__intro.cinematic, bars: document.getElementById('bars').classList.contains('on'), feet: window.__portalState.state.feet.toArray(), t: window.__intro.t, walkV: window.__INTRO.walkV }));
-  const still = Math.abs(op.feet[0] - yaw0[0]) < 0.05 && op.feet[2] - yaw0[2] < 0.05 && yaw0[2] - op.feet[2] <= op.walkV * (op.t - yaw0[3]) + 0.05;
+  const op = await page.evaluate(() => ({ phase: window.__intro.phase, cin: window.__intro.cinematic, bars: document.getElementById('bars').classList.contains('on'), feet: window.__portalState.state.feet.toArray(), t: window.__intro.t, fromWall: window.__INTRO.startFromWall }));
+  const still = Math.hypot(op.feet[0] - yaw0[0], op.feet[2] - yaw0[2]) < 0.05 && Math.abs(op.feet[2] - (9.8 - op.fromWall)) < 0.05;
   check('C1b click to play opens the letterboxed opening; W does nothing during it', playText === 'Click to play' && op.phase === 'playing' && op.cin && op.bars && still, JSON.stringify({ playText, ...op, still }));
   await page.evaluate(() => window.__skipIntro());
   const lure = await page.evaluate(() => { const p = window.__portalState.portals[0]; return { s: p.state, twin: !!p.twin, size: p.size, pos: p.pos.toArray() }; });
