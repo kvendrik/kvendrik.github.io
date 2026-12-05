@@ -53,8 +53,9 @@ h1 em{font-style:italic}
 .rec b{width:8px;height:8px;border-radius:50%;background:#fff;animation:blink 1s steps(2) infinite}
 @keyframes blink{50%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.rec b{animation:none}}
-.meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--rule);margin-top:24px}
+.meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--rule);margin-top:24px}
 .meta div{padding:10px 0}
+@media(max-width:560px){.meta{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .meta strong{display:block;font:400 clamp(24px,4vw,32px)/1.1 var(--f-display);font-variant-numeric:tabular-nums;white-space:nowrap}
 
 /* timeline: filmstrip, shaded outside the clip, handles that sit outside the clip so they never overlap */
@@ -145,6 +146,7 @@ button:focus-visible{outline:2px solid var(--rec);outline-offset:2px}
     </div>
     <div class="meta" id="meta">
       <div><span class="lab">Resolution</span><strong id="sRes">—</strong></div>
+      <div><span class="lab">Frames/s</span><strong id="sFps">—</strong></div>
       <div><span class="lab">Time</span><strong id="sTime">0:00</strong></div>
       <div><span class="lab">Size</span><strong id="sSize">0 MB</strong></div>
     </div>
@@ -225,7 +227,23 @@ let rec = null, streams = [], actx = null, bytes = 0, t0 = 0, timer = 0, blob = 
 const say = (t, warn) => { delete $('msg').dataset.res; $('msg').textContent = t; $('msg').className = 'msg' + (warn ? ' warn' : ''); $('msg').hidden = !t; };
 const clock = ms => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const mb = n => n < 102400 ? Math.max(1, Math.round(n / 1024)) + ' KB' : n >= 1073741824 ? (n / 1073741824).toFixed(2) + ' GB' : (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB';
-function tick() { const t = clock(Date.now() - t0); $('sTime').textContent = t; $('bt').textContent = 'REC ' + t; $('sSize').textContent = mb(bytes); }
+function tick() { const t = clock(Date.now() - t0); $('sTime').textContent = t; $('bt').textContent = 'REC ' + t; $('sSize').textContent = mb(bytes); frames(); }
+// Live frame rate of the captured tab. Chrome sends a tab's picture only when it changes, so a still
+// page reads near 0; a moving one should read close to 60. Dropped frames mean the computer can't keep up.
+let liveTrack = null, lastF = null, drops = [];
+function frames() {
+  const st = liveTrack && liveTrack.stats; if (!st) return;
+  const now = performance.now(), f = { t: now, total: st.totalFrames, lost: st.discardedFrames };
+  if (lastF && now - lastF.t > 300) {
+    const dt = (now - lastF.t) / 1000, made = f.total - lastF.total, lost = f.lost - lastF.lost;
+    $('sFps').textContent = Math.round(Math.max(0, made - lost) / dt);
+    drops.push(made > 0 ? lost / made : 0); if (drops.length > 6) drops.shift();
+    if (drops.length === 6 && drops.every(x => x > 0.25) && ($('msg').hidden || $('msg').dataset.res)) {
+      say(`Your computer can’t keep up with ${opt.res.split('x')[1]}p right now, so frames are being dropped. A lower quality will record more smoothly.`, true);
+    }
+  }
+  if (!lastF || now - lastF.t > 300) lastF = f;
+}
 
 document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || rec) return;
@@ -307,6 +325,8 @@ async function start() {
   const mine = []; bytes = 0;
   try { rec = new MediaRecorder(new MediaStream([v, ...audioTracks]), { mimeType: fmt[0], videoBitsPerSecond: BITRATE[w], audioBitsPerSecond: 192000, videoKeyFrameIntervalDuration: 2000 }); }
   catch (e) { cleanup(); return say('Recorder failed: ' + e.message, true); }
+  rec.onerror = e => say('The recorder hit a problem and stopped: ' + ((e.error && (e.error.message || e.error.name)) || 'unknown error') + '. What it recorded until then is kept below.', true);
+  liveTrack = v; lastF = null; drops = []; $('sFps').textContent = '—';
   rec.ondataavailable = e => { if (e.data.size) { mine.push(e.data); bytes += e.data.size; } };
   loadMB().catch(() => {});
   rec.onstop = async () => {
@@ -373,7 +393,7 @@ function cleanup() {
   clearInterval(timer); if (t0) tick();
   streams.forEach(s => s.getTracks().forEach(t => t.stop())); streams = [];
   if (actx) actx.close(); actx = null; rec = null;
-  pv.srcObject = null; $('badge').hidden = true;
+  pv.srcObject = null; $('badge').hidden = true; liveTrack = null;
   $('go').textContent = '● Start recording'; $('go').classList.remove('stop');
 }
 
@@ -460,6 +480,11 @@ async function setupEdit() {
     const at = await input.getPrimaryAudioTrack();
     if (at) srcA = (await at.computePacketStats(500)).averageBitrate || 0;
     srcV = Math.max(3e5, blob.size * 8 / dur - srcA);
+    // a recording with hardly any new frames looks like a still; say so instead of leaving it a mystery
+    const vs = await vt.computePacketStats();
+    if (dur > 5 && vs.packetCount / dur < 3 && !$('msg').classList.contains('warn')) {
+      say(`This recording has only ${vs.packetCount} frames in ${Math.round(dur)} s, so it plays as a near still picture. Chrome sends a tab’s picture only when it changes on screen: if that tab was moving while you recorded, Chrome stopped capturing it. Keep an eye on Frames/s while recording.`, true);
+    }
   } catch (e) { console.warn(e); if (!MB) noTools = true; }
   if (tj !== thumbJob) return;
   if (noTools) return toolsMissing();
