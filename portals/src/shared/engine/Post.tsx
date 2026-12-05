@@ -54,6 +54,8 @@ export const HAZE_LAYER = 10;
 // How far away the lens is focused. A day that asks for depth of field keeps this up to date.
 export const focusDistance = uniform(12);
 export const focusBlur = uniform(1);
+// Port: whether the frame now has depth of field, and its range (the door's view blurs itself to match: ours/doorDof.ts).
+export const postFlags = { dof: false, range: 2, sharpSky: false };
 // A scene can draw straight to the screen while it has nothing for the passes to do, such as a flat page. Off unless a
 // scene sets it, and that scene clears it when it goes.
 export const postBypass = { current: false };
@@ -234,6 +236,7 @@ export function Post({
   );
 
   const { stack, tuners, hazeDepth, sceneDepth } = useMemo(() => {
+    postFlags.dof = false;
     const backendIsWebGPU = (gl.backend as any).isWebGPUBackend === true;
     const tier: QualityTier = backendIsWebGPU ? quality : "low";
     const stack = new THREE.RenderPipeline(gl as any);
@@ -347,6 +350,7 @@ export function Post({
     }
 
     if (depthOfField && (tier !== "low" || depthOfField.onLow)) {
+      Object.assign(postFlags, { dof: !depthOfField.blurScale && !depthOfField.depth, range: depthOfField.range, sharpSky: !!depthOfField.sharpSky });
       const seen = scenePass.getViewZNode() as any;
       const viewZ = depthOfField.depth ? depthOfField.depth(seen) : seen;
       const depth = isSky ? isSky.select((focusDistance as any).negate(), viewZ) : viewZ;

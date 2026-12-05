@@ -12,7 +12,7 @@ import { bindCurve } from "../layers/model";
 import { bind, curveKeys, derived, num } from "../targets";
 
 const W = window as unknown as Record<string, any>;
-const LOOK_KEYS = ["As the black lifts", "Still, before the walk", "Walking: eyes to the floor ahead", "Slowing: the look starts", "Up and left, to the light", "Across the high wall", "The gallery and the doorway"];
+const LOOK_KEYS = ["Out of the black, walking: eyes low", "The room clears: the eyes lift, the turn begins", "Up and left to the light, a touch past", "Held on the light (he has stopped)", "Across the high wall", "Held there through the line", "The gallery and the doorway"];
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const v = (key: string, name: string, unit: "s" | "m" | "m/s" | "rad" | "×" | "", note?: string) => num(INTRO as unknown as Record<string, any>, key, { name, file: "intro.ts", unit, note });
 

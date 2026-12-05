@@ -25,7 +25,7 @@ import { cisternListener, cisternSound } from "../ours/cisternSound";
 import { intro, INTRO, introWalk, locked as introLocked, stepIntro } from "../ours/intro";
 import * as CisternLevel from "./world";
 import * as CisternBits from "./cistern";
-import { arrivedThroughDoor, canGoBack, DOOR_PAIR, doorShake, placeDoorPortals, resetDoorLoop, slabMesh, stepDoorLoop, wentBackThroughDoor, type Doorway } from "../ours/doorLoop";
+import { arrivedThroughDoor, canGoBack, DOOR_PAIR, doorShake, focusThroughDoor, placeDoorPortals, resetDoorLoop, slabMesh, stepDoorLoop, wentBackThroughDoor, type Doorway } from "../ours/doorLoop";
 import { CISTERN_AMBIENCE } from "./cistern";
 import { STAIRHALL_ROOM } from "./world";
 import { fadeThrough, resetStairDoor, stairDoor, STAIRHALL_AMBIENCE, stepStairDoor, throughDoor } from "./stairhall";
@@ -1229,7 +1229,8 @@ function Scene() {
       }
     }
     // Focus on what's in hand, else on what's looked at.
-    const want = inHand ? camera.position.distanceTo(inHand.pos) : (hit?.distance ?? 10);
+    // (Port: a look through the door focuses on the room it shows: ours/doorLoop.ts, ours/doorDof.ts)
+    const want = inHand ? camera.position.distanceTo(inHand.pos) : (focusThroughDoor(portals, camera.position, f, hit?.distance ?? Infinity, raycast) ?? hit?.distance ?? 10);
     focusDistance.value += (want - focusDistance.value) * (1 - Math.exp(-dt * 8));
 
     // A fired portal lands.

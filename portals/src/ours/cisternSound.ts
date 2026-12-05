@@ -17,7 +17,7 @@ const get = (c: BaseAudioContext, url: string) => {
     p = fetch(url)
       .then((r) => (r.ok ? r.arrayBuffer() : null))
       .then((d) => (d ? c.decodeAudioData(d) : null))
-      .catch(() => null);
+      .catch((e) => (console.warn("Portals sound: a sound file did not load", e), null)); // Port (sound): said, not silent
     bufs.set(url, p);
   }
   return p;

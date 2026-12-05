@@ -141,18 +141,27 @@ export const duck = { set: (_level: number, _seconds: number) => {} };
 
 const raw = new Map<string, Promise<ArrayBuffer | null>>();
 const decoded = new Map<string, Promise<AudioBuffer | null>>();
+// Port (sound): a file that fails to load or decode is said in the console and not kept, so its next use tries again
+// (a dropped request on a load left that line or sound silent for the whole visit).
+const failed = (url: string, why: unknown) => {
+  console.warn(`Portals sound: could not load ${url} (${why instanceof Error ? why.message : String(why)})`);
+  raw.delete(url);
+  decoded.delete(url);
+  return null;
+};
+const fetchRaw = (url: string) => {
+  if (!raw.has(url)) raw.set(url, fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`HTTP ${r.status}`)))).catch((e) => failed(url, e)));
+};
 export function preloadVoices() {
-  for (const url of Object.values(VOICE)) {
-    if (!raw.has(url)) raw.set(url, fetch(url).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
-  }
+  for (const url of Object.values(VOICE)) fetchRaw(url);
 }
 function bufferFor(c: BaseAudioContext, url: string) {
   let p = decoded.get(url);
   if (!p) {
     if (!raw.has(url)) preloadVoices();
     // Port: any other sample (sound design) is fetched on first use too, not only the voice lines.
-    if (!raw.has(url)) raw.set(url, fetch(url).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
-    p = (raw.get(url) ?? Promise.resolve(null)).then((b) => (b ? c.decodeAudioData(b.slice(0)) : null)).catch(() => null);
+    fetchRaw(url);
+    p = (raw.get(url) ?? Promise.resolve(null)).then((b) => (b ? c.decodeAudioData(b.slice(0)) : null)).catch((e) => failed(url, e));
     decoded.set(url, p);
   }
   return p;
@@ -212,7 +221,12 @@ export function voiceLine(url: string, onStart: () => void, { wet = 0.16, gain =
       window.setTimeout(go, 50);
     });
   });
-  if (!reached) go();
+  if (!reached) {
+    go();
+    // Port (sound): audio was not running as the line came due (the browser still holding it, the tab just back): it is
+    // said once audio runs, if that is within 3 s, rather than never.
+    sound.whenRunning(() => voiceLine(url, () => undefined, { wet, gain, pan, duckFor, presence }), 3000);
+  }
 }
 
 // Plays a recording in slices at given times (a line paced out with pauses). `onStart` runs as the clock starts.

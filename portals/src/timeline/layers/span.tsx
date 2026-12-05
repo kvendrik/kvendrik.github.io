@@ -1,6 +1,7 @@
 // Layer kind "span": a bar. Drag it to shift it, its right edge to stretch it, its left edge to trim the start (the end
 // kept). Optional: eased ends, shaded, each with a handle for its length (a walk's start and stop); a label of readouts;
-// a value drawn on it; marks; a tail past its length (a release). Read-only (`derive`): shown for timing only.
+// a value drawn on it; marks; a tail past its length (a release). Read-only (`derive`): shown for timing only, with a
+// value drawn on it (`graph`) if it has one.
 import type { SpanLayer } from "../clip";
 import * as E from "../engine";
 import { editable } from "./model";
@@ -15,6 +16,7 @@ export function SpanRow(p: RowProps) {
     return (
       <>
         <div className="tr-bar tr-bar-ro" style={{ left: x(s.start), width: Math.max(4, x(s.end) - x(s.start)), ["--c" as string]: d.color }} title={`Read-only: ${d.note}`} />
+        {d.graph && <CurveLine c={d.graph(p.e, p.ctx, p.dur + 0.05)} x={x} h={p.h} />}
         {marks}
       </>
     );

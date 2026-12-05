@@ -1,0 +1,543 @@
+/* The Levels page (index.tsx): the workshop's black and type (ours/tuner.css tokens), the agreed mock's layout
+   (research/levels/levels-mock.html): a bar along the top, the outline left, the 3D view over the plan in the middle,
+   the inspector right, a foot line. Pale takes a portal, dark refuses; the ghosts: added green, removed red, moved
+   the accent, dashed where it was. */
+:root {
+  --lv-pale: #d9d3c4;
+  --lv-dark: #4a4743;
+  --lv-hole: #ffd49a;
+  --lv-add: #7fcf8f;
+  --lv-remove: #e0766a;
+  --lv-raise-2: #161616;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--tw-bg);
+  color: var(--tw-text);
+  overflow: hidden;
+}
+#root {
+  position: fixed;
+  inset: 0;
+}
+.lv-app {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+  font: 400 13px/20px var(--tw-font);
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+.lv-app button,
+.lv-app select,
+.lv-app input,
+.lv-app textarea {
+  font: inherit;
+  color: var(--tw-text);
+}
+.lv-app button {
+  background: var(--lv-raise-2);
+  border: 1px solid var(--tw-line);
+  border-radius: 6px;
+  padding: 4px 10px;
+  min-height: 28px;
+  cursor: pointer;
+  transition: background 0.15s ease-out, border-color 0.15s ease-out;
+}
+.lv-app button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+@media (hover: hover) and (pointer: fine) {
+  .lv-app button:not(:disabled):hover {
+    background: #222;
+  }
+}
+.lv-app button:focus-visible,
+.lv-app select:focus-visible,
+.lv-app input:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.8);
+  outline-offset: 0;
+}
+.lv-app button.lv-on {
+  border-color: var(--tw-accent);
+  background: rgba(243, 180, 107, 0.16);
+  color: #fff;
+}
+.lv-app button.lv-primary {
+  background: var(--tw-text);
+  color: #000;
+  border-color: var(--tw-text);
+  font-weight: 600;
+}
+@media (hover: hover) and (pointer: fine) {
+  .lv-app button.lv-primary:not(:disabled):hover {
+    background: #fff;
+  }
+}
+
+/* ---- the bar ---- */
+.lv-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--tw-line);
+  min-width: 0;
+}
+.lv-level {
+  display: flex;
+  flex: 1 1 0;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  margin-left: 8px;
+}
+.lv-rev {
+  font: 400 11px/16px var(--tw-mono);
+  color: var(--tw-text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lv-grow {
+  flex: 1;
+}
+.lv-seg {
+  display: inline-flex;
+  gap: 4px;
+}
+
+/* ---- the three columns ---- */
+.lv-main {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr) 300px;
+  min-height: 0;
+}
+.lv-side {
+  overflow: auto;
+  padding: 12px 14px 24px;
+  min-height: 0;
+}
+.lv-outline {
+  border-right: 1px solid var(--tw-line);
+}
+.lv-inspector {
+  border-left: 1px solid var(--tw-line);
+}
+.lv-side h2,
+.lv-modal h2 {
+  font: 600 11px/16px var(--tw-font);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tw-text-2);
+  margin: 16px 0 8px;
+}
+.lv-side h2:first-child {
+  margin-top: 0;
+}
+.lv-search {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--lv-raise-2);
+  border: 1px solid var(--tw-line);
+  border-radius: 6px;
+  padding: 4px 8px;
+  margin-bottom: 8px;
+}
+.lv-tree {
+  display: flex;
+  flex-direction: column;
+}
+.lv-app .lv-grp,
+.lv-app .lv-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  min-height: 24px;
+  padding: 2px 6px;
+  color: var(--tw-text-2);
+}
+.lv-app .lv-grp {
+  color: var(--tw-text-3);
+}
+.lv-grp-static {
+  cursor: default;
+}
+.lv-caret {
+  width: 10px;
+  font-size: 10px;
+}
+.lv-app .lv-item {
+  padding-left: 22px;
+  font: 400 12px/18px var(--tw-mono);
+}
+@media (hover: hover) and (pointer: fine) {
+  .lv-app .lv-item:hover,
+  .lv-app .lv-grp:hover {
+    background: var(--lv-raise-2);
+    color: var(--tw-text);
+  }
+}
+.lv-app .lv-item-sel,
+.lv-app .lv-item-sel:hover {
+  background: rgba(243, 180, 107, 0.16);
+  color: #fff;
+}
+.lv-item-removed {
+  color: var(--lv-remove) !important;
+  text-decoration: line-through;
+}
+.lv-count {
+  margin-left: auto;
+  font: 400 11px/16px var(--tw-font);
+  color: var(--tw-text-3);
+}
+.lv-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+}
+.lv-dot-added {
+  background: var(--lv-add);
+}
+.lv-dot-moved,
+.lv-dot-changed {
+  background: var(--tw-accent);
+}
+.lv-dot-changed {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--tw-accent);
+}
+.lv-dot-removed {
+  background: var(--lv-remove);
+}
+.lv-kit {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.lv-note {
+  color: var(--tw-text-3);
+  font-size: 12px;
+  line-height: 18px;
+  margin: 0;
+}
+.lv-dim {
+  color: var(--tw-text-3);
+}
+.lv-mono {
+  font: 400 11px/16px var(--tw-mono);
+  color: var(--tw-text-2);
+  word-break: break-word;
+}
+
+/* ---- the stage: the 3D view over the plan ---- */
+.lv-stage {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) minmax(0, 40%);
+  min-height: 0;
+  min-width: 0;
+  background: #070707;
+}
+.lv-3d {
+  position: relative;
+  min-height: 0;
+}
+.lv-3d > div:first-child {
+  position: absolute !important;
+  inset: 0;
+}
+.lv-3d canvas {
+  display: block;
+  touch-action: none;
+  outline: none;
+}
+.lv-3d #load {
+  position: absolute;
+  z-index: 3;
+}
+.lv-views {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.lv-views select,
+.lv-field select {
+  background: var(--lv-raise-2);
+  border: 1px solid var(--tw-line);
+  border-radius: 6px;
+  padding: 3px 6px;
+}
+.lv-plan {
+  padding: 8px 12px 10px;
+  min-height: 0;
+  border-top: 1px solid var(--tw-line);
+}
+.lv-plan-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #0b0b0b;
+  border: 1px solid var(--tw-line);
+  border-radius: 8px;
+  box-sizing: border-box;
+  touch-action: none;
+  user-select: none;
+}
+.lv-grid line {
+  stroke: rgba(255, 255, 255, 0.05);
+  stroke-width: calc(var(--px) * 1px);
+  vector-effect: non-scaling-stroke;
+}
+.lv-plan-svg * {
+  vector-effect: non-scaling-stroke;
+}
+.lv-roof {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.1);
+  stroke-dasharray: 2 3;
+  stroke-width: 1;
+  pointer-events: none;
+}
+.lv-box {
+  stroke: #000;
+  stroke-width: 0.5;
+  cursor: pointer;
+}
+.lv-pale {
+  fill: var(--lv-pale);
+  fill-opacity: 0.4;
+}
+.lv-dark {
+  fill: var(--lv-dark);
+  fill-opacity: 0.85;
+}
+.lv-hidden.lv-dark {
+  fill: #2c2a27;
+}
+.lv-box.lv-added {
+  fill: var(--lv-add);
+  fill-opacity: 0.35;
+  stroke: var(--lv-add);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 2;
+}
+.lv-box.lv-moved,
+.lv-box.lv-changed {
+  stroke: var(--tw-accent);
+  stroke-width: 1;
+}
+.lv-box.lv-sel {
+  stroke: var(--tw-accent);
+  stroke-width: 2;
+  fill-opacity: 0.9;
+}
+.lv-hole {
+  fill: var(--lv-hole);
+  fill-opacity: 0.12;
+  stroke: var(--lv-hole);
+  stroke-dasharray: 3 2;
+  stroke-width: 1;
+  pointer-events: none;
+}
+.lv-door {
+  stroke: var(--tw-accent);
+  stroke-width: 3;
+  pointer-events: none;
+}
+.lv-lure {
+  fill: none;
+  stroke: var(--tw-accent);
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+.lv-start {
+  fill: var(--tw-text-2);
+  pointer-events: none;
+}
+.lv-ghost-moved {
+  fill: none;
+  stroke: var(--tw-accent);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  pointer-events: none;
+}
+.lv-ghost-removed {
+  fill: var(--lv-remove);
+  fill-opacity: 0.12;
+  stroke: var(--lv-remove);
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+.lv-handle {
+  fill: #000;
+  stroke: var(--tw-accent);
+  stroke-width: 1.5;
+}
+.lv-hx {
+  cursor: ew-resize;
+}
+.lv-hz {
+  cursor: ns-resize;
+}
+.lv-hc {
+  cursor: nwse-resize;
+}
+body.lv-dragging,
+body.lv-dragging * {
+  cursor: grabbing !important;
+}
+
+/* ---- the inspector ---- */
+.lv-title {
+  margin-bottom: 8px;
+}
+.lv-field {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
+  gap: 6px;
+  align-items: center;
+  margin: 6px 0;
+  color: var(--tw-text-2);
+}
+.lv-xyz {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+.lv-xyz.lv-two {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.lv-inl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+.lv-num {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--lv-raise-2);
+  border: 1px solid var(--tw-line);
+  border-radius: 5px;
+  padding: 3px 6px;
+  font: 400 12px/18px var(--tw-mono) !important;
+}
+.lv-app button.lv-small {
+  min-height: 26px;
+  padding: 2px 8px;
+  font-size: 12px;
+}
+.lv-why {
+  color: var(--tw-text-3);
+  font-size: 12px;
+  line-height: 18px;
+  border-left: 2px solid var(--tw-line);
+  padding-left: 8px;
+  margin: 12px 0;
+}
+.lv-was {
+  color: var(--tw-text-2);
+  font-size: 12px;
+  line-height: 18px;
+  border-left: 2px solid var(--tw-accent);
+  padding-left: 8px;
+  margin: 12px 0;
+}
+.lv-was-add {
+  border-left-color: var(--lv-add);
+}
+.lv-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+/* ---- the foot line ---- */
+.lv-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+  padding: 6px 16px;
+  border-top: 1px solid var(--tw-line);
+  color: var(--tw-text-2);
+  font-size: 12px;
+}
+.lv-msg {
+  color: var(--tw-text);
+  cursor: pointer;
+}
+
+/* ---- Paste ---- */
+.lv-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.6);
+  padding: 16px;
+}
+.lv-modal-box {
+  width: min(640px, 100%);
+  background: #0f0f0f;
+  border: 1px solid var(--tw-line);
+  border-radius: 10px;
+  padding: 16px;
+}
+.lv-modal h2 {
+  margin-top: 0;
+}
+.lv-modal textarea {
+  width: 100%;
+  box-sizing: border-box;
+  height: 40vh;
+  margin-top: 12px;
+  background: var(--lv-raise-2);
+  border: 1px solid var(--tw-line);
+  border-radius: 6px;
+  padding: 8px;
+  font: 400 11px/16px var(--tw-mono);
+  resize: vertical;
+}
+.lv-err {
+  color: var(--lv-remove);
+  margin: 8px 0 0;
+}
+
+/* ---- narrow: one column, the view first ---- */
+@media (max-width: 900px) {
+  .lv-main {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 70vh auto auto;
+    overflow: auto;
+  }
+  .lv-stage {
+    order: -1;
+  }
+  .lv-outline,
+  .lv-inspector {
+    border: 0;
+    border-top: 1px solid var(--tw-line);
+    overflow: visible;
+  }
+}

@@ -28,7 +28,7 @@ Rules of thumb:
 
 ## 2. Route A: find
 
-- **Sketchfab:** use the API at `api.sketchfab.com` with your own token, which goes in the environment's credential store and never in code or chat. Filter for downloadable models with a licence you can use. Check the licence on each model page through the API (`/v3/models/<uid>`); don't trust a listing. Thumbnails can't be seen here (`media.sketchfab.com` is blocked): choose by metadata (licence, triangle count, tags, description), then render a close-up after download and judge that.
+- **Sketchfab:** use the API at `api.sketchfab.com` with your own token, which goes in the environment's credential store and never in code, docs, chat or a repository. Where the platform's proxy injects it for `api.sketchfab.com` (as in this project), call the API with no auth header: `curl -sS https://api.sketchfab.com/v3/models/<uid>` for the metadata and licence, `…/v3/models/<uid>/download` for the archive link. Filter for downloadable models with a licence you can use. Check the licence on each model page through the API (`/v3/models/<uid>`); don't trust a listing. Thumbnails can't be seen here (`media.sketchfab.com` is blocked): choose by metadata (licence, triangle count, tags, description), then render a close-up after download and judge that.
 - **Convert Sketchfab materials:** many models use the old spec-gloss workflow and alpha *blend*; convert to metal-rough and switch blend to alpha-test (cutout) for leaves and fringes, or they sort wrongly and look washed out.
 - **Poly Haven:** use its API, `api.polyhaven.com/files/<id>`, for 1K/2K textures and glTF models (`tools/fetch_ph.py`, `tools/ph_model.py`).
 - **Convert** to one `.gltf.json` with its buffers and images embedded. Load it with `loadGltfJson()` (`src/ours/gltfLoad.ts`), which works under a strict content-security policy that blocks `data:` and `blob:` fetches.
@@ -86,7 +86,7 @@ Then remove the background and crop it square with a small margin.
 3. If it was decimated hard, bake the high-poly detail into a normal map. The `bake_maps.py` script of blender-image-to-3d does high-to-low bakes of normal, AO, base colour and roughness.
 4. Check that the base colour has **no baked lighting**: no dark side, no highlight. Where it does, flatten it, or repaint it from the reference.
 5. Set real-world scale in metres, with the pivot at the base or at the grip.
-6. Write it out as `.gltf.json` and view it in the workshop's model viewer, then in the cistern.
+6. Write it out as `.gltf.json` and view it on the workshop's Models page (/portals/workshop/models/, `#model=<id>`), then in the cistern.
 
 Don't use Draco, KTX2 or Meshopt compression unless their decoders are bundled locally. The site makes no third-party requests, and the decoders usually come from a CDN.
 
@@ -134,7 +134,7 @@ The ceremonial knife is one 4.4 MB glTF, drawn entirely from code by `knifestyle
 
 ## 5. Check it like the user will
 
-1. **In the grey studio** (the workshop's model viewer): turn it round, zoom to 20 cm and look at the silhouette, the seams, the texture stretch and the scale against the reference.
+1. **In the grey studio** (the workshop's Models page, `ws/models/`): turn it round, zoom to 20 cm and look at the silhouette, the seams, the texture stretch and the scale against the reference.
 2. **In the room, at three distances:** 5 m, 1.5 m and in the hand. Use the room's own warm light. A model that looks great in the studio often glows or goes flat in the cistern.
 3. **Before and after,** from the same camera. Compare against the reference image side by side.
 4. **Close-up honesty:** look for pixel stretch, normal-map seams, mirrored text, and specular highlights painted into the texture.
@@ -184,7 +184,7 @@ What we learned building first-person hands with the user, over many rounds.
   - the builder script, if any;
   - the material code in `src/ours/`;
   - a `CREDITS.txt` beside the model, plus its entry in `credits.md`.
-- **The workshop:** add an entry to the model viewer's list (`src/ours/modelViewer.tsx`) with its label, group, file, scale note, credit, licence, source and where it is used.
+- **The workshop:** add an entry to the Models page's list (`MODELS` in `src/ours/modelViewer.tsx`; the page is `src/models/index.tsx`, built to `ws/models/models.js`, linked as `#model=<id>`) with its label, group, file, scale note, credit, licence, source and where it is used.
 - **Checks:**
   - both builds green;
   - `node tools/regress.js` passing;

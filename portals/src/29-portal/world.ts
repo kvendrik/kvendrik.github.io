@@ -1,4 +1,7 @@
 import * as THREE from "three/webgpu";
+// Port (levels, M1): the cistern is built from its level file (levels/cistern.level.json, LEVELS.md).
+import cisternLevel from "../../levels/cistern.level.json";
+import { roomFromLevel, type LevelFile, type Specials } from "../ours/level";
 
 // The rooms to throw portals round. Everything solid is an axis-aligned box; every portal goes on a face of one. Each
 // room brings its own light (the sun or moon through its openings), its own air, and where you start. The plants that
@@ -610,7 +613,10 @@ function outside(d: Doorway, list: Box[]) {
 // through a gap where the roof has fallen in. A gallery along the north wall on a row of piers, out of reach but for a
 // portal, a cold brazier's embers still glowing on it, and a doorway out to the open sky. Roots and ivy come down through
 // the holes in the roof.
-const cistern = (): Room => {
+// Port (levels, M1): FROZEN. The cistern as it was written in code, kept as the reference the level file was dumped
+// from (port/tools/levelDump.ts) and is checked against (test/level.ts): the game builds the cistern from the file
+// (CISTERN_ROOM below). Change the level in its file or on the Levels page, not here.
+export const cisternFromCode = (): Room => {
   const { x, z } = HALL;
   const C = CISTERN;
   const h = C.roof;
@@ -875,7 +881,9 @@ export const ROOMS: Room[] = [hall(), gallery(), night(), court()];
 export const roomsBuilt = (extra?: Room[]): Room[] => (extra?.length ? [...extra] : [...ROOMS]);
 // A room built on its own, outside the game's list (a level being made): shown by passing it to Rooms, SunShafts and
 // Motes as `extra`, and set as the room with `room.current = CISTERN_ROOM`.
-export const CISTERN_ROOM = cistern();
+// Port (levels, M1): built from levels/cistern.level.json; its special pieces' code here.
+export const LEVEL_SPECIALS: Specials = { "side-chamber": (list) => sideChamber(list) };
+export const CISTERN_ROOM = roomFromLevel(cisternLevel as unknown as LevelFile, LEVEL_SPECIALS);
 
 // ---- The Stair Hall: the room after the cistern (the approved greybox, scratchpad/blockout, is the layout) ----------
 

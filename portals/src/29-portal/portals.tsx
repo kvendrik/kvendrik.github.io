@@ -27,6 +27,7 @@ import {
 import { ENTRY_DOOR, entryGlowInView } from "./cistern";
 import { DETAIL_LAYER } from "./plants";
 import { addDoorAir } from "../ours/doorAir";
+import { doorDof } from "../ours/doorDof";
 import { canGoBack } from "../ours/doorLoop";
 import { CISTERN } from "./world";
 import { CARRY_SCALE, extent, HALF, isOpen, local, makePortal, MAX_PORTALS, partnerOf, REACH, stepPortal, through, type Portal } from "./portal";
@@ -63,7 +64,10 @@ const DOOR_RES: Record<QualityTier, number> = { high: 1, medium: 0.85, low: 0.7 
 // bounce light and occlusion, as VIEW_FILL), and a gain on what it shows. Matched on crossing frames (tools/ccross.js).
 // (Door light: the fill is raised only where the frame has bounce light to stand in for, WebGPU on High; elsewhere the
 // frame has none, and the raised fill lit the room through the door brighter than the room you stepped into: `flat`.)
-export const DOOR_FILL = { value: VIEW_FILL, flat: 1, gain: 1 };
+// (User recording, 5 Dec, a Mac on WebGPU High: there too ×1.8 lit the view brighter than the room you arrive in, walls
+// 22%, pillars 28%, ceiling 14%, floor 7% in the frame's own values: its bounce is about spent on its occlusion. So 1 on
+// every tier until it is matched on High: `__doorFill.value` tries another in the running game.)
+export const DOOR_FILL = { value: 1, flat: 1, gain: 1 };
 (globalThis as unknown as { __doorFill: unknown }).__doorFill = DOOR_FILL;
 
 function makeTarget() {
@@ -335,6 +339,7 @@ export function Portals({ edge, tier }: { edge: number; tier: QualityTier }) {
       screen: new THREE.Vector3(),
       order: [] as { p: Portal; weight: number }[],
       rect: new THREE.Vector4(),
+      rect2: new THREE.Vector4(),
       viewProjection: new THREE.Matrix4()
     }),
     []
@@ -468,6 +473,46 @@ export function Portals({ edge, tier }: { edge: number; tier: QualityTier }) {
         relatch(renderer);
       }
     };
+    // Port (QA pass 3, finding 17): in the door's view the room is seen from its bottom doorway, and across it the top door
+    // again; with no view of its own there it was a flat dark square, while from the floor (finding 15) it shows the lit
+    // passage, so it popped from dark to lit the frame you arrived. As you come up to the door, the top door in its view
+    // gets a view a level deeper (into the first deep target, drawn only over that doorway), faded in from 4.5 m to 2.5 m
+    // so nothing pops; further off it stays dark, and the extra scene is drawn only in those last metres. Returns how far
+    // it is shown (0: not drawn); the door pass puts the stub back to its swirl once its own view is drawn.
+    const doorDeep = (p: Portal, other: Portal, v: THREE.PerspectiveCamera, outer: THREE.Vector4 | null, fill: number) => {
+      const e = parts.each[p.index];
+      const k = 1 - THREE.MathUtils.smoothstep(tmp.eye.distanceTo(p.pos), 2.5, 4.5);
+      if (k <= 0.001 || !e.stubMesh.visible) return 0;
+      tmp.eye2.setFromMatrixPosition(v.matrixWorld);
+      if (tmp.at.copy(tmp.eye2).sub(p.pos).dot(p.normal) < 0.05) return 0;
+      tmp.viewProjection.multiplyMatrices(v.projectionMatrix, v.matrixWorldInverse);
+      const r = tmp.rect2;
+      if (!screenRect(p, tmp.viewProjection, r)) return 0;
+      if (outer) {
+        const x0 = Math.max(r.x, outer.x);
+        const y0 = Math.max(r.y, outer.y);
+        const x1 = Math.min(r.x + r.z, outer.x + outer.z);
+        const y1 = Math.min(r.y + r.w, outer.y + outer.w);
+        if (x1 <= x0 || y1 <= y0) return 0;
+        r.set(x0, y0, x1 - x0, y1 - y0);
+      }
+      const v2 = parts.virtual2;
+      through(p, other, v2.matrixWorld).multiply(v.matrixWorld);
+      v2.matrixWorldInverse.copy(v2.matrixWorld).invert();
+      v2.projectionMatrix.copy(cam.projectionMatrix);
+      if (!oblique(v2, other.normal, other.pos)) return 0;
+      v2.layers.enable(DETAIL_LAYER);
+      try {
+        draw(parts.deep[0], v2, r, tmp.viewSize, fill);
+      } finally {
+        v2.layers.disable(DETAIL_LAYER);
+      }
+      setDepthRow(e.su, v2);
+      e.stub.setView(parts.deep[0]);
+      e.su.linked.value = k;
+      e.su.gain.value = DOOR_FILL.gain;
+      return k;
+    };
     if (warming) {
       parts.virtual.matrixWorld.copy(cam.matrixWorld);
       parts.virtual.matrixWorldInverse.copy(cam.matrixWorldInverse);
@@ -504,7 +549,10 @@ export function Portals({ edge, tier }: { edge: number; tier: QualityTier }) {
       });
       try {
         draw(target, parts.virtual, null, parts.doorTargets.includes(target) ? tmp.doorSize : tmp.viewSize);
-        if (parts.doorTargets.includes(target)) addDoorAir(renderer, target, parts.virtual); // (its shafts' pipeline too)
+        if (parts.doorTargets.includes(target)) {
+          addDoorAir(renderer, target, parts.virtual); // (its shafts' pipeline too)
+          doorDof(renderer, target, parts.virtual); // (and its depth of field's)
+        }
       } finally {
         for (const o of culled) o.frustumCulled = true;
         for (const o of hidden) o.visible = false;
@@ -584,11 +632,19 @@ export function Portals({ edge, tier }: { edge: number; tier: QualityTier }) {
       // ours/doorAir.ts; and its fill raised only where the frame has bounce light.)
       const bounceLit = tier === "high" && (renderer.backend as unknown as { isWebGPUBackend?: boolean }).isWebGPUBackend === true;
       v.layers.enable(DETAIL_LAYER);
+      let deep = 0;
+      let soft: THREE.Texture | null = null;
       try {
+        deep = doorDeep(p, other, v, rect, bounceLit ? DOOR_FILL.value : DOOR_FILL.flat);
         draw(target, v, rect, tmp.doorSize, bounceLit ? DOOR_FILL.value : DOOR_FILL.flat);
         addDoorAir(renderer, target, v);
+        soft = doorDof(renderer, target, v); // (the frame's depth of field, where it has one: ours/doorDof.ts)
       } finally {
         v.layers.disable(DETAIL_LAYER);
+        if (deep > 0) {
+          e.stub.setView(parts.blank);
+          e.su.linked.value = 0;
+        }
         for (const m of veiled) m.visible = true;
         parts.lights.forEach((l, k) => (l.intensity = doorVeil.glow[k]));
         if (slab) slab.visible = shut;
@@ -596,7 +652,7 @@ export function Portals({ edge, tier }: { edge: number; tier: QualityTier }) {
         relatch(renderer);
       }
       setDepthRow(e.u, v);
-      e.main.setView(target);
+      e.main.setView(target, soft);
       e.u.linked.value = 1;
       e.u.gain.value = DOOR_FILL.gain;
       if (near) {
@@ -609,6 +665,7 @@ export function Portals({ edge, tier }: { edge: number; tier: QualityTier }) {
         e.mainMesh.scale.set(h, h, 1);
       }
       report.push(`${p.index}:door${doors}${near ? "-full" : ""}`);
+      if (deep > 0) report.push(`${p.index}:door-deep(${deep.toFixed(2)})`);
       doors++;
     }
 

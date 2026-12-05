@@ -2,10 +2,12 @@
 
 Read this first; append to the log at the end when you change anything.
 
-## Artifacts
-- **Game:** `out/`, entry `src/main.tsx`; public at kvendrik.com/portals/ (development copies are private drafts, links kept out of these notes). `#hall` plays the old Hall room.
-- **Workshop:** `ws/`, entry `src/workshop.tsx`; public at kvendrik.com/portals/workshop/. The tuning sidebar (mixer, gestures, story jumps) lives here.
-- **Research notes:** `../RESEARCH.md`; every user decision in order: `../DECISIONS.md`.
+## Pages
+- **Game:** `out/`, entry `src/main.tsx`; public at kvendrik.com/portals/. `#hall` plays the old Hall room.
+- **Workshop:** `ws/`, entry `src/workshop.tsx`; public at kvendrik.com/portals/workshop/. The tuning sidebar (frame meter, mixer, gestures, story jumps) lives here.
+- **Animations:** `ws/animations/`, entry `src/timeline/index.tsx`; public at kvendrik.com/portals/workshop/animations/ (`TIMELINE.md`).
+- **Models:** `ws/models/`, entry `src/models/index.tsx`; public at kvendrik.com/portals/workshop/models/.
+- **How-to and current state:** `../SKILL.md`; research notes: `../RESEARCH.md`; every user decision in order: `../DECISIONS.md`.
 
 ## Base
 - A port of Codevember 2026 Day 29 "Portal" by Adam Chernick (MIT, `LICENSE-codevember.txt`).
@@ -15,9 +17,9 @@ Read this first; append to the log at the end when you change anything.
 ## Decisions (from the user; don't undo)
 The full, current list with every reversal is `../DECISIONS.md`; where a line here disagrees, that file wins.
 - **The world:** the **cistern** is the default room ("make cistern the default room pls"); the old Hall only behind `#hall`. Only the **Ember** edge.
-- **No UI** except the loader, "Click to play", the five one-time tutorial hints (bottom centre, square key cap) and a tiny "credits" link bottom right. Tuning is in the workshop's sidebar. No crosshair.
+- **No UI** except the loader, "Click to play", the tutorial hints (bottom centre, square key cap, following the portals' state) and a tiny "credits" link bottom right. Tuning is in the workshop's sidebar. No crosshair.
 - **Click:** captures the mouse (pointer lock). Mouse looks; click calls up a portal or throws the one in hand; right click drops it.
-- **Portals:** one orange and one blue. **Q:** calls one up; while holding, dismisses it; with both placed, takes both back. "Taking away" plays the hands' *summon* gesture.
+- **Portals:** one orange and one blue. **Q:** calls one up; while holding, dismisses it; with both placed, takes both back; **held 0.38 s**, takes back the placed ones. Letting go plays the hands' *dismiss* gesture (a fist), the portal closing from the press so it answers at once (timings: `CAST_TIMING`, hands.js). The wheel sizes the portal in hand.
 - **The carried portal never sinks into surfaces;** no dotted aim line.
 - **The story opening:**
   - No power at the start; a two-colour lure (orange and blue, 75% of a portal) lies flat on the floor in the oculus light. First visit only: the opening cinematic plays before it.
@@ -38,24 +40,17 @@ The full, current list with every reversal is `../DECISIONS.md`; where a line he
 - **Sounds:** Freesound CC0 (credit files beside each set).
 
 ## Build, check, publish
-```
-cd scratchpad/port
-npx esbuild src/main.tsx --bundle --format=esm --outfile=out/app.js --jsx=automatic --minify --target=es2022 --define:process.env.NODE_ENV='"production"' --log-level=error
-npx esbuild src/workshop.tsx --bundle --format=esm --outfile=ws/workshop.js --jsx=automatic --minify --target=es2022 --define:process.env.NODE_ENV='"production"' --log-level=error
-cd .. && node tools/regress.js          # must pass before every publish
-```
-- Publish with the Artifact tool, uploading `app.js` / `workshop.js` and any new files under `sounds/`, `models/` or `assets/`.
-- Before publishing: every file in `tools/last-requested.txt` (written by regress) must be in the artifact's published files, uploaded fresh if it changed. A file that exists locally but was never uploaded makes the published page hang while loading (the knife 'Loading…' forever, workshop v12).
-- After publishing: `git commit` and tag `game-vN` / `workshop-vN`.
-- Artifacts can't serve `.glb`: ship models as glTF JSON with embedded data-URI buffers.
+The exact, current steps (four esbuild bundles, the routes test, `regress.js` through `tools/bslot.sh`, `release.mjs`, `git add -f`, the deploy from `main`) are in `../SKILL.md` ("Build", "Test", "Release"). Release only when the user says so.
 - Every mesh needs at most 8 vertex buffers (WebGPU). Interleave extra attributes.
+- Models ship as glTF JSON with embedded buffers, loaded with `loadGltfJson`.
+- Until Dec 3 the pages were published as private artifacts (upload `app.js` / `workshop.js` and new files, check `tools/last-requested.txt` against the artifact's files, tag `game-vN` / `workshop-vN` in a local git); that is now only for drafts and prototypes.
 
 ## Process rules
 - Every worker keeps **both builds green and loading** at every step. New rooms or features stay out of the default game path until reviewed.
 - **Builder, then critic.** Every worker round is reviewed (screenshots, audio levels, the regression check) before it ships. Revert anything that makes it worse.
 
 ## Open
-Partly out of date (kept for history): the current list is RESEARCH §17.
+Out of date (kept for history): the current list is `../SKILL.md` "Current state" (and RESEARCH §17).
 - **Priorities (user):** the level and the carvings first. Music: what exists is in the workshop; no more work on it for now.
 - The **knife** (workshop only, section "Knife" under Hands and story): the ceremonial restyle and a rebuilt sequence (pick up, look over, put away in the pocket; also as one "Whole sequence"). See KNIFE-NOTES.md rounds 3 and 4 (round 4: held palm toward you, turned over at the wrist, put away straight down, no hand in the floor).
 - The **new level** (cistern / sunken shrine): a worker is on it, gated out of the game's ROOMS. It must have several heights reachable only by good use of portals, with readable portal-able surfaces.
@@ -107,3 +102,7 @@ Partly out of date (kept for history): the current list is RESEARCH §17.
   - **Playtest 3 Dec, items 13-15 (body worker):** (13) Esc then clicking back in ran instead of walked: a Shift whose keyup was lost stayed in `state.keys`. Now every held key is let go on pointerlockchange, blur and the tab hiding; a keyup always counts (even on a text field or during the opening); and every key and mouse event's `shiftKey`/`ctrlKey` overrules a stuck Shift or Control (`syncMods`). Check: `scratchpad/tools/bodyfeel/esc_run.js <app.js>` (E0-E6). (14) The water stream with no source was the cistern's stereo bed: its 48 s loop still had the lion heads pouring (Freesound 442539) and drips mixed in; re-rendered with the wind and far birds only (`scratchpad/tools/cistern_amb.py`, wind at its old level, -29.5 LUFS; 1-5 kHz band -39.8 -> -51.3 dB). Water left in the cistern: the placed drips (HRTF, under the roof's holes) and the wading stir (your legs, silent when still). `sounds/cistern/spout.mp3` and `fire.mp3` are no longer referenced. (15) The portal hum no longer ducks (`humDuck` removed) for the first portal's "Oh... oh"; the line fits over it instead: `voiceLine(..., { presence: 6 })` (high-pass 150 Hz, +6 dB wide peak at 3 kHz, where the hum, low-passed at 2.5 kHz, is all but silent) and gain 0.95 -> 1.35. The music still dips under it.
 
 - Phone notice (lead): phones and tablets with no mouse get the "Portals" postcard screen (out/index.html `#phone`, picture `assets/phone/cistern.jpg`) and never load app.js; `?play` forces the game. The button opens the share sheet where there is one, else copies the link. Chosen by the user from three prototyped versions (Quiet, Postcard, Peek), with their text: "Portals", "A first-person portal game concept. Open it on a big screen to play.", no URL line, no credits link.
+
+- Dec 3-5 (lead and workers; details in DECISIONS.md and RESEARCH §11, §19): released to kvendrik.com from the site's repository (first on Dec 3; 16877f7 on Dec 4: hands and cast/close timing, door lighting, puddle, perf safety net and frame recorder, the animation timeline; 865ef0f on Dec 5: the door batch (slab stone, two ways until the slab moves, end-door seams, threshold grime, WebGL depth and oblique fixes, no black frame), the Animations page with the Opening and Close open portal clips, the Models page and the workshop nav, the portal blob and Q tap/hold fixes). QA passes 1-3: `qa/PASS-*.md` (findings 1-17; 17 open). Notes brought up to date for a new agent: SKILL.md, RESEARCH.md, llms.md; TIMELINE.md now published with them.
+
+- Dec 5, levels M1 (levels worker; LEVELS.md, DECISIONS.md): the cistern is built from `levels/cistern.level.json` (251 pieces: 250 raw boxes with ids from the code that made them, and the side chamber as one `special:side-chamber` piece; the room's settings; CISTERN as read-only spots). `world.ts` `cisternFromCode()` is frozen as the reference; `CISTERN_ROOM = roomFromLevel(…)` (`src/ours/level.ts`). Proof: `test/level.ts` (every box, flag and setting identical; the file writes back byte for byte), routes 56/56, screenshots old vs new within run-to-run noise (8 views on the fixed clock from load, same poses; only animated grass, vines, dust and the lure's swirl differ, as between two runs of the old build: `status/levels-m1-ab.png`, harness `scratchpad/levels-ab/`). The Levels page, `ws/levels/` (`src/levels/`): Look and Blockout, outline, plan with ghosts against the shipped level, inspector; pick (shift adds), move (plan, gizmo, arrows), size (plan handles, fields), add a box (B), duplicate (⌘D), delete, portal takes/refuses, 5 cm or 1 m grid, undo/redo, kept in this browser, Reset, Export/Import, Copy level/Paste; `test/levelEdit.ts` drives its edit path in Node. "Levels" in the workshop nav.

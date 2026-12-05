@@ -27,7 +27,7 @@ function load(c: BaseAudioContext) {
         .then((r) => (r.ok ? r.arrayBuffer() : null))
         .then((d) => (d ? c.decodeAudioData(d) : null))
         .then((b) => void (b && bufs[name].push(b)))
-        .catch(() => undefined);
+        .catch((e) => (console.warn("Portals sound: a sound file did not load", e), undefined)); // Port (sound): said, not silent
   }
 }
 // Fetched as audio wakes (the game calls this with its other warm-ups), so the first breath has its recording.

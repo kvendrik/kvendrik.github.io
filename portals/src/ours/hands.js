@@ -112,6 +112,9 @@ export const CAST_TIMING = {
   closeDur: 0.22, // Q, let go: the portal is gone this long after the press, on the curve in portal.ts collapse; also the close sound's swell
   closeFist: 0.17, // Q, let go: the fist is shut (ACTIONS.dismiss)
   dismissDur: 0.62, // Q, let go: the hand's follow-through ends; nothing waits on it
+  // Q, let go from its wall (Q with the pair out, or Q held; tuned on the Animations page's "Close open portal", 5 Dec):
+  closePlacedWait: 0.05, // the portal starts to shut this long after the press, so the rising hand is seen to do it
+  closePlacedSoundWait: 0.05, // its close sound, with it
 };
 const T = CAST_TIMING;
 const ACTIONS = {

@@ -1,9 +1,10 @@
 // The opening (the cistern, the first visit only). The loader's bar fades and "Click to play" comes up; a click lifts the
-// black slowly. He stands right at the back wall (the sealed doorway he will one day come back through), letterboxed,
-// the controls not yet his, looking straight ahead into the room. A moment's stillness; then he walks a few slow steps in
-// (the walk's own head bob and footsteps), stops, looks round slowly, up toward the light, and says to himself, softly,
-// "What is this place?". His look drifts across the room and settles on the small portal lying on the floor; the bars
-// slide away, the controls are his, and: "…and what's that?".
+// black slowly. He starts right at the back wall (the sealed doorway he will one day come back through), letterboxed,
+// the controls not yet his, and is already walking a few slow steps in as the black lifts (the walk's own head bob and
+// footsteps), his eyes low. As the room clears his look is caught up and to the left, toward the light, and he slows to a
+// stop gazing up; his look crosses the high wall and holds there as he says to himself, softly, "What is this place?";
+// then the gallery, and down to the small portal lying on the floor; the bars slide away, the controls are his, and:
+// "…and what's that?".
 // Coming back in through the top door never plays it again (it is once a page load).
 // index.tsx drives the look with stepIntro() every frame while it runs, walks him with `introWalk`, and ignores input
 // while `locked()` is true. Every timing and distance is in INTRO (below), read each frame: the workshop's timeline
@@ -76,17 +77,21 @@ export function skipIntro() {
 }
 (globalThis as unknown as { __skipIntro: unknown }).__skipIntro = skipIntro;
 
-// The walk-in (seconds after the click). He stands still while the black lifts (the user: the wait before he moves is
-// good), then walks WALK_M straight ahead at an unhurried WALK_V, easing into it over WALK_IN and to a stop over a long
-// WALK_OUT (a smoothstep of the speed both ways: no dolly start or stop). (INTRO.walk*: these are its defaults.)
-const WALK_AT = 2.4;
-const WALK_M = 3.2;
-const WALK_V = 1.25; // m/s (his full walk is 4.2)
-const WALK_IN = 1.0;
-const WALK_OUT = 1.6;
-const WALK_T = WALK_M / WALK_V + (WALK_IN + WALK_OUT) / 2; // 3.86 s
-const WALK_END = WALK_AT + WALK_T; // 6.26 s
-const WALK_STRIDE = 0.72; // m a step: about 1.7 steps a second at his pace, 4 footfalls and the last half step
+// The walk-in (seconds after the click). (User, on the Animations page: "walk from the start and blend walking with
+// looking more. make it feel natural instead of sequenced".) He is already walking as the black lifts: WALK_M straight
+// ahead, easing into it over WALK_IN (mostly still under the black) and to a stop over a long WALK_OUT that begins as his
+// eyes lift to the light, so the look slows him: he drifts to a halt gazing up, rather than stopping and then looking.
+// (A smoothstep of the speed both ways: no dolly start or stop.) (INTRO.walk*: these are its defaults.)
+const WALK_AT = 0;
+const WALK_M = 3.1;
+const WALK_V = 0.85; // m/s at his most (his full walk is 4.2): a slow, awed walk
+const WALK_IN = 1.2;
+const WALK_OUT = 3.0; // from 2.75 s, as the turn up to the light gets going, to the stop at 5.75 s
+const WALK_T = WALK_M / WALK_V + (WALK_IN + WALK_OUT) / 2; // 5.75 s
+const WALK_END = WALK_AT + WALK_T; // 5.75 s
+// m a step: a slow walk's short step (about 1.4 steps a second at 0.85 m/s, not 1.1 with 0.72 m steps, which read as
+// slow motion), 5 footfalls (1.4, 2.1, 2.8, 3.6, 4.8 s) and the feet brought together as he stops
+const WALK_STRIDE = 0.6;
 const smooth = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 const walkTime = () => INTRO.walkM / INTRO.walkV + (INTRO.walkIn + INTRO.walkOut) / 2;
 function walkSpeed(t: number) {
@@ -98,28 +103,32 @@ function walkSpeed(t: number) {
 // The look, as yaw/pitch keys over time. Yaw is relative to where he starts facing; the last key is the portal on the
 // floor, worked out each frame. Between keys: a smooth cubic; `rest` keys are at rest (no speed through them, so a move
 // away from one starts from still: no pop).
-// (User, on the strip: "looking around should start while he's walking so it doesn't feel too sequenced".) The look round
-// starts while he walks (LOOK, after his third step), the eyes drifting up and to the left as the feet slow; he comes to
-// a stop halfway up that look, and says his line as he stops. The look itself is the one from before the walk was added,
-// a little wider and higher for being 3 m further into the room. The head bob runs on under it and dies with the walk.
-const LOOK = WALK_AT + 2.5; // 4.9 s, 1.4 s before he stops
-const KEYS: { t: number; yaw: number; pitch: number; rest?: boolean }[] = [
-  { t: 0.0, yaw: 0, pitch: -0.02, rest: true }, // straight ahead, level, into the room, as the black lifts
-  { t: WALK_AT, yaw: 0, pitch: -0.02, rest: true }, // (user: a moment of stillness before anything happens)
-  { t: WALK_AT + 1.3, yaw: 0.02, pitch: -0.06 }, // walking, the eyes drop a little to the floor ahead
-  { t: LOOK, yaw: 0.02, pitch: -0.04, rest: true }, // then lift, up and to the left, as he slows
-  { t: LOOK + 3.0, yaw: 0.68, pitch: 0.38 }, // up and left, toward the light from the roof (stopped 1.4 s into this)
-  { t: LOOK + 5.5, yaw: 0.1, pitch: 0.46 }, // across the high wall
-  { t: LOOK + 7.7, yaw: -0.52, pitch: 0.22 }, // the gallery, and the doorway up on the right
+// (User, on the strip: "looking around should start while he's walking so it doesn't feel too sequenced"; then, on the
+// Animations page: "walk from the start and blend walking with looking more. make it feel natural instead of
+// sequenced".) Shaped on how the head moves on a slow, awed walk into a big space: no stop-and-go while walking (no rest
+// key until he has stopped); the look begins while he walks, as the black clears, and slows him; a quick head turn to
+// what catches the eye (about 35°/s at its fastest, landing a touch past and drifting back), then holds on things of
+// interest with only a slow drift, a slow pan between them, and the line said into a held look. The keys he moves through
+// have their own tangents (ease "tangent"): the turn's start with no wind-up the other way first, its landing still on
+// the way up the shaft, the pan's arrival smooth in acceleration into the hold. The head bob (bodyFeel.ts, from the
+// stride) runs on under it and dies with the walk.
+const KEYS: { t: number; yaw: number; pitch: number; rest?: boolean; ease?: Ease; tan?: { yaw?: number; pitch?: number } }[] = [
+  { t: 0.0, yaw: -0.03, pitch: -0.07, rest: true }, // out of the black, walking in: the eyes on the floor a few steps ahead
+  { t: 2.5, yaw: 0.06, pitch: -0.02, ease: "tangent", tan: { yaw: 0.1, pitch: 0.06 } }, // the room clears: the eyes lift, the turn begins
+  { t: 4.2, yaw: 0.72, pitch: 0.39, ease: "tangent", tan: { yaw: 0, pitch: 0.045 } }, // up and left to the light, the head a touch past it
+  { t: 6.7, yaw: 0.665, pitch: 0.47, rest: true }, // held on the shaft of light, drifting back and up it (he has stopped, 5.75 s)
+  { t: 9.9, yaw: 0.1, pitch: 0.46, ease: "tangent", tan: { yaw: -0.12, pitch: -0.01 } }, // a slow pan across the high wall
+  { t: 11.85, yaw: 0.06, pitch: 0.445, rest: true }, // held there through "What is this place?"
+  { t: 12.95, yaw: -0.195, pitch: 0.22, rest: true }, // the gallery and the doorway: a moment on it, then down to the portal
 ];
-const SETTLE = LOOK + 10.1; // on the portal (15.0 s)
+const SETTLE = 15.0; // on the portal
 const BARS_OFF = SETTLE + 0.2; // the bars slide away (1.3 s)
-export const LENGTH = SETTLE + 0.9; // 15.9 s: the controls are his; then, after a long breath, "…and what's that?"
+export const LENGTH = SETTLE + 0.9; // 15.9 s: the controls are his; then, after a breath, "…and what's that?"
 // The two lines, each at its own time from the click (moving the walk or the hand-off moves neither). "What is this
-// place?" as he comes to a stop (it was WALK_END - 0.1), the eyes going up toward the light; "…and what's that?" after a
-// long breath once the controls are his (2.4 s after LENGTH; user: +2 s).
-const SAY_PLACE = 6.16;
-const SAY_THAT = LENGTH + 2.4; // 18.3 s
+// place?" 0.4 s after the slow pan lands on the high wall, into the held look (user: 10.3 s); "…and what's that?" once
+// the controls are his and he is looking at the portal (user: 17.167 s).
+const SAY_PLACE = 10.3;
+const SAY_THAT = 17.167;
 
 // The opening's tuning, all in one place and read every frame: times in seconds from the click, distances in metres,
 // yaw/pitch in radians (yaw from where he faces at the start). The keys are the look's (the portal on the floor is the

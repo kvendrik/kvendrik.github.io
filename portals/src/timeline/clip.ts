@@ -73,6 +73,7 @@ export type SpanLayer = Base & {
   marks?: (l: LayerEdit, e: ClipEdit) => Mark[];
   end?: (l: LayerEdit, e: ClipEdit) => number;
   derive?: (e: ClipEdit, ctx: ClipCtx) => Span;
+  graph?: (e: ClipEdit, ctx: ClipCtx, seconds: number) => Curve | Curve[]; // a value drawn on a read-only (derived) bar
 };
 // named diamonds that move in time (a gesture's keys); the bar shifts them, its edges stretch them together
 export type KeysLayer = Base & { kind: "keys"; keyNames: string[]; minDur?: number; label?: string };
@@ -90,8 +91,8 @@ export type CurveLayer = Base & {
 export type AudioLayer = Base & { kind: "audio"; length: number; duck?: number; words?: string };
 // one moment
 export type MarkerLayer = Base & { kind: "marker"; label: string };
-// read-only moments worked out from the other layers (footsteps from the walk)
-export type TicksLayer = Base & { kind: "ticks"; from: (e: ClipEdit) => number[]; label: string };
+// read-only moments worked out from the other layers (footsteps from the walk); `labels` names each (else "label n")
+export type TicksLayer = Base & { kind: "ticks"; from: (e: ClipEdit) => number[]; label: string; labels?: (e: ClipEdit) => string[] };
 export type LayerDef = SpanLayer | KeysLayer | CurveLayer | AudioLayer | MarkerLayer | TicksLayer;
 
 // A value over time drawn on a bar (the portal's open-ness): a sample a frame from the trigger, 0 to about 1.2, cut after
@@ -143,6 +144,7 @@ export interface Clip {
   // leaves the loader and the opening alone (the opening's own clip).
   room?: "hall" | "cistern";
   keepOpening?: boolean;
+  knife?: boolean; // the page loads the found knife (<Hands knife />, ours/handsRig.tsx): a page of its own too
   variants?: Variant[];
   moving?(ctx: ClipCtx): boolean;
   readsLive?: boolean; // the game reads its targets each frame, not once at the trigger (an edit replays from where it starts) // its start is in motion (walking): the player is not stopped after prepare()

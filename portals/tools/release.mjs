@@ -162,7 +162,7 @@ for (const d of fs.readdirSync(WS, { withFileTypes: true })) {
 
 // 4. Docs for agents.
 copy(input("release/llms.md", "llms.md"), path.join(PUB, "llms.md"));
-const docs = { "SKILL.md": "SKILL.md", "RESEARCH.md": "RESEARCH.md", "MODELS-SKILL.md": "MODELS-SKILL.md", "DECISIONS.md": "DECISIONS.md", "port/LEVEL-STATUS.md": "LEVEL.md", "port/CHARACTER-FEEL.md": "CHARACTER-FEEL.md", "port/KNIFE-NOTES.md": "KNIFE-NOTES.md", "port/TIMELINE.md": "TIMELINE.md" };
+const docs = { "SKILL.md": "SKILL.md", "RESEARCH.md": "RESEARCH.md", "MODELS-SKILL.md": "MODELS-SKILL.md", "DECISIONS.md": "DECISIONS.md", "port/LEVEL-STATUS.md": "LEVEL.md", "port/CHARACTER-FEEL.md": "CHARACTER-FEEL.md", "port/KNIFE-NOTES.md": "KNIFE-NOTES.md", "port/TIMELINE.md": "TIMELINE.md", "port/LEVELS.md": "LEVELS.md" };
 const doc = (from) => input(from, "portals/" + path.basename(from)); // the notes: port/X.md and X.md are both portals/X.md
 for (const [from, to] of Object.entries(docs)) if (doc(from)) copy(doc(from), path.join(PUB, "llms", to));
 
@@ -170,8 +170,10 @@ for (const [from, to] of Object.entries(docs)) if (doc(from)) copy(doc(from), pa
 const srcOk = (f) => !/\.(orig|bak|pyc)$/.test(f) && !/_dbg|\.cjs$/.test(f);
 copy(path.join(S, "port/src"), path.join(SRC, "src"), srcOk);
 copy(path.join(S, "port/test"), path.join(SRC, "test"), (f) => f.endsWith(".ts") && !/_dbg/.test(f));
+// The levels (levels/<id>.level.json): the game bundles them, and the Levels page edits them (LEVELS.md).
+if (fs.existsSync(path.join(S, "port/levels"))) copy(path.join(S, "port/levels"), path.join(SRC, "levels"), (f) => f.endsWith(".json"));
 copy(path.join(S, "port/tools"), path.join(SRC, "tools/port"), srcOk);
-for (const f of ["package.json", "package-lock.json", "LICENSE-codevember.txt", "STATUS.md", "LEVEL-STATUS.md", "CHARACTER-FEEL.md", "KNIFE-NOTES.md", "TIMELINE.md"]) {
+for (const f of ["package.json", "package-lock.json", "LICENSE-codevember.txt", "STATUS.md", "LEVEL-STATUS.md", "CHARACTER-FEEL.md", "KNIFE-NOTES.md", "TIMELINE.md", "LEVELS.md"]) {
   const from = input(path.join("port", f), "portals/" + f);
   if (from) copy(from, path.join(SRC, f));
 }

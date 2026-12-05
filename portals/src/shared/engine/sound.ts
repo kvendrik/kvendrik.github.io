@@ -107,11 +107,9 @@ class SoundEngine {
 
   constructor() {
     if (typeof window === "undefined") return;
-    try {
-      this.muted = window.localStorage.getItem(STORE_KEY) === "off";
-    } catch {
-      this.muted = false;
-    }
+    // Port (sound): a mute is not remembered between loads. No page here has the hub's sound button, so a mute saved by
+    // M in the game left the workshop and the Animations page silent on their next load, with no way to turn it back on.
+    this.muted = false;
     // Phones only allow audio to start as a tap ends, and desktops as a press begins, so this listens for both.
     const wake = () => this.wake();
     for (const event of ["pointerdown", "pointerup", "touchend", "click", "keydown"]) window.addEventListener(event, wake, { capture: true });
@@ -151,12 +149,20 @@ class SoundEngine {
     gain.linearRampToValueAtTime(to, now + seconds);
   }
 
+  // Port (sound): set when a running context was put to sleep by `leave`, so coming back wakes it even if no press ever
+  // did: a browser lets audio start on its own after a reload of a page already played (sticky activation, high media
+  // engagement), and a tab hidden during the load then left it asleep at silence, for good ("no sound effects").
+  private slept = false;
+  // Port (sound): things to do once audio runs (a voice line that came due while it could not sound), each with a deadline.
+  private onRunning: { fn: () => void; until: number }[] = [];
+
   private leave() {
     if (this.away) return;
     this.away = true;
     const turn = ++this.turn;
     const context = this.context;
     if (!context || !this.master) return;
+    if (context.state === "running") this.slept = true;
     // Already asleep, as iOS leaves it after an interruption: silence at once, which no one hears, so that it still rises
     // from nothing when it wakes. Not yet pressed at all: left as it is, for the first press to start it at full.
     if (context.state !== "running") {
@@ -186,35 +192,50 @@ class SoundEngine {
     this.rise();
   }
 
-  // Wakes the context, if it was ever woken by a press, and brings the master up from silence once it is running.
+  // Wakes the context, if it was ever woken by a press (or ran and was put to sleep by `leave`), and brings the master up
+  // from wherever it is once it is running.
   private rise() {
     const context = this.context;
-    if (!context || !this.woken || this.away) return;
+    if (!context || (!this.woken && !this.slept) || this.away) return;
     const turn = this.turn;
+    const up = () => {
+      if (turn !== this.turn || this.away) return;
+      this.glide(this.muted ? 0 : LEVEL, FADE_IN);
+      this.startMusic();
+      this.flush();
+    };
+    // Port (sound): already running (a context the browser let start by itself): only the master to bring up.
+    if (context.state === "running") return up();
     void context
       .resume()
-      .then(() => {
-        if (turn !== this.turn || this.away) return;
-        this.glide(this.muted ? 0 : LEVEL, FADE_IN);
-        this.startMusic();
-      })
+      .then(up)
       .catch(() => {
         // Refused, as iOS does after a call until it is pressed again. The next press tries again.
       });
+  }
+
+  // Port (sound): the master is below where it should be (left at silence by a fade, while the page is in view).
+  private low() {
+    return !!this.master && !this.away && !this.muted && this.master.gain.value < LEVEL * 0.9;
   }
 
   private wake() {
     if (this.woken && this.context) {
       this.prime();
       // Not only "suspended": iOS also has "interrupted", after a call or a trip to the home screen.
-      if (this.context.state !== "running" && !document.hidden) this.rise();
+      // Port (sound): and every press until it runs with the master up, whatever left it down.
+      if ((this.context.state !== "running" || this.low()) && !document.hidden) this.rise();
       // Any press is another chance, if the browser refused to start the music earlier.
       this.startMusic();
       return;
     }
     if (!this.create()) return;
     this.woken = true;
-    void this.context!.resume();
+    // Port (sound): resumed and the master brought up (it may have been faded to silence by a hidden tab before this
+    // first press, on a context the browser had let start by itself).
+    if (document.hidden) void this.context!.resume();
+    else this.rise();
+    this.check();
     this.changedState();
     for (const bed of this.beds) bed.start();
     this.prime();
@@ -324,7 +345,12 @@ class SoundEngine {
           const Offline = window.OfflineAudioContext ?? (window as unknown as { webkitOfflineAudioContext?: typeof OfflineAudioContext }).webkitOfflineAudioContext;
           return Offline ? new Offline(1, 1, 44100).decodeAudioData(data) : null;
         })
-        .catch(() => null);
+        .catch((e) => {
+          // Port (sound): said, and not kept: the next use fetches it again (a dropped request was silent for good).
+          console.warn(`Portals sound: could not load ${url} (${e instanceof Error ? e.message : e})`);
+          this.samples.delete(url);
+          return null;
+        });
       this.samples.set(url, pending);
     }
     return pending;
@@ -396,7 +422,56 @@ class SoundEngine {
     const playing = this.context?.state === "running";
     if (playing && !this.playing) this.startedAt = performance.now();
     this.playing = playing;
+    // Port (sound): running and in view: the master is brought up if something left it down (once woken, or after a
+    // sleep of `leave`; a context the browser started by itself before any press is left as it was made), and what was
+    // waiting for audio runs.
+    if (playing && !this.away) {
+      if ((this.woken || this.slept) && this.low()) this.glide(LEVEL, FADE_IN);
+      this.flush();
+      this.tell();
+    }
     for (const listener of this.listeners) listener();
+  }
+
+  private flush() {
+    if (!this.onRunning.length || this.context?.state !== "running" || this.away) return;
+    const due = this.onRunning;
+    this.onRunning = [];
+    const t = performance.now();
+    for (const d of due) if (t <= d.until) d.fn();
+  }
+
+  // Port (sound): for something that could not sound because audio is not running (or the page is away): `fn` runs once
+  // it is, if that is within `withinMs`. While audio runs, nothing is kept (it was dropped for another reason: muted,
+  // too many voices), so `fn` can safely ask again.
+  whenRunning(fn: () => void, withinMs: number) {
+    if (this.context?.state === "running" && !this.away) return;
+    this.onRunning.push({ fn, until: performance.now() + withinMs });
+  }
+
+  // Port (sound): says once in the console whether audio started after the first press, so a silent load can be told
+  // apart from a quiet one ("Portals sound: on" / "Portals sound: not running ...").
+  private told = false;
+  private check() {
+    window.setTimeout(() => {
+      const c = this.context;
+      if (!c || this.told) return;
+      if (c.state === "running") this.tell();
+      else console.warn(`Portals sound: not running ${c.state === "suspended" ? "yet: the browser is holding it until a click or key" : `(${c.state})`}`);
+    }, 1500);
+  }
+
+  private tell() {
+    const c = this.context;
+    if (this.told || !c || c.state !== "running" || !this.woken) return;
+    this.told = true;
+    console.info(`Portals sound: on (${c.sampleRate} Hz${this.muted ? ", muted" : ""})`);
+  }
+
+  // Port (sound): for checks and the console: where audio stands.
+  status() {
+    const c = this.context;
+    return { state: c?.state ?? "none", woken: this.woken, away: this.away, muted: this.muted, master: this.master ? +this.master.gain.value.toFixed(3) : null, waiting: this.onRunning.length };
   }
 
   // What the sound button means. Until the browser has let audio start, there is nothing to turn off, so a press there
@@ -1102,6 +1177,8 @@ class SoundEngine {
 }
 
 export const sound = new SoundEngine();
+// Port (sound): `__audio()` in the console says where audio stands (state, woken, away, muted, the master's level).
+if (typeof window !== "undefined") (window as unknown as { __audio: unknown }).__audio = () => sound.status();
 
 // Whether sound can actually be heard right now. Browsers hold it back until the first press.
 export function useSoundOn() {

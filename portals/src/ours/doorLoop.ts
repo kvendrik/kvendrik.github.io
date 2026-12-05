@@ -14,7 +14,7 @@ import * as THREE from "three/webgpu";
 import { slabClose, warmDoor } from "../29-portal/sound";
 import { entryGlow, puffDust, stepEntryDust } from "../29-portal/cistern";
 import { overlayLevel } from "../shared/engine/Post";
-import { HALF, quatFrom, resetShape, type Portal } from "../29-portal/portal";
+import { HALF, quatFrom, resetShape, through, type Portal } from "../29-portal/portal";
 import { voiceLine } from "./moments";
 
 export type Doorway = { pos: [number, number, number]; normal: [number, number, number]; width: number; height: number };
@@ -36,6 +36,9 @@ const flat = (v: [number, number, number]) => new THREE.Vector3(v[0], 0, v[2]).n
 // How far beyond the threshold each portal hangs: behind the slab at the bottom, so a shut slab hides it.
 const BEYOND = 0.6;
 
+// Each doorway's half width and height, [top, bottom], as placed.
+const doorHalves = [new THREE.Vector2(), new THREE.Vector2()];
+
 // The pair, set in their doorways: edgeless, a little larger than the opening (the frame hides the rest).
 export function placeDoorPortals(portals: Portal[], o: Pick<Opts, "exit" | "entry">) {
   const { exit, entry } = o;
@@ -52,6 +55,7 @@ export function placeDoorPortals(portals: Portal[], o: Pick<Opts, "exit" | "entr
     p.seamless = true;
     p.twin = false;
     p.pos.set(d.pos[0], d.pos[1] + d.height / 2, d.pos[2]).addScaledVector(out, BEYOND);
+    doorHalves[k].set(d.width / 2, d.height / 2);
     p.quat.copy(quatFrom(right, up, n));
     p.normal.copy(n);
     p.right.copy(right);
@@ -135,6 +139,33 @@ const shake = { amount: 0, t: 0 };
 export function doorShake(out: THREE.Vector3) {
   const k = shake.amount * Math.exp(-shake.t * 5.5);
   return out.set(Math.sin(shake.t * 41) * 0.005 * k, Math.sin(shake.t * 57 + 1) * 0.011 * k, 0);
+}
+
+// How far the eye's look runs through a doorway into the room it shows, when that is what it falls on first (index.tsx:
+// the lens focuses there, so the door's view, ours/doorDof.ts, is in focus where the room you step into will be, and
+// nothing refocuses as you cross); else null. `near`: how far the look runs in the room itself.
+const ray = { at: new THREE.Vector3(), dir: new THREE.Vector3(), map: new THREE.Matrix4(), rot: new THREE.Matrix3() };
+export function focusThroughDoor(portals: Portal[], origin: THREE.Vector3, dir: THREE.Vector3, near: number, cast: (o: THREE.Vector3, d: THREE.Vector3) => { distance: number } | null) {
+  for (let k = 0; k < 2; k++) {
+    if (k === 1 && !canGoBack()) continue;
+    const p = portals[DOOR_PAIR[k]];
+    const other = portals[DOOR_PAIR[1 - k]];
+    if (p.state !== "locked" || other.state !== "locked" || !p.seamless) continue;
+    const facing = dir.dot(p.normal);
+    if (facing > -1e-3) continue;
+    const t = ray.at.copy(p.pos).sub(origin).dot(p.normal) / facing;
+    if (t <= 0 || t >= near) continue;
+    ray.at.copy(origin).addScaledVector(dir, t).sub(p.pos);
+    if (Math.abs(ray.at.dot(p.right)) > doorHalves[k].x || Math.abs(ray.at.dot(p.up)) > doorHalves[k].y) continue;
+    through(p, other, ray.map, false);
+    ray.at.add(p.pos).applyMatrix4(ray.map);
+    ray.dir.copy(dir).applyMatrix3(ray.rot.setFromMatrix4(ray.map)).normalize();
+    // (from the doorway's own face: a shut slab, out beyond it, is not in the view)
+    const skip = BEYOND / Math.max(-ray.dir.dot(other.normal), 0.2);
+    const hit = cast(ray.at.addScaledVector(ray.dir, skip), ray.dir);
+    return t + skip + (hit ? hit.distance : 10);
+  }
+  return null;
 }
 
 // You came through the top door and out of the bottom one (index.tsx calls this when the pair is crossed).

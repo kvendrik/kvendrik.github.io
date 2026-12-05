@@ -169,7 +169,7 @@ function loadRecordings() {
     fetch(url)
       .then((answer) => (answer.ok ? answer.arrayBuffer() : null))
       .then((data) => (data ? new Offline(1, 1, 48000).decodeAudioData(data) : null))
-      .catch(() => null);
+      .catch((e) => (console.warn("Portals sound: a sound file did not load", e), null)); // Port (sound): said, not silent
   void load(RECORDED.whoosh).then((b) => (recorded.whoosh = b));
   void load(RECORDED.hum).then((b) => (recorded.hum = b ? seamless(b) : null));
 }
@@ -539,7 +539,7 @@ function loadSteps(c: BaseAudioContext) {
         .then((answer) => (answer.ok ? answer.arrayBuffer() : null))
         .then((data) => (data ? c.decodeAudioData(data) : null))
         .then((b) => void (b && banks[bank].push(b)))
-        .catch(() => undefined);
+        .catch((e) => (console.warn("Portals sound: a sound file did not load", e), undefined)); // Port (sound): said, not silent
     }
   }
 }
@@ -652,7 +652,7 @@ function loadWade(c: BaseAudioContext) {
     fetch(url)
       .then((a) => (a.ok ? a.arrayBuffer() : null))
       .then((d) => (d ? c.decodeAudioData(d) : null))
-      .catch(() => null);
+      .catch((e) => (console.warn("Portals sound: a sound file did not load", e), null)); // Port (sound): said, not silent
   for (let i = 1; i <= 15; i++) void get(`sounds/wade/wade-${String(i).padStart(2, "0")}.mp3`).then((b) => void (b && wades.push(b)));
   void get("sounds/wade/stir.mp3").then((b) => (stirBuf = b ? seamless(b) : null));
 }
@@ -768,7 +768,7 @@ function doorBuf(c: BaseAudioContext, name: string) {
       .then((r) => (r.ok ? r.arrayBuffer() : null))
       .then((d) => (d ? c.decodeAudioData(d) : null))
       .then((b) => void (doorBufs[name] = b))
-      .catch(() => undefined);
+      .catch((e) => (console.warn("Portals sound: a sound file did not load", e), undefined)); // Port (sound): said, not silent
   }
   return doorBufs[name];
 }

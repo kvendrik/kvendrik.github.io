@@ -2,6 +2,9 @@
 // edits), then the clip's layers on one time axis, each drawn by its kind (layers/), and the inspector under them (the
 // selected layer's or key's fields, a curve's graph, the clip's map). Drag on the ruler or a row's empty space to scrub.
 // Keys: Alt+←/→ nudges the selected key or layer a frame (Shift: 10), ↑/↓ picks a layer, ⌘Z / ⇧⌘Z undo and redo.
+// The panel's top edge is a handle: drag it (or focus it and use ↑/↓, Shift for bigger steps) to give the view or the
+// panel more room; double-click it for the default. Shorter than its content, the panel scrolls under its bar, the
+// ruler pinned at the top.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FPS, type Clip } from "./clip";
 import * as E from "./engine";
@@ -16,6 +19,27 @@ const NAMES = 248;
 // the panel's height: its bar (57 on one row, measured: it wraps where it has to), the ruler (28), the rows, the
 // inspector
 export const panelHeight = (c: Clip, bar = 57) => bar + 29 + c.layers.reduce((h, l) => h + rowHeight(l) + 1, 0) + inspectorHeight(c) + 1;
+// The height the viewer gave it, kept in this browser (the same for every clip). Without one it takes what it needs,
+// at most half the window, so the view keeps real room on a laptop; the view always keeps MIN_VIEW.
+const HEIGHT_KEY = "workshop-animations-panel";
+const MIN_VIEW = 120;
+const DEFAULT_SHARE = 0.5;
+const savedHeight = () => {
+  try {
+    const v = Number(localStorage.getItem(HEIGHT_KEY));
+    return v > 0 ? v : null;
+  } catch {
+    return null;
+  }
+};
+const saveHeight = (v: number | null) => {
+  try {
+    if (v === null) localStorage.removeItem(HEIGHT_KEY);
+    else localStorage.setItem(HEIGHT_KEY, String(Math.round(v)));
+  } catch {
+    /* (private window, blocked storage: it just isn't remembered) */
+  }
+};
 
 export function Timeline() {
   const S = useTimeline();
@@ -36,9 +60,56 @@ export function Timeline() {
     barRo.current.observe(el);
   }, []);
   useEffect(() => () => barRo.current?.disconnect(), []);
+  // the panel's height: what the viewer dragged it to, else the default; never more than its content, never so tall
+  // the view has under MIN_VIEW, never shorter than its bar
+  const [given, setGiven] = useState<number | null>(savedHeight);
+  const [vh, setVh] = useState(() => window.innerHeight);
   useEffect(() => {
-    document.body.style.setProperty("--tl-panel", panelHeight(clip, barH) + "px");
-  }, [clip, barH]);
+    const on = () => setVh(window.innerHeight);
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  const need = panelHeight(clip, barH);
+  const least = barH + 1;
+  const most = Math.max(least, Math.min(need, vh - MIN_VIEW));
+  const fit = (v: number) => Math.round(Math.max(least, Math.min(most, v)));
+  const height = fit(given ?? Math.min(need, Math.floor(vh * DEFAULT_SHARE)));
+  useEffect(() => {
+    document.body.style.setProperty("--tl-panel", height + "px");
+  }, [height]);
+  const handle = useRef<HTMLDivElement | null>(null);
+  const resizeBy = (d: number) => {
+    const v = fit(height + d);
+    setGiven(v);
+    saveHeight(v);
+  };
+  const dragEdge = (ev: React.PointerEvent<HTMLDivElement>) => {
+    if (ev.button !== 0) return;
+    ev.preventDefault();
+    const el = ev.currentTarget;
+    el.setPointerCapture(ev.pointerId);
+    const y0 = ev.clientY, h0 = height;
+    let last = h0;
+    document.body.classList.add("tl-dragging-panel");
+    const move = (p: PointerEvent) => {
+      last = fit(h0 + (y0 - p.clientY));
+      setGiven(last);
+    };
+    const up = () => {
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", up);
+      el.removeEventListener("pointercancel", up);
+      document.body.classList.remove("tl-dragging-panel");
+      if (last !== h0) saveHeight(last);
+    };
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+  };
+  const resetEdge = () => {
+    setGiven(null);
+    saveHeight(null);
+  };
   // the tracks' width, measured as soon as they mount (after the game is up) and whenever it changes
   const ro = useRef<ResizeObserver | null>(null);
   const trackRef = (el: HTMLDivElement | null) => {
@@ -52,6 +123,14 @@ export function Timeline() {
   };
   useEffect(() => () => ro.current?.disconnect(), []);
   useTimelineKeys((e) => {
+    if (handle.current && document.activeElement === handle.current && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      const step = e.shiftKey ? 80 : 16;
+      if (e.key === "ArrowUp" || e.key === "PageUp") return resizeBy(e.key === "PageUp" ? 80 : step), true;
+      if (e.key === "ArrowDown" || e.key === "PageDown") return resizeBy(-(e.key === "PageDown" ? 80 : step)), true;
+      if (e.key === "Home") return resizeBy(-1e5), true;
+      if (e.key === "End") return resizeBy(1e5), true;
+      if (e.key === "Enter") return resetEdge(), true;
+    }
     if ((e.metaKey || e.ctrlKey) && e.code === "KeyZ") {
       if (e.shiftKey) E.redo();
       else E.undo();
@@ -113,6 +192,20 @@ export function Timeline() {
 
   return (
     <Panel>
+      <div
+        ref={handle}
+        className="tl-edge"
+        role="separator"
+        aria-orientation="horizontal"
+        aria-label="Panel height"
+        aria-valuemin={least}
+        aria-valuemax={most}
+        aria-valuenow={height}
+        tabIndex={0}
+        title="Drag to resize · double-click to reset"
+        onPointerDown={dragEdge}
+        onDoubleClick={resetEdge}
+      />
       <div className="tl-bar" ref={barRef}>
         <WsNav here="animations" className="tl-nav" />
         <ClipSwitch />
@@ -122,9 +215,21 @@ export function Timeline() {
         <span className="tl-bar-gap" />
         <CopyRow />
       </div>
-      <div className="tr-body">
+      {/* the ruler, over the scrolling part, laid out as the tracks under it */}
+      <div className="tr-body tr-top">
         <div className="tr-names" style={{ width: NAMES }}>
           <div className="tr-names-head tl-note">Layers · start · length</div>
+        </div>
+        <div className="tr-tracks">
+          <div className="tr-ruler" onPointerDown={scrub} title="Drag to scrub">
+            {ticks}
+            <div className="tr-head-flag tl-tnum" style={{ transform: `translateX(${head}px)` }}>{ms(S.frame / FPS)}</div>
+          </div>
+        </div>
+      </div>
+      <div className="tl-scroll">
+      <div className="tr-body">
+        <div className="tr-names" style={{ width: NAMES }}>
           {clip.layers.map((l) => (
             <div key={l.id} className={"tr-name" + (sel?.id === l.id ? " tr-sel" : "") + (editable(l) ? "" : " tr-name-ro")} style={{ height: rowHeight(l) }} onPointerDown={() => setSel(l.id)} title={l.note}>
               <span className="tl-swatch" style={{ background: l.color }} />
@@ -135,10 +240,6 @@ export function Timeline() {
           ))}
         </div>
         <div className="tr-tracks" ref={trackRef}>
-          <div className="tr-ruler" onPointerDown={scrub} title="Drag to scrub">
-            {ticks}
-            <div className="tr-head-flag tl-tnum" style={{ transform: `translateX(${head}px)` }}>{ms(S.frame / FPS)}</div>
-          </div>
           {clip.layers.map((l) => {
             const Row = ROWS[l.kind], h = rowHeight(l);
             return (
@@ -151,6 +252,7 @@ export function Timeline() {
         </div>
       </div>
       <Inspector clip={clip} d={sel} selKey={selKey} setSel={setSel} x={x} secs={secs} w={w} dur={dur} />
+      </div>
     </Panel>
   );
 }
