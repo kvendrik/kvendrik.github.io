@@ -1937,7 +1937,7 @@ const OPEN={
   [()=>true,()=>['helloooo','u there? :)']]]};
 /* the contact's display name, era style: it changes with his weather and time once that is known */
 const NICK=c=>!c||c.weather==='pending'?'Koen':NIGHT(c)&&AT('late')(c)?'koen | zzz (S)':IS('rain','thunderstorm')(c)?'koen ~ its pouring in amsterdam :(':IS('drizzle')(c)?'koen ~ drizzle again (st)':HOT(c)?'koen ~ way 2 hot (H)':SUNNY(c)?'koen ~ sun in amsterdam!! (#)':IS('snow')(c)?'koen ~ SNOW (*) (*)':COLD(c)?'koen ~ freezing (C)':IS('fog')(c)?'koen ~ cant see a thing lol':IS('cloudy')(c)?'koen ~ sooo grey :|':AT('early','morning')(c)?'koen ~ need (C)':'Koen';
-const MAX_REPLIES=5,HELLO_AFTER=45000,QUIET_AFTER=80000;
+const MAX_REPLIES=5,HELLO_AFTER=9000,QUIET_AFTER=80000;
 
 window.KVMSN=X=>{
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -1995,12 +1995,14 @@ function toast(html,onClick,label){
 const dropToasts=(anim)=>{$$('.msntw').forEach(t=>anim&&t._out?t._out():t.remove());slots.length=0};
 
 /* ---- sign in / out ---- */
-function signIn(manual){if(st!=='off')return;st='signing';setTray();renderMain();
+function signIn(manual){if(st!=='off')return;st='signing';setTray();renderMain();koenContext();
  later(()=>{st='on';setTray();renderMain();if(manual)snd('signin',.4);if(onSigned){const f=onSigned;onSigned=null;f()}later(koenOn,manual?2200:2600)},T(manual?2200:2400))}
-function koenOn(){if(st!=='on')return;koen='on';renderMain();updConv();snd('online');
- toast(`${ic('m-on',16)}<span><b>${KOEN}</b> has just signed in.</span>`,()=>openConv(),`${KOEN} has just signed in.`);
- /* once a session, a while after he signs in, 2001-Koen says hello by himself if you haven't started talking: the whole incoming path, end to end */
- if(!conv.nudged)later(()=>{if(st==='on'&&koen==='on'&&!conv.started&&!conv.nudged&&!WINS.has('msnc-koen')){conv.nudged=true;say(c=>pick('hello',c))}},API.cfg.helloAfter)}
+/* he signs in with his nickname already set: the weather was asked for while Messenger signed in (3 s cap) */
+function koenOn(){if(st!=='on'||koen!=='off')return;koenContext().then(c=>{if(st!=='on'||koen!=='off')return;nick=NICK(c);koen='on';renderMain();updConv();snd('online');
+ toast(`${ic('m-on',16)}<span><b>${emo(nick)}</b> has just signed in.</span>`,()=>openConv(),`${nick} has just signed in.`);
+ /* a few seconds after he signs in, Koen starts the conversation himself if you haven't: a "says:" toast and a flashing taskbar button.
+    The first time he opens with his greeting; after a sign out / in, with a "psst" */
+ if(!conv.nudged)later(()=>{if(st==='on'&&koen==='on'&&!conv.started&&!conv.nudged&&!WINS.has(CID)){conv.nudged=true;conv.started=true;const again=conv.met;conv.met=true;say(c=>again?pick('hello',c):[...pick('greet',c),...SCRIPT.intro])}},API.cfg.helloAfter)})}
 function signOut(){clearAll();st='off';koen='off';unread=false;conv.started=false;dropToasts(1);const c=WINS.get('msnc-koen');if(c)closeWin(c);resetConv();setTray();renderMain()}
 const resetConv=()=>{clearTimeout(conv.tq);if(conv.burst){clearTimeout(conv.burst.t);conv.burst=null}conv.queue=[];conv.typing=false;conv.pending='';conv.last=''};
 
@@ -2074,8 +2076,10 @@ function openConv(bg){if(st!=='on'||koen==='off')return null;let w=WINS.get(CID)
    if(e.target===hist&&e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey)inp.focus({preventScroll:true})});
   /* the unread state ends as soon as the window is the active one again */
   new MutationObserver(()=>{if(isActive(w)){if(unread){unread=false;setTray()}}}).observe(w,{attributes:true,attributeFilter:['class','hidden']});
+  /* closing the window doesn't end the conversation: opening it again shows everything said so far, and what you were typing */
+  w._pinned=true;for(const m of HIST)addMsg(w,m.from,m.text);hist.scrollTop=hist.scrollHeight;if(draft){inp.value=draft;sync()}
   w._lastFocus=inp;updConv();if(!bg&&!coarse())setTimeout(()=>inp.focus({preventScroll:true}),30)},
- onClose:w=>{unread=false;setTray();if(!w.classList.contains('max'))convRect={x:w.offsetLeft,y:w.offsetTop,w:w.offsetWidth,h:w.offsetHeight}}});
+ onClose:w=>{unread=false;setTray();draft=w.querySelector('[data-in]').value;if(!w.classList.contains('max'))convRect={x:w.offsetLeft,y:w.offsetTop,w:w.offsetWidth,h:w.offsetHeight}}});
  if(bg){w.dataset.state='min';w.hidden=true;w.classList.add('inactive');if(prev&&WINS.get(prev._o.id)===prev&&prev.dataset.state==='open')focus(prev);else renderTasks()}
  else{unread=false;setTray();if(!conv.started&&!conv.queue.length&&!conv.typing){conv.started=true;const again=conv.met;conv.met=true;later(()=>say(c=>again?pick('again',c):[...pick('greet',c),...SCRIPT.intro]),T(900))}}
  return w}
@@ -2091,7 +2095,7 @@ function status(w){const s=w.querySelector('[data-st]');if(!s)return;const sb=s.
  else if(koen==='away')s.textContent=`${KOEN} is Away and may not answer right now.`;
  else s.textContent=conv.last?`Last message received at ${conv.last}.`:''}
 function addMsg(w,who,text){const h=w.querySelector('[data-hist]');const d=document.createElement('div');d.className='msnm'+(who===ME?' me':'');d.innerHTML=`<div class="who">${esc(who)} says:</div><div class="msnmt" dir="auto">${emo(text)}</div>`;h.append(d);if(who===ME||w._pinned!==false)h.scrollTop=h.scrollHeight}
-const HIST=[];
+const HIST=[];let draft='';
 function sendMsg(w){const inp=w.querySelector('[data-in]'),v=inp.value.replace(/\s+$/,'').replace(/^\n+/,'');if(!v.trim())return;inp.value='';w.querySelector('[data-send]').disabled=true;closePick(w);addMsg(w,ME,v);HIST.push({from:ME,text:v,at:Date.now()});conv.started=true;
  if(koen==='off')return;let r;try{r=handler(v,{from:ME,to:KOEN,status:koen,history:HIST.slice(),context:kcNow()});quiet()}catch(e){console.warn(e);return}
  Promise.resolve(r).then(x=>{if(x==null||x===false)return;const L=(Array.isArray(x)?x:[x]).filter(s=>typeof s==='string'&&s.trim());if(L.length)type(L)},e=>console.warn(e))}
@@ -2106,7 +2110,7 @@ function receive(text,o={}){text=String(text==null?'':text).slice(0,2000);if(!te
  const front=isActive(w)&&!document.hidden;
  if(!front){snd('msg');if(!isActive(w)){flash(w);unread=true;setTray()}}
  if(fresh||(!isActive(w)&&X.narrow&&X.narrow())){const first=text.split('\n')[0],cut=first.length>44?first.slice(0,42).replace(/\s+\S*$/,'')+'...':first;
-  toast(`${ic('m-conv',16)}<span><b>${esc(o.from||KOEN)} says:</b><br>${emo(cut)}</span>`,()=>openConv(),`${o.from||KOEN} says: ${cut}`)}
+  const who=(o.from||KOEN)===KOEN?nick:o.from;toast(`${ic('m-conv',16)}<span><b>${emo(who)} says:</b><br>${emo(cut)}</span>`,()=>openConv(),`${who} says: ${cut}`)}
  return true}
 function typing(on){const was=conv.typing;conv.typing=!!on;const w=WINS.get(CID);if(w){status(w);const l=w.querySelector('[data-live]');if(l&&was!==conv.typing)l.textContent=conv.typing?`${KOEN} is typing a message.`:''}}
 /* type: show "typing" for about as long as the line takes, then receive it; lines queue up */
@@ -2137,7 +2141,7 @@ function onSend(fn){const old=handler;handler=typeof fn==='function'?fn:script;r
 
 /* ---- life cycle, driven by the desktop ---- */
 function logon(cb){if(st==='off'){onSigned=cb||null;later(()=>signIn(false),T(1200))}else if(cb)cb()}
-function end(){clearAll();dropToasts();st='off';koen='off';unread=false;resetConv();Object.assign(conv,{started:false,met:false,nudged:false,quieted:false,replies:0,replied:0,used:new Set()});HIST.length=0;mainRect=convRect=onSigned=null;setTray()}
+function end(){clearAll();dropToasts();st='off';koen='off';unread=false;resetConv();Object.assign(conv,{started:false,met:false,nudged:false,quieted:false,replies:0,replied:0,used:new Set()});HIST.length=0;draft='';mainRect=convRect=onSigned=null;setTray()}
 const API={open,openConv:()=>openConv(),receive,typing,type,onSend,context:koenContext,logon,end,signIn:()=>signIn(true),signOut,setStatus:s=>{if(st==='on'&&['on','away'].includes(s)){koen=s;if(s==='away')hush();renderMain();updConv()}},
  state:()=>({st,koen,unread,typing:conv.typing,replies:conv.replies||0,toasts:$$('.msntw').length}),TOAST,cfg:{helloAfter:HELLO_AFTER,quietAfter:QUIET_AFTER},icons:{tray16,app32,EMO,TB}};
 window.Messenger=API;return API};
