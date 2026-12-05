@@ -1,0 +1,26 @@
+<title>Levels</title>
+<meta name="color-scheme" content="dark">
+<meta name="description" content="The game's levels as files, edited in the game's own renderer: an outline, a plan from above and an inspector; move, add, size and delete pieces on a 5 cm grid, undo, and export or copy the level.">
+<base href="../">
+<link rel="stylesheet" href="levels/levels.css">
+<style>
+/* The workshop's Levels page: the workshop's page (ws/index.html) one folder deeper (<base> reaches the shared assets,
+   as the published workshop's does); its layout is src/levels/levels.css, built into levels.css. Its fonts,
+   self-hosted: Inter and JetBrains Mono, SIL Open Font License 1.1. */
+@font-face{font-family:"Inter";src:url("assets/fonts/inter-latin-wght.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url("assets/fonts/jetbrains-mono-latin-wght.woff2") format("woff2");font-weight:100 800;font-style:normal;font-display:swap}
+</style>
+<style>
+:root{color-scheme:dark}
+html,body{height:100%;margin:0;background:#000;overflow:hidden}
+body{color:#ededed;font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+#load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#000;transition:opacity .6s ease;z-index:4}
+#load.done{opacity:0;pointer-events:none}
+#bar{width:min(220px,50vw);height:2px;background:rgba(239,226,207,.14);overflow:hidden;border-radius:2px}
+#bar i{display:block;height:100%;background:#ededed;transform-origin:left;transform:scaleX(0);transition:transform .35s ease}
+#label{color:#8f8f8f}
+</style>
+<div id="root"></div>
+<div id="load"><div id="bar"><i></i></div><div id="label">Starting the renderer</div></div>
+<!-- Codevember Day 29 "Portal" © 2026 Adam Chernick, MIT License (LICENSE-codevember.txt). Scans: Poly Haven and ambientCG, CC0. -->
+<script type="module" src="levels/levels.js"></script>
