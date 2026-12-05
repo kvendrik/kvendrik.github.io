@@ -1,10 +1,11 @@
 // Workshop timeline: the panel's pieces. The engine's state as a hook, the time readout, the transport, the clip
-// switch, "N changed" with Reset all and Copy edits, a layer's reset, and the edits a drag makes. Styled with the
-// workshop's tokens (ours/tuner.css).
+// switcher (by group), the clip's variants, "N changed" with Reset all, Export, Import and Copy edits, and a layer's
+// reset. Styled with the workshop's tokens (ours/tuner.css).
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import * as E from "./engine";
 import { FPS, type LayerDef } from "./clip";
 import { realSetTimeout } from "./clock";
+import { editable } from "./layers/model";
 
 export const useTimeline = () => {
   useSyncExternalStore(E.subscribe, E.getVersion);
@@ -73,16 +74,43 @@ function Speeds() {
     </div>
   );
 }
+// The clips, by group (Portals, Opening, …): a menu, so it holds any number.
 export function ClipSwitch() {
   const S = useTimeline();
+  const groups = new Map<string, ReturnType<typeof E.clipList>>();
+  for (const c of E.clipList()) groups.set(c.group, [...(groups.get(c.group) ?? []), c]);
   return (
-    <div className="tl-seg" role="radiogroup" aria-label="Animation">
-      {E.clipList().map((c) => (
-        <button key={c.id} role="radio" aria-checked={S.clip === c.id} className={S.clip === c.id ? "tl-seg-on" : ""} onClick={() => E.setClip(c.id)}>
-          <span className="tl-long">{c.label}</span><span className="tl-short">{c.short}</span>
-        </button>
+    <label className="tl-clip">
+      <span className="tl-sr">Animation</span>
+      <select className="tl-select" value={S.clip} onChange={(e) => E.setClip(e.target.value)} disabled={S.status === "preparing"}>
+        {[...groups].map(([g, list]) => (
+          <optgroup key={g} label={g}>
+            {list.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+          </optgroup>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+// The clip's variants (one portal or two, still or walking), if it has any: each a small segmented switch.
+export function Variants() {
+  const S = useTimeline();
+  const c = E.current();
+  if (!c?.variants?.length) return null;
+  const ctx = E.ctx();
+  return (
+    <>
+      {c.variants.map((o) => (
+        <div key={o.id} className="tl-seg" role="radiogroup" aria-label={o.label} title={o.label}>
+          {o.choices.map((ch) => (
+            <button key={ch.value} role="radio" aria-checked={ctx.variant(o.id) === ch.value} className={ctx.variant(o.id) === ch.value ? "tl-seg-on" : ""} disabled={S.status !== "ready"} onClick={() => E.setVariant(o.id, ch.value)}>
+              {ch.label}
+            </button>
+          ))}
+        </div>
       ))}
-    </div>
+    </>
   );
 }
 
@@ -92,11 +120,30 @@ export function CopyRow() {
   const n = E.count();
   const [shown, setShown] = useState<string | null>(null);
   const [label, setLabel] = useState("Copy edits");
+  // the block shows at once (a browser can hold the clipboard's promise unanswered); "Copied" once it is on it
   const copy = () => {
-    E.copy().then((t) => {
-      setShown(t);
+    setShown(E.text());
+    E.copy().then(() => {
       setLabel("Copied");
       realSetTimeout(() => setLabel("Copy edits"), 1600);
+    });
+  };
+  // the clip's edits as a file ({clip, version, edits}), and one read back
+  const file = useRef<HTMLInputElement | null>(null);
+  const exportFile = () => {
+    const blob = new Blob([JSON.stringify(E.exportEdits(), null, 2) + "\n"], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${E.S.clip}-edits.json`;
+    a.click();
+    realSetTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  const importFile = (f: File | undefined) => {
+    if (!f) return;
+    f.text().then((t) => {
+      let err: string | null;
+      try { err = E.importEdits(JSON.parse(t)); } catch { err = "Not JSON"; }
+      setShown(err ? `Couldn't import ${f.name}: ${err}` : null);
     });
   };
   return (
@@ -104,6 +151,9 @@ export function CopyRow() {
       <div className="tl-copy-row">
         <span className={n ? "tw-count tw-count-on" : "tw-count"} aria-live="polite">{n ? `${n} changed` : "Nothing changed"}</span>
         <button className="tl-btn tl-quiet" disabled={!n} onClick={() => { E.resetAll(); setShown(null); }}>Reset all</button>
+        <button className="tl-btn tl-quiet tl-hide-narrow" onClick={exportFile} title="This animation's edits as a file">Export</button>
+        <button className="tl-btn tl-quiet tl-hide-narrow" onClick={() => file.current?.click()} title="Edits from a file exported here">Import</button>
+        <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => { importFile(e.target.files?.[0]); e.target.value = ""; }} />
         <button className="tw-primary tl-primary" onClick={copy}>{label}</button>
       </div>
       {shown && <pre className="tw-copied tl-block" onClick={() => setShown(null)} title="Click to hide">{shown}</pre>}
@@ -113,40 +163,12 @@ export function CopyRow() {
 
 export function ResetLayer({ layer }: { layer: LayerDef }) {
   useTimeline();
-  if (!layer.editable) return <span className="tl-reset-gap" />;
+  if (!editable(layer)) return <span className="tl-reset-gap" />;
   return (
     <button className="tl-btn tl-icon tl-reset" disabled={!E.layerChanged(layer.id)} onClick={() => E.resetLayer(layer.id)} title={`Reset ${layer.name}`} aria-label={`Reset ${layer.name}`}>
       {I.reset}
     </button>
   );
-}
-
-// a layer's offset and length, in words, beside its name
-export function layerSummary(layer: LayerDef) {
-  if (!layer.editable) return "read-only";
-  const e = E.edit()[layer.id];
-  return layer.summary ? layer.summary(e) : `${ms(e.delay)} ms · ${ms(e.dur)} ms`;
-}
-
-// ---- the edits a drag makes (seconds; whole frames unless `free`)
-const snapF = (s: number, free = false) => (free ? Math.round(s * 1000) / 1000 : Math.round(s * FPS) / FPS);
-export function shiftLayer(layer: LayerDef, to: number, free = false) {
-  if (!layer.editable) return;
-  E.setEdits((x) => { x[layer.id].delay = Math.max(0, snapF(to, free)); });
-}
-export const lengthOf = (layer: LayerDef) => (layer.editable ? E.edit()[layer.id].dur : 0);
-// a layer with keys stretches as a whole (its keys scaled together)
-export function setLength(layer: LayerDef, len: number, free = false) {
-  if (!layer.editable) return;
-  const L = Math.max(layer.minDur ?? 2 / FPS, snapF(len, free));
-  E.setEdits((x) => {
-    const e = x[layer.id];
-    if (e.keys) {
-      const f = L / e.keys[e.keys.length - 1];
-      e.keys = e.keys.map((t) => Math.round(t * f * 1e4) / 1e4);
-      e.dur = e.keys[e.keys.length - 1];
-    } else e.dur = L;
-  });
 }
 
 export function Panel({ children }: { children: ReactNode }) {

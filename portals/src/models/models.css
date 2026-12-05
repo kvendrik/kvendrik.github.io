@@ -1,0 +1,20 @@
+/* The model viewer's page (index.tsx): the viewer fills the window beside the workshop's sidebar (ours/tuner.css), and
+   under it once the sidebar is folded away or on a phone, where the sidebar lies over it. */
+.mvp-stage {
+  position: fixed;
+  inset: 0;
+}
+body.tw-open .mvp-stage {
+  right: var(--tw-width);
+}
+.tw-head .mvp-lede {
+  margin: -8px 0 0;
+}
+.mvp-body {
+  padding-top: 24px;
+}
+@media (max-width: 760px) {
+  body.tw-open .mvp-stage {
+    right: 0;
+  }
+}

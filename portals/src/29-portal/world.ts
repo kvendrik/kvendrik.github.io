@@ -477,6 +477,9 @@ export const CISTERN = {
   // `normal` out of the room; the wall is 0.6 m thick, then a sill-stone 1.3 m deep, then the stair up to the daylight.
   exit: { pos: [k(7.8), 4.4, -HALL.z], normal: [0, 0, -1], width: 2.6, height: 3.6 } as Doorway,
   entry: { pos: [0, 0.7, HALL.z], normal: [0, 0, 1], width: 2.6, height: 3.6 } as Doorway,
+  // The skirting's gap at the entry: from inside one pilaster's base to inside the other's (the shut slab's own skirting
+  // fills it, cistern.ts), so no stub of it stands alone between a jamb and a base.
+  entrySkirt: k(2.4) + 0.45 + 0.09 - 0.16,
   // The east aisle's roof, a ledge at the lintel's height over the south half of the aisle (from `ledgeFrom` in z).
   ledge: 4.8,
   ledgeFrom: k(3.05),
@@ -630,12 +633,19 @@ const cistern = (): Room => {
     box(x, 0, -z - T, x + T, h, SIDE.arch.z[0], "wall"),
     box(x, 0, SIDE.arch.z[1], x + T, h, z + T, "wall"),
     box(x, 0, SIDE.arch.z[0], x + T, -T + W, SIDE.arch.z[1], "wall"),
-    box(-x, 0, z, x, W, z + T, "wall"),
+    // (Threshold, user, image 9: "incredibly sudden".) Under each doorway the wall's course was the doorway's floor, in
+    // the wall's stone, where it meets the gallery's deck (its stone) at the wall's face. It is the deck's stone now, on
+    // both sides of the loop, so the floor runs on through the door as one. (Most of the step was grime: grime.ts.)
+    box(-x, 0, z, ex0, W, z + T, "wall"),
+    box(ex0, 0, z, ex1, W, z + T, "accent"),
+    box(ex1, 0, z, x, W, z + T, "wall"),
     box(-x, W, z, ex0, h, z + T, "wall"),
     box(ex1, W, z, x, h, z + T, "wall"),
     box(ex0, ey1, z, ex1, h, z + T, "wall"),
     box(-x, 0, -z - T, x, C.gallery.deck, -z, "wall"),
-    box(-x, C.gallery.deck, -z - T, x, dy0, -z, "wall"),
+    box(-x, C.gallery.deck, -z - T, dx0, dy0, -z, "wall"),
+    box(dx0, C.gallery.deck, -z - T, dx1, dy0, -z, "accent"),
+    box(dx1, C.gallery.deck, -z - T, x, dy0, -z, "wall"),
     box(-x, dy1, -z - T, x, h, -z, "wall"),
     box(-x, dy0, -z - T, dx0, dy1, -z, "wall"),
     box(dx1, dy0, -z - T, x, dy1, -z, "wall")
@@ -760,8 +770,10 @@ const cistern = (): Room => {
     box(x - 0.08, W, -z, x, W + 0.16, SIDE.arch.z[0] - 0.16, "trim"),
     box(x - 0.08, W, SIDE.arch.z[1] + 0.16, x, W + 0.16, z, "trim"),
     box(-x, W, -z, x, W + 0.16, -z + 0.08, "trim"),
-    box(-x, W, z - 0.14, ex0, W + 0.16, z - 0.06, "trim"),
-    box(ex1, W, z - 0.14, x, W + 0.16, z - 0.06, "trim")
+    // (by the entry, from inside the pilasters' bases either side of it: run on to the jambs, its last 26 cm stood alone
+    // between jamb and base, a small dark block at the doorway's foot, seen through the top door: user, "end door")
+    box(-x, W, z - 0.14, -C.entrySkirt, W + 0.16, z - 0.06, "trim"),
+    box(C.entrySkirt, W, z - 0.14, x, W + 0.16, z - 0.06, "trim")
   );
   // Portals take every large face (user: you must be able to try them out, and get up to the door in more than one way):
   // the walls, the roof and the aisle's roof, the gallery's deck (on it and under it), the piers, the floor

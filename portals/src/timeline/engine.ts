@@ -1,61 +1,20 @@
 // Workshop timeline: drives the real game to an exact frame after a clip's trigger, forward or back. The clip brings
-// the game to its start (on the frozen clock, undrawn); then the whole state the animation touches is saved: the
-// portals, the player, the hands (their springs, sequences and clock), the hand controller, the scene clock, the clock
-// itself, the pending timers and the random seed. Frame f is then: put that back, run one frame (the moment of the
-// trigger, drawn when f is 0), trigger, and run f frames more, drawing only the last. Going forward just runs on; going
-// back starts again from the nearest saved checkpoint (one every 12 frames), so a scrub is a handful of frames.
-import { _roots } from "@react-three/fiber";
+// the game to its start (on the frozen clock, undrawn); then the whole state the animation touches is saved (the game's
+// savers, gameState.ts, and the engine's own: the clock, the pending timers, the random seed). Frame f is then: put that
+// back, run one frame (the moment of the trigger, drawn when f is 0), trigger, and run f frames more, drawing only the
+// last. Going forward just runs on; going back starts again from the nearest saved checkpoint (one every 12 frames), so
+// a scrub is a handful of frames. The engine knows no clip: each clip's checkpoints, context and variants live in its
+// own track, and its edits are plain JSON (undone, saved, exported) applied through its bindings (layers/model.ts).
 import { clock, freeze, getSeed, hooks, loadTimers, realRaf, realSetTimeout, saveTimers, seedRandom, setAudible, step } from "./clock";
 import { handsCtl } from "../ours/handsRig";
-import { cloneEdit, FPS, rangeOf, sameLayer, type Clip, type ClipEdit, type LayerEdit, type Runner } from "./clip";
+import { cloneEdit, EDITS_VERSION, FPS, sameLayer, type Clip, type ClipCtx, type ClipEdit, type EditsFile, type LayerEdit, type Runner } from "./clip";
+import { r3f, SAVERS } from "./gameState";
+import { applyOf, changedFrom, changesOf, changeWords, copyOf, defaultsOf, rangeOf } from "./layers/model";
 
 const W = window as unknown as Record<string, any>;
 const FRAME = 1000 / FPS;
 const SEED = 20261204;
 
-// ---- saving and putting back plain state (numbers, three.js vectors, typed arrays, plain objects)
-const isMath = (v: any) => v && (v.isVector3 || v.isVector2 || v.isVector4 || v.isQuaternion || v.isColor || v.isEuler || v.isMatrix4);
-const isPlain = (v: any) => v && typeof v === "object" && Object.getPrototypeOf(v) === Object.prototype;
-function cap(v: any, depth: number): any {
-  if (v === null || typeof v !== "object") return v;
-  if (ArrayBuffer.isView(v)) return (v as unknown as Float32Array).slice();
-  if (isMath(v)) return v.clone();
-  if (Array.isArray(v)) return depth > 0 ? v.map((x) => cap(x, depth - 1)) : v;
-  if (isPlain(v) && depth > 0) {
-    const o: any = {};
-    for (const k of Object.keys(v)) o[k] = cap(v[k], depth - 1);
-    return o;
-  }
-  return v; // anything else (meshes, sets, functions) is kept as the same object
-}
-function put(target: any, key: string | number, saved: any, depth: number) {
-  const cur = target[key];
-  if (saved === null || typeof saved !== "object") target[key] = saved;
-  else if (ArrayBuffer.isView(saved)) {
-    if (cur && ArrayBuffer.isView(cur) && (cur as any).length === (saved as any).length) (cur as any).set(saved);
-    else target[key] = (saved as any).slice();
-  } else if (isMath(saved)) {
-    if (cur && cur.constructor === saved.constructor) cur.copy(saved);
-    else target[key] = saved.clone();
-  } else if (Array.isArray(saved) && depth > 0) {
-    if (Array.isArray(cur) && cur.length === saved.length) saved.forEach((x, i) => put(cur, i, x, depth - 1));
-    else target[key] = cap(saved, depth);
-  } else if (isPlain(saved) && depth > 0) {
-    if (isPlain(cur)) restore(cur, saved, depth - 1, false);
-    else target[key] = cap(saved, depth);
-  } else target[key] = saved;
-}
-function restore(target: any, saved: any, depth: number, prune: boolean) {
-  if (prune) for (const k of Object.keys(target)) if (!(k in saved)) delete target[k];
-  for (const k of Object.keys(saved)) put(target, k, saved[k], depth);
-}
-
-type Snap = ReturnType<typeof snapshot>;
-const r3f = () => {
-  const canvas = document.querySelector("#root canvas");
-  const root = canvas && (_roots as Map<Element, { store: { getState: () => any } }>).get(canvas);
-  return root ? root.store.getState() : null;
-};
 hooks.afterSkip = () => {
   const s = r3f();
   if (!s) return;
@@ -63,45 +22,26 @@ hooks.afterSkip = () => {
   if (s.camera.parent === null) s.camera.updateMatrixWorld();
 };
 function snapshot() {
-  const P = W.__portalState, H = handsCtl.hands as any, S = H?._state;
   return {
-    portals: P.portals.map((p: any) => cap(p, 3)),
-    state: cap(P.state, 2),
-    feel: cap(P.feel, 2),
-    hands: H ? H._tune.hands.map((h: any) => cap(h, 2)) : [],
-    st: S ? cap(S.st, 2) : null,
-    slots: S ? S.slots.map((s: any) => ({ ...s, from: s.from ? s.from.map((a: Float32Array) => a.slice()) : s.from })) : null,
-    seq: H ? { cameraPitchOffset: H.cameraPitchOffset, cameraRollOffset: H.cameraRollOffset, cameraHeightOffset: H.cameraHeightOffset, cameraForwardOffset: H.cameraForwardOffset, busy: H.busy } : null,
-    ctl: { input: { ...handsCtl.input }, marvelUntil: handsCtl.marvelUntil, momentToken: handsCtl.momentToken },
-    elapsed: r3f()?.clock.elapsedTime ?? 0,
-    oldTime: r3f()?.clock.oldTime ?? 0,
+    game: SAVERS.map((s) => s.save()),
     t: clock.t, // the clock itself goes back too, so every time the game noted (timers, deadlines, the scene clock) holds
     timers: saveTimers(),
     seed: getSeed()
   };
 }
+type Snap = ReturnType<typeof snapshot>;
 function load(s: Snap) {
-  const P = W.__portalState, H = handsCtl.hands as any, S = H?._state;
-  P.portals.forEach((p: any, i: number) => s.portals[i] && restore(p, s.portals[i], 3, true));
-  restore(P.state, s.state, 2, false);
-  restore(P.feel, s.feel, 2, false);
-  if (H) H._tune.hands.forEach((h: any, i: number) => s.hands[i] && restore(h, s.hands[i], 2, false));
-  if (S && s.st) restore(S.st, s.st, 2, false);
-  if (S && s.slots) S.slots.forEach((slot: any, i: number) => { const x = s.slots![i]; Object.assign(slot, { ...x, from: x.from ? x.from.map((a: Float32Array) => a.slice()) : x.from }); });
-  if (H && s.seq) Object.assign(H, s.seq);
-  Object.assign(handsCtl.input, s.ctl.input);
-  handsCtl.marvelUntil = s.ctl.marvelUntil;
-  handsCtl.momentToken = s.ctl.momentToken;
+  SAVERS.forEach((x, i) => x.load(s.game[i]));
   clock.t = s.t;
-  const st = r3f();
-  if (st) { st.clock.elapsedTime = s.elapsed; st.clock.oldTime = s.oldTime; }
   loadTimers(s.timers);
   seedRandom(s.seed);
 }
 
 // ---- the store the panel reads
 export type Status = "booting" | "preparing" | "ready" | "error";
-const LS = "tw-timeline-edits";
+const LS = "tw-animations-edits";
+const LS_OLD = "tw-timeline-edits"; // (the page's name before: read once, moved over)
+const LS_VARIANTS = "tw-animations-variants";
 let clips: Clip[] = [];
 export const clipList = () => clips;
 export const S = {
@@ -116,6 +56,7 @@ export const S = {
   exact: true, // false if the hands could not be saved and put back exactly (an older hands.js)
   edits: {} as Record<string, ClipEdit>,
   base: {} as Record<string, ClipEdit>,
+  variants: {} as Record<string, Record<string, string>>,
   version: 0
 };
 export const current = (): Clip => clips.find((c) => c.id === S.clip) ?? clips[0];
@@ -128,39 +69,60 @@ const emit = () => {
 };
 export const subscribe = (l: () => void) => (subs.add(l), () => void subs.delete(l));
 export const getVersion = () => S.version;
+// A drag on the game's view, when a field asks for one ("Set from view"); null: the view takes no mouse.
+export const view = { drag: null as null | ((dx: number, dy: number, phase: "start" | "move" | "end") => void) };
+export function setViewDrag(fn: typeof view.drag) {
+  if (view.drag === fn) return;
+  view.drag = fn;
+  emit();
+}
+
+// ---- each clip's track: its saved start and checkpoints, the frame the game is on for it, its context
+type Track = { base: Snap | null; cps: Map<number, Snap>; cur: number; ctx: ClipCtx };
+const tracks = new Map<string, Track>();
+export function track(id = S.clip): Track {
+  let t = tracks.get(id);
+  if (!t) {
+    const c = clips.find((x) => x.id === id);
+    const ctx: ClipCtx = { vars: {}, variant: (v) => S.variants[id]?.[v] ?? c?.variants?.find((x) => x.id === v)?.default ?? "" };
+    t = { base: null, cps: new Map(), cur: -1, ctx };
+    tracks.set(id, t);
+  }
+  return t;
+}
+export const ctx = (id = S.clip) => track(id).ctx;
+export const ruler = () => S.frames / FPS;
 
 // ---- frames
-let base: Snap | null = null;
-let cps = new Map<number, Snap>();
-let cur = -1; // the frame the game is on (-1: not on the timeline)
-function forward(n: number) {
+function forward(T: Track, n: number) {
   for (let i = 1; i <= n; i++) {
     step(FRAME, i === n);
-    cur++;
-    if (cur % 12 === 0 && !cps.has(cur)) cps.set(cur, snapshot());
+    T.cur++;
+    if (T.cur % 12 === 0 && !T.cps.has(T.cur)) T.cps.set(T.cur, snapshot());
   }
 }
 function seekNow(f: number, redraw = false) {
-  if (!base) return;
+  const T = track();
+  if (!T.base) return;
   f = Math.max(0, Math.min(S.frames, Math.round(f)));
-  if (f === cur && !redraw) return;
-  if (f > cur && cur >= 0) forward(f - cur);
+  if (f === T.cur && !redraw) return;
+  if (f > T.cur && T.cur >= 0) forward(T, f - T.cur);
   else {
     let k = -1;
-    for (const c of cps.keys()) if (c < f && c > k) k = c;
+    for (const c of T.cps.keys()) if (c < f && c > k) k = c;
     if (k >= 0) {
-      load(cps.get(k)!);
-      cur = k;
-      forward(f - k);
+      load(T.cps.get(k)!);
+      T.cur = k;
+      forward(T, f - k);
     } else {
-      load(base);
+      load(T.base);
       step(FRAME, f === 0);
-      cur = 0;
-      current().trigger();
-      if (f > 0) forward(f);
+      T.cur = 0;
+      current().trigger(T.ctx, edit());
+      if (f > 0) forward(T, f);
     }
   }
-  S.frame = cur;
+  S.frame = T.cur;
 }
 let pending: { f: number; redraw: boolean } | null = null;
 // Seeks are put off to the next frame and merged, so a fast drag doesn't queue up replays.
@@ -198,8 +160,9 @@ const tick = (now: number) => {
       let n = Math.floor(acc / FRAME);
       acc -= n * FRAME;
       n = Math.min(n, 4);
+      const T = track();
       if (n > 0) {
-        if (cur + n > S.frames) {
+        if (T.cur + n > S.frames) {
           if (S.loop) {
             setAudible(S.speed === 1);
             seekNow(0);
@@ -208,8 +171,8 @@ const tick = (now: number) => {
             S.playing = false;
             setAudible(false);
           }
-        } else forward(n);
-        S.frame = cur;
+        } else forward(T, n);
+        S.frame = T.cur;
         emit();
       }
     }
@@ -220,7 +183,7 @@ realRaf(tick);
 
 export function play(on = !S.playing) {
   if (S.status !== "ready") return;
-  if (on && cur >= S.frames) seekNow(0);
+  if (on && track().cur >= S.frames) seekNow(0);
   S.playing = on;
   acc = 0;
   setAudible(on && S.speed === 1);
@@ -237,36 +200,92 @@ export function stepBy(n: number) {
   seek(S.frame + n);
 }
 
-// ---- edits
-const applyAll = () => { for (const c of clips) c.apply(S.edits[c.id]); };
-export function setEdits(fn: (e: ClipEdit) => void) {
-  fn(S.edits[S.clip]);
+// The frames from time t on are played again on the next seek (those before are kept).
+export function invalidateFrom(t: number, id = S.clip) {
+  const T = track(id), keep = Math.floor(t * FPS) - 1;
+  for (const k of [...T.cps.keys()]) if (k > keep) T.cps.delete(k);
+  T.cur = -1;
+}
+
+// ---- edits, and undo
+const applyAll = () => { for (const c of clips) applyOf(c, S.edits[c.id], S.base[c.id], ctx(c.id)); };
+type Undo = { clip: string; before: ClipEdit; after: ClipEdit; group?: string; at: number };
+const undos: Undo[] = [], redos: Undo[] = [];
+const save = () => {
+  try {
+    const out: Record<string, EditsFile> = {};
+    for (const c of clips) out[c.id] = { clip: c.id, version: EDITS_VERSION, edits: S.edits[c.id] };
+    localStorage.setItem(LS, JSON.stringify(out));
+  } catch { /* not remembered */ }
+};
+// An edit's clip set to `next`: into the game, its frames from where it changes played again, remembered.
+function commit(id: string, prev: ClipEdit, next: ClipEdit) {
+  S.edits[id] = next;
   applyAll();
-  cps = new Map();
-  S.frames = Math.round(rangeOf(current(), edit()) * FPS);
-  try { localStorage.setItem(LS, JSON.stringify(S.edits)); } catch { /* not remembered */ }
-  if (base) {
-    const f = Math.min(S.frame, S.frames);
-    if (S.playing) seekNow(f, true);
-    else seek(f, true);
+  const c = clips.find((x) => x.id === id)!;
+  invalidateFrom(changedFrom(c, prev, next, ctx(id)), id);
+  if (id === S.clip) {
+    S.frames = Math.round(rangeOf(c, next, ctx(id)) * FPS);
+    if (track().base) {
+      const f = Math.min(S.frame, S.frames);
+      if (S.playing) seekNow(f, true);
+      else seek(f, true);
+    }
   }
+  save();
   emit();
 }
+// Change the clip's edit. `group` merges a run of changes (one drag, one slider) into one undo step.
+export function setEdits(fn: (e: ClipEdit) => void, group?: string) {
+  const before = cloneEdit(S.edits[S.clip]);
+  const next = cloneEdit(before);
+  fn(next);
+  if (Object.keys(next).every((k) => before[k] && sameLayer(next[k], before[k]))) return;
+  const top = undos[undos.length - 1], now = performance.now();
+  if (group && top && top.group === group && top.clip === S.clip && now - top.at < 1500) {
+    top.after = cloneEdit(next);
+    top.at = now;
+  } else undos.push({ clip: S.clip, before, after: cloneEdit(next), group, at: now });
+  if (undos.length > 200) undos.shift();
+  redos.length = 0;
+  commit(S.clip, before, next);
+}
+let dragN = 0;
+export const newGroup = (what: string) => `${what}#${++dragN}`; // one per drag
+export const canUndo = () => undos.length > 0;
+export const canRedo = () => redos.length > 0;
+export function undo() {
+  const u = undos.pop();
+  if (!u) return;
+  redos.push(u);
+  commit(u.clip, S.edits[u.clip], cloneEdit(u.before));
+}
+export function redo() {
+  const u = redos.pop();
+  if (!u) return;
+  undos.push(u);
+  commit(u.clip, S.edits[u.clip], cloneEdit(u.after));
+}
 export const layerChanged = (layer: string) => !!edit()?.[layer] && !sameLayer(edit()[layer], baseEdit()[layer]);
-export const resetLayer = (layer: string) => setEdits((e) => { e[layer] = JSON.parse(JSON.stringify(baseEdit()[layer])); });
+export const resetLayer = (layer: string) => setEdits((e) => { e[layer] = cloneEdit({ x: baseEdit()[layer] }).x; });
 export const resetAll = () => {
-  for (const c of clips) S.edits[c.id] = cloneEdit(S.base[c.id]);
-  setEdits(() => undefined);
+  const id = S.clip;
+  for (const c of clips) if (c.id !== id && !c.layers.every((d) => !S.edits[c.id][d.id] || sameLayer(S.edits[c.id][d.id], S.base[c.id][d.id]))) {
+    undos.push({ clip: c.id, before: cloneEdit(S.edits[c.id]), after: cloneEdit(S.base[c.id]), at: 0 });
+    commit(c.id, S.edits[c.id], cloneEdit(S.base[c.id]));
+  }
+  setEdits((e) => { for (const k of Object.keys(e)) e[k] = cloneEdit({ x: S.base[id][k] }).x; });
 };
-export const count = () => clips.reduce((n, c) => n + c.changes(S.edits[c.id], S.base[c.id]).length, 0);
+const changesOfClip = (c: Clip) => changesOf(c, S.edits[c.id], S.base[c.id]);
+export const count = () => clips.reduce((n, c) => n + changesOfClip(c).length, 0);
 export function text() {
   const n = count();
-  const lines = [`Animation timeline (${n ? `${n} changed` : "nothing changed"}; times from the trigger, ${FPS} fps)`];
+  const lines = [`Animation timeline (${n ? `${n} changed` : "nothing changed"}; times in seconds from the trigger, ${FPS} fps)`];
   for (const c of clips) {
-    const ch = c.changes(S.edits[c.id], S.base[c.id]);
+    const ch = changesOfClip(c);
     if (!ch.length) continue;
-    lines.push(`${c.id}: ${ch.join(", ")}`);
-    for (const x of c.copyLines(S.edits[c.id], S.base[c.id])) lines.push("  " + x);
+    lines.push(`${c.id}: ${changeWords(ch).join(", ")}`);
+    for (const x of copyOf(ch)) lines.push("  " + x);
   }
   return lines.join("\n");
 }
@@ -275,6 +294,19 @@ export function copy(): Promise<string> {
   const done = () => t;
   if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(t).then(done, done);
   return Promise.resolve(t);
+}
+// The clip's edits as a file ({clip, version, edits}), and one read back (if it fits the clip).
+export const exportEdits = (): EditsFile => ({ clip: S.clip, version: EDITS_VERSION, edits: cloneEdit(edit()) });
+export function importEdits(f: unknown): string | null {
+  const x = f as Partial<EditsFile>;
+  if (!x || typeof x !== "object" || typeof x.clip !== "string" || !x.edits) return "Not an edits file";
+  if (x.version !== EDITS_VERSION) return `Version ${x.version}: this page reads ${EDITS_VERSION}`;
+  const c = clips.find((y) => y.id === x.clip);
+  if (!c) return `No clip "${x.clip}" here`;
+  if (!fits(x.edits, S.base[c.id])) return `It doesn't fit ${c.label} as it is now`;
+  if (c.id !== S.clip) return `It is for ${c.label}: switch to it first`;
+  setEdits((e) => { for (const k of Object.keys(e)) e[k] = cloneEdit({ x: x.edits![k] }).x; });
+  return null;
 }
 
 // ---- getting to a clip's start: on the frozen clock, undrawn, so it is the same start on any machine
@@ -294,42 +326,62 @@ async function run(ok: () => boolean, max: number, what: string) {
   }
 }
 const wait = (s: number) => { let n = 0; return run(() => n++ >= s * FPS, s + 1, "waiting"); };
-// a still, level view down the hall
 const calm = () => W.__portalState?.state.vel.set(0, 0, 0);
-const runner: Runner = { run, wait, calm };
 async function prepare(c: Clip) {
   S.status = "preparing";
   S.message = c.preparing;
   S.playing = false;
   setAudible(false);
   emit();
-  cur = -1;
-  base = null;
-  cps = new Map();
+  const T = track(c.id);
+  T.cur = -1;
+  T.base = null;
+  T.cps = new Map();
   if (!clock.on) {
     freeze();
     await sleep(120); // the frame and the timers asked for before the freeze come in to wait for a step
     await until(() => clock.q.length > 0, 5000);
   }
+  W.__portalState?.state.keys.clear(); // (no key left held by a clip before: a walk)
   calm();
   await wait(0.25); // the scene clock catches up with the frozen one
-  await c.prepare(runner);
-  calm();
+  await c.prepare({ run, wait, calm, ctx: T.ctx } as Runner);
+  if (!c.moving?.(T.ctx)) calm();
   seedRandom(SEED);
   step(FRAME, true);
-  base = snapshot();
-  S.frames = Math.round(rangeOf(c, edit()) * FPS);
+  T.base = snapshot();
+  S.frames = Math.round(rangeOf(c, edit(), T.ctx) * FPS);
   S.status = "ready";
   seekNow(0, true);
   S.frame = 0;
   emit();
 }
 let preparing: Promise<void> = Promise.resolve();
+// One of the clip's variants changed: its start again.
+export function setVariant(id: string, v: string) {
+  const c = current();
+  if (!c.variants?.some((x) => x.id === id) || ctx().variant(id) === v || S.status === "preparing") return;
+  (S.variants[c.id] ??= {})[id] = v;
+  try { localStorage.setItem(LS_VARIANTS, JSON.stringify(S.variants)); } catch { /* not remembered */ }
+  preparing = preparing.then(() => prepare(c)).catch(fail);
+  emit();
+}
 const fail = (e: unknown) => { S.status = "error"; S.message = String((e as Error)?.message ?? e); emit(); };
+const roomOf = (c: Clip) => c.room ?? "hall";
 export function setClip(id: string) {
   if (id === S.clip && S.status === "ready") return;
   const c = clips.find((x) => x.id === id);
   if (!c) return;
+  // a clip in another room (or one that needs the opening untouched) is a fresh page: the game can't go back to its
+  // loader, and changes room only by loading again (the edits are kept in this browser)
+  if (S.status !== "booting" && (roomOf(c) !== roomOf(current()) || c.keepOpening || current().keepOpening)) {
+    S.status = "preparing";
+    S.message = "Loading " + c.label;
+    emit();
+    const q = ["clip=" + encodeURIComponent(id), ...(roomOf(c) === "cistern" ? ["room=cistern"] : []), "noadapt"];
+    location.assign(location.pathname + "?" + q.join("&"));
+    return;
+  }
   S.clip = id;
   preparing = preparing.then(() => prepare(c)).catch(fail);
   emit();
@@ -337,10 +389,19 @@ export function setClip(id: string) {
 
 // Saved edits are kept only where they still fit the clip (the same layers, the same number of keys).
 const fits = (saved: ClipEdit | undefined, d: ClipEdit) =>
-  !!saved && Object.keys(d).every((k) => saved[k] && typeof saved[k].delay === "number" && typeof saved[k].dur === "number" && (saved[k].keys ?? []).length === (d[k].keys ?? []).length);
+  !!saved && Object.keys(d).every((k) => saved[k] && typeof saved[k].delay === "number" && typeof saved[k].dur === "number" && (saved[k].keys ?? []).length === (d[k].keys ?? []).length &&
+    (saved[k].kv ?? []).length === (d[k].kv ?? []).length && Object.keys(d[k].vals ?? {}).every((v) => typeof saved[k].vals?.[v] === "number") &&
+    (d[k].kv ?? []).every((r, i) => Object.keys(r).every((v) => typeof saved[k].kv![i][v] === "number")));
 const readSaved = (): Record<string, ClipEdit> => {
   try {
-    return JSON.parse(localStorage.getItem(LS) ?? "{}") ?? {};
+    const old = localStorage.getItem(LS_OLD);
+    if (old !== null) {
+      if (localStorage.getItem(LS) === null) localStorage.setItem(LS, old);
+      localStorage.removeItem(LS_OLD);
+    }
+    const all = JSON.parse(localStorage.getItem(LS) ?? "{}") ?? {};
+    // each clip's {clip, version, edits}, or (before) its edits alone
+    return Object.fromEntries(Object.entries(all).map(([k, v]: [string, any]) => [k, v && typeof v === "object" && "version" in v ? (v.version === EDITS_VERSION ? v.edits : undefined) : v]));
   } catch {
     return {};
   }
@@ -350,16 +411,27 @@ const readSaved = (): Record<string, ClipEdit> => {
 export async function boot(list: Clip[]) {
   clips = list;
   S.clip = list[0].id;
+  try { S.variants = JSON.parse(localStorage.getItem(LS_VARIANTS) ?? "{}") ?? {}; } catch { /* none */ }
   emit();
   try {
     await until(() => W.__portalReady === true && !!handsCtl.hands && !!W.__portalState, 240000);
     S.exact = !!(handsCtl.hands as any)._state;
     const saved = readSaved();
     for (const c of clips) {
-      S.base[c.id] = c.defaults();
+      S.base[c.id] = defaultsOf(c);
       S.edits[c.id] = fits(saved[c.id], S.base[c.id]) ? (saved[c.id] as ClipEdit) : cloneEdit(S.base[c.id]);
     }
     applyAll();
+    const want = new URLSearchParams(location.search).get("clip");
+    if (want && clips.some((c) => c.id === want)) S.clip = want;
+    if (current().keepOpening) {
+      // the opening's own clip: the loader up, waiting for its click, in the cistern
+      S.message = "Waiting for the loader";
+      emit();
+      await until(() => !!document.querySelector("#load.ready") && W.__intro?.phase === "waiting", 60000);
+      preparing = prepare(current()).catch(fail);
+      return;
+    }
     S.message = "Skipping the opening";
     emit();
     await until(() => !!document.querySelector("#load.ready"), 20000).catch(() => undefined);
@@ -376,8 +448,6 @@ export async function boot(list: Clip[]) {
     s.yaw = 0;
     s.pitch = -0.08;
     await sleep(1200);
-    const want = new URLSearchParams(location.search).get("clip");
-    if (want && clips.some((c) => c.id === want)) S.clip = want;
     preparing = prepare(current()).catch(fail);
   } catch (e) {
     fail(e);
@@ -386,4 +456,4 @@ export async function boot(list: Clip[]) {
 
 export type { LayerEdit };
 // for checks (tools/)
-W.__timeline = { S, seek, play, setSpeed, setClip, setEdits, stepBy, text, count, clock, get cur() { return cur; } };
+W.__timeline = { S, seek, play, setSpeed, setClip, setVariant, setEdits, stepBy, text, count, clock, invalidateFrom, undo, redo, exportEdits, importEdits, get cur() { return track().cur; } };

@@ -5,7 +5,6 @@
 import "dialkit/vanilla/styles.css";
 import "./tuner.css";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { createPortal } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { DialButtons, DialSegmented, DialSlider, DialToggle } from "./dial";
 import { mix, MIX_GROUPS } from "./mix";
@@ -16,8 +15,7 @@ import { skipIntro } from "./intro";
 import { land, portalSound, step, stoneDoor } from "../29-portal/sound";
 import { playCistern, playStairhall } from "../29-portal/index";
 import { CISTERN } from "../29-portal/world";
-import { ModelViewer, ModelViewerControls, ViewerPause } from "./modelViewer";
-import { setCanvasSlot } from "./slot";
+import { WsNav } from "./wsNav";
 import { PerfMeter } from "./perfMeter";
 
 // ---- what is remembered (workshop only) ------------------------------------------------------------------------------
@@ -235,7 +233,7 @@ const playSample = (file: string) => {
 
 // ---- layout pieces --------------------------------------------------------------------------------------------------
 const SHUT_KEY = "tw-shut";
-const shut: Record<string, boolean> = load(SHUT_KEY, { Sounds: true, Gestures: true, Models: true });
+const shut: Record<string, boolean> = load(SHUT_KEY, { Sounds: true, Gestures: true });
 function Section({ title, meta, hot, children }: { title: string; meta?: string; hot?: boolean; children: ReactNode }) {
   return (
     <details
@@ -263,12 +261,6 @@ const Row = ({ children, label }: { children: ReactNode; label?: string }) => (
   </div>
 );
 const Note = ({ children }: { children: ReactNode }) => <p className="tw-note">{children}</p>;
-// The animation timeline (src/timeline), its own page in the folder beside this one (workshop/timeline/). From the
-// page's own address, not <base> (which points the published workshop at the shared assets a folder up).
-const TIMELINE_HREF = (() => {
-  const path = location.pathname.endsWith("/") || /\.[a-z0-9]+$/i.test(location.pathname) ? location.pathname.replace(/[^/]*$/, "") : location.pathname + "/";
-  return new URL(path + "timeline/", location.origin).href;
-})();
 
 // ---- the sections ---------------------------------------------------------------------------------------------------
 function PlaySection() {
@@ -304,9 +296,6 @@ function PlaySection() {
       </Row>
       <DialToggle label="Holding a portal (hands)" checked={holding} onChange={(v) => { devHold.on = v; setHolding(v); }} />
       <Note>Click the game to play. Esc gives you the cursor back for the sidebar.</Note>
-      <Note>
-        To retime the portal's open and close frame by frame: the <a className="tw-link" href={TIMELINE_HREF}>animation timeline</a>.
-      </Note>
     </Section>
   );
 }
@@ -488,6 +477,8 @@ function Tuner() {
   return (
     <aside className="tw dialkit-root" data-theme="dark" ref={aside} onPointerDown={stop} onPointerUp={letGo} onWheel={stop} onContextMenu={stop} onKeyDown={stop}>
       <header className="tw-head">
+        {/* the workshop's other pages (the timeline, the models): plain links, what is tuned here is remembered */}
+        <WsNav here="workshop" />
         <div className="tw-title-row">
           <h1 className="tw-title">Workshop</h1>
           <button className="tw-icon" onClick={() => setOpen(false)} aria-label="Fold the sidebar away" title="Fold away">
@@ -531,22 +522,8 @@ function Tuner() {
           <DialButtons buttons={GESTURES} />
         </Section>
         <SoundsSection />
-        <Section title="Models" meta="In a grey studio">
-          <Note>Pick a model to see it alone in a grey studio over the game, which pauses meanwhile.</Note>
-          <ModelViewerControls />
-        </Section>
       </div>
     </aside>
-  );
-}
-
-// The model viewer's overlay sits over the game's view, beside the sidebar.
-function ViewerHost() {
-  return createPortal(
-    <div className="tw-viewer">
-      <ModelViewer />
-    </div>,
-    document.body
   );
 }
 
@@ -558,15 +535,11 @@ export function mountTuner() {
   const once = () => window.setTimeout(() => musicLayers.apply(), 100);
   window.addEventListener("pointerdown", once, { once: true, capture: true });
   window.addEventListener("keydown", once, { once: true, capture: true });
-  setCanvasSlot(<ViewerPause />);
   const host = document.createElement("div");
   host.id = "tuner";
   document.body.appendChild(host);
   createRoot(host).render(
-    <>
-      <Tuner />
-      <ViewerHost />
-    </>
+    <Tuner />
   );
   (window as unknown as { __tuner: unknown }).__tuner = { settingsText, resetAll, changedCount };
 }

@@ -9,6 +9,7 @@
 // tenth of the resolution, which on a Retina screen reads as nothing; only a machine that can't hold 60 ever gets there.
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect } from "react";
+import { flushSync } from "react-dom";
 import { scenePhase } from "../shared/engine/quality";
 
 // ---- the frame meter ------------------------------------------------------------------------------------------------
@@ -61,11 +62,17 @@ export const quality = {
     this.step = step;
     changedAt = performance.now();
     recorder.flag(FLAG.quality);
-    for (const l of this.listeners) l(step);
+    pendingStep = step;
     console.info(`Portal resolution step ${step} (×${STEPS[step]})`);
   }
 };
 let changedAt = 0;
+// (Door batch, the black frame as the slab starts: it was this, not the slab. QA's captures step the game at 20 fps, so
+// the net stepped down ~3 s into play, about when the slab's wait ran out.) The step was judged after the frame was drawn
+// (PerfProbe, priority 1000) and the canvas resized when React next got round to it, between frames: a resize clears the
+// canvas, and the browser showed it cleared, one black frame. Now it is applied at the start of the next frame, before
+// anything is drawn (PerfProbe's first callback, flushSync so the canvas has its new size before the frame renders).
+let pendingStep = -1;
 // the adaptive state: one-second windows
 const judge = { t: 0, frames: 0, sum: 0, slow: 0, bad: 0, good: 0, upWait: 8, triedUpAt: -1e9 };
 const BUDGET = 1000 / 54; // a window averaging slower than this (under ~54 fps) is short of 60
@@ -121,6 +128,15 @@ export function PerfProbe() {
     document.addEventListener("visibilitychange", vis);
     return () => document.removeEventListener("visibilitychange", vis);
   }, []);
+  // Before every other frame callback: a resolution step judged last frame, applied before this one is drawn.
+  useFrame(() => {
+    if (pendingStep < 0) return;
+    const step = pendingStep;
+    pendingStep = -1;
+    flushSync(() => {
+      for (const l of quality.listeners) l(step);
+    });
+  }, -1000);
   // After every other frame callback (the post stack renders at priority 1): the frame's draw calls are all in.
   useFrame(() => {
     const info = gl.info.render;

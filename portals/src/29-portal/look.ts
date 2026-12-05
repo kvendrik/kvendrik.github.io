@@ -53,6 +53,13 @@ export const EDGES = [
 // The air the frame is seen through (index.tsx gives the same to the engine's depth of field): laid over what a portal
 // shows too, by how far the light came, so the view through one is as hazy as the room it shows.
 export const AIR = { amount: 0.06, rate: 0.014 };
+// The views' depth turned back into clip z/w, which the air's distance (and the door view's shafts, ours/doorAir.ts) is
+// worked out from. WebGPU stores z/w (0 to 1) as it is; the WebGL backend (no WebGPU: SwiftShader, browsers without it)
+// stores (z/w + 1) / 2, read as it was the distance came out wrong, and in the last few centimetres before the top door
+// (the eye almost on the far doorway's bent near plane) of the wrong sign: the far doorway seen through the door went
+// black and dark bands crossed the ceiling (QA pass 1, finding 9). Set from the renderer by ours/doorAir.ts, whose
+// first call is in the warm-up, before any portal shows.
+export const depthToNdc = uniform(new THREE.Vector2(1, 0));
 
 export const edgeIndex = uniform(0);
 export const clock = uniform(0);
@@ -131,16 +138,17 @@ const palette = (h: any) =>
   ) as any;
 
 // Distance out from a portal's outline at qq (oval units), metres-ish: the merged metaballs' 1/√(Σ r²/d²) over the jelly
-// ring's radius there.
+// ring's radius there. QA (pass 2): a ring drawn in (under 1) shrinks the outline toward the middle rather than cutting
+// the necks between the balls (portal.ts shapeAt, which matches this).
 function outlineDistance(qq: any, blobs: any, rim: any, size: any) {
-  const m = qq.mul(vec2(HALF.x, HALF.y)) as any;
+  const m = qq.mul(vec2(HALF.x, HALF.y)).div(rim.min(1)) as any;
   let f: any = float(0);
   for (let k = 0; k < BLOBS; k++) {
     const b = blobs.element(k) as any;
     const d = m.sub(b.xy) as any;
     f = f.add(b.z.mul(b.z).div(dot(d, d).add(4e-4)));
   }
-  return float(1).div(sqrt(f)).div(rim).sub(1).mul(BLOB_SPAN).mul(size) as any;
+  return float(1).div(sqrt(f)).div(rim.max(1)).sub(1).mul(BLOB_SPAN).mul(size) as any;
 }
 
 // The portal's surface: what is beyond it (another portal's view, or a slow vortex while it leads nowhere) inside the
@@ -207,7 +215,7 @@ export function portalMaterial(row: number, u: PortalUniforms, rimTex: THREE.Tex
         const row = u.depthRow as any;
         const xn = at.x.mul(2).sub(1) as any;
         const yn = float(1).sub(at.y.mul(2)) as any;
-        const z = row.w.div(depthRead.r.negate().add(row.x.mul(xn).div(u.focal.x)).add(row.y.mul(yn).div(u.focal.y)).sub(row.z)) as any;
+        const z = row.w.div(depthRead.r.mul(depthToNdc.x).add(depthToNdc.y).negate().add(row.x.mul(xn).div(u.focal.x)).add(row.y.mul(yn).div(u.focal.y)).sub(row.z)) as any;
         const thick = float(1)
           .sub(exp(z.max(-400).mul(AIR.rate)))
           .mul(AIR.amount)
@@ -445,7 +453,11 @@ export function portalMaterial(row: number, u: PortalUniforms, rimTex: THREE.Tex
       // Where it draws (next to) nothing, it writes nothing: the scene pass's normal and motion outputs aren't blended,
       // so even a clear fragment would overwrite them and occlusion would darken the whole quad.
       If(final.a.max(final.r).max(final.g).max(final.b).lessThan(0.004), () => Discard());
-      if (sceneZ) If((sceneZ as any).greaterThan((positionView as any).z.add(0.03)), () => Discard());
+      // A portal on a wall lies on it: what stands up to 3 cm in front of it doesn't hide it. A doorway's view (QA 10)
+      // hangs in the open, its margin behind the jambs: there, at a grazing look along a jamb from inside the doorway's
+      // depth, the last 3 cm of the jamb's face fell within that slack, and the margin (the far side's view past its
+      // doorway's edge, the dark) was drawn over it: a black stripe up the jamb. Its own slack is 2 mm.
+      if (sceneZ) If((sceneZ as any).greaterThan((positionView as any).z.add(mix(float(0.03), float(0.002), u.seamless as any))), () => Discard());
       return final;
     })();
   material.colorNode = make(null);

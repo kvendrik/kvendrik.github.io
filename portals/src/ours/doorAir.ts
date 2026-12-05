@@ -7,7 +7,7 @@
 // to the view. With them there, the frame keeps its shafts all the way to the door and through it.
 import * as THREE from "three/webgpu";
 import { abs, cameraPosition, exp, float, Fn, max, min, mx_noise_float, normalize, positionView, positionWorld, screenUV, smoothstep, step, texture, uniform, vec2, vec3, vec4 } from "three/tsl";
-import { clock } from "../29-portal/look";
+import { clock, depthToNdc } from "../29-portal/look";
 import { CISTERN, CISTERN_ROOM, type Opening, type Room } from "../29-portal/world";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- TSL's node types do not model every operator. */
@@ -46,7 +46,7 @@ function shafts(room: Room, depth: any, row: any, focal: any) {
     const dv = normalize(positionView) as any;
     const xn = screenUV.x.mul(2).sub(1) as any;
     const yn = float(1).sub(screenUV.y.mul(2)) as any;
-    const sceneZ = row.w.div(depth.r.negate().add(row.x.mul(xn).div(focal.x)).add(row.y.mul(yn).div(focal.y)).sub(row.z)) as any;
+    const sceneZ = row.w.div(depth.r.mul(depthToNdc.x).add(depthToNdc.y).negate().add(row.x.mul(xn).div(focal.x)).add(row.y.mul(yn).div(focal.y)).sub(row.z)) as any;
     const tScene = sceneZ.div(min(dv.z, -1e-4)) as any;
     const at = (v: any, a: number) => (a === 0 ? v.x : a === 1 ? v.y : v.z) as any;
     let light: any = float(0);
@@ -127,6 +127,9 @@ function make(room: Room): Parts {
 // added in. In the cistern only (the one room with the door loop).
 const keptClear = new THREE.Color();
 export function addDoorAir(renderer: THREE.WebGPURenderer, target: THREE.RenderTarget, camera: THREE.Camera) {
+  // (the depth's convention, for this and look.ts: QA finding 9)
+  if (renderer.coordinateSystem === THREE.WebGLCoordinateSystem) depthToNdc.value.set(2, -1);
+  else depthToNdc.value.set(1, 0);
   if (!target.depthTexture || CISTERN_ROOM.shafts.strength <= 0 || !CISTERN_ROOM.openings.length) return;
   parts ??= make(CISTERN_ROOM);
   const p = parts;

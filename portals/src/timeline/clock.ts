@@ -1,4 +1,4 @@
-// Workshop timeline (workshop/timeline): the game on a clock we drive, on the principle of tools/fixedstep.js. Imported before
+// Workshop timeline (the Animations page, workshop/animations): the game on a clock we drive, on the principle of tools/fixedstep.js. Imported before
 // the game, so everything the game makes sees it. Until freeze() the page runs as usual; frozen, performance.now()
 // stands still, the page's requestAnimationFrame callbacks and the timers it sets wait, and step() runs one exact frame:
 // the clock moved on, due timers fired, then the frame (the game's update and, unless told not to, its render).

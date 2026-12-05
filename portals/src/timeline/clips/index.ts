@@ -1,6 +1,9 @@
-// Workshop timeline: the clips on the page, in the animation switch's order. A new one goes here (see TIMELINE.md).
+// Workshop timeline: the clip registry, in the switcher's order (each clip names its group: Portals, Opening, …). A new
+// animation is a file here and a line in this list (see TIMELINE.md, "How to add an animation").
 import type { Clip } from "../clip";
-import { close } from "./close";
 import { cast } from "./cast";
+import { close } from "./close";
+import { closeOpen } from "./closeOpen";
+import { introClip } from "./intro";
 
-export const CLIPS: Clip[] = [close, cast];
+export const CLIPS: Clip[] = [close, cast, closeOpen, introClip];

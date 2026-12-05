@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="/portals/v.js?v=faf55d7d92"></script>
+<title>Animations</title>
+<meta name="description" content="The portal's open and close as layers on a timeline (hand, portal, sound, hint), scrubbed frame by frame in the real game, retimed, and copied as edits.">
+<link rel="canonical" href="https://kvendrik.com/portals/workshop/animations/">
+<link rel="icon" href="/portals/favicon.svg?v=0fb79e1e9a" type="image/svg+xml">
+<link rel="icon" href="/portals/favicon-32.png?v=7678f9b947" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/portals/apple-touch-icon.png?v=5fd113497f" sizes="180x180">
+<meta name="theme-color" content="#000000">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kvendrik.com/portals/workshop/animations/">
+<meta property="og:title" content="Animations">
+<meta property="og:description" content="The portal's open and close as layers on a timeline (hand, portal, sound, hint), scrubbed frame by frame in the real game, retimed, and copied as edits.">
+<meta property="og:image" content="https://kvendrik.com/portals/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@kvendrik">
+<meta name="twitter:image" content="https://kvendrik.com/portals/og.png">
+<meta name="color-scheme" content="dark">
+<base href="../../">
+<link rel="stylesheet" href="workshop/animations/animations.css?v=f00ce14ff1">
+<style>
+/* The workshop's animation timeline: the workshop's page (ws/index.html) one folder deeper (<base> reaches the shared
+   assets, as the published workshop's does), with the timeline along the bottom (src/timeline/timeline.css, built into animations.css). Its
+   fonts, self-hosted: Inter and JetBrains Mono, SIL Open Font License 1.1. */
+@font-face{font-family:"Inter";src:url("assets/fonts/inter-latin-wght.woff2?v=f11d729bb0") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url("assets/fonts/jetbrains-mono-latin-wght.woff2?v=e7277e7145") format("woff2");font-weight:100 800;font-style:normal;font-display:swap}
+</style>
+<style>
+:root{color-scheme:dark;--bg:#000;--ink:#efe2cf;--dim:rgba(239,226,207,.55);--track:rgba(239,226,207,.14)}
+html,body{height:100%;margin:0;background:var(--bg);overflow:hidden}
+body{color:var(--ink);font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+#root{position:fixed;inset:0}
+#root canvas{display:block;touch-action:none;outline:none}
+#root,#root canvas{background:#000}
+#root{visibility:hidden}
+body:has(#load.ready) #root,body:has(#load.done) #root{visibility:visible}
+#load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#000;transition:opacity .6s ease;z-index:2}
+#load.done{opacity:0;pointer-events:none}
+#bar,#label{transition:opacity 1.2s ease}
+#load.ready #bar,#load.ready #label{opacity:0}
+#play{display:none}
+#bars i{position:fixed;left:0;right:0;height:11.5vh;background:#000;z-index:2;pointer-events:none;transform:translateY(-101%)}
+#bars i:last-child{bottom:0;transform:translateY(101%)}
+#bar{width:min(220px,50vw);height:2px;background:var(--track);overflow:hidden;border-radius:2px}
+#bar i{display:block;height:100%;background:var(--ink);transform-origin:left;transform:scaleX(0);transition:transform .35s ease}
+#label{color:var(--dim)}
+#hint{display:none}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="bars"><i></i><i></i></div>
+<div id="load"><div id="bar"><i></i></div><div id="label">Starting the renderer</div><div id="play"><p style="margin:0"><span>Click to</span> <span>play</span></p></div></div>
+<div id="info" hidden></div>
+<div id="hint" aria-live="polite"></div>
+<!-- Codevember Day 29 "Portal" © 2026 Adam Chernick, MIT License (LICENSE-codevember.txt). Scans: Poly Haven and ambientCG, CC0. Stand-in sounds: Freesound, CC0. -->
+<script type="module" src="workshop/animations/animations.js?v=5912f7508a"></script>
+
+</body>
+</html>

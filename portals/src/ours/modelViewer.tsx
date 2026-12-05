@@ -4,14 +4,16 @@
 // double-click (or double-tap) focuses the point under it, and the panel's "Model viewer" section lists the models, the
 // display options and the model's numbers.
 //
-// The viewer is its own renderer on a canvas laid over the workshop's stage; while it is up the stage's frame loop is
-// paused (<ViewerPause /> inside the stage's Canvas), and leaving it shows the stage exactly as it was.
+// The viewer is its own renderer on its own canvas: the workshop's model page (src/models, ws/models/) shows it beside
+// the sidebar, always on a model (pinViewer). Laid over a game's stage instead, the stage's frame loop is paused while
+// it is up (<ViewerPause /> inside the stage's Canvas), and leaving it shows the stage exactly as it was.
 // Models load only through loadGltfJson (gltfLoad.ts): the published page may not fetch data: or blob: URLs.
 //
 //   <ModelViewer onClose? />   the overlay: fills its nearest positioned parent (put it beside the stage's Canvas, e.g.
 //                              in .ws-stage); shows only while a model is open (alias ModelViewerStage)
 //   openModelViewer(id?)       opens it (on the first model by default); openModel(id) the same; closeViewer() leaves
-//   useViewerOpen()            whether it is up
+//   useViewerOpen()            whether it is up; useViewerModel() the open model's id
+//   pinViewer()                a page that is only the viewer: always on a model (no Close, Esc does nothing)
 //   <ModelViewerControls />    its sidebar controls (model list, view, shading, studio, info), bare
 //   <ModelViewerSection />     the same inside the workshop panel's collapsible Section
 //   <ViewerPause />            inside the stage's <Canvas>: pauses the stage's frame loop while the viewer is up
@@ -123,6 +125,12 @@ function set(patch: Partial<State>) {
 const subscribe = (l: () => void) => (listeners.add(l), () => listeners.delete(l));
 const useViewer = () => useSyncExternalStore(subscribe, () => state);
 export const useViewerOpen = () => useSyncExternalStore(subscribe, () => state.model !== null);
+export const useViewerModel = () => useSyncExternalStore(subscribe, () => state.model);
+// A page that is only the viewer (the workshop's model page): it stays on a model, so there is nothing to close.
+let pinned = false;
+export function pinViewer() {
+  pinned = true;
+}
 
 export function openModel(id: string) {
   if (!byId(id)) return;
@@ -131,6 +139,7 @@ export function openModel(id: string) {
   set({ model: id, status: "loading", message: "", info: null, tip: 0, pose: "live", dust: 1, anim: true });
 }
 export function closeViewer() {
+  if (pinned) return;
   if (state.model !== null) set({ model: null, status: "idle", info: null, spin: false });
 }
 const step = (d: number) => {
@@ -592,8 +601,9 @@ class Viewer {
       }
       if (entry.kind === "hands") shown.materials = shown.materials.map((m) => ({ ...m, type: m.type + " (TSL)" }));
       this.place();
-      const url = entry.file ? new URL(entry.file, location.href).href : "";
-      const timing = url ? (performance.getEntriesByName(url)[0] as PerformanceResourceTiming | undefined) : undefined;
+      const url = entry.file ? new URL(entry.file, document.baseURI).href : ""; // as fetched: against the page's <base>
+      // (the published page tags the file with its version, ?v=…)
+      const timing = url ? (performance.getEntriesByType("resource").find((e) => e.name.split("?")[0] === url) as PerformanceResourceTiming | undefined) : undefined;
       const size = this.box.getSize(new THREE.Vector3());
       set({
         status: "ready",
@@ -1021,10 +1031,12 @@ function Overlay() {
           </label>
           <span>{s.status === "ready" ? stats : s.status === "error" ? "didn't load" : "loading…"}</span>
         </div>
-        <button className="mv-close" onClick={closeViewer} aria-label="Leave the model viewer" title="Back to the workshop (Esc)">
-          <Icon d={ICON.close} />
-          <span>Close</span>
-        </button>
+        {!pinned && (
+          <button className="mv-close" onClick={closeViewer} aria-label="Leave the model viewer" title="Back to the workshop (Esc)">
+            <Icon d={ICON.close} />
+            <span>Close</span>
+          </button>
+        )}
       </div>
       {s.status === "loading" && (
         <div className="mv-wait" role="status">
@@ -1137,7 +1149,7 @@ export function ModelViewerControls() {
                 { label: "Frame", onClick: () => engine?.frame(true) },
                 { label: "Reset view", onClick: () => engine?.frame(false) },
                 { label: "Tip it 90°", onClick: () => set({ tip: (state.tip + 1) % 4 }) },
-                { label: "Close", onClick: closeViewer },
+                ...(pinned ? [] : [{ label: "Close", onClick: closeViewer }]),
               ]}
             />
           </Row>
@@ -1330,13 +1342,14 @@ if (typeof document !== "undefined" && !document.getElementById("mv-style")) {
   document.head.appendChild(el);
 }
 
-// #model=<id> in the address: open it once the workshop is up.
+// #model=<id> in the address: open it once the workshop is up (a pinned page opens it itself).
 if (typeof window !== "undefined") {
   const want = (location.hash.match(/model=([\w-]+)/) || location.search.match(/model=([\w-]+)/) || [])[1];
   if (want && byId(want)) {
     const wait = window.setInterval(() => {
       // the page's renderer warmed up first (the workshop's bench, or the game)
       const w = window as unknown as { __workshop?: boolean; __portalReady?: boolean };
+      if (pinned) return window.clearInterval(wait);
       if (!w.__workshop && !w.__portalReady) return;
       window.clearInterval(wait);
       openModel(want);

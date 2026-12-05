@@ -1,7 +1,7 @@
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import * as THREE from "three/webgpu";
 import { loadGltfJson } from "../ours/gltfLoad";
-import { atan, float, mix, mx_noise_float, normalWorld, positionLocal, positionWorld, sin, smoothstep, texture, vec3 } from "three/tsl";
+import { abs, atan, float, min, mix, mx_noise_float, normalLocal, normalMap, normalWorld, positionLocal, positionWorld, select, sin, smoothstep, texture, uv, vec2, vec3 } from "three/tsl";
 import { isTouch } from "./touch";
 import type { Solids } from "../shared/engine/walk";
 import { CISTERN, CISTERN_ROOM } from "./world";
@@ -305,14 +305,20 @@ const glowAt = (d: Doorway) => new THREE.Vector3(d.pos[0], d.pos[1] + 1.8, d.pos
 // quarter brighter, at 0 half as bright; at 19 the step is within the stone's own mottle.)
 const ENTRY_GLOW = 19;
 const PARKED = new THREE.Vector3(0, -1000, 0);
-export const ENTRY_DOOR = { open: 0, mesh: null as THREE.Mesh | null, skirt: null as THREE.Mesh | null, light: null as THREE.PointLight | null, glow: ENTRY_GLOW };
+// (Door light: "the crossing floor is 6% brighter in the door view".) The same light at the same place lit the floor in
+// front of the entry about 7% brighter in the top door's view than in the room you step into (tools/latch.js, 1/60 s
+// steps: 104.4 → 98.5 across the crossing; with this light out, 28.9 → 28.3, matched; the doorway's sun shafts, the sun
+// and bloom changed nothing). Why the view takes it brighter is not pinned down. The view keeps the strength the seam
+// was matched at (19, above); in the room it is raised by `room` to meet it (×1.1: 104.4 → 102.8, ×1.12 to close it).
+const ENTRY_GLOW_ROOM = 1.12;
+export const ENTRY_DOOR = { open: 0, mesh: null as THREE.Mesh | null, skirt: null as THREE.Mesh | null, light: null as THREE.PointLight | null, glow: ENTRY_GLOW, room: ENTRY_GLOW_ROOM };
 (globalThis as unknown as { __entryDoor: unknown }).__entryDoor = ENTRY_DOOR;
 // Its strength and place for the frame (doorLoop.ts, every frame in the cistern; setEntryDoor).
 export function entryGlow() {
   const l = ENTRY_DOOR.light;
   if (!l) return;
   const k = ENTRY_DOOR.open;
-  l.intensity = ENTRY_DOOR.glow * (k > 0 ? k : 1);
+  l.intensity = ENTRY_DOOR.glow * ENTRY_DOOR.room * (k > 0 ? k : 1);
   if (k > 0) l.position.copy(glowAt(CISTERN.entry));
   else l.position.copy(PARKED);
 }
@@ -322,23 +328,25 @@ export function entryGlowInView(on: boolean) {
   if (ENTRY_DOOR.skirt) ENTRY_DOOR.skirt.visible = !on && ENTRY_DOOR.open < 0.001;
   const l = ENTRY_DOOR.light;
   if (!l) return;
-  if (on) l.position.copy(glowAt(CISTERN.entry));
-  else entryGlow();
+  if (on) {
+    l.position.copy(glowAt(CISTERN.entry));
+    l.intensity = ENTRY_DOOR.glow;
+  } else entryGlow();
 }
 // (Playtest 2: shut, it must be plain wall: no seam of light at its foot or sides. So the stone runs on past the opening
 // into the jambs, the lintel and down under the floor, its face 2 mm behind the wall's; and the wall's skirting runs on
 // across it, as it does along the rest of the wall, while it is shut.)
 const SLAB_LAP = 0.08;
-export function entryDoor(material: THREE.Material, trim?: THREE.Material) {
+export function entryDoor(_wall: THREE.Material, trim?: THREE.Material) {
   const e = CISTERN.entry;
   const geometry = new THREE.BoxGeometry(e.width + 2 * SLAB_LAP, e.height + 2 * SLAB_LAP, 0.55);
   geometry.translate(0, e.height / 2, 0.275);
-  const mesh = new THREE.Mesh(geometry, material);
+  const mesh = new THREE.Mesh(geometry, slabMaterial());
   mesh.castShadow = mesh.receiveShadow = true;
   ENTRY_DOOR.mesh = mesh;
   if (trim) {
     // the skirting's run (world.ts: 0.16 high, 8 cm deep, 6 cm off the wall's face), from one end of the gap to the other
-    const skirt = new THREE.BoxGeometry(e.width + 0.004, 0.16, 0.08);
+    const skirt = new THREE.BoxGeometry(2 * CISTERN.entrySkirt, 0.16, 0.08); // (to inside the pilasters' bases: world.ts)
     skirt.translate(e.pos[0], e.pos[1] + 0.08, e.pos[2] - 0.1);
     ENTRY_DOOR.skirt = new THREE.Mesh(skirt, trim);
     ENTRY_DOOR.skirt.receiveShadow = true;
@@ -346,12 +354,41 @@ export function entryDoor(material: THREE.Material, trim?: THREE.Material) {
   setEntryDoor(ENTRY_DOOR.open);
   return { mesh, geometry, skirt: ENTRY_DOOR.skirt };
 }
+// (User, on the slab closing: "it doesn't look like a wall door that's moving. it looks like something is moving and the
+// wall texture is masked on it.") It wore the wall's own material, laid in world space, so its stone stood still while
+// it slid: a moving mask over the wall. Now it is its own stone, laid on it (its uv, from its own shape: room.tsx's
+// asRoomShape), so it moves with it: one tall slab, not the wall's coursing, the scan at the walls' scale and tint, a
+// tooled margin round its face a little paler, its arrises worn and darker, damp up its foot; and it stands 3 cm back
+// from the wall's face, so a thin reveal of the jambs and lintel shows round it, shut or moving.
+const SLAB_BACK = 0.03;
+function slabMaterial() {
+  const t = cisternTextures();
+  const e = CISTERN.entry;
+  const m = new THREE.MeshStandardNodeMaterial({ metalness: 0 });
+  const l = positionLocal as any;
+  const st = (uv() as any).div(2.3).add(vec2(0.31, 0.17)) as any;
+  // on its face, how far in from the edges that show (the jambs and lintel hide SLAB_LAP of it); on its sides, how far
+  // back from its face
+  const front = normalLocal.z.lessThan(-0.5) as any;
+  const inFrom = min(float(e.width / 2).sub(abs(l.x)), min(l.y, float(e.height).sub(l.y))) as any;
+  const edge = select(front, inFrom, l.z) as any;
+  const arris = smoothstep(0.0, 0.035, edge) as any;
+  const margin = float(1).sub(smoothstep(0.075, 0.09, inFrom)).mul(front.select(float(1), float(0))) as any;
+  let c: any = texture(t.stone, st).rgb.mul(vec3(0.84, 0.77, 0.64)).mul(0.74);
+  c = mix(c, c.mul(1.12), margin.mul(0.8));
+  c = c.mul(mix(float(0.55), float(1), arris));
+  c = mix(c, c.mul(vec3(0.6, 0.64, 0.58)), float(1).sub(smoothstep(0.5, 1.4, l.y)).mul(0.75));
+  m.colorNode = c;
+  m.normalNode = normalMap(texture(t.stoneNormal, st), vec2(1.1)) as any;
+  m.roughnessNode = texture(t.stoneRough, st).r.mul(0.4).add(0.5) as any;
+  return m;
+}
 // 0 shut (flush, the doorway gone), 1 open (slid wholly into the wall). Its daylight comes in as it opens.
 export function setEntryDoor(open: number) {
   const e = CISTERN.entry;
   const k = Math.max(0, Math.min(1, open));
   ENTRY_DOOR.open = k;
-  if (ENTRY_DOOR.mesh) ENTRY_DOOR.mesh.position.set(e.pos[0] + k * (e.width + 2 * SLAB_LAP + 0.02), e.pos[1], e.pos[2] + 0.002);
+  if (ENTRY_DOOR.mesh) ENTRY_DOOR.mesh.position.set(e.pos[0] + k * (e.width + 2 * SLAB_LAP + 0.02), e.pos[1], e.pos[2] + SLAB_BACK);
   if (ENTRY_DOOR.skirt) ENTRY_DOOR.skirt.visible = k < 0.001;
   entryGlow();
 }

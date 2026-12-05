@@ -1,4 +1,4 @@
-/* Workshop timeline (workshop/timeline). The game above, the panel below, in the workshop sidebar's language
+/* Workshop timeline (the Animations page, workshop/animations). The game above, the panel below, in the workshop sidebar's language
    (ours/tuner.css: true black, three greys, the warm accent for what changed, Inter 13/400, 11/600 tracked capitals,
    tabular figures). Layer colours are quiet labels, as an editor's. tl-: the page and the panel's bar; tr-: the tracks. */
 :root {
@@ -7,6 +7,9 @@
   --tl-portal: #e0763a;
   --tl-sound: #7fa7d9;
   --tl-hint: #8f8f8f;
+  --tl-walk: #9cc28a;
+  --tl-look: #d7a3d9;
+  --tl-voice: #e3c76f;
   --tl-head: #ededed;
   --tl-surface: #121212;
   --tl-surface-2: #1a1a1a;
@@ -14,6 +17,10 @@
 }
 #root, #load { bottom: var(--tl-panel) !important; }
 #hint, #credits, #portal-size, #info { display: none !important; }
+/* the opening's bars, over the game's view (above the panel) */
+#bars i:first-child { top: 0; }
+#bars i:last-child { bottom: var(--tl-panel) !important; }
+.tl-shield.tl-aim { cursor: move; }
 
 .tl-shield {
   position: fixed;
@@ -102,17 +109,22 @@
 }
 .tl-panel *, .tl-panel *::before, .tl-panel *::after { box-sizing: border-box; }
 .tl-panel :focus-visible { outline: 2px solid rgba(255, 255, 255, 0.8); outline-offset: 2px; }
+/* one row where it fits (56 px), a second where it doesn't (a clip with variants in a narrower window): the panel
+   takes its measured height (timeline.tsx) */
 .tl-bar {
   flex: none;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
-  height: 56px;
-  padding: 0 24px;
+  gap: 8px 16px;
+  min-height: 57px;
+  padding: 10px 24px;
   border-bottom: 1px solid var(--tw-line);
   min-width: 0;
 }
 .tl-bar-gap { flex: 1; min-width: 0; }
+/* the workshop's pages (ours/wsNav.tsx), first, a hairline between them and the timeline's own controls */
+.tl-nav { flex: none; flex-wrap: nowrap; padding-right: 16px; border-right: 1px solid var(--tw-line); }
 .tl-title {
   font-size: 11px;
   line-height: 16px;
@@ -218,7 +230,8 @@
 .tr-names { flex: none; border-right: 1px solid var(--tw-line); }
 .tr-names-head { height: 28px; display: flex; align-items: center; padding: 0 16px 0 24px; border-bottom: 1px solid var(--tw-line); }
 .tr-name { display: flex; align-items: center; gap: 8px; padding: 0 8px 0 24px; border-bottom: 1px solid var(--tw-line); cursor: default; }
-.tr-name-label { flex: none; width: 52px; color: var(--tw-text); }
+.tr-name-label { flex: none; width: 64px; color: var(--tw-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tr-name-ro .tr-name-label { color: var(--tw-text-2); }
 .tr-name-sum { flex: 1; min-width: 0; color: var(--tw-text-3); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tr-sel { background: #0b0b0b; }
 .tr-name.tr-sel .tr-name-label { font-weight: 600; }
@@ -246,9 +259,91 @@
 .tr-curve { position: absolute; left: 0; top: 0; pointer-events: none; }
 .tr-key { position: absolute; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; transform: rotate(45deg); background: var(--c); box-shadow: 0 0 0 1.5px #000; pointer-events: auto; cursor: grab; touch-action: none; }
 .tr-key-ro { cursor: default; background: #000; box-shadow: inset 0 0 0 1.5px var(--c); }
+.tr-key-rest { background: #000; box-shadow: inset 0 0 0 1.5px var(--c), 0 0 0 1.5px #000; }
+.tr-key-tan { border-radius: 0 50% 0 50%; }
+.tr-key-end { border-radius: 50%; transform: none; background: #000; box-shadow: inset 0 0 0 1.5px var(--c), 0 0 0 1.5px #000; }
+.tr-key-locked { cursor: pointer; }
+.tr-key-sel { outline: 1.5px solid #fff; outline-offset: 1.5px; z-index: 3; }
+.tr-bar-curve { cursor: pointer; background: color-mix(in srgb, var(--c) 14%, #000); }
+/* a span's eased ends: shaded, each with a handle for its length */
+.tr-ease { position: absolute; top: 0; bottom: 0; pointer-events: none; background: color-mix(in srgb, var(--c) 22%, transparent); }
+.tr-ease-in { left: 0; border-radius: 4px 0 0 4px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--c) 30%, transparent)); }
+.tr-ease-out { right: 0; border-radius: 0 4px 4px 0; background: linear-gradient(270deg, transparent, color-mix(in srgb, var(--c) 30%, transparent)); }
+.tr-ease-handle { position: absolute; top: -4px; bottom: -4px; width: 12px; margin-left: -6px; cursor: ew-resize; z-index: 2; touch-action: none; }
+.tr-ease-handle::after { content: ""; position: absolute; left: 5px; top: 4px; bottom: 4px; width: 2px; border-radius: 1px; background: var(--c); opacity: 0.8; }
+/* read-only moments from another layer (footsteps) */
+.tr-foot { position: absolute; top: 5px; bottom: 5px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--c); opacity: 0.85; }
+/* a recorded line's duck: shaded behind and after it */
+.tr-duck { position: absolute; top: 4px; bottom: 4px; border-radius: 4px; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 16%, transparent) 0 4px, transparent 4px 8px); pointer-events: none; }
+/* a marker: one moment */
+.tr-marker-line { position: absolute; top: 0; bottom: 0; width: 1px; margin-left: -0.5px; background: var(--c); opacity: 0.5; pointer-events: none; }
+.tr-marker-label { position: absolute; top: 50%; transform: translateY(-50%); font-size: 11px; line-height: 12px; color: var(--tw-text-3); white-space: nowrap; pointer-events: none; }
 .tr-playhead { position: absolute; top: 0; bottom: 0; left: 0; width: 1px; background: var(--tw-text); pointer-events: none; z-index: 1; }
 body.tl-dragging-move, body.tl-dragging-move * { cursor: grabbing !important; }
 body.tl-dragging-end, body.tl-dragging-end *, body.tl-dragging-start, body.tl-dragging-start * { cursor: ew-resize !important; }
+
+/* ---- the inspector: the selected layer's fields, and its graph (on the tracks' time axis) or the clip's map ---- */
+.ti { flex: none; display: grid; grid-template-columns: 1fr; gap: 16px; padding: 8px 24px 8px 24px; border-top: 1px solid var(--tw-line); min-height: 0; overflow: hidden; }
+.ti-graph { grid-template-columns: 224px 1fr; gap: 16px; padding-left: 24px; }
+.ti-withmap { grid-template-columns: 1fr auto; }
+.ti-fields { min-width: 0; display: flex; flex-direction: column; gap: 4px; overflow: auto; }
+.ti-head { display: flex; align-items: center; gap: 8px; min-height: 24px; white-space: nowrap; }
+.ti-title { font-weight: 600; color: var(--tw-text); }
+.ti-key { color: var(--tw-text-2); overflow: hidden; text-overflow: ellipsis; }
+.ti-nav { display: inline-flex; gap: 2px; }
+.ti-nav .tl-btn { width: 24px; height: 24px; }
+.ti-where { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ti-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 2px 16px; }
+.ti-graph .ti-grid { grid-template-columns: 1fr; gap: 2px; }
+.ti-graph .ti-num { height: 24px; }
+.ti-graph .ti-view { min-height: 28px; }
+.ti-graph .ti-where { display: none; }
+.ti-row .ti-fields { flex-direction: row; align-items: center; gap: 16px; }
+.ti-row .ti-grid { flex: 1; grid-template-columns: repeat(auto-fill, minmax(232px, 280px)); }
+.ti-num { display: flex; align-items: center; gap: 8px; height: 26px; min-width: 0; }
+.ti-label { flex: none; width: 76px; color: var(--tw-text-2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ti-num input[type="range"] { flex: 1; min-width: 40px; accent-color: var(--tw-text); height: 16px; }
+.ti-input { flex: none; width: 58px; height: 24px; padding: 0 6px; border: 1px solid var(--tw-line); border-radius: 6px; background: #0b0b0b; color: var(--tw-text); font: 400 12px/22px var(--tw-font); text-align: right; }
+.ti-input::-webkit-inner-spin-button { display: none; }
+.ti-unit { flex: none; min-width: 22px; color: var(--tw-text-3); font-size: 11px; white-space: nowrap; }
+.ti-select { flex: 1; min-width: 0; height: 24px; border: 1px solid var(--tw-line); border-radius: 6px; background: #0b0b0b; color: var(--tw-text); font: 400 12px/22px var(--tw-font); padding: 0 6px; }
+.ti-read .ti-val { color: var(--tw-text); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ti-view { height: auto; min-height: 32px; flex-wrap: wrap; gap: 4px 8px; }
+.ti-view .tl-btn { height: 28px; }
+.ti-main { min-width: 0; position: relative; }
+/* the graph */
+.tg { display: block; overflow: visible; touch-action: none; }
+.tg-grid { stroke: rgba(255, 255, 255, 0.06); }
+.tg-zero { stroke: rgba(255, 255, 255, 0.18); }
+.tg-label { fill: var(--tw-text-3); font: 400 10px var(--tw-font); }
+.tg-keyline { stroke: rgba(255, 255, 255, 0.07); stroke-dasharray: 2 3; }
+.tg-keyline-sel { stroke: rgba(255, 255, 255, 0.35); }
+.tg-head { stroke: var(--tw-text); stroke-opacity: 0.5; }
+.tg-key { fill: var(--c); stroke: #000; stroke-width: 1.5; cursor: grab; }
+.tg-key-rest, .tg-key-end { fill: #000; stroke: var(--c); stroke-width: 1.75; }
+.tg-key-sel { stroke: #fff; stroke-width: 2; }
+.tg-handle line { stroke: var(--c); stroke-opacity: 0.7; }
+.tg-handle circle { fill: #000; stroke: var(--c); stroke-width: 1.5; cursor: grab; }
+.tg-legend text { font: 600 11px var(--tw-font); }
+/* the map */
+.tm { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.tm-svg { display: block; touch-action: none; }
+.tm-room { fill: #0b0b0b; stroke: rgba(255, 255, 255, 0.22); }
+.tm-ledge { fill: rgba(255, 255, 255, 0.04); stroke: rgba(255, 255, 255, 0.1); stroke-dasharray: 3 3; }
+.tm-block { fill: rgba(255, 255, 255, 0.1); }
+.tm-door { stroke: var(--tw-accent); stroke-width: 3; }
+.tm-target { fill: var(--tl-portal); }
+.tm-wedge { fill: var(--tl-look); fill-opacity: 0.25; stroke: var(--tl-look); stroke-opacity: 0.6; }
+.tm-path { stroke: var(--tl-walk); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.tm-pt { stroke: #000; stroke-width: 1.5; cursor: grab; }
+.tm-start { fill: var(--tw-text); }
+.tm-end { fill: var(--tl-walk); }
+.tm-caption { font-size: 10px; line-height: 12px; }
+/* the clip switcher: a menu by group */
+.tl-clip { display: inline-flex; }
+.tl-select { height: 32px; max-width: 220px; padding: 0 28px 0 12px; border: 0; border-radius: 8px; background: #1a1a1a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23a6a6a6' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat right 10px center; color: var(--tw-text); font: 500 13px/32px var(--tw-font); appearance: none; -webkit-appearance: none; cursor: pointer; }
+.tl-select:disabled { opacity: 0.5; cursor: default; }
+.tl-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* narrower windows: the short names, tighter rows */
 .tl-short { display: none; }
@@ -257,7 +352,7 @@ body.tl-dragging-end, body.tl-dragging-end *, body.tl-dragging-start, body.tl-dr
   .tl-short { display: inline; }
 }
 @media (max-width: 1000px) {
-  .tl-bar { gap: 8px; padding: 0 16px; }
+  .tl-bar { gap: 8px; padding: 10px 16px; }
   .tl-hide-narrow { display: none; }
   .tl-transport .tl-seg { margin: 0 4px; }
   .tr-body { padding-right: 16px; }

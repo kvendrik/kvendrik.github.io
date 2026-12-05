@@ -22,8 +22,7 @@ body.tw-open #root,
 body.tw-open .portal-ui,
 body.tw-open #load,
 body.tw-open #bars i,
-body.tw-open #stair-veil,
-body.tw-open .tw-viewer {
+body.tw-open #stair-veil {
   right: var(--tw-width) !important;
 }
 body.tw-open #hint {
@@ -31,15 +30,6 @@ body.tw-open #hint {
 }
 body.tw-open #credits {
   right: calc(var(--tw-width) + 16px);
-}
-.tw-viewer {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  pointer-events: none;
-}
-.tw-viewer > * {
-  pointer-events: auto;
 }
 
 /* ---- the loader, in the sidebar's black and type: the bar a hairline, "Click to play" its primary button ---- */
@@ -147,6 +137,10 @@ body.tw-open #credits {
   display: grid;
   gap: 16px;
   border-bottom: 1px solid var(--tw-line);
+}
+/* the workshop's pages (wsNav.tsx) above the title, its 32 px targets tucked into the header's padding and gap */
+.tw-head > .ws-nav {
+  margin: -6px 0 -12px;
 }
 .tw-title-row {
   display: flex;
@@ -384,25 +378,6 @@ body.tw-open #credits {
 .tw-dim {
   color: var(--tw-text-3);
 }
-/* a link to a page beside the workshop: the note's grey, a hairline under it, brighter on hover */
-.tw-link {
-  color: var(--tw-text-2);
-  text-decoration: underline;
-  text-decoration-color: rgba(255, 255, 255, 0.24);
-  text-underline-offset: 3px;
-  transition: color 0.15s ease-out, text-decoration-color 0.15s ease-out;
-}
-@media (hover: hover) and (pointer: fine) {
-  .tw-link:hover {
-    color: var(--tw-text);
-    text-decoration-color: var(--tw-text-3);
-  }
-}
-.tw-link:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.8);
-  outline-offset: 2px;
-  border-radius: 2px;
-}
 .tw-miss {
   display: none !important;
 }
@@ -611,8 +586,7 @@ body.tw-open #credits {
   body.tw-open .portal-ui,
   body.tw-open #load,
   body.tw-open #bars i,
-  body.tw-open #stair-veil,
-  body.tw-open .tw-viewer {
+  body.tw-open #stair-veil {
     right: 0 !important;
   }
   body.tw-open #hint {

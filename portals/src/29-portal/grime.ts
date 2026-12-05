@@ -92,6 +92,14 @@ export function bakeGround(r: Room, wet?: (x: number, z: number) => number) {
       for (let jj = Math.max(0, j - W); jj <= Math.min(nz - 1, j + W); jj++) m = Math.max(m, across[jj * nx + i]);
       near[j * nx + i] = m;
     }
+  // Ground outside the room's inner faces (the walls' thickness, a doorway's floor).
+  const outer = new Uint8Array(nx * nz);
+  for (let j = 0; j < nz; j++)
+    for (let i = 0; i < nx; i++) {
+      const x = x0 + (i + 0.5) * CELL;
+      const z = z0 + (j + 0.5) * CELL;
+      outer[j * nx + i] = x < r.inside.min.x || x > r.inside.max.x || z < r.inside.min.z || z > r.inside.max.z ? 1 : 0;
+    }
   // The weights flat, with each one's step through the map, for the inner loop.
   const count = weights.length;
   const dis = Int32Array.from(weights, (x) => x[0]);
@@ -111,7 +119,14 @@ export function bakeGround(r: Room, wet?: (x: number, z: number) => number) {
         for (let n = 0; n < count; n++) {
           const ii = i + dis[n];
           const jj = j + djs[n];
-          const other = ii < 0 || jj < 0 || ii >= nx || jj >= nz ? OFF : H[jj * nx + ii];
+          // (Threshold, user, image 9: "incredibly sudden".) For ground outside the room's walls (a doorway's floor), off
+          // the map is read as the map's edge there, as the texture reads it (clamped). It counted as high ground, which
+          // hemmed in the floor running out through a doorway: the top door's floor, between the gallery's deck (which
+          // rests on piers, so the map's ground under it is the walk below, and no grime is laid on it) and the door, took
+          // full grime and moss from off the map and stopped dead at the wall's face, 0.6 m before the loop's seam. Inside
+          // the walls it is as it was (the plants are placed by it: plants.ts).
+          const off = ii < 0 || jj < 0 || ii >= nx || jj >= nz;
+          const other = !off ? H[jj * nx + ii] : outer[k] ? H[Math.min(nz - 1, Math.max(0, jj)) * nx + Math.min(nx - 1, Math.max(0, ii))] : OFF;
           if (other > lim) sum += ws[n];
         }
       R[k] = sum / total;

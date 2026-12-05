@@ -22,10 +22,10 @@ import { land, makeLoop, portalSound, reverbRoom, step, stoneDoor, warmDoor, war
 import { isTouch, stick, touchActions, TouchControls, touchState } from "./touch";
 import { CISTERN, CISTERN_ROOM, raycast, room, ROOMS, setRoom, type RoomName } from "./world";
 import { cisternListener, cisternSound } from "../ours/cisternSound";
-import { intro, introWalk, locked as introLocked, START_FROM_WALL, stepIntro } from "../ours/intro";
+import { intro, INTRO, introWalk, locked as introLocked, stepIntro } from "../ours/intro";
 import * as CisternLevel from "./world";
 import * as CisternBits from "./cistern";
-import { arrivedThroughDoor, DOOR_PAIR, doorShake, placeDoorPortals, resetDoorLoop, slabMesh, stepDoorLoop, type Doorway } from "../ours/doorLoop";
+import { arrivedThroughDoor, canGoBack, DOOR_PAIR, doorShake, placeDoorPortals, resetDoorLoop, slabMesh, stepDoorLoop, wentBackThroughDoor, type Doorway } from "../ours/doorLoop";
 import { CISTERN_AMBIENCE } from "./cistern";
 import { STAIRHALL_ROOM } from "./world";
 import { fadeThrough, resetStairDoor, stairDoor, STAIRHALL_AMBIENCE, stepStairDoor, throughDoor } from "./stairhall";
@@ -64,8 +64,12 @@ const START_SIZE = 1.6;
 // Port (cast timing, 3 Dec): the cast and close timing lives in one place, hands.js CAST_TIMING. Let go by Q, the portal
 // is gone closeDur after the press, as the fist shuts; called up, it waits summonWait before it opens, so the hand moves first.
 // Workshop (the animation timeline, src/timeline): it may also set these on CAST_TIMING (seconds after the press; summonOpen
-// speeds the opening spring). Unset in the game, so each part starts at the press, as above.
-type AnimWaits = { dismissWait?: number; closeWait?: number; closeSoundWait?: number; closeSwell?: number; summonHandWait?: number; summonSoundWait?: number; summonOpen?: number };
+// speeds the opening spring). Unset in the game, so each part starts at the press, as above. The *Placed ones are a
+// portal let go from its wall (Q with the pair out, or Q held), tuned apart from one let go from the hand; unset, it
+// takes the hand's (and dismissPlacedAction names the hand's gesture for it, a copy of ACTIONS.dismiss the timeline
+// retimes: unset, "dismiss").
+type AnimWaits = { dismissWait?: number; closeWait?: number; closeSoundWait?: number; closeSwell?: number; summonHandWait?: number; summonSoundWait?: number; summonOpen?: number;
+  dismissPlacedWait?: number; dismissPlacedAction?: string; closePlacedWait?: number; closePlacedDur?: number; closePlacedSoundWait?: number; closePlacedSwell?: number };
 const WAITS = CAST_TIMING as typeof CAST_TIMING & AnimWaits;
 const after = (s: number | undefined, fn: () => void) => void (s && s > 0 ? window.setTimeout(fn, s * 1000) : fn());
 // Port (playtest 12): the size, shown under the middle of the view while it changes: the oval's height and where it sits
@@ -90,9 +94,18 @@ const showSize = (size: number, atEnd = false) => {
   const u = (Math.log(size) - Math.log(SIZES.min)) / (Math.log(SIZES.max) - Math.log(SIZES.min));
   (sizeEl.querySelector("[data-v]") as HTMLElement).textContent = `${(2 * HALF.y * size).toFixed(1)} m${atEnd ? (u > 0.5 ? " (largest)" : " (smallest)") : ""}`;
   (sizeEl.querySelector("[data-f]") as HTMLElement).style.width = `${Math.round(Math.max(0.04, Math.min(1, u)) * 100)}%`;
+  sizeEl.style.transitionDuration = "";
   sizeEl.style.opacity = "1";
   window.clearTimeout(sizeFade);
   sizeFade = window.setTimeout(() => sizeEl && (sizeEl.style.opacity = "0"), 1100);
+};
+// QA (pass 2): gone, in a quick fade, as the portal leaves the hand (thrown, or let go), not a second after the last
+// change: it stayed through the throw.
+const hideSize = () => {
+  window.clearTimeout(sizeFade);
+  if (!sizeEl) return;
+  sizeEl.style.transitionDuration = ".12s";
+  sizeEl.style.opacity = "0";
 };
 // The owner's track, looping under everything (29 Nov).
 const MUSIC = "/codevember/music/tech-glitch.mp3";
@@ -251,8 +264,8 @@ function Scene() {
           // right at the (sealed) doorway he will one day come back through, his back to it, facing the room (the opening
           // walks him in from there: ours/intro.ts)
           const n = Math.hypot(entry.normal[0], entry.normal[2]) || 1;
-          state.feet.x = entry.pos[0] - (entry.normal[0] / n) * START_FROM_WALL;
-          state.feet.z = entry.pos[2] - (entry.normal[2] / n) * START_FROM_WALL;
+          state.feet.x = entry.pos[0] - (entry.normal[0] / n) * INTRO.startFromWall;
+          state.feet.z = entry.pos[2] - (entry.normal[2] / n) * INTRO.startFromWall;
         }
       }
     }
@@ -324,15 +337,15 @@ function Scene() {
     p.scaleVel = 0;
     window.dispatchEvent(new CustomEvent("portal:closed", { detail: { index: p.index } }));
   };
-  const close = (p: Portal, snap = false, quiet = false) => {
+  const close = (p: Portal, snap = false, quiet = false, dur = CAST_TIMING.closeDur) => {
     if (p.state === "off" || p.state === "closing") return;
     p.state = "closing";
     p.goal = null;
     p.box = -1;
     // Port (playtest 11; cast timing): let go by the hand, it shuts on a timed curve that keeps pace with the fist
     // closing (portal.ts collapse; hands.js ACTIONS.dismiss), its sound peaking as it goes.
-    if (snap) p.collapse = { t: 0, dur: CAST_TIMING.closeDur, from: Math.max(p.scale, 0.05) };
-    if (!quiet) portalSound.close(panOf(p), snap ? CAST_TIMING.closeDur : undefined);
+    if (snap) p.collapse = { t: 0, dur, from: Math.max(p.scale, 0.05) };
+    if (!quiet) portalSound.close(panOf(p), snap ? dur : undefined);
     window.dispatchEvent(new CustomEvent("portal:closed", { detail: { index: p.index } }));
   };
   // Port (playtest 11; cast timing, 3 Dec): Q lets portals go by hand. The user: "it feels a bit slow because we're
@@ -342,15 +355,23 @@ function Scene() {
   const dismiss = (list: Portal[]) => {
     const go = list.filter((q) => q.state !== "off" && q.state !== "closing");
     if (!go.length) return;
+    hideSize();
     handsCtl.input.portal = go.length === 1 ? go[0].index : null;
-    after(WAITS.dismissWait, () => handsCtl.trigger("dismiss"));
-    const ownSound = WAITS.closeSoundWait !== undefined; // (the timeline's sound layer, moved apart from the portal)
+    // Workshop (the timeline's "Close open portal"): off their walls, the placed timings where set, else the hand's
+    const onWall = go.every((q) => q.state === "locked");
+    const pick = <T,>(placed: T | undefined, held: T | undefined) => (onWall && placed !== undefined ? placed : held);
+    const handWait = pick(WAITS.dismissPlacedWait, WAITS.dismissWait), closeWait = pick(WAITS.closePlacedWait, WAITS.closeWait);
+    const soundWait = pick(WAITS.closePlacedSoundWait, WAITS.closeSoundWait), swell = pick(WAITS.closePlacedSwell, WAITS.closeSwell);
+    const dur = pick(WAITS.closePlacedDur, CAST_TIMING.closeDur) as number;
+    const gesture = pick(WAITS.dismissPlacedAction, "dismiss") as string;
+    after(handWait, () => handsCtl.trigger(gesture));
+    const ownSound = soundWait !== undefined; // (the timeline's sound layer, moved apart from the portal)
     for (const q of go) {
-      after(WAITS.closeWait, () => {
+      after(closeWait, () => {
         shiver(q, 3);
-        close(q, true, ownSound);
+        close(q, true, ownSound, dur);
       });
-      if (ownSound) after(WAITS.closeSoundWait, () => portalSound.close(panOf(q), WAITS.closeSwell ?? CAST_TIMING.closeDur));
+      if (ownSound) after(soundWait, () => portalSound.close(panOf(q), swell ?? dur));
     }
   };
 
@@ -457,6 +478,7 @@ function Scene() {
     }
     p.state = "flying";
     p.flightTime = 0;
+    hideSize();
     window.dispatchEvent(new CustomEvent("portal:thrown", { detail: { index: p.index } }));
     portalSound.throw(panOf(p), hit?.distance ?? 4);
   };
@@ -627,7 +649,18 @@ function Scene() {
     // Port: Q held takes back the portals you've placed (handy with only one out); a tap does what it always did. When
     // nothing is placed there's nothing to hold for, so a tap acts at once; otherwise it acts on release, or the hold
     // takes them back after 0.38 s.
-    const qHold = { timer: 0, armed: false, fired: false };
+    // QA (pass 2): decided by the key events' own times, not by when the page got round to them. After a frame stall
+    // longer than the hold, the expired timer and the queued release ran in either order, so a tap could take the
+    // portals back instead of calling up the twin. A timer that fires late waits a frame (the queued release is handled
+    // first) and a release counts as a hold only when it came 0.38 s or more after the press; on smooth frames the hold
+    // still acts at 0.38 s.
+    const HOLD_MS = 380;
+    const qHold = { timer: 0, frame: 0, armed: false, fired: false, down: 0, at: 0 };
+    const holdNow = () => {
+      if (!qHold.armed || qHold.fired) return;
+      qHold.fired = true;
+      takeBack();
+    };
     const placed = () => [portals[0], portals[1]].filter((q) => q.state === "locked");
     const takeBack = () => {
       if (!canUsePortals()) return;
@@ -667,11 +700,14 @@ function Scene() {
             if (!carried() && placed().length) {
               qHold.armed = true;
               qHold.fired = false;
+              qHold.down = event.timeStamp;
+              qHold.at = performance.now();
               window.clearTimeout(qHold.timer);
+              cancelAnimationFrame(qHold.frame);
               qHold.timer = window.setTimeout(() => {
-                qHold.fired = true;
-                takeBack();
-              }, 380);
+                if (performance.now() - qHold.at > HOLD_MS + 60) qHold.frame = requestAnimationFrame(holdNow);
+                else holdNow();
+              }, HOLD_MS);
             } else summon();
           }
           if (event.code === "KeyE") peel();
@@ -698,9 +734,11 @@ function Scene() {
           disarmGuard();
         }
         if (event.code === "KeyQ" && qHold.armed) {
-          qHold.armed = false;
           window.clearTimeout(qHold.timer);
-          if (!qHold.fired) summon();
+          cancelAnimationFrame(qHold.frame);
+          if (!qHold.fired && event.timeStamp - qHold.down >= HOLD_MS) holdNow();
+          else if (!qHold.fired) summon();
+          qHold.armed = false;
         }
       }
     };
@@ -783,6 +821,7 @@ function Scene() {
     const b = room.current.boxes[box];
     for (const p of portals) {
       if (p.state !== "locked" || partner(p).state !== "locked") continue;
+      if (p.seamless && p.index === DOOR_PAIR[1] && !canGoBack()) continue; // Port: the bottom doorway, a door once its slab moves
       body.copy(state.feet).y += state.height / 2;
       local(p, body, inPortal);
       if (inPortal.z > 1.2 || inPortal.z < -0.6) continue;
@@ -1053,7 +1092,7 @@ function Scene() {
     tmp.after.copy(state.feet).y += state.height / 2;
     for (const p of portals) {
       if (p.state !== "locked") continue;
-      if (p.seamless && p.index === DOOR_PAIR[1]) continue; // Port: the door loop runs one way only (top to bottom)
+      if (p.seamless && p.index === DOOR_PAIR[1] && !canGoBack()) continue; // Port: back through the bottom doorway only until its slab starts (ours/doorLoop.ts)
       const other = partner(p);
       if (other.state !== "locked") continue;
       const a = local(p, tmp.before);
@@ -1076,20 +1115,24 @@ function Scene() {
       if (state.feet.y < room.current.inside.min.y && Math.abs(other.normal.y) < 0.5) state.feet.y = room.current.inside.min.y;
       state.grounded = false;
       if (p.seamless) {
-        // Port: out through the top door, in through the bottom one: no flash, no sound, it should just happen.
+        // Port: out through the top door, in through the bottom one (or, while its slab stands open, back out through the
+        // bottom one and out of the top one): no flash, no sound, it should just happen.
         const x = cisternExtras();
-        if (x.entry) {
-          // you stepped off the top threshold a little before the portal: come in standing on the bottom one
-          state.feet.y = Math.max(state.feet.y, x.entry.pos[1]);
+        const down = p.index === DOOR_PAIR[0];
+        const to = down ? x.entry : x.exit;
+        if (to) {
+          // you stepped off the one threshold a little before the portal: come in standing on the other
+          state.feet.y = Math.max(state.feet.y, to.pos[1]);
           // and within it, side to side (QA: never in the wall beside it; overOpening keeps you to the width already)
-          const side = new THREE.Vector3(-x.entry.normal[2], 0, x.entry.normal[0]);
-          const off = (state.feet.x - x.entry.pos[0]) * side.x + (state.feet.z - x.entry.pos[2]) * side.z;
-          const lim = x.entry.width / 2 - RADIUS;
+          const side = new THREE.Vector3(-to.normal[2], 0, to.normal[0]);
+          const off = (state.feet.x - to.pos[0]) * side.x + (state.feet.z - to.pos[2]) * side.z;
+          const lim = to.width / 2 - RADIUS;
           if (Math.abs(off) > lim) state.feet.addScaledVector(side, Math.sign(off) * lim - off);
           state.vel.y = Math.max(0, state.vel.y);
           state.grounded = true;
         }
-        arrivedThroughDoor({ exit: x.exit, entry: x.entry, setEntryDoor: x.setEntryDoor, boxes: room.current.boxes, closePortals: () => [portals[0], portals[1]].forEach((q) => q.state !== "off" && gone(q)) });
+        if (down) arrivedThroughDoor({ exit: x.exit, entry: x.entry, setEntryDoor: x.setEntryDoor, boxes: room.current.boxes, closePortals: () => [portals[0], portals[1]].forEach((q) => q.state !== "off" && gone(q)) });
+        else wentBackThroughDoor({ setEntryDoor: x.setEntryDoor, boxes: room.current.boxes });
         break;
       }
       state.kick = 1;

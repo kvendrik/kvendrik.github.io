@@ -27,6 +27,7 @@ import {
 import { ENTRY_DOOR, entryGlowInView } from "./cistern";
 import { DETAIL_LAYER } from "./plants";
 import { addDoorAir } from "../ours/doorAir";
+import { canGoBack } from "../ours/doorLoop";
 import { CISTERN } from "./world";
 import { CARRY_SCALE, extent, HALF, isOpen, local, makePortal, MAX_PORTALS, partnerOf, REACH, stepPortal, through, type Portal } from "./portal";
 
@@ -89,6 +90,16 @@ export const aim = {
 
 const keptClear = new THREE.Color();
 const viewReport: string[] = [];
+// (Door light, user: "when you walk through the door the light changes".) three takes a light's colour × intensity once
+// per animation frame, at the first render that frame (AnalyticLightNode's FRAME update), so a view's own lighting (its
+// fill ×VIEW_FILL or ×DOOR_FILL, its portal lights off, the entry's glow) held for the main render too whenever a view
+// was drawn first: the room you look at lit as its views are, and lit otherwise the moment none is drawn (through the
+// door, on WebGPU High, its fill ×1.8 went out). A new frame id for the node updates after each change of a view's
+// lighting, and again once it is put back, makes each render take its own.
+function relatch(renderer: THREE.WebGPURenderer) {
+  const frame = (renderer as unknown as { _nodes?: { nodeFrame?: { frameId: number } } })._nodes?.nodeFrame;
+  if (frame) frame.frameId++;
+}
 function renderAlone(renderer: THREE.WebGPURenderer, target: THREE.RenderTarget, scene: THREE.Scene, camera: THREE.Camera) {
   const before = renderer.getRenderTarget();
   const face = renderer.getActiveCubeFace();
@@ -133,6 +144,13 @@ const planePoint = new THREE.Vector3();
 const corner = new THREE.Vector4();
 const plane = new THREE.Vector4();
 const inverse = new THREE.Matrix4();
+// (QA pass 2, finding 15: from the room's floor the top door read as a flat dark hole.) That form is for WebGPU's 0 to 1
+// depth; the WebGL backend's runs -1 to 1, where it put the cut not at the portal but halfway between the eye and it, so
+// from across the room the door's view drew the outside of the far doorway (its sill and stair, unlit) in front of the
+// room it shows. There it is Lengyel's -1 to 1 form, the cut on the face, from 0.6 m out; nearer, the old form, whose cut
+// is then within 0.3 m of the face, where outside the doorway there is only its sill (the -1 to 1 form gave a one-frame
+// fault 0.14 m before the top door: work/doorlight/portals.oblique-trial.ts).
+let depthMinusOneToOne = false;
 function oblique(camera: THREE.PerspectiveCamera, normal: THREE.Vector3, point: THREE.Vector3) {
   planeNormal.copy(normal).transformDirection(camera.matrixWorldInverse);
   planePoint.copy(point).applyMatrix4(camera.matrixWorldInverse);
@@ -142,10 +160,17 @@ function oblique(camera: THREE.PerspectiveCamera, normal: THREE.Vector3, point: 
   inverse.copy(camera.projectionMatrix).invert();
   corner.set(Math.sign(plane.x), Math.sign(plane.y), 1, 1).applyMatrix4(inverse);
   const a = (e[3] * corner.x + e[7] * corner.y + e[11] * corner.z + e[15] * corner.w) / plane.dot(corner);
-  e[2] = plane.x * a;
-  e[6] = plane.y * a;
-  e[10] = plane.z * a;
-  e[14] = plane.w * a;
+  if (depthMinusOneToOne && plane.w < -0.6) {
+    e[2] = 2 * plane.x * a - e[3];
+    e[6] = 2 * plane.y * a - e[7];
+    e[10] = 2 * plane.z * a - e[11];
+    e[14] = 2 * plane.w * a - e[15];
+  } else {
+    e[2] = plane.x * a;
+    e[6] = plane.y * a;
+    e[10] = plane.z * a;
+    e[14] = plane.w * a;
+  }
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   return true;
 }
@@ -423,6 +448,7 @@ export function Portals({ edge, tier }: { edge: number; tier: QualityTier }) {
 
     const cam = camera as THREE.PerspectiveCamera;
     const renderer = gl as unknown as THREE.WebGPURenderer;
+    depthMinusOneToOne = renderer.coordinateSystem === THREE.WebGLCoordinateSystem;
     if (parts.fills.length === 0) scene.traverse((o) => (o as THREE.HemisphereLight).isHemisphereLight && parts.fills.push(o as THREE.HemisphereLight));
     // A view is drawn only over the part of the screen its portal covers (`rect`, as screenUV), else the whole target.
     const draw = (target: THREE.RenderTarget, v: THREE.Camera, rect: THREE.Vector4 | null = null, size = tmp.viewSize, viewFill = VIEW_FILL) => {
@@ -434,10 +460,12 @@ export function Portals({ edge, tier }: { edge: number; tier: QualityTier }) {
         target.scissor.set(x, y, Math.ceil((rect.x + rect.z) * target.width) - x, Math.ceil((rect.y + rect.w) * target.height) - y);
       }
       for (const fill of parts.fills) fill.intensity *= viewFill;
+      relatch(renderer);
       try {
         renderAlone(renderer, target, scene, v);
       } finally {
         for (const fill of parts.fills) fill.intensity /= viewFill;
+        relatch(renderer);
       }
     };
     if (warming) {
@@ -515,7 +543,7 @@ export function Portals({ edge, tier }: { edge: number; tier: QualityTier }) {
       // you arrive out of it the eye is a hand's breadth in front of it, facing away, and its view filled the screen:
       // two black frames. And only while you look into the doorway, not away from it.)
       const into = -cam.getWorldDirection(tmp.screen).dot(p.normal);
-      const near = !door.slabbed && into > 0.2 && Math.abs(tmp.at.x) < door.half.x && Math.abs(tmp.at.y) < door.half.y && tmp.at.z < 0.22 && tmp.at.z > -0.6;
+      const near = (!door.slabbed || canGoBack()) && into > 0.2 && Math.abs(tmp.at.x) < door.half.x && Math.abs(tmp.at.y) < door.half.y && tmp.at.z < 0.22 && tmp.at.z > -0.6;
       const o = tmp.order.find((x) => x.p === p);
       if (!near && (!o || o.weight < 100)) continue;
       if (!isOpen(other) || doors >= parts.doorTargets.length) continue;
@@ -565,6 +593,7 @@ export function Portals({ edge, tier }: { edge: number; tier: QualityTier }) {
         parts.lights.forEach((l, k) => (l.intensity = doorVeil.glow[k]));
         if (slab) slab.visible = shut;
         entryGlowInView(false);
+        relatch(renderer);
       }
       setDepthRow(e.u, v);
       e.main.setView(target);

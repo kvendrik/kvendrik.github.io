@@ -1,10 +1,12 @@
 // The cistern's way out leads back in. The door up on the gallery looks into this very room, seen from the doorway at
 // its foot, because it is a portal: an edgeless pair (portals 2 and 3), one just beyond each doorway, facing in. Walk
-// out through the top door and you walk in through the bottom one. Behind you the doorway stands open a few seconds
-// (with no way back: an unseen wall follows you in), then the slab grinds slowly shut and hits home in a cloud of
-// dust; turn round and the doorway is gone, only wall. Under his breath: "Huh. That's weird." The portals you threw are back in hand: play the
-// room again, and the same thing happens. The way is one-way: the bottom doorway stays sealed (its slab is left out of
-// the views through portals, so the top door still shows the room).
+// out through the top door and you walk in through the bottom one. Behind you the doorway stands open a few seconds,
+// and until the slab starts to move it works both ways (user: "you should be able to go back until the door starts
+// closing"): back out through it and you come out of the top door onto the gallery, and through that again, as often as
+// you like. Then, once you have stood clear of it for SLAB.wait after your last arrival at the bottom, the slab grinds
+// slowly shut and hits home in a cloud of dust; turn round and the doorway is gone, only wall. Under his breath: "Huh.
+// That's weird." The portals you threw are back in hand: play the room again, and the same thing happens. Shut, the
+// bottom doorway stays sealed (its slab is left out of the views through portals, so the top door still shows the room).
 // The level (world.ts / cistern.ts) gives the two doorways (CISTERN.exit, CISTERN.entry: the middle of the threshold, the
 // normal pointing out of the room, width, height) and the slab that closes the entry (setEntryDoor, its box tagged
 // 'entryDoor').
@@ -26,7 +28,8 @@ type Opts = {
 
 export const VOICE_WEIRD = "sounds/voice-weird.mp3"; // "Huh. … That's weird." (2.6 s)
 export const DOOR_PAIR = [2, 3] as const; // [in the top doorway, in the bottom one]
-export const doorLoop = { phase: "idle" as "idle" | "arrived" | "closing" | "closed", t: 0, loops: 0, said: false, open: 0 };
+// ("back": you went back out through the bottom doorway, onto the gallery; the slab stands open, waiting for you.)
+export const doorLoop = { phase: "idle" as "idle" | "arrived" | "back" | "closing" | "closed", t: 0, loops: 0, backs: 0, said: false, open: 0 };
 (globalThis as unknown as { __doorLoop: unknown }).__doorLoop = doorLoop;
 
 const flat = (v: [number, number, number]) => new THREE.Vector3(v[0], 0, v[2]).normalize();
@@ -98,33 +101,34 @@ function entryTakes(boxes: Opts["boxes"], takes: boolean) {
   for (const b of boxes) if (b.tag === "entryDoor") b.refuse = !takes;
 }
 
-// While the slab still stands open behind you, an unseen wall a hand's breadth behind your back, in the doorway: it only
-// ever moves in after you, so from the moment you arrive there is no way back out.
+// Whether the bottom doorway takes you back out (index.tsx: its crossing, and the body let into its stone): only while
+// the slab stands open and still, after an arrival through the top door. Once it has started to move, it is a door.
+export const canGoBack = () => doorLoop.phase === "arrived";
 const RADIUS = 0.3;
-const guard = { at: Infinity };
-function guardBehind(o: Pick<Opts, "entry" | "boxes">, feet: THREE.Vector3) {
+// How far out through the bottom doorway the body is (its middle; the slab's path is 0 to 0.6 m out).
+function outThroughEntry(o: Pick<Opts, "entry">, feet: THREE.Vector3) {
   const e = o.entry;
-  if (!e) return;
+  if (!e) return -Infinity;
   const out = flat(e.normal);
-  const along = (feet.x - e.pos[0]) * out.x + (feet.z - e.pos[2]) * out.z; // how far out through the doorway
-  guard.at = Math.max(0.01, Math.min(guard.at, along + RADIUS + 0.04));
-  for (const b of o.boxes) {
-    if (b.tag !== "entryDoor") continue;
-    const side = new THREE.Vector3(-out.z, 0, out.x).multiplyScalar(e.width / 2 + 0.1);
-    const a = new THREE.Vector3(e.pos[0], e.pos[1], e.pos[2]).addScaledVector(out, guard.at).add(side);
-    const c = new THREE.Vector3(e.pos[0], e.pos[1] + e.height, e.pos[2]).addScaledVector(out, guard.at + 0.6).sub(side);
-    b.min.set(Math.min(a.x, c.x), a.y, Math.min(a.z, c.z));
-    b.max.set(Math.max(a.x, c.x), c.y, Math.max(a.z, c.z));
-  }
+  return (feet.x - e.pos[0]) * out.x + (feet.z - e.pos[2]) * out.z;
 }
 
-// How the slab comes down: it waits a while after you arrive (and until you're clear of its path), then grinds shut
+// How the slab comes down: it waits a while after you last arrive (and until you're clear of its path), then grinds shut
 // over CLOSE seconds, slow to get going, then steady, hitting home at speed: a thud, a shake, dust off the lintel.
 export const SLAB = { wait: 3.0, close: 3.8 };
+// (User: its weight.) Its speed: up from nothing over the first 30% of the time, steady, then in the last 12% easing to a
+// third, so it settles home heavily (still a thud) rather than slamming at full speed.
 function travel(u: number) {
-  const ramp = 0.3; // the share of the way it spends getting going
-  const d = u < ramp ? (u * u) / (2 * ramp) : ramp / 2 + (u - ramp);
-  return d / (1 - ramp / 2);
+  const ramp = 0.3;
+  const ease = 0.12;
+  const drop = 0.65;
+  const dist = (x: number) => {
+    if (x < ramp) return (x * x) / (2 * ramp);
+    if (x < 1 - ease) return ramp / 2 + (x - ramp);
+    const y = x - (1 - ease);
+    return ramp / 2 + (1 - ease - ramp) + y - (drop * y * y) / (2 * ease);
+  };
+  return dist(Math.min(1, Math.max(0, u))) / dist(1);
 }
 const shake = { amount: 0, t: 0 };
 // The camera's little jolt as the slab hits home (index.tsx adds it to the eye).
@@ -137,16 +141,28 @@ export function doorShake(out: THREE.Vector3) {
 export function arrivedThroughDoor(o: Opts) {
   o.closePortals();
   entryTakes(o.boxes, false);
-  // Open where you stand, but no way back: an unseen wall behind you from this moment.
+  // Open where you stand, and the way back open too (its stone out of the way) until the slab starts.
   doorLoop.open = 1;
   o.setEntryDoor?.(1);
-  guard.at = Infinity;
+  entrySolid(o.boxes, false);
   doorLoop.phase = "arrived";
   doorLoop.t = 0;
   doorLoop.said = false;
   doorLoop.loops += 1;
   // (The overlay, the shafts of lit dust, stays as it is: the door's view has them too now, ours/doorAir.ts.)
   warmDoor();
+}
+
+// You went back out through the bottom doorway and came out of the top one (index.tsx). The slab stays open, and its
+// wait starts again when you next arrive at the bottom: it never shuts behind you while you're up on the gallery.
+export function wentBackThroughDoor(o: Pick<Opts, "setEntryDoor" | "boxes">) {
+  doorLoop.open = 1;
+  o.setEntryDoor?.(1);
+  entrySolid(o.boxes, false);
+  entryTakes(o.boxes, false);
+  doorLoop.phase = "back";
+  doorLoop.t = 0;
+  doorLoop.backs += 1;
 }
 
 // Every frame, in the cistern.
@@ -166,9 +182,9 @@ export function stepDoorLoop(feet: THREE.Vector3, dt: number, camera: THREE.Came
   const back = flat(entry.normal); // out of the room through the bottom doorway
   const look = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).setY(0).normalize();
   if (doorLoop.phase === "arrived") {
-    guardBehind(o, feet);
-    // behind you, after a moment, once you're clear of it, the stone starts to move
-    if (doorLoop.t > SLAB.wait && guard.at <= 0.02) {
+    // behind you, a moment after you last came in, once you're clear of its path (your back a few cm inside the room's
+    // face: a crossing back out can't be under way), the stone starts to move; from then on the doorway is a door
+    if (doorLoop.t > SLAB.wait && outThroughEntry(o, feet) + RADIUS + 0.04 <= 0.02) {
       entrySolid(o.boxes, true);
       doorLoop.phase = "closing";
       doorLoop.t = 0;
