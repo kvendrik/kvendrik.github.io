@@ -1,11 +1,19 @@
 // The Levels page's panels: the bar (the workshop's pages, the level and its rev, the view's mode, the grid, undo and
-// redo, Reset, Export, Import, Copy level, Paste), the outline (the pieces by group, with search), the inspector (the
+// redo, Reset, the File menu: Export, Import, Paste, Copy level), the outline (the pieces by group, with search), the inspector (the
 // picked piece's numbers and portal flag, or the picked pieces together) and the foot line (counts and changes).
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { WsNav } from "../ours/wsNav";
 import type { Kind } from "../29-portal/world";
 import { isBox, type BoxPiece, type Piece } from "../ours/level";
 import * as L from "./store";
+import { readAny } from "./proposals";
+import { ReviewButtons } from "./review";
+import { ExtrasInFoot } from "./extras";
+import { PlayButton } from "./play";
+import { StoryOutline, storyInspectorBody } from "./extras";
+import { isKit, KITS } from "../ours/kits";
+import { DressRow, KitPalette, kitInspectorBody } from "./kitsUi";
+import { diffLevels } from "./changes";
 
 export function useStore() {
   useSyncExternalStore(L.subscribe, L.version);
@@ -27,6 +35,10 @@ const KINDS: Kind[] = ["floor", "wall", "block", "accent", "trim", "soil", "wate
 const fmt = (v: number) => String(Math.round(v * 1000) / 1000);
 
 // ---- the bar
+// The changes since the shipped level, counted as Copy for Claude counts them (diffLevels: pieces, and the story, spots,
+// views, links and lamps value by value), once per edit.
+let counted = { v: -1, n: 0 };
+const changeCount = () => (counted.v === L.version() ? counted.n : (counted = { v: L.version(), n: diffLevels(L.SHIPPED, L.working()).length }).n);
 function download(name: string, text: string) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
@@ -36,10 +48,26 @@ function download(name: string, text: string) {
 }
 export function Bar({ onPaste }: { onPaste: () => void }) {
   const s = useStore();
-  const ch = L.changes();
-  const n = ch.of.size + ch.removed.length;
+  const n = changeCount();
   const file = useRef<HTMLInputElement | null>(null);
   const [copied, setCopied] = useState(false);
+  // Export, Import, Paste and Copy level in one menu (the bar fits beside the level's name and rev)
+  const [menu, setMenu] = useState(false);
+  const box = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const off = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setMenu(false);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
+    window.addEventListener("pointerdown", off);
+    window.addEventListener("keydown", esc);
+    return () => (window.removeEventListener("pointerdown", off), window.removeEventListener("keydown", esc));
+  }, [menu]);
+  const item = (label: string, note: string, run: () => void) => (
+    <button role="menuitem" className="lv-menu-item" onClick={() => (setMenu(false), run())}>
+      <span className="lv-menu-title">{label}</span>
+      <span className="lv-note">{note}</span>
+    </button>
+  );
   const say = (m: string) => {
     L.S.message = m;
     L.emit();
@@ -56,7 +84,7 @@ export function Bar({ onPaste }: { onPaste: () => void }) {
   const importFile = (f: File | undefined) => {
     if (!f) return;
     f.text().then((t) => {
-      const err = L.readLevel(t);
+      const err = readAny(t, { kind: "file", name: f.name });
       say(err ? `Couldn't import ${f.name}: ${err}` : `Imported ${f.name}`);
     });
   };
@@ -65,7 +93,7 @@ export function Bar({ onPaste }: { onPaste: () => void }) {
       <WsNav here="levels" />
       <div className="lv-level">
         <b>{s.level.label}</b>
-        <span className="lv-rev" title="rev: a short hash of the level's text, which version this is; changes: pieces added, moved, changed or removed since the shipped level">
+        <span className="lv-rev" title="rev: a short hash of the level's text, which version this is; changes: values changed since the shipped level (pieces, spots, views, the door loop, triggers, lamps), as Copy for Claude counts them">
           rev {L.rev()} · {n ? `${n} change${n > 1 ? "s" : ""}` : "as shipped"}
           {!s.saved && " · not kept in this browser"}
         </span>
@@ -73,7 +101,7 @@ export function Bar({ onPaste }: { onPaste: () => void }) {
       <div className="lv-seg" role="group" aria-label="View">
         <button className={s.mode === "look" ? "lv-on" : ""} aria-pressed={s.mode === "look"} onClick={() => ((L.S.mode = "look"), L.emit())} title="The room as the game draws it (built again when you stop editing)">Look</button>
         <button className={s.mode === "blockout" ? "lv-on" : ""} aria-pressed={s.mode === "blockout"} onClick={() => ((L.S.mode = "blockout"), L.emit())} title="Every box flat: pale takes a portal, dark refuses">Blockout</button>
-        <button disabled title="Walking the level here comes later (M6)">Play</button>
+        <PlayButton />
       </div>
       <div className="lv-seg" role="group" aria-label="Grid">
         <button className={!s.coarse ? "lv-on" : ""} aria-pressed={!s.coarse} onClick={() => ((L.S.coarse = false), L.emit())} title="Snap to 5 cm, lines every 50 cm">5 cm</button>
@@ -84,11 +112,21 @@ export function Bar({ onPaste }: { onPaste: () => void }) {
         <button disabled={!L.canRedo()} onClick={L.redo} title="Redo (⇧⌘Z)" aria-label="Redo">↷</button>
       </div>
       <button disabled={!n} onClick={() => L.reset()} title="Back to the shipped level (undo brings yours back)">Reset</button>
-      <button onClick={() => download(`${s.level.id}.level.json`, L.text())} title="The level as a file">Export</button>
-      <button onClick={() => file.current?.click()} title="A level file exported here">Import</button>
+      <div className="lv-menu-wrap" ref={box}>
+        <button aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu(!menu)} title="The level as a file or as text: Export, Import, Paste, Copy level">
+          {copied ? "Copied" : "File ▾"}
+        </button>
+        {menu && (
+          <div className="lv-menu lv-file-menu" role="menu">
+            {item("Export", "The level as a file", () => download(`${s.level.id}.level.json`, L.text()))}
+            {item("Import…", "A level file exported here, or a change list (a proposal) to review", () => file.current?.click())}
+            {item("Paste…", "A level or a change list (a proposal) pasted as text", onPaste)}
+            {item("Copy level", "The whole level as text, to paste into a chat", copy)}
+          </div>
+        )}
+      </div>
       <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => { importFile(e.target.files?.[0]); e.target.value = ""; }} />
-      <button onClick={onPaste} title="A level pasted as text">Paste</button>
-      <button className="lv-primary" onClick={copy} title="The whole level as text, to paste into a chat">{copied ? "Copied" : "Copy level"}</button>
+      <ReviewButtons />
     </header>
   );
 }
@@ -125,7 +163,7 @@ export function Outline() {
                     <button key={p.id} role="treeitem" aria-selected={s.sel.includes(p.id)} className={"lv-item" + (s.sel.includes(p.id) ? " lv-item-sel" : "")} onClick={(e) => L.select(p.id, e.shiftKey)}>
                       {p.id}
                       {c && <i className={"lv-dot lv-dot-" + c} title={c} />}
-                      {!isBox(p) && <span className="lv-count">special</span>}
+                      {!isBox(p) && <span className="lv-count">{isKit(p) ? KITS[p.kit].label.toLowerCase() : "special"}</span>}
                     </button>
                   );
                 })}
@@ -143,11 +181,9 @@ export function Outline() {
           </div>
         )}
       </div>
+      <StoryOutline />
       <h2>Kit</h2>
-      <div className="lv-kit">
-        <button onClick={() => L.addBox()} title="A 1 m box where you last pointed (B)">+ Box</button>
-        <span className="lv-note">More pieces (wall, pier, slab, hole, doorway, stair) come with M4.</span>
-      </div>
+      <KitPalette />
     </aside>
   );
 }
@@ -268,6 +304,7 @@ export function Inspector() {
             </select>
           </div>
           <Portal boxes={[p]} />
+          <DressRow id={p.id} />
           <div className="lv-field">
             <span>floorAt</span>
             <div className="lv-xyz lv-two">
@@ -292,6 +329,9 @@ export function Inspector() {
       );
     }
   }
+  // (M4, M7, M8: a kit piece, the side chamber or a lamp: kitsUi.tsx)
+  body = kitInspectorBody() ?? body;
+  body = storyInspectorBody() ?? body; // (M6, M9: a spot, view, link or trigger: storyUi.tsx)
   void s;
   return (
     <aside className="lv-side lv-inspector" aria-label="Inspector">
@@ -312,6 +352,7 @@ export function Foot() {
   return (
     <footer className="lv-foot">
       <span>{s.level.pieces.length} pieces · {boxes.all} boxes · {boxes.takes} take a portal</span>
+      <ExtrasInFoot />
       <span>
         <i className="lv-dot lv-dot-added" /> {added} added · <i className="lv-dot lv-dot-moved" /> {moved} moved · <i className="lv-dot lv-dot-changed" /> {changed} changed · <i className="lv-dot lv-dot-removed" /> {ch.removed.length} removed
       </span>
@@ -328,13 +369,13 @@ export function PasteBox({ onClose }: { onClose: () => void }) {
   return (
     <div className="lv-modal" role="dialog" aria-label="Paste a level" onKeyDown={(e) => e.key === "Escape" && onClose()}>
       <div className="lv-modal-box">
-        <h2>Paste a level</h2>
-        <p className="lv-note">A whole level file as text (from Copy level, or from an agent). It replaces the working copy; undo brings it back.</p>
+        <h2>Paste a level or a proposal</h2>
+        <p className="lv-note">A whole level file as text (from Copy level, or from an agent): it replaces the working copy, and undo brings it back. Or an agent's change list: it opens as a proposal to review, change by change.</p>
         <textarea autoFocus value={t} onChange={(e) => setT(e.target.value)} spellCheck={false} placeholder='{ "format": "portals-level", … }' />
         {err && <p className="lv-err">{err}</p>}
         <div className="lv-row">
           <button onClick={onClose}>Cancel</button>
-          <button className="lv-primary" disabled={!t.trim()} onClick={() => { const e = L.readLevel(t); if (e) setErr(e); else { L.S.message = "Pasted level loaded"; L.emit(); onClose(); } }}>Load</button>
+          <button className="lv-primary" disabled={!t.trim()} onClick={() => { const e = readAny(t, { kind: "paste" }); if (e) setErr(e); else { L.S.message = "Pasted and opened"; L.emit(); onClose(); } }}>Open</button>
         </div>
       </div>
     </div>

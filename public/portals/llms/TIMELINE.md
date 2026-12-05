@@ -1,7 +1,7 @@
 # The workshop's animation timeline
 
 The Animations page, `ws/animations/` (published at /portals/workshop/animations/, which /portals/workshop/timeline/
-redirects to; linked from every workshop page's header nav, Workshop · Animations · Models: `src/ours/wsNav.tsx`). It
+redirects to; linked from every workshop page's header nav, Workshop · Animations · Models · Levels: `src/ours/wsNav.tsx`). It
 shows an animation's parts as layers on one time axis, plays it in the real game frame by frame, lets you retime and
 reshape it, and writes the edits up (Copy edits) or out as a file (Export). Source: `src/timeline/`.
 
@@ -140,7 +140,7 @@ export const wave: Clip = {
 ```
 
 The clips now: `close.ts` (50 lines), `cast.ts` (71), `closeOpen.ts` (108), `intro.ts` (177, with its map and its view
-field) and `knife.ts` (172, the Knife group: the whole sequence, pick it up, look it over, put it away; read-only: the beats,
+field) and `knife.ts` (172, the Knife group's four clips: `knifeAll` "Whole sequence", `knifePickup` "Pick it up", `knifeInspect` "Look it over", `knifeStow` "Put it away"; read-only, so Copy edits never lists them: the beats (hands.js `PICKUP_BEATS`, `INSPECT_BEATS`, `STOW_BEATS`),
 the sounds and the camera tracks, played through the hands' trigger with the KNIFE_SFX samples timed on the timeline's
 clock), with what the portals' clips share in `common.ts` (143, with `homePose()`, where each of them starts); the
 registry, `index.ts`, is 10.
@@ -149,7 +149,11 @@ registry, `index.ts`, is 10.
 
 Export writes the clip's edits as `{ clip, version, edits }` (`EDITS_VERSION`, now 1), plain JSON: per layer its
 `delay`, `dur`, and `keys`, `vals`, `kv` as its kind has them. Import reads one back if it fits the clip as it is now (the
-same layers, the same number of keys). The page keeps every clip's edits in this browser in the same format.
+same layers, the same number of keys) and the page is on that clip. The page keeps every clip's edits in this browser in the same format.
+Copy edits is the other way out: text for every clip with changes, in the game's own names (file, table, old → new,
+unit). Script handle: `window.__timeline` (`setClip`, `setEdits`, `text`, `count`, `exportEdits`, `importEdits`).
+
+How the owner's Copy edits and Export reach the game's tables, the "Nothing changed" check after a rebuild, and how an agent proposes timing back as a file the owner Imports: SKILL.md, "Working with the owner through the workshop pages".
 
 ## Next steps, and where they plug in
 

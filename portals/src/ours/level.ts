@@ -9,6 +9,8 @@
 // chamber, world.ts sideChamber()). The boxes come out in the pieces' order, which is the order the room was built in.
 import * as THREE from "three/webgpu";
 import type { Box, Kind, Opening, Room, RoomName } from "../29-portal/world";
+// M4: kit pieces (a wall with bays, pilasters, a slab with holes, a gallery…), their params expanded to boxes (kits.ts).
+import { expandKit, isKit, isKitName, type KitPiece } from "./kits";
 
 export const LEVEL_FORMAT = "portals-level";
 export const LEVEL_VERSION = 1;
@@ -23,13 +25,18 @@ export type BoxPiece = {
   max: V3;
   // the portal flags, as world.ts's Box has them (left out: false / none)
   refuse?: boolean;
+  // M5 (painted on the Levels page): single faces that differ from `refuse`, by the face's outward normal; left out, every
+  // face is as `refuse` says (portal.ts landing reads it, as Box.faces)
+  faces?: Faces;
   floorAt?: number;
   seeThrough?: boolean;
   tag?: string;
   note?: string;
 };
+export type Face = "+x" | "-x" | "+y" | "-y" | "+z" | "-z";
+export type Faces = Partial<Record<Face, "takes" | "refuses">>;
 export type SpecialPiece = { id: string; group?: string; kit: `special:${string}`; params?: Record<string, unknown>; note?: string };
-export type Piece = BoxPiece | SpecialPiece;
+export type Piece = BoxPiece | SpecialPiece | KitPiece;
 export type LevelOpening = Opening & { id: string; note?: string };
 export type LevelLamp = Room["lamps"][number] & { id: string; note?: string };
 // The Room's settings, as world.ts's Room has them, but plain JSON: vectors as arrays, the sun's `dir` as written (it
@@ -54,10 +61,33 @@ export type LevelFile = {
   // from code, and test/level.ts keeps the two equal.
   spots?: Record<string, unknown>;
   links?: LevelLink[];
+  // M6: named camera views (the review's bookmarks: the page's View menu, screenshots); the cistern's are cistern.ts's
+  // CISTERN_VIEWS (test/level.ts keeps the two equal).
+  views?: LevelView[];
+  // M9: the story's triggers (ours/levelStory.ts plays them; LEVELS.md "Triggers").
+  triggers?: LevelTrigger[];
   pieces: Piece[];
 };
+export type LevelView = { id: string; label: string; note?: string; position: V3; target: V3; fov?: number };
+// A trigger: when its conditions hold (all that it has), its actions play. `min`/`max`: a volume the feet are in;
+// `after`: a link's phase ("door-loop:closed"), for at most `within` s; `look`: looking out through a doorway spot (the
+// look, flat, against its outward normal, over `dot`). `once`: true (once a play), "loop" (once each time round the
+// link's loop), false (each time it starts to hold).
+export type TriggerAction = { say?: string; moment?: string; clip?: string; delay?: number; gain?: number; wet?: number; duckFor?: number };
+export type LevelTrigger = {
+  id: string;
+  label?: string;
+  min?: V3;
+  max?: V3;
+  after?: string;
+  within?: number;
+  look?: { toward: string; dot?: number };
+  once?: boolean | "loop";
+  do: TriggerAction[];
+  note?: string;
+};
 // The code behind each special kit: adds its boxes to the list, in order.
-export type Specials = Record<string, (list: Box[], piece: SpecialPiece) => void>;
+export type Specials = Record<string, (list: Box[], piece: SpecialPiece, level: LevelFile) => void>;
 
 export const isBox = (p: Piece): p is BoxPiece => p.kit === "box";
 
@@ -65,6 +95,7 @@ const v3 = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);
 export function boxOf(p: BoxPiece): Box {
   const b: Box = { min: v3(p.min), max: v3(p.max), kind: p.kind };
   if (p.refuse) b.refuse = true;
+  if (p.faces && Object.keys(p.faces).length) (b as Box & { faces?: Faces }).faces = { ...p.faces };
   if (p.seeThrough) b.seeThrough = true;
   if (p.floorAt !== undefined) b.floorAt = p.floorAt;
   if (p.tag !== undefined) b.tag = p.tag;
@@ -77,10 +108,17 @@ export function boxesOf(level: LevelFile, specials: Specials): { boxes: Box[]; o
   const owner: string[] = [];
   for (const p of level.pieces) {
     if (isBox(p)) boxes.push(boxOf(p));
+    else if (isKit(p)) {
+      const made = expandKit(p, { level });
+      // M5: faces painted apart on a kit piece apply to each of its boxes (by the face's outward normal)
+      const faces = (p as { faces?: Faces }).faces;
+      if (faces && Object.keys(faces).length) for (const b of made) (b as Box & { faces?: Faces }).faces = { ...faces };
+      boxes.push(...made);
+    }
     else {
       const make = specials[p.kit.slice("special:".length)];
       if (!make) throw new Error(`level ${level.id}: no code for the piece kind "${p.kit}" (${p.id})`);
-      make(boxes, p);
+      make(boxes, p as SpecialPiece, level);
     }
     while (owner.length < boxes.length) owner.push(p.id);
   }
@@ -119,8 +157,8 @@ export function roomFromLevel(level: LevelFile, specials: Specials): Room {
 
 // Fixed key orders (anything else follows in the order it has).
 const ORDER: Record<string, string[]> = {
-  top: ["format", "version", "id", "label", "note", "grid", "room", "spots", "links", "pieces"],
-  piece: ["id", "group", "kit", "kind", "min", "max", "refuse", "floorAt", "seeThrough", "tag", "params", "note"],
+  top: ["format", "version", "id", "label", "note", "grid", "room", "spots", "views", "links", "triggers", "pieces"],
+  piece: ["id", "group", "kit", "kind", "min", "max", "refuse", "faces", "floorAt", "seeThrough", "tag", "params", "dress", "on", "note"],
   room: ["name", "inside", "start", "sun", "fill", "bounce", "lamps", "sconces", "sky", "shafts", "air", "wind", "exposure", "shadowReach", "beds", "trees", "openings"]
 };
 const ordered = (o: Record<string, unknown>, order: string[]) => {
@@ -182,7 +220,8 @@ export function levelProblem(x: unknown): string | null {
     if (!p || typeof p.id !== "string" || typeof p.kit !== "string") return "A piece without an id or kit";
     if (ids.has(p.id)) return `Two pieces called "${p.id}"`;
     ids.add(p.id);
-    if (p.kit === "box") {
+    if (p.kit !== "box" && !p.kit.startsWith("special:") && !isKitName(p.kit)) return `Piece "${p.id}": no kit called "${p.kit}"`;
+    if (p.kit === "box" || ((p as KitPiece).min && (p as KitPiece).max)) {
       const b = p as BoxPiece;
       const ok = (a: unknown) => Array.isArray(a) && a.length === 3 && a.every((n) => typeof n === "number" && Number.isFinite(n));
       if (!ok(b.min) || !ok(b.max)) return `Piece "${p.id}": min and max must be three numbers`;

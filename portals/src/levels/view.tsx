@@ -16,9 +16,15 @@ import day from "../29-portal/index";
 import { Rooms } from "../29-portal/room";
 import { SunShafts, Motes } from "../29-portal/fx";
 import { CISTERN_ROOM, raycast, room, type Box } from "../29-portal/world";
-import { isBox, levelText, type BoxPiece, type LevelFile, type V3 } from "../ours/level";
+import { isBox, levelText, type BoxPiece, type LevelFile, type Piece, type V3 } from "../ours/level";
+import { changedKitBoxes, goneKitBoxes, KitsInCanvas, placeOf } from "./kitsView";
 import * as L from "./store";
 import { useStore } from "./ui";
+import { ViewReview } from "./review";
+import { ExtrasInCanvas } from "./extras";
+import { PlayInCanvas, playDpr, usePlaying } from "./play";
+import { faceColours } from "./paint";
+import { T as Tools } from "./tools";
 
 extend(THREE as never);
 room.current = CISTERN_ROOM;
@@ -37,10 +43,10 @@ const COL = { pale: new THREE.Color("#d9d3c4"), dark: new THREE.Color("#4a4743")
 const SHADE = [0.78, 0.66, 1, 0.42, 0.88, 0.6]; // +x -x +y -y +z -z
 
 // Boxes as one mesh, each face flat-shaded in its colour.
-function boxesGeometry(list: { b: { min: V3 | THREE.Vector3; max: V3 | THREE.Vector3 }; c: THREE.Color }[]) {
+function boxesGeometry(list: { b: { min: V3 | THREE.Vector3; max: V3 | THREE.Vector3 }; c: THREE.Color; fc?: THREE.Color[] }[]) {
   const pos: number[] = [], col: number[] = [];
   const get = (v: V3 | THREE.Vector3): V3 => (Array.isArray(v) ? (v as V3) : [(v as THREE.Vector3).x, (v as THREE.Vector3).y, (v as THREE.Vector3).z]);
-  for (const { b, c } of list) {
+  for (const { b, c: whole, fc } of list) {
     const [x0, y0, z0] = get(b.min), [x1, y1, z1] = get(b.max);
     const faces: [V3, V3, V3, V3][] = [
       [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]],
@@ -51,6 +57,7 @@ function boxesGeometry(list: { b: { min: V3 | THREE.Vector3; max: V3 | THREE.Vec
       [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]]
     ];
     faces.forEach((q, f) => {
+      const c = fc?.[f] ?? whole; // (a face painted apart: paint.ts)
       for (const i of [0, 1, 2, 0, 2, 3]) {
         pos.push(...q[i]);
         col.push(c.r * SHADE[f], c.g * SHADE[f], c.b * SHADE[f]);
@@ -93,7 +100,7 @@ function Blockout({ show }: { show: boolean }) {
     const list = CISTERN_ROOM.boxes.map((b, i) => {
       const id = L.ownerOf(i);
       const c = sel.has(id) ? COL.sel : ch.of.get(id) === "added" ? COL.add : b.kind === "hidden" && b.refuse ? COL.hidden : b.refuse ? COL.dark : COL.pale;
-      return { b, c };
+      return { b, c, fc: sel.has(id) ? undefined : faceColours(b, COL.pale, COL.dark) };
     });
     return boxesGeometry(list);
   }, [L.version()]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -110,8 +117,11 @@ function Proxies() {
     if (!built) return null;
     const was = new Map(built.pieces.map((p) => [p.id, p]));
     const now = new Set(L.S.level.pieces.map((p) => p.id));
-    const changed = L.S.level.pieces.filter((p): p is BoxPiece => isBox(p) && JSON.stringify(p) !== JSON.stringify(was.get(p.id)));
-    const gone = built.pieces.filter((p): p is BoxPiece => isBox(p) && !now.has(p.id));
+    const changed: { min: V3; max: V3 }[] = L.S.level.pieces.filter((p): p is BoxPiece => isBox(p) && JSON.stringify(p) !== JSON.stringify(was.get(p.id)));
+    const gone: { min: V3; max: V3 }[] = built.pieces.filter((p): p is BoxPiece => isBox(p) && !now.has(p.id));
+    // (M4: a changed or removed kit piece or the side chamber, its boxes as they are now / were: kitsView.tsx)
+    changed.push(...changedKitBoxes(built));
+    gone.push(...goneKitBoxes(built));
     return {
       solid: changed.length ? boxesGeometry(changed.map((b) => ({ b, c: new THREE.Color("#9a968c") }))) : null,
       gone: gone.length ? edgesGeometry(gone) : null
@@ -153,10 +163,11 @@ function Gizmo() {
     gizmo.current = t;
     return t;
   }, [camera, dom]);
-  const boxes = L.selectedBoxes();
+  // (M4: boxes, kit pieces and the side chamber, each at the middle of its boxes)
+  const boxes = L.selectedMovable().map((p) => ({ id: p.id, ...(boundsOf(p.id) ?? placeOf(p)) }));
   const key = boxes.map((p) => p.id).join();
-  // where the drag started, and the boxes as they were
-  const start = useRef<{ at: THREE.Vector3; from: Map<string, BoxPiece>; group: string } | null>(null);
+  // where the drag started, and the pieces as they were
+  const start = useRef<{ at: THREE.Vector3; from: Map<string, Piece>; group: string } | null>(null);
   useEffect(() => {
     scene.add(anchor);
     const helper = tc.getHelper();
@@ -164,7 +175,7 @@ function Gizmo() {
     const onDrag = (e: { value: unknown }) => {
       dragging.current = !!e.value;
       if (orbitControls.current) orbitControls.current.enabled = !e.value;
-      if (e.value) start.current = { at: anchor.position.clone(), from: new Map(L.selectedBoxes().map((p) => [p.id, JSON.parse(JSON.stringify(p))])), group: L.newGroup("gizmo") };
+      if (e.value) start.current = { at: anchor.position.clone(), from: new Map(L.selectedMovable().map((p) => [p.id, JSON.parse(JSON.stringify(p))])), group: L.newGroup("gizmo") };
       else {
         start.current = null;
         L.emit();
@@ -214,6 +225,7 @@ function Picker() {
     const onDown = (e: PointerEvent) => (down = gizmo.current?.axis ? null : { x: e.clientX, y: e.clientY });
     const onUp = (e: PointerEvent) => {
       if (!down || dragging.current || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5 || e.button !== 0) return;
+      if (Tools.tool === "paint" || Tools.placing) return; // (the paint tool's click paints, paintView.tsx; placing a spot, storyView.tsx)
       down = null;
       const r = dom.getBoundingClientRect();
       ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
@@ -297,10 +309,11 @@ export function Stage({ view }: { view: View }) {
   const p = day.passes ?? {};
   const tier: QualityTier = (new URLSearchParams(location.search).get("tier") as QualityTier) || initialTier();
   const lookMode = s.mode === "look";
+  const play = usePlaying(); // (M6: Play puts the game in place of the editor's room and tools: play.tsx)
   return (
     <Canvas
       shadows="percentage"
-      dpr={Math.min(topDpr(), day.maxDpr ?? Infinity)}
+      dpr={Math.min(topDpr(), day.maxDpr ?? Infinity, play ? playDpr() : Infinity)}
       camera={{ fov: 50, near: 0.05, far: 400 }}
       gl={(props: unknown) =>
         (making.current ??= (async () => {
@@ -326,6 +339,7 @@ export function Stage({ view }: { view: View }) {
           <GrabProvider value={registry}>
             <Post look={look} quality={tier} hasHaze={p.haze !== false} bounce={p.bounce !== false} halfBounce={p.halfBounce === true} overlay={p.overlay === true} veil={p.veil === true} veilScale={p.veilScale} veilBare={p.veilBare === true} depthOfField={undefined} sideBlur={p.sideBlur} chromatic={p.chromatic} rush={false} toneMapping={p.toneMapping} temporal={p.temporal} occlusion={p.occlusion} phase={scenePhase} />
             <CameraRig key={view.id} position={view.position} target={view.target} fov={view.fov ?? 60} sprintFov={0.2} registry={registry} />
+            {!play && (<>
             <group visible={lookMode}>
               <Suspense fallback={null}>
                 <Rooms key={s.buildN} name={CISTERN_ROOM.name} extra={EXTRA} />
@@ -348,7 +362,12 @@ export function Stage({ view }: { view: View }) {
             <Picked />
             <Gizmo />
             <Picker />
+            <ViewReview />
+            <ExtrasInCanvas />
+            <KitsInCanvas />
             <LookRebuild />
+            </>)}
+            {play && <PlayInCanvas />}
           </GrabProvider>
         </SettingsProvider>
       </QualityProvider>

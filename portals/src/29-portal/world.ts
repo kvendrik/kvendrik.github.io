@@ -1,7 +1,9 @@
 import * as THREE from "three/webgpu";
 // Port (levels, M1): the cistern is built from its level file (levels/cistern.level.json, LEVELS.md).
 import cisternLevel from "../../levels/cistern.level.json";
-import { roomFromLevel, type LevelFile, type Specials } from "../ours/level";
+import { roomFromLevel, type LevelFile, type SpecialPiece, type Specials } from "../ours/level";
+// Port (levels, M4): the side chamber a special piece with parameters (its boxes and layout from its piece).
+import { sideChamberSpecial, sideLayout, sideParams, sunSlope } from "../ours/sideChamberKit";
 
 // The rooms to throw portals round. Everything solid is an axis-aligned box; every portal goes on a face of one. Each
 // room brings its own light (the sun or moon through its openings), its own air, and where you start. The plants that
@@ -443,14 +445,21 @@ const SIDE = (() => {
     stela: { x: [centre[0] + inradius - 0.9, centre[0] + inradius - 0.55] as [number, number], z: [centre[1] - 0.55, centre[1] + 0.55] as [number, number], height: 2.6 }
   };
 })();
+// Port (levels, M4): the side chamber's layout as the game reads it (CISTERN.side), from its piece in the level file (the
+// same numbers as SIDE for the shipped parameters; the Levels page moves it in place, ours/levelLive.ts). SIDE above stays
+// the frozen code's.
+const SIDE_LIVE = (() => {
+  const l = cisternLevel as unknown as LevelFile;
+  return sideLayout(sideParams(l.pieces.find((p) => p.kit === "special:side-chamber") as SpecialPiece | undefined), sunSlope(l));
+})();
 export const CISTERN = {
   walk: 0.7,
   // No water in the main room now; the only water is the side chamber's pool (`side`): `pool` and `water` are that, for
   // wading (ours/wading.ts, wakes.ts) and the room's sound; `channel` is kept, empty.
   water: 0.45,
-  pool: SIDE.pool,
+  pool: SIDE_LIVE.pool,
   channel: { x: [0, 0] as [number, number], z: [0, 0] as [number, number] },
-  side: SIDE,
+  side: SIDE_LIVE,
   // The hall's inner faces: x and z either side of the middle.
   hall: { x: HALL.x, z: HALL.z },
   // The roof, high: the gallery and its doorway stand clear under it, seen from the floor.
@@ -882,7 +891,9 @@ export const roomsBuilt = (extra?: Room[]): Room[] => (extra?.length ? [...extra
 // A room built on its own, outside the game's list (a level being made): shown by passing it to Rooms, SunShafts and
 // Motes as `extra`, and set as the room with `room.current = CISTERN_ROOM`.
 // Port (levels, M1): built from levels/cistern.level.json; its special pieces' code here.
-export const LEVEL_SPECIALS: Specials = { "side-chamber": (list) => sideChamber(list) };
+// Port (levels, M4): the side chamber from its piece's parameters (ours/sideChamberKit.ts; sideChamber() above is the
+// frozen reference).
+export const LEVEL_SPECIALS: Specials = { "side-chamber": sideChamberSpecial };
 export const CISTERN_ROOM = roomFromLevel(cisternLevel as unknown as LevelFile, LEVEL_SPECIALS);
 
 // ---- The Stair Hall: the room after the cistern (the approved greybox, scratchpad/blockout, is the layout) ----------

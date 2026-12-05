@@ -5,6 +5,10 @@
 import shippedCistern from "../../levels/cistern.level.json";
 import { CISTERN_ROOM, LEVEL_SPECIALS } from "../29-portal/world";
 import { boxesOf, isBox, levelProblem, levelText, roomFromLevel, type BoxPiece, type LevelFile, type Piece, type V3 } from "../ours/level";
+// M4/M7/M8: kit pieces move by their params; the side chamber, lamps and props follow the working copy (levelLive.ts).
+import { isKit, moveKit, type KitPiece } from "../ours/kits";
+import { applyLevelLive } from "../ours/levelLive";
+import { moveAttached, movePieceFrom, nextKitId } from "./kitOps";
 
 const LS = "portals-levels";
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
@@ -65,6 +69,7 @@ function load(): LevelFile | null {
 export function syncRoom() {
   const r = roomFromLevel(S.level, LEVEL_SPECIALS);
   CISTERN_ROOM.boxes.splice(0, CISTERN_ROOM.boxes.length, ...r.boxes);
+  applyLevelLive(S.level);
 }
 // box i of the room -> its piece
 let owners: string[] = [];
@@ -84,8 +89,26 @@ function commit(next: LevelFile) {
   save();
   emit();
 }
+// "Try it" (review.ts): the level shown with a proposal applied, neither kept nor undone; any edit, undo or redo ends it.
+// `working()` is the working copy itself, also while trying.
+let tried: LevelFile | null = null;
+export const trying = () => tried !== null;
+export const working = () => tried ?? S.level;
+export function preview(l: LevelFile | null) {
+  if (l) {
+    tried ??= S.level;
+    S.level = l;
+  } else if (tried) {
+    S.level = tried;
+    tried = null;
+  } else return;
+  reindex();
+  syncRoom();
+  emit();
+}
 // Change the working copy. `group` merges a run of changes (one drag, one slider) into one undo step.
 export function edit(fn: (l: LevelFile) => void, group?: string) {
+  preview(null);
   const before = S.level;
   const next = clone(before);
   fn(next);
@@ -105,12 +128,14 @@ export const newGroup = (what: string) => `${what}#${++dragN}`;
 export const canUndo = () => undos.length > 0;
 export const canRedo = () => redos.length > 0;
 export function undo() {
+  preview(null);
   const u = undos.pop();
   if (!u) return;
   redos.push(u);
   commit(clone(u.before));
 }
 export function redo() {
+  preview(null);
   const u = redos.pop();
   if (!u) return;
   undos.push(u);
@@ -127,6 +152,9 @@ export function select(id: string | null, add = false) {
 export const piece = (id: string) => S.level.pieces.find((p) => p.id === id);
 export const selected = () => S.sel.map(piece).filter((p): p is Piece => !!p);
 export const selectedBoxes = () => selected().filter(isBox);
+// what a drag, the arrows or the gizmo move: boxes, kit pieces and the side chamber
+export const movable = (p: Piece) => isBox(p) || isKit(p) || p.kit === "special:side-chamber";
+export const selectedMovable = () => selected().filter(movable);
 
 // ---- what has changed from the shipped level (the plan's ghosts)
 const sameBox = (a: Piece, b: Piece) => levelText({ ...SHIPPED, pieces: [a] }) === levelText({ ...SHIPPED, pieces: [b] });
@@ -171,7 +199,8 @@ export function addBox(at: V3 = S.cursor) {
 }
 export function duplicate() {
   const src = selectedBoxes();
-  if (!src.length) return;
+  const kits = selected().filter(isKit);
+  if (!src.length && !kits.length) return;
   const d = major();
   let ids: string[] = [];
   edit((l) => {
@@ -182,28 +211,46 @@ export function duplicate() {
       c.max = [r6(p.max[0] + d), p.max[1], r6(p.max[2] + d)];
       l.pieces.push(c);
     });
+    // kit pieces: a copy half a metre over (its params moved), the next free "<kit>-N", added at the end
+    for (const p of kits) {
+      const c: KitPiece = { ...clone(p), id: nextKitId(l, p.kit), group: p.group === "props" ? "props" : "added", note: undefined };
+      moveKit(c, [d, 0, d]);
+      l.pieces.push(c);
+      ids.push(c.id);
+    }
   });
   S.sel = ids;
   emit();
 }
 export function remove() {
-  const ids = new Set(selectedBoxes().map((p) => p.id));
+  const ids = new Set(selected().filter((p) => isBox(p) || isKit(p)).map((p) => p.id));
   if (!ids.size) return;
   edit((l) => {
     l.pieces = l.pieces.filter((p) => !ids.has(p.id));
   });
 }
 // Move the selected boxes by d (each axis snapped to the grid), as one step of `group`.
-export function moveBy(d: V3, group?: string, from?: Map<string, BoxPiece>) {
-  const ids = new Set(selectedBoxes().map((p) => p.id));
+// (Kit pieces move by their params, the side chamber by its middle; what is attached to a moved piece, its lamps and
+// props (`on`), moves with it: kitOps.ts.)
+const dragStart = new Map<string, LevelFile>();
+export function moveBy(d: V3, group?: string, from?: Map<string, Piece>) {
+  const ids = new Set(selectedMovable().map((p) => p.id));
   if (!ids.size) return;
+  if (from && group && !dragStart.has(group)) {
+    dragStart.clear();
+    dragStart.set(group, clone(S.level));
+  }
+  const start = from && group ? dragStart.get(group) : undefined;
   edit((l) => {
     for (const p of l.pieces) {
-      if (!isBox(p) || !ids.has(p.id)) continue;
-      const o = from?.get(p.id) ?? p;
-      p.min = o.min.map((v, i) => (d[i] ? r6(v + d[i]) : v)) as V3;
-      p.max = o.max.map((v, i) => (d[i] ? r6(v + d[i]) : v)) as V3;
+      if (!ids.has(p.id)) continue;
+      const o = (from?.get(p.id) ?? p) as Piece;
+      if (isBox(p) && isBox(o)) {
+        p.min = o.min.map((v, i) => (d[i] ? r6(v + d[i]) : v)) as V3;
+        p.max = o.max.map((v, i) => (d[i] ? r6(v + d[i]) : v)) as V3;
+      } else movePieceFrom(l, p, o, d);
     }
+    moveAttached(l, start ?? clone(l), ids, d);
   }, group);
 }
 // One box's sides set (any of min/max per axis), never inside out, as one step of `group`.
@@ -216,9 +263,11 @@ export function setBox(id: string, fn: (p: BoxPiece) => void, group?: string) {
   }, group);
 }
 export function setRefuse(refuse: boolean) {
-  const ids = new Set(selectedBoxes().map((p) => p.id));
+  const ids = new Set(selected().filter((p) => isBox(p) || isKit(p)).map((p) => p.id));
   edit((l) => {
     for (const p of l.pieces) if (isBox(p) && ids.has(p.id)) p.refuse = refuse || undefined;
+    // a kit piece: every one of its boxes (left to the kit's own rule with the inspector's "kit's rule")
+    for (const p of l.pieces) if (isKit(p) && ids.has(p.id)) p.refuse = refuse;
   });
 }
 export function reset() {

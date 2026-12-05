@@ -172,6 +172,36 @@ copy(path.join(S, "port/src"), path.join(SRC, "src"), srcOk);
 copy(path.join(S, "port/test"), path.join(SRC, "test"), (f) => f.endsWith(".ts") && !/_dbg/.test(f));
 // The levels (levels/<id>.level.json): the game bundles them, and the Levels page edits them (LEVELS.md).
 if (fs.existsSync(path.join(S, "port/levels"))) copy(path.join(S, "port/levels"), path.join(SRC, "levels"), (f) => f.endsWith(".json"));
+// The agents' proposals (levels/proposals/<level>/<n>.changes.json, LEVELS.md "Change lists") are published too, with an
+// index the Levels page reads (levels/proposals/index.json: same-origin, and v.js adds ?v=<hash> to every fetch). A file
+// that isn't a readable change list is left out, loudly.
+{
+  const from = path.join(S, "port/levels/proposals"), to = path.join(PUB, "levels/proposals");
+  const list = [];
+  if (fs.existsSync(from))
+    for (const level of fs.readdirSync(from).sort()) {
+      if (!fs.statSync(path.join(from, level)).isDirectory()) continue;
+      const files = fs.readdirSync(path.join(from, level)).filter((f) => /^\d+\.changes\.json$/.test(f)).sort((a, b) => parseInt(a) - parseInt(b));
+      for (const f of files) {
+        let c;
+        try {
+          c = JSON.parse(fs.readFileSync(path.join(from, level, f), "utf8"));
+        } catch (e) {
+          console.warn(`proposal ${level}/${f} left out: ${e.message}`);
+          continue;
+        }
+        if (c?.format !== "portals-level-changes" || c.level !== level || !Array.isArray(c.changes)) {
+          console.warn(`proposal ${level}/${f} left out: not a change list for "${level}"`);
+          continue;
+        }
+        copy(path.join(from, level, f), path.join(to, level, f));
+        list.push({ level, n: String(parseInt(f)), file: `levels/proposals/${level}/${f}`, title: c.title, why: c.why, by: c.by, base: c.base, views: c.views, count: c.changes.length });
+      }
+    }
+  mk(to);
+  fs.writeFileSync(path.join(to, "index.json"), JSON.stringify({ format: "portals-level-proposals", version: 1, proposals: list }, null, 1) + "\n");
+  console.log(`proposals: ${list.length} published`);
+}
 copy(path.join(S, "port/tools"), path.join(SRC, "tools/port"), srcOk);
 for (const f of ["package.json", "package-lock.json", "LICENSE-codevember.txt", "STATUS.md", "LEVEL-STATUS.md", "CHARACTER-FEEL.md", "KNIFE-NOTES.md", "TIMELINE.md", "LEVELS.md"]) {
   const from = input(path.join("port", f), "portals/" + f);

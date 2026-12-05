@@ -6,9 +6,13 @@
 // an SVG in the room's metres, dragged with pointer capture.)
 import { useRef, useState } from "react";
 import { CISTERN, CISTERN_ROOM } from "../29-portal/world";
-import { isBox, type BoxPiece } from "../ours/level";
+import { isBox, type BoxPiece, type Piece } from "../ours/level";
+import { KitsOnPlan } from "./kitsUi";
 import * as L from "./store";
 import { useStore } from "./ui";
+import { PlanReview } from "./review";
+import { ExtrasOnPlan } from "./extras";
+import { planPaint } from "./paint";
 
 const FIT = { x: [-12.6, 23.2] as [number, number], z: [-11.4, 11.4] as [number, number] };
 const ROOF = CISTERN.roof - 0.1;
@@ -72,10 +76,11 @@ export function Plan() {
   // a press on a piece: pick it (shift: add or take away), then drag the picked boxes
   const press = (id: string) => (e: React.PointerEvent) => {
     if (e.button !== 0 || !svg.current) return;
+    if (planPaint(id, e)) return; // (the paint tool: paint.ts)
     if (e.shiftKey) L.select(id, true);
     else if (!sel.has(id)) L.select(id);
     if (!L.S.sel.includes(id)) return void e.stopPropagation();
-    const from = new Map(L.selectedBoxes().map((p) => [p.id, JSON.parse(JSON.stringify(p)) as BoxPiece]));
+    const from = new Map(L.selectedMovable().map((p) => [p.id, JSON.parse(JSON.stringify(p)) as Piece]));
     if (!from.size) return void e.stopPropagation();
     const g = L.newGroup("plan-move");
     drag(e, svg.current, (dx, dz) => L.moveBy([L.snapTo(dx), 0, L.snapTo(dz)], g, from), () => L.emit());
@@ -160,6 +165,9 @@ export function Plan() {
             const z = sz < 0 ? one.min[2] : sz > 0 ? one.max[2] : (one.min[2] + one.max[2]) / 2;
             return <rect key={`${sx},${sz}`} className={"lv-handle lv-h" + (sx && sz ? "c" : sx ? "x" : "z")} x={x - H} y={z - H} width={2 * H} height={2 * H} onPointerDown={handle(one, sx, sz)} />;
           })}
+        <PlanReview />
+        <KitsOnPlan svg={svg} span={vb.w} />
+        <ExtrasOnPlan svg={svg} span={vb.w} />
       </svg>
     </div>
   );

@@ -15,7 +15,6 @@ import { slabClose, warmDoor } from "../29-portal/sound";
 import { entryGlow, puffDust, stepEntryDust } from "../29-portal/cistern";
 import { overlayLevel } from "../shared/engine/Post";
 import { HALF, quatFrom, resetShape, through, type Portal } from "../29-portal/portal";
-import { voiceLine } from "./moments";
 
 export type Doorway = { pos: [number, number, number]; normal: [number, number, number]; width: number; height: number };
 type Opts = {
@@ -210,8 +209,6 @@ export function stepDoorLoop(feet: THREE.Vector3, dt: number, camera: THREE.Came
   stepEntryDust(dt, camera);
   if (!entry) return;
   doorLoop.t += dt;
-  const back = flat(entry.normal); // out of the room through the bottom doorway
-  const look = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).setY(0).normalize();
   if (doorLoop.phase === "arrived") {
     // behind you, a moment after you last came in, once you're clear of its path (your back a few cm inside the room's
     // face: a crossing back out can't be under way), the stone starts to move; from then on the doorway is a door
@@ -239,11 +236,8 @@ export function stepDoorLoop(feet: THREE.Vector3, dt: number, camera: THREE.Came
       puffDust(46, true);
     }
   }
-  if (doorLoop.phase === "closed" && !doorLoop.said && doorLoop.t < 20 && look.dot(back) > 0.6) {
-    // he turns round, and it's gone
-    doorLoop.said = true;
-    window.setTimeout(() => voiceLine(VOICE_WEIRD, () => undefined, { gain: 0.6, wet: 0.08, duckFor: 3 }), 450);
-  }
+  // (Levels M9: "Huh. That's weird.", once the slab is shut and he turns round to where the doorway was, is the level's
+  // trigger "t-weird" now, played by ours/levelStory.ts straight after this step, in the same frame: the same test.)
 }
 
 // A new visit: the slab shut (you've just come in), nothing pending.

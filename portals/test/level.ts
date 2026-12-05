@@ -1,4 +1,4 @@
-// Levels, M1: the cistern built from its level file (levels/cistern.level.json) is the cistern as it was written in code
+// Levels, M1 and M4: the cistern built from its level file (levels/cistern.level.json) is the cistern as it was written in code
 // (world.ts cisternFromCode()): the same boxes in the same order (count, every number exactly, kind and portal flags),
 // the same room settings, and the file's spots equal to CISTERN. Also: the file reads and writes back byte for byte.
 // Build: npx esbuild test/level.ts --bundle --platform=node --format=cjs --alias:three/webgpu=three --outfile=test/level.cjs && node test/level.cjs
@@ -6,6 +6,10 @@ import * as fs from "fs";
 import * as path from "path";
 import { CISTERN, CISTERN_ROOM, cisternFromCode, LEVEL_SPECIALS, type Box, type Room } from "../src/29-portal/world";
 import { boxesOf, levelProblem, levelText, roomFromLevel, type LevelFile } from "../src/ours/level";
+import { isKit, moveKit, type KitPiece } from "../src/ours/kits";
+import { propsFromCode, puddlesFromCode } from "../src/ours/propsFromCode";
+import { applyLevelLive, dressOf, dressRun, livePuddles, liveProps, LIVE } from "../src/ours/levelLive";
+import { CISTERN_VIEWS } from "../src/29-portal/cistern";
 
 let fails = 0;
 const check = (ok: boolean, what: string, detail = "") => {
@@ -107,6 +111,93 @@ check(deepDiff(level.spots, JSON.parse(JSON.stringify(CISTERN))) === null, "the 
   const r = roomFromLevel(moved, LEVEL_SPECIALS);
   const changed = r.boxes.map((b, i) => boxDiff(b, old.boxes[i])).filter(Boolean).length;
   check(changed === 1, "moving one piece changes one box", `${changed} changed`);
+}
+
+// M4: kit pieces. Each expands to its own run of boxes; moving one moves only its boxes; a wall follows its pilasters;
+// the side chamber moves as a whole.
+{
+  const kits = level.pieces.filter(isKit).filter((p) => p.kit !== "prop"); // (props are no boxes: M7, below)
+  check(kits.length > 0 && kits.every((p) => owner.includes(p.id)), "kit pieces expand to boxes", `${kits.length} kit pieces (${[...new Set(kits.map((p) => p.kit))].join(", ")}), ${level.pieces.filter((p) => p.kit === "box").length} raw boxes`);
+  const changedBy = (edit: (l: LevelFile) => void) => {
+    const l = JSON.parse(text) as LevelFile;
+    edit(l);
+    const r = boxesOf(l, LEVEL_SPECIALS);
+    const ids = new Set<string>();
+    let n = 0;
+    r.boxes.forEach((b, i) => {
+      if (i < old.boxes.length && boxDiff(b, old.boxes[i])) (n++, ids.add(r.owner[i]));
+    });
+    return { n, ids: [...ids].sort().join(", "), count: r.boxes.length };
+  };
+  const kp = (l: LevelFile, id: string) => l.pieces.find((p) => p.id === id) as KitPiece;
+  const a = changedBy((l) => moveKit(kp(l, "arcade-w"), [0.5, 0, 0.25]));
+  check(a.ids === "arcade-w" && a.n === 8, "moving the west arcade moves only its 8 boxes", `${a.n} boxes of ${a.ids}`);
+  const g = changedBy((l) => moveKit(kp(l, "gallery"), [0, 0.3, 0]));
+  check(g.ids === "gallery" && g.n === 33, "moving the gallery up moves only its 33 boxes", `${g.n} boxes of ${g.ids}`);
+  const w = changedBy((l) => moveKit(kp(l, "pilasters-w"), [0, 0, 0.5]));
+  check(w.ids === "pilasters-w, wall-w" && w.count === 308, "moving the west pilasters re-cuts the west wall's bays round them, nothing else", `${w.n} boxes of ${w.ids}`);
+  const sc = changedBy((l) => {
+    const p = l.pieces.find((x) => x.id === "side-chamber") as unknown as { params: { centre: number[] } };
+    p.params.centre = [p.params.centre[0] + 1, p.params.centre[1]];
+  });
+  check(sc.ids === "side-chamber" && sc.count === 308, "moving the side chamber 1 m east moves only its own boxes", `${sc.n} boxes of ${sc.ids}`);
+  const dup = changedBy((l) => {
+    const c = JSON.parse(JSON.stringify(kp(l, "arcade-w"))) as KitPiece;
+    c.id = "arcade-copy";
+    moveKit(c, [3, 0, 0]);
+    l.pieces.push(c);
+  });
+  check(dup.n === 0 && dup.count === 316, "a duplicated arcade adds its boxes after the rest, every box before it the same", `${dup.count} boxes`);
+}
+
+// M7: the props are prop pieces, each the code's own (every number the same double, in order); the dressing runs as it
+// did for the shipped level, is left out for a bare piece (drawing the same random numbers), and follows a moved wall.
+{
+  const same = (a: unknown, b: unknown): boolean =>
+    typeof a === "number" ? Object.is(a, b) : Array.isArray(a) ? Array.isArray(b) && a.length === b.length && a.every((x, i) => same(x, b[i])) : a && typeof a === "object" ? !!b && typeof b === "object" && Object.keys(a).filter((k) => (a as Record<string, unknown>)[k] !== undefined).length === Object.keys(b as object).length && Object.keys(b as object).every((k) => same((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k])) : a === b;
+  const code = propsFromCode();
+  const file = liveProps().map((p) => {
+    const { on, ...rest } = p.params as Record<string, unknown>;
+    void on;
+    return rest;
+  });
+  const bad = code.findIndex((p, i) => !same(p, file[i]));
+  check(file.length === code.length && bad < 0, "the file's prop pieces are the code's props, in order, every number the same", bad < 0 ? `${file.length} props` : `prop ${bad}: ${JSON.stringify(file[bad])} vs ${JSON.stringify(code[bad])}`);
+  check(same(livePuddles(), puddlesFromCode()), "the file's puddles are the code's, in order", `${livePuddles().length} puddles`);
+  check(LIVE.level === (level as unknown) || JSON.stringify(LIVE.level) === JSON.stringify(level), "the game's live level is the shipped file");
+  const d0 = dressOf(["wall-w"], "x");
+  check(d0.on && d0.shift === null, "shipped: every run of dressing as the code placed it");
+  const rng = (seed: number) => () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0), seed / 4294967296);
+  const grow = (l: LevelFile) => {
+    applyLevelLive(l);
+    const r = rng(7), a: { x: number; y: number; z: number }[] = [], b: { x: number; y: number; z: number }[] = [];
+    dressRun(["wall-w"], "x", [a], () => { for (let i = 0; i < 5; i++) a.push({ x: -11 + r(), y: 0.7, z: r() }); });
+    dressRun(["gallery"], "", [b], () => { for (let i = 0; i < 3; i++) b.push({ x: r(), y: 4.4, z: -9 + r() }); });
+    return { a, b };
+  };
+  const copy = () => JSON.parse(text) as LevelFile;
+  const base = grow(copy());
+  const bare = grow(((l) => ((l.pieces.find((p) => p.id === "wall-w") as KitPiece).dress = false, l))(copy()));
+  check(bare.a.length === 0 && same(bare.b, base.b), "a bare wall loses its growth, and what grows after it is the same", `${bare.a.length} on the wall, ${bare.b.length} on the gallery`);
+  const moved = grow(((l) => (moveKit(l.pieces.find((p) => p.id === "wall-w") as KitPiece, [-0.5, 0, 0]), l))(copy()));
+  check(moved.a.every((p, i) => Math.abs(p.x - (base.a[i].x - 0.5)) < 1e-9 && p.z === base.a[i].z) && same(moved.b, base.b), "moved half a metre out, the wall's growth goes with it", `x ${base.a[0].x.toFixed(3)} -> ${moved.a[0].x.toFixed(3)}`);
+  applyLevelLive(level);
+  LIVE.level = level;
+}
+
+// Levels M6/M9: the level's views are the code's (cistern.ts CISTERN_VIEWS); the door loop's link names the doorways
+// CISTERN has (the game reads them through it, ours/levelStory.ts) and the slab piece; its one trigger is the weird line
+// exactly as doorLoop.ts had it in code (slab shut, within 20 s, looking out through the entry, 450 ms, its mix).
+{
+  const views = JSON.parse(JSON.stringify(CISTERN_VIEWS));
+  check(deepDiff(level.views, views) === null, "the file's views are CISTERN_VIEWS", deepDiff(level.views, views) ?? `${views.length} views`);
+  const link = (level.links ?? []).find((k) => k.kind === "seamless-pair") as { top?: string; bottom?: string; slab?: string; wait?: number; close?: number } | undefined;
+  const C = CISTERN as unknown as Record<string, unknown>;
+  check(!!link && link.top === "exit" && link.bottom === "entry" && !!C.exit && !!C.entry && level.pieces.some((p) => p.id === link.slab && (p as { tag?: string }).tag === "entryDoor") && link.wait === undefined && link.close === undefined, "the door loop's link: exit into entry, the slab the entryDoor piece, the code's timing", JSON.stringify(link)?.slice(0, 120));
+  const weird = (level.triggers ?? []).find((t) => t.id === "t-weird");
+  const want = { id: "t-weird", after: "door-loop:closed", within: 20, look: { toward: "entry", dot: 0.6 }, once: "loop", do: [{ say: "weird", delay: 0.45, gain: 0.6, wet: 0.08, duckFor: 3 }] };
+  const got = weird && { id: weird.id, after: weird.after, within: weird.within, look: weird.look, once: weird.once, do: weird.do };
+  check(deepDiff(got, want) === null && (level.triggers ?? []).length === 1 && Math.round(0.45 * 1000) === 0.45 * 1000, "the one trigger is the weird line as it was in code", deepDiff(got, want) ?? "t-weird");
 }
 
 console.log(`\n${fails ? fails + " failed" : "all passed"}`);

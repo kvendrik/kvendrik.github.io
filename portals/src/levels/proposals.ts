@@ -1,0 +1,361 @@
+// The Levels page's review loop (LEVELS.md "Change lists"), no React: an agent's proposal opened as ghosts with a
+// decision per change, "Try it", the owner's pins, "Copy for Claude", and the proposals published with the site
+// (levels/proposals/<level>/<n>.changes.json, listed in levels/proposals/index.json by the release). Accepting goes through
+// the store's one edit path, so it is undone like any edit; a change whose `from` no longer matches is a conflict and is
+// never applied by itself.
+import { LEVEL_SPECIALS } from "../29-portal/world";
+import { boxesOf, isBox, levelProblem, levelText, type LevelFile, type V3 } from "../ours/level";
+import {
+  applyChange,
+  CHANGES_FORMAT,
+  CHANGES_VERSION,
+  changesText,
+  diffLevels,
+  jsonIn,
+  changesProblem,
+  levelRev,
+  walk,
+  type Change,
+  type ChangeList,
+  type Pin,
+  type Status
+} from "./changes";
+import * as L from "./store";
+
+const KEEP = "portals-level-review";
+const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
+
+// ---- state
+export type Source = { kind: "repo"; n: string } | { kind: "paste" } | { kind: "file"; name: string };
+export type Listed = { level: string; n: string; file: string; title?: string; why?: string; by?: string; views?: unknown[]; count?: number };
+export const R = {
+  open: null as null | { list: ChangeList; source: Source },
+  rejected: new Set<string>(),
+  variant: "" as string, // a variant's id ("" the proposal as written)
+  pins: [] as Pin[],
+  pinMode: false,
+  editing: "" as string, // the pin whose text is being typed
+  repo: { state: "idle" as "idle" | "loading" | "ok" | "none", list: [] as Listed[] }
+};
+const say = (m: string) => {
+  L.S.message = m;
+  L.emit();
+};
+
+// ---- kept in this browser (the open proposal, its decisions, the pins); a convenience: it can be missing or refused
+function keep() {
+  try {
+    const all = JSON.parse(localStorage.getItem(KEEP) ?? "null");
+    const levels = all?.version === 1 && all.levels && typeof all.levels === "object" ? all.levels : {};
+    levels[L.SHIPPED.id] = { open: R.open, rejected: [...R.rejected], variant: R.variant, pins: R.pins };
+    localStorage.setItem(KEEP, JSON.stringify({ version: 1, levels }));
+  } catch {
+    /* not kept */
+  }
+}
+function restore() {
+  try {
+    const all = JSON.parse(localStorage.getItem(KEEP) ?? "null");
+    const k = all?.version === 1 ? all.levels?.[L.SHIPPED.id] : null;
+    if (!k) return;
+    if (Array.isArray(k.pins)) R.pins = k.pins.filter((p: Pin) => p && typeof p.id === "string" && Array.isArray(p.at));
+    if (k.open && !changesProblem(k.open.list)) {
+      R.open = k.open;
+      R.rejected = new Set(Array.isArray(k.rejected) ? k.rejected : []);
+      R.variant = typeof k.variant === "string" ? k.variant : "";
+    }
+  } catch {
+    /* nothing kept */
+  }
+}
+const changed = () => (keep(), L.emit());
+
+// ---- the open proposal: each change's standing, against the working copy (not the tried one)
+// A change is "in" unless the owner dropped it (✗) or the chosen variant drops it.
+export const dropped = (id: string) => R.rejected.has(id) || !!R.open?.list.variants?.find((v) => v.id === R.variant)?.drop.includes(id);
+export type Row = { ch: Change; st: Status; out: "rejected" | "variant" | null };
+export function rows(): Row[] {
+  if (!R.open) return [];
+  const { status } = walk(L.working(), R.open.list.changes, (ch) => !dropped(ch.id));
+  return R.open.list.changes.map((ch) => ({ ch, st: status.get(ch.id)!, out: R.rejected.has(ch.id) ? "rejected" : dropped(ch.id) ? "variant" : null }));
+}
+// the working copy with every change still in applied (what Try it shows, and the ghosts' "after")
+export function proposed(): LevelFile | null {
+  if (!R.open) return null;
+  return walk(L.working(), R.open.list.changes, (ch) => !dropped(ch.id) && ch.op !== "comment").level;
+}
+export const baseMatches = () => !R.open || R.open.list.base === levelRev(L.SHIPPED) || R.open.list.base === levelRev(L.working());
+
+export function openProposal(list: ChangeList, source: Source) {
+  if (list.level !== L.SHIPPED.id) return `It is for the level "${list.level}"; this page edits "${L.SHIPPED.id}"`;
+  L.preview(null);
+  R.open = { list: clone(list), source };
+  R.rejected = new Set();
+  R.variant = "";
+  if (typeof history !== "undefined" && source.kind === "repo") history.replaceState(null, "", `#level=${list.level}&proposal=${source.n}`);
+  changed();
+  return null;
+}
+export function closeProposal() {
+  L.preview(null);
+  R.open = null;
+  R.rejected = new Set();
+  R.variant = "";
+  if (typeof history !== "undefined" && /proposal=/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search);
+  changed();
+}
+// After a decision while trying: show the new "after" (any edit ends the try first).
+function retry(was: boolean) {
+  if (was) {
+    const p = proposed();
+    if (p) L.preview(p);
+  }
+}
+// ✓ one change: through the one edit path (undoable). Comments go to the pins.
+export function accept(id: string) {
+  const ch = R.open?.list.changes.find((c) => c.id === id);
+  if (!ch) return;
+  const was = L.trying();
+  R.rejected.delete(id);
+  if (ch.op === "comment") {
+    takeComment(ch);
+  } else {
+    let ok = true;
+    L.edit((l) => void (ok = applyChange(l, ch)), "accept:" + id);
+    if (!ok) say(`${id} doesn't apply to the level as it is now: accept the change it builds on first, or see its conflict`);
+  }
+  changed();
+  retry(was);
+}
+// ✗ one change (nothing in the level changes; ✗ again takes it back)
+export function reject(id: string) {
+  const was = L.trying();
+  if (R.rejected.has(id)) R.rejected.delete(id);
+  else R.rejected.add(id);
+  changed();
+  if (was) {
+    L.preview(null);
+    retry(true);
+  }
+}
+// Accept all: every change still in that applies, as one edit (one undo step). Conflicts stay for the owner.
+export function acceptAll() {
+  if (!R.open) return;
+  const was = L.trying();
+  const list = R.open.list.changes.filter((c) => !dropped(c.id));
+  let applied = 0, conflicts = 0;
+  L.edit((l) => {
+    for (const ch of list) {
+      if (ch.op === "comment") continue;
+      if (applyChange(l, ch)) applied++;
+      else conflicts++;
+    }
+  }, "accept-all");
+  for (const ch of list) if (ch.op === "comment" && !commentState(ch)) takeComment(ch);
+  say(`Accepted ${applied} change${applied === 1 ? "" : "s"}${conflicts ? `; ${conflicts} conflict${conflicts === 1 ? "" : "s"} left to look at` : ""}`);
+  changed();
+  retry(was);
+}
+export function tryIt(on: boolean) {
+  if (!on) return L.preview(null);
+  const p = proposed();
+  if (p) L.preview(p);
+}
+export function setVariant(id: string) {
+  const was = L.trying();
+  R.variant = id;
+  changed();
+  if (was) {
+    L.preview(null);
+    retry(true);
+  }
+}
+
+// ---- pins
+const nextPin = () => `pin-${1 + R.pins.reduce((k, p) => Math.max(k, +(/^pin-(\d+)$/.exec(p.id)?.[1] ?? 0)), 0)}`;
+// where a piece is: its box's corner (a special piece: its boxes' lowest corner)
+function cornerOf(id: string, l = L.S.level): V3 | null {
+  const p = l.pieces.find((x) => x.id === id);
+  if (!p) return null;
+  if (isBox(p)) return p.min;
+  try {
+    const { boxes, owner } = boxesOf(l, LEVEL_SPECIALS);
+    let c: V3 | null = null;
+    boxes.forEach((b, i) => {
+      if (owner[i] !== id) return;
+      c = c ? [Math.min(c[0], b.min.x), Math.min(c[1], b.min.y), Math.min(c[2], b.min.z)] : [b.min.x, b.min.y, b.min.z];
+    });
+    return c;
+  } catch {
+    return null;
+  }
+}
+// Pins on a piece move with it: kept as an offset from its corner when dropped (`off`), shown from where it is now.
+type KeptPin = Pin & { off?: V3 };
+const r3 = (v: number) => Math.round(v * 1000) / 1000;
+export function pinAt(p: Pin, l = L.S.level): V3 {
+  const k = p as KeptPin;
+  if (k.on && k.off) {
+    const c = cornerOf(k.on, l);
+    if (c) return [r3(c[0] + k.off[0]), r3(c[1] + k.off[1]), r3(c[2] + k.off[2])];
+  }
+  return p.at;
+}
+export function dropPin(at: V3, on?: string) {
+  const p: KeptPin = { id: nextPin(), at: at.map(r3) as V3, text: "", by: "owner" };
+  if (on) {
+    const c = cornerOf(on, L.working());
+    if (c) {
+      p.on = on;
+      p.off = [r3(at[0] - c[0]), r3(at[1] - c[1]), r3(at[2] - c[2])];
+    }
+  }
+  R.pins.push(p);
+  R.pinMode = false;
+  R.editing = p.id;
+  changed();
+  return p.id;
+}
+export function setPin(id: string, f: (p: Pin) => void) {
+  const p = R.pins.find((x) => x.id === id);
+  if (!p) return;
+  f(p);
+  changed();
+}
+export function removePin(id: string) {
+  R.pins = R.pins.filter((p) => p.id !== id);
+  if (R.editing === id) R.editing = "";
+  changed();
+}
+export const openPins = () => R.pins.filter((p) => !p.resolved && p.text.trim());
+// an agent's comment: a reply on its pin, or a pin of its own
+const replyOf = (ch: Extract<Change, { op: "comment" }>) => ({ by: R.open?.list.by ?? "agent", text: ch.text });
+function takeComment(ch: Extract<Change, { op: "comment" }>) {
+  const pin = ch.reply ? R.pins.find((p) => p.id === ch.reply) : undefined;
+  if (pin) {
+    if (!pin.replies?.some((r) => r.text === ch.text)) pin.replies = [...(pin.replies ?? []), replyOf(ch)];
+    return;
+  }
+  const at = ch.at ?? (ch.on ? cornerOf(ch.on, L.working()) : null);
+  if (!at) return;
+  const p: KeptPin = { id: nextPin(), at, text: ch.text, by: R.open?.list.by ?? "agent" };
+  if (ch.on) {
+    const c = cornerOf(ch.on, L.working());
+    if (c) (p.on = ch.on), (p.off = [r3(at[0] - c[0]), r3(at[1] - c[1]), r3(at[2] - c[2])]);
+  }
+  R.pins.push(p);
+}
+export const commentState = (ch: Change) => (ch.op === "comment" ? (ch.reply ? R.pins.find((p) => p.id === ch.reply)?.replies?.some((r) => r.text === ch.text) : R.pins.some((p) => p.text === ch.text && p.by !== "owner")) : false);
+
+// ---- Copy for Claude: the owner's changes since the shipped level (the repo's file, its rev the base), the open pins,
+// and what was done with an open proposal; one short block to paste. Big ones go as a file (Export).
+export function ownerChanges(): ChangeList {
+  const c: ChangeList = { format: CHANGES_FORMAT, version: CHANGES_VERSION, level: L.SHIPPED.id, base: levelRev(L.SHIPPED), by: "owner", changes: diffLevels(L.SHIPPED, L.working()) };
+  const pins = openPins().map((p) => {
+    const o: Pin = { id: p.id, at: pinAt(p, L.working()), text: p.text };
+    if (p.on) o.on = p.on;
+    if (p.replies?.length) o.replies = p.replies;
+    return o;
+  });
+  if (pins.length) c.pins = pins;
+  if (R.open) {
+    const rs = rows();
+    c.review = {
+      proposal: R.open.source.kind === "repo" ? `#${R.open.source.n}${R.open.list.title ? ` "${R.open.list.title}"` : ""}` : R.open.list.title ?? "pasted",
+      accepted: rs.filter((r) => r.st.state === "applied" || (r.ch.op === "comment" && commentState(r.ch))).map((r) => r.ch.id),
+      rejected: rs.filter((r) => r.out).map((r) => r.ch.id)
+    };
+  }
+  return c;
+}
+export const BIG = 8000; // characters: past this, Copy for Claude saves a file instead
+export function claudeText(c = ownerChanges()) {
+  const n = c.changes.length, k = c.pins?.length ?? 0;
+  const what = [n ? `${n} change${n === 1 ? "" : "s"}` : "no changes", k ? `${k} open pin${k === 1 ? "" : "s"}` : ""].filter(Boolean).join(", ");
+  return (
+    `Portals Levels page, level "${c.level}": my changes since rev ${c.base} (the shipped levels/${c.level}.level.json): ${what}.` +
+    `${c.review ? ` Reviewed proposal ${c.review.proposal}: kept ${c.review.accepted.join(", ") || "none"}, dropped ${c.review.rejected.join(", ") || "none"}.` : ""}\n` +
+    `A change list (LEVELS.md "Change lists"): apply it with port/tools/applyChanges.ts; answer pins with "comment" changes.\n` +
+    changesText(c)
+  );
+}
+export const fileName = (c = ownerChanges()) => `${c.level}-${levelRev(L.working())}.changes.json`;
+
+// ---- opening one: pasted text or a file, a change list or a whole level
+export function readAny(text: string, source: Source): string | null {
+  let x: unknown;
+  try {
+    x = jsonIn(text);
+  } catch {
+    return "Not JSON";
+  }
+  const f = (x as { format?: unknown })?.format;
+  if (f === CHANGES_FORMAT) {
+    const p = changesProblem(x);
+    return p ?? openProposal(x as ChangeList, source);
+  }
+  return L.readLevel(text.trim()[0] === "{" ? text : JSON.stringify(x));
+}
+
+// ---- proposals published with the site: levels/proposals/index.json (written by the release), each file beside it.
+// Same-origin, relative to the page's <base>; the site's v.js adds ?v=<hash> to each.
+const url = (p: string) => {
+  const u = new URL(p, document.baseURI).href;
+  const bust = (window as unknown as { __bust?: (u: string) => string }).__bust;
+  return bust ? bust(u) : u;
+};
+export async function loadRepo() {
+  R.repo.state = "loading";
+  L.emit();
+  try {
+    const r = await fetch(url("levels/proposals/index.json"));
+    if (!r.ok) throw new Error(String(r.status));
+    const idx = await r.json();
+    const list = (Array.isArray(idx?.proposals) ? idx.proposals : []) as Listed[];
+    R.repo.list = list.filter((p) => p && p.level === L.SHIPPED.id && typeof p.file === "string");
+    R.repo.state = "ok";
+  } catch {
+    R.repo.list = [];
+    R.repo.state = "none";
+  }
+  L.emit();
+}
+export async function openRepo(n: string) {
+  const hit = R.repo.list.find((p) => p.n === n);
+  const file = hit?.file ?? `levels/proposals/${L.SHIPPED.id}/${n}.changes.json`;
+  try {
+    const r = await fetch(url(file));
+    if (!r.ok) throw new Error(`${r.status}`);
+    const err = readAny(await r.text(), { kind: "repo", n });
+    if (err) say(`Proposal ${n}: ${err}`);
+  } catch (e) {
+    say(`Couldn't load proposal ${n} (${(e as Error).message})`);
+  }
+}
+// #level=cistern&proposal=1
+async function fromHash() {
+  const h = new URLSearchParams(location.hash.slice(1));
+  const n = h.get("proposal");
+  if (!n || (h.get("level") && h.get("level") !== L.SHIPPED.id)) return;
+  if (R.open?.source.kind === "repo" && R.open.source.n === n) return;
+  await openRepo(n);
+}
+
+// ---- checks an agent's list must pass before it is offered (also the apply tool's): it builds and is a level
+export function builds(l: LevelFile): string | null {
+  const p = levelProblem(JSON.parse(levelText(l)));
+  if (p) return p;
+  try {
+    boxesOf(l, LEVEL_SPECIALS);
+    return null;
+  } catch (e) {
+    return (e as Error).message;
+  }
+}
+
+// ---- start
+restore();
+if (typeof window !== "undefined" && typeof document !== "undefined") {
+  loadRepo().then(fromHash);
+  window.addEventListener("hashchange", () => void fromHash());
+}

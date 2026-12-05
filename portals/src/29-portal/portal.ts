@@ -115,12 +115,24 @@ export function quatFrom(right: THREE.Vector3, up: THREE.Vector3, normal: THREE.
   return out.setFromRotationMatrix(basis);
 }
 
+// Whether a box's face (by its outward normal) refuses a portal: its own paint where it has one, else the box's.
+export function refusesFace(b: { refuse?: boolean }, n: THREE.Vector3) {
+  const faces = (b as { faces?: Record<string, string> }).faces;
+  if (faces) {
+    const a = Math.abs(n.x) > 0.5 ? "x" : Math.abs(n.y) > 0.5 ? "y" : "z";
+    const f = faces[(n.getComponent(a === "x" ? 0 : a === "y" ? 1 : 2) > 0 ? "+" : "-") + a];
+    if (f) return f === "refuses";
+  }
+  return !!b.refuse;
+}
+
 // Where a portal of `size` fired along `hit` would land: square to the face, its top up the wall (or, on a floor or
 // ceiling, pointing the way you look), slid wholly onto the face, and down to the floor if it's nearly there. Null if it
 // can't fit, or would cover another.
 export function landing(hit: Hit, forward: THREE.Vector3, size: number, others: Portal[]) {
-  // Port: a room built as a portal puzzle marks the faces that refuse one (world.ts, Box.refuse).
-  if (room.current.boxes[hit.box].refuse) return null;
+  // Port: a room built as a portal puzzle marks the faces that refuse one (world.ts, Box.refuse; a face painted apart on
+  // the Levels page, Box.faces, by its outward normal: ours/level.ts).
+  if (refusesFace(room.current.boxes[hit.box], hit.normal)) return null;
   const n = hit.normal.clone();
   const up = Math.abs(n.y) < 0.5 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(forward.x, 0, forward.z).normalize().multiplyScalar(n.y > 0 ? 1 : -1);
   if (up.lengthSq() < 0.5) up.set(0, 0, -1);

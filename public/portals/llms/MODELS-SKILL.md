@@ -186,11 +186,11 @@ What we learned building first-person hands with the user, over many rounds.
   - a `CREDITS.txt` beside the model, plus its entry in `credits.md`.
 - **The workshop:** add an entry to the Models page's list (`MODELS` in `src/ours/modelViewer.tsx`; the page is `src/models/index.tsx`, built to `ws/models/models.js`, linked as `#model=<id>`) with its label, group, file, scale note, credit, licence, source and where it is used.
 - **Checks:**
-  - both builds green;
-  - `node tools/regress.js` passing;
+  - the game, workshop and Models page builds green;
+  - `tools/bslot.sh node tools/regress.js` passing;
   - screenshots: studio, room at three distances, before and after;
   - every requested file present in the publish.
-- **Report** to the user with the screenshots, and say what is still rough.
+- **Report** to the user with the screenshots, and say what is still rough. Once it is released, send the link to it on the Models page, `https://kvendrik.com/portals/workshop/models/#model=<id>` (SKILL.md, "Working with the owner through the workshop pages").
 
 ## 8. Licences: which ones are allowed
 

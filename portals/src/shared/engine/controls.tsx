@@ -288,6 +288,7 @@ export function CameraRig({ position, target, fov = 36, sprintFov = 0, limits, r
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       const element = event.target as HTMLElement | null;
       if (element?.tagName === "INPUT" && (element as HTMLInputElement).type !== "range") return;
+      if (element?.tagName === "TEXTAREA" || element?.tagName === "SELECT" || (element as HTMLElement | null)?.isContentEditable) return; // typing (the Levels page's Paste box) is not walking
       if (element?.tagName === "BUTTON" && event.code === "Space") return;
       if (event.type === "keydown") {
         rig.keys.add(event.code);

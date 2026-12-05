@@ -5,7 +5,7 @@ How Adam Chernick's Codevember 2026 Day 29 "Portal" works, what it's built from,
 - Live: https://adamwebsite.com/codevember/29-portal/
 - Source: https://github.com/acher249/codevember-2026/tree/main/29-portal (MIT, © 2026 Adam Chernick)
 - Credits: https://github.com/acher249/codevember-2026/blob/main/CREDITS.md
-- Our game: https://kvendrik.com/portals/ (workshop: https://kvendrik.com/portals/workshop/, Animations: https://kvendrik.com/portals/workshop/animations/, Models: https://kvendrik.com/portals/workshop/models/, entry for agents: https://kvendrik.com/portals/llms.md)
+- Our game: https://kvendrik.com/portals/ (workshop: https://kvendrik.com/portals/workshop/, Animations: https://kvendrik.com/portals/workshop/animations/, Models: https://kvendrik.com/portals/workshop/models/, Levels: https://kvendrik.com/portals/workshop/levels/, entry for agents: https://kvendrik.com/portals/llms.md)
 
 ---
 
@@ -381,7 +381,8 @@ A first-person, hyper-real browser game about a man who finds he can open portal
 - **Workshop:** https://kvendrik.com/portals/workshop/ (entry `src/workshop.tsx`, build `port/ws/`): the game itself from the start with a tuning sidebar (frame meter and recorder, sound mixer, music, body feel, story jumps, gestures, A/B choices, "Copy settings").
 - **Animations:** https://kvendrik.com/portals/workshop/animations/ (`src/timeline/`, build `port/ws/animations/`): the game's animations as layers on a timeline, played frame by frame in the real game (`TIMELINE.md`).
 - **Models:** https://kvendrik.com/portals/workshop/models/ (`src/models/` + `src/ours/modelViewer.tsx`, build `port/ws/models/`): any model alone in a grey studio, `#model=<id>` links.
-- Every workshop page has the same header nav: Workshop · Animations · Models (`src/ours/wsNav.tsx`). `/portals/workshop/timeline/` and `/portals/workshop/proto/anim/` redirect to Animations.
+- **Levels:** https://kvendrik.com/portals/workshop/levels/ (`src/levels/` + `src/ours/level.ts`, build `port/ws/levels/`): the level files (`levels/<id>.level.json`, bundled by the game) edited in the game's own renderer; Copy level, Export/Import/Paste (`LEVELS.md`).
+- Every workshop page has the same header nav: Workshop · Animations · Models · Levels (`src/ours/wsNav.tsx`). `/portals/workshop/timeline/` and `/portals/workshop/proto/anim/` redirect to Animations. How the owner's "Copy settings", "Copy edits", model links and levels reach the game, and how to send them something back: SKILL.md, "Working with the owner through the workshop pages".
 - **Moodboard** (`envideas/`, ideas for realism; warm look only) and the **Stair Hall greybox** (parked) are private drafts.
 
 ### The first level, beat by beat (the cistern)
@@ -413,7 +414,7 @@ The full list, in the user's words and in order, with every reversal: `DECISIONS
 | `29-portal/portal.ts` | Portal state (`Portal`: pos, quat, normal, size, state off/carried/flying/locked/closing, `twin`, `seamless`), the jelly rim and its metaballs (`stepBlobs`, `kickBlobs`, `STRAY`), `landing()` (fit to a face, `Box.refuse`, `Box.floorAt`, overlap check skipping `seamless`), `through()` transforms. |
 | `29-portal/portals.tsx` | Drawing portals and their views: budget per tier, view order by weight, oblique clipping (two forms, §11), recursion and the stub layer (`STUB_LAYER` 13), lights per view and `relatch`, the door pair's own targets (`DOOR_RES`), `DOOR_FILL`, the slab hidden and the entry's daylight shown only in the door's view, `seamless` and `twin` uniforms. |
 | `29-portal/look.ts` | The one portal shader (TSL): edges, `twin` two-colour, `seamless` (plain view, no rim), `depthToNdc` (the backend's depth convention), the view's 3 cm margin and a doorway's 2 mm slack. |
-| `29-portal/world.ts` | Rooms as data: boxes (collision + portal faces), openings, lights, plants, start. `CISTERN` (lure, exit, entry, gallery, block, side, pool…; `K = 0.875`), `CISTERN_ROOM`, `STAIRHALL_ROOM`, the entry skirting. |
+| `29-portal/world.ts` | Rooms as data: boxes (collision + portal faces), openings, lights, plants, start; the cistern built from `levels/cistern.level.json` (`roomFromLevel`; `cisternFromCode()` frozen as the reference). `CISTERN` (lure, exit, entry, gallery, block, side, pool…; `K = 0.875`), `CISTERN_ROOM`, `STAIRHALL_ROOM`, the entry skirting. |
 | `29-portal/room.tsx` | Builds the meshes and materials from the data (scans, world UVs, weathering, ceilings as slabs, chamber materials), puddles, the cistern props hookup. |
 | `29-portal/cistern.ts` / `sideChamber.ts` / `stairhall.ts` | Level-specific geometry, textures (`cisternTextures`, `cisternLoaded`), props (`cisternProps`, aged jars), shadow-only blockers, the entry slab (`setEntryDoor`, `slabMaterial`) and its daylight (`ENTRY_DOOR`, `entryGlow`). |
 | `29-portal/shapes.ts`, `grime.ts`, `plants.ts`, `pipes.ts`, `birds.ts`, `fx.tsx` | Worn stone geometry (worn arrises only where both faces are seen); the baked ground map for grime and moss; instanced plants; pipes; birds; sparks, motes and sun shafts. |
@@ -439,7 +440,8 @@ The full list, in the user's words and in order, with every reversal: `DECISIONS
 | `ours/tuner.tsx` / `tuner.css` / `dial.tsx` / `wsSection.tsx` / `slot.ts` | The workshop's sidebar (DialKit controls, sections, search, Copy settings); a slot in the game's canvas another page can fill. |
 | `ours/wsNav.tsx` | The workshop pages' header nav. |
 | `ours/modelViewer.tsx`, `models/index.tsx` | The model viewer (`MODELS` list) and its page. |
-| `timeline/*` | The Animations page: `clock.ts`, `engine.ts`, `gameState.ts`, `clip.ts`, `targets.ts`, `layers/`, `fields.tsx`, `map.tsx`, `timeline.tsx`, `ui.tsx`, `app.tsx`, `clips/` (cast, close, closeOpen, intro, common, index). See TIMELINE.md. |
+| `timeline/*` | The Animations page: `clock.ts`, `engine.ts`, `gameState.ts`, `clip.ts`, `targets.ts`, `layers/`, `fields.tsx`, `map.tsx`, `timeline.tsx`, `ui.tsx`, `app.tsx`, `clips/` (cast, close, closeOpen, intro, knife, common, index). See TIMELINE.md. |
+| `ours/level.ts`, `levels/*` | The level file format (`roomFromLevel`, the one writer `levelText`) and the Levels page (`index.tsx`, `store.ts`, `view.tsx`, `plan.tsx`, `ui.tsx`). See LEVELS.md. |
 | `workshop.tsx`, `levelTest.tsx`, `knifelab*.ts` | The workshop's entry; a level test page; knife experiments. |
 
 **Portal slots:** `MAX_PORTALS 8`, partner `i^1`. 0/1 are the player's (0 is also the lure before the power), 2/3 the door loop's seamless pair (`DOOR_PAIR`).
@@ -465,7 +467,7 @@ The full list, in the user's words and in order, with every reversal: `DECISIONS
 - **Known open (QA 17):** the door's view is drawn one level deep, so inside it the top door (seen again across the room) has no view of its own and shows its unlit back: on the crossing frame that far doorway pops from dark to lit. Proposed: a stub view for it inside the door's view, or a stand-in (its last frame, or the passage's lit colour).
 
 ### Hands, cast and close timing, the portal's blobs
-- **`CAST_TIMING`** (hands.js, re-exported through handsRig, read by index.tsx at each press): seconds from the key or click. Summon: the portal starts `summonWait` 0.06 after Q so the hand moves first, full as the fingers spread (`summonSpread` 0.11), clawed on at 0.45, the sound's swell peaking with it (0.24). Place: the portal leaves the hand at `placePeak` 0.22 as the arm thrusts. Close (Q while holding): the portal shrinks from the first frame and is gone at `closeDur` 0.22, the fist shut at 0.17, so the press answers at once ("it was a bit more responsive before"). The Animations page may also set `dismissWait`, `closeWait`, `closeSoundWait`, `closeSwell`, `summonHandWait`, `summonSoundWait`, `summonOpen`, and for portals already on a wall `dismissPlacedWait`, `dismissPlacedAction`, `closePlacedWait`, `closePlacedDur`, `closePlacedSoundWait`, `closePlacedSwell`; unset in the game, so each falls back to the held close's timing. (Taking back placed portals, the portal goes before the hand rises into view; QA suggests `closePlacedWait` 0.12–0.15 s, for the user to tune.)
+- **`CAST_TIMING`** (hands.js, re-exported through handsRig, read by index.tsx at each press): seconds from the key or click. Summon: the portal starts `summonWait` 0.06 after Q so the hand moves first, full as the fingers spread (`summonSpread` 0.11), clawed on at 0.45, the sound's swell peaking with it (0.24). Place: the portal leaves the hand at `placePeak` 0.22 as the arm thrusts. Close (Q while holding): the portal shrinks from the first frame and is gone at `closeDur` 0.22, the fist shut at 0.17, so the press answers at once ("it was a bit more responsive before"). The Animations page may also set `dismissWait`, `closeWait`, `closeSoundWait`, `closeSwell`, `summonHandWait`, `summonSoundWait`, `summonOpen`, and for portals already on a wall `dismissPlacedWait`, `dismissPlacedAction`, `closePlacedWait`, `closePlacedDur`, `closePlacedSoundWait`, `closePlacedSwell`; unset in the game, so each falls back to the held close's timing, except `closePlacedWait` and `closePlacedSoundWait`, which the owner set to 0.05 s (QA pass 3 suggests 0.10–0.12 s for the hand to read as the cause; theirs to change).
 - **Q tap or hold** is decided from the key's own timestamps (down to up), not a timer: a 380 ms `setTimeout` raced the queued keyup after a stall and turned a tap into a take-back.
 - **The glow** follows the held portal's colour (blue holds no longer show orange sparks), but stays warm in the power sequence until the burst. Dark purple patches on the fist were blue glow in shadow.
 - **Skin:** a planar skin-weight split at each finger joint (hands.js `procAttributes`), or the knuckles read as loose skin.
@@ -494,7 +496,7 @@ The full list, in the user's words and in order, with every reversal: `DECISIONS
 
 ## 12. Hosting
 
-**Public (kvendrik.com/portals, GitHub Pages from the repository's `main`):** one static folder, `public/portals/`. `index.html` + `app.js` (the game), `workshop/` (`<base href="../">` so it shares the assets) with `workshop/animations/` and `workshop/models/` (`<base href="../../">`), the redirect pages `workshop/timeline/` and `workshop/proto/anim/`, `assets/` (textures, models, sounds, fonts: everything every page loads), `credits.md` and `credits/` (a plain page rebuilt from it), `v.js`, `llms.md` (this project's entry point for agents) and `llms/` (these notes). No third-party requests at runtime: fonts are self-hosted, three.js is bundled. The source goes to `portals/` (MIT, not served).
+**Public (kvendrik.com/portals, GitHub Pages from the repository's `main`):** one static folder, `public/portals/`. `index.html` + `app.js` (the game), `workshop/` (`<base href="../">` so it shares the assets) with `workshop/animations/`, `workshop/models/` and `workshop/levels/` (`<base href="../../">`), the redirect pages `workshop/timeline/` and `workshop/proto/anim/`, `assets/` (textures, models, sounds, fonts: everything every page loads), `credits.md` and `credits/` (a plain page rebuilt from it), `v.js`, `llms.md` (this project's entry point for agents) and `llms/` (these notes). No third-party requests at runtime: fonts are self-hosted, three.js is bundled. The source goes to `portals/` (MIT, not served).
 
 **How a release is made** (SKILL.md, "Release", has the exact steps): `tools/release.mjs <repo>` rebuilds both folders from `port/out` and `port/ws`; `git add -f` the HTML (the repo ignores `public/**/*.html` but for a few pages); check with `sitecheck.js` and `clickcheck.js`; commit on the development branch; merge `origin/main` in if other sessions pushed; fast-forward `main`; `.github/workflows/pages.yml` deploys on push to `main`. Only when the user says so.
 
@@ -536,7 +538,7 @@ The full list, in the user's words and in order, with every reversal: `DECISIONS
 - **Lead + workers:** the lead talks to the user, writes briefs, routes findings, reviews evidence, builds and releases; workers own one area each (level and door, hands and blobs, Animations page, performance, environment, QA, sound, body feel, knife, models). Each brief quotes the user verbatim, lists files owned and files shared (edit shared files with small exact replacements, re-read first, never rewrite from a stale copy), and says: don't commit or deploy, no `rm` with globs, no personal details, browsers only through `bslot.sh`, add a DECISIONS.md row.
 - **Builder, then critic:** every round ends with before/after images from the same pose (`status/<name>-before.png`, `-after.png`), contact sheets or frame strips for motion, numbers where they exist (luma at a seam, dBFS, frame times), and the regression check; the lead looks before the user does; regressions are reverted.
 - **QA after a batch:** a QA worker plays the whole game frame by frame, logs numbered findings, and the lead sends each to the area's owner; the release waits for a clean regression, and the user may choose to ship before a long QA pass ends.
-- **Status files:** `port/STATUS.md` (decisions, build, log), `DECISIONS.md` (a row per user request), `port/LEVEL-STATUS.md`, `port/TIMELINE.md`, `port/KNIFE-NOTES.md`, `port/CHARACTER-FEEL.md`, `ENVIRONMENT-IDEAS.md`. Read first, append last.
+- **Status files:** `port/STATUS.md` (decisions, build, log), `DECISIONS.md` (a row per user request), `port/LEVEL-STATUS.md`, `port/TIMELINE.md`, `port/LEVELS.md`, `port/KNIFE-NOTES.md`, `port/CHARACTER-FEEL.md`, `ENVIRONMENT-IDEAS.md`. Read first, append last.
 - **Releasing:** only the lead, only when the user says so, after a check; tell the user what is and isn't in it, and the commit. Early on the builds were also tagged `game-vN` / `workshop-vN` in a local git in `port/`.
 - **Find before you build:** for models, plants, moss, props and textures, search Sketchfab (downloadable, CC0/CC-BY) and Poly Haven first; hand-built or procedural is the fallback. The user: "make sure to try to use Sketchfab for things like this… if you create everything yourself we'll be here in a week still." Every worker brief that touches art says so.
 - **Show, don't tell:** the user decides by looking. Offer A/B options (sound designs, voice takes) in the workshop, and prototype variants with a picker for UI (the aiforui.dev prototype skill), rather than guessing.
@@ -561,7 +563,7 @@ The full list, in the user's words and in order, with every reversal: `DECISIONS
 ## 17. Open work (December 2026)
 The live list, with the decisions waiting on the user, is SKILL.md "Current state". In short:
 - **In progress:** the Animations panel resize; QA finding 17 (the far doorway pops dark to lit on the crossing); QA pass 3; research and a proposal for building new levels from reusable pieces (a level file, an editor page, a greybox that gets the final look by rule).
-- **Waiting on the user:** perf "rec 3" (skip or shrink the door view when both portals are open); the entry's daylight (19, or higher); `closePlacedWait` for taking back placed portals (QA suggests 0.12–0.15 s); checks only their machine can make (the door view's brightness on WebGPU, the first-play freeze, the white flash).
+- **Waiting on the user:** perf "rec 3" (skip or shrink the door view when both portals are open); the entry's daylight (19, or higher); `closePlacedWait` (the owner set 0.05 s; QA suggests 0.10–0.12 s); checks only their machine can make (the door view's brightness on WebGPU, the first-play freeze, the white flash).
 - **Walls and moss** in the room: masonry variation, wear, stains, depth, "more moss" (Sketchfab first).
 - **Environment realism round 2:** real in-engine prototypes behind URL flags (`envproto/`, `envprops.ts`), not paint-overs, warm only, plants that respond to light, water and wind (see 19).
 - **Hands:** a claw for large portals and a pinch for small ones (the user's ask); every attempt so far was rejected, so the game-v11 poses stay until a new pose clearly beats them in the workshop.
@@ -643,7 +645,7 @@ Each cost real time once. Symptom first, so you can match it.
 | A Q tap takes a portal back after a stall | a 380 ms timer raced the queued keyup | decide tap or hold from the key events' timestamps |
 | A black line through the sun shafts | NaN: a near-zero divisor along rays seen along the sun, then an overflowing `exp()` | clamp (fx.tsx `shaftsFor`, doorAir.ts) |
 | The screen flashes white at the start | the page white before the first paint; a lamp's pin-point glint in a puddle | `color-scheme` meta, `#root` hidden until the loader is ready; puddles keep a twentieth of the lights' highlight |
-| Placed portals vanish before the hand rises | the press acts at once by design; at rest the hand is below the frame | `closePlacedWait` (unset; the user tunes it on the Animations page) |
+| Placed portals vanish before the hand rises | the press acts at once by design; at rest the hand is below the frame | `closePlacedWait` (the owner set 0.05 s on the Animations page; 0.10–0.12 s makes the hand read as the cause) |
 | A headless check dies with "Target crashed" | two renderers at 4.7–6.7 GB each; the container kills over its limit | `tools/bslot.sh`: the second slot only with ≥ 9 GB free |
 | The workshop "not ready in 240 s" headless | software rendering is that slow (101–301 s seen) | `READY_MS=600000`; only then call it a bug |
 | A new page 404s on the site after a deploy | the repo's `.gitignore` ignores `public/**/*.html` | `git add -f` the portals HTML every release |
@@ -684,7 +686,7 @@ Gains: `PORTAL_LEVEL 0.63` (−4 dB), hum 0.75 (−2.5 dB), `STEP_LEVEL 0.48` (+
 
 **Cutting Freesound samples:** 4 ms fade-in, cosine fade-out, loudest 100 ms at −22 dBFS RMS, peaks ≤ −1 dBFS; place each sound's own peak on its beat, not its start.
 
-**Mixer:** 18 groups, 0–200% in steps of 5; "Copy settings" gives `{"mix":{...}}`; the music's echo follows the Music slider.
+**Mixer:** 18 groups, 0–200% in steps of 5, each a factor on the game's own level; "Copy settings" lists only what moved, as text (`Mixer: Footsteps 80%, …`; SKILL.md, "Working with the owner through the workshop pages"); the music's echo follows the Music slider.
 
 **Cost:** about 70 draw calls, 620k triangles, 36 render calls a frame (portal views included). Headless: 1–2 fps on SwiftShader, 0.4 fps under load; a carving bake about 4 min.
 

@@ -51,6 +51,7 @@ import { buildPipes } from "./pipes";
 import { brickPier, lantern, plainBox, seenFaces, stoneBox } from "./shapes";
 import { cisternMoss, mossField } from "../ours/cisternMoss";
 import { cisternProps, cisternTextures, doorway, ENTRY_DOOR, entryDoor, entryDustMesh, forgetCisternTextures, SHADOW_ONLY_LAYER, shadowBlockers, type CisternTextures } from "./cistern";
+import { livePuddles } from "../ours/levelLive";
 import { CISTERN, FLAG_ROW, inPool, inStairPool, ROOMS, roomsBuilt, STAIRHALL, type Box, type Kind, type Room, type RoomName } from "./world";
 import { asRoomShape, buildStairhall, stairDoor, stairhallProps } from "./stairhall";
 import { chamberCarvings, chamberGeometry } from "./sideChamber";
@@ -1088,7 +1089,8 @@ function wetFor(r: Room, drips: { floor: THREE.Vector3 }[]) {
   if (r.name === "court") list.push([-7.5, 8.0, 1.2], [1.2, 8.0, 1.1], [10.9, -1.8, 1.3], [3, -4.8, 1.0], [-0.5, 4.2, 1.3], [-4.2, -2.6, 1.0], [5.2, 2.6, 0.9], [9.5, -4.6, 0.8]);
   if (r.name === "stairhall") list.push([-7.6, 5.0, 1.1], [-8.0, -0.2, 0.9], [-2.0, 5.3, 1.0], [6.2, 5.0, 1.2], [7.8, -4.8, 0.9], [4.8, -5.0, 1.0], [-2.4, -6.6, 0.7], [0.8, 4.6, 0.8]);
   // (Port: and on the court, where the rain comes in under the oculus and the collapse.)
-  if (r.name === "cistern") list.push([0.53, 6.39, 1.5], [-7.61, -4.9, 1.3], [9.1, 1.14, 1.1], [-3.15, 7.61, 1.0], [8.31, 7.88, 1.4], [-9.28, -1.93, 0.9], [2.71, -6.12, 0.9], [2.36, 1.57, 1.3], [4.81, 5.25, 1.1], [3.41, 3.15, 0.9], [-2.54, -3.41, 0.8], [-3.68, -6.74, 0.8], [-8.4, 5.25, 1.0], [9.28, -3.85, 0.9], [-3.85, 8.22, 0.9], [4.9, -5.77, 1.0]);
+  // (Levels M7: the cistern's puddles are its level file's, room.puddles; the Levels page moves them.)
+  if (r.name === "cistern") list.push(...livePuddles());
   if (r.name === "night") list.push([-4.6, 0.3, 1.4], [3.8, -0.4, 1.6], [-0.2, 2.2, 0.9], [5.8, 0.6, 0.9], [-8.8, -5.6, 0.8], [-6.5, 5.4, 1.1], [8.6, 2.2, 1.0], [-2.2, -5.4, 1.0], [0.4, 5.6, 0.9]);
   const pools = puddles(list);
   // The pool, wet through (its water is drawn as the deepest puddle there is).

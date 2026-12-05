@@ -1,0 +1,86 @@
+/* The kit palette, the kit inspector's fields, and the lamps, props and draggable holes on the plan (kitsUi.tsx). */
+.lv-kits {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lv-kits .lv-note {
+  flex-basis: 100%;
+}
+.lv-text {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--lv-raise-2);
+  border: 1px solid var(--tw-line);
+  border-radius: 5px;
+  padding: 3px 6px;
+  color: var(--tw-text);
+  font: 12px/18px var(--tw-mono, ui-monospace, monospace);
+}
+.lv-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  font-size: 12px;
+}
+.lv-hole-drag {
+  fill: none;
+  stroke: var(--lv-hole);
+  stroke-width: 6;
+  stroke-opacity: 0;
+  vector-effect: non-scaling-stroke;
+  pointer-events: stroke;
+  cursor: move;
+}
+.lv-hole-drag:hover {
+  stroke-opacity: 0.6;
+}
+.lv-prop {
+  fill: #b99a74;
+  stroke: #000;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  cursor: move;
+}
+.lv-prop.lv-sel {
+  fill: var(--tw-accent);
+}
+.lv-prop.lv-added {
+  fill: var(--lv-add);
+}
+.lv-lamp {
+  cursor: move;
+}
+.lv-lamp circle {
+  stroke: #000;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.lv-lamp .lv-lamp-ring {
+  fill: none;
+  stroke: #ffd49a;
+  stroke-opacity: 0.35;
+  stroke-dasharray: 2 2;
+  pointer-events: none;
+}
+.lv-lamp-on circle {
+  stroke: var(--tw-accent);
+  stroke-width: 2.5;
+}
+.lv-lamp-on .lv-lamp-ring {
+  stroke: var(--tw-accent);
+  stroke-opacity: 0.9;
+}
+.lv-puddle {
+  fill: #6fa3c8;
+  fill-opacity: 0.18;
+  stroke: #6fa3c8;
+  stroke-opacity: 0.7;
+  stroke-dasharray: 3 2;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  cursor: move;
+}
+.lv-puddle:hover {
+  fill-opacity: 0.35;
+}

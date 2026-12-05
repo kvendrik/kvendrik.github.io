@@ -6,6 +6,7 @@ import * as THREE from "three/webgpu";
 import { dot, float, mix, smoothstep, texture, vec3 } from "three/tsl";
 import { loadGltfJson } from "../ours/gltfLoad";
 import { CISTERN, CISTERN_ROOM } from "./world";
+import { dressRun } from "../ours/levelLive";
 
 const ROOT = "assets/29-portal/dressing"; // the converted Sketchfab models (credits in credits.md)
 type Part = { geometry: THREE.BufferGeometry; material: THREE.Material };
@@ -164,6 +165,9 @@ export async function envProps() {
   const stones: Place[][] = rocks.map(() => []);
   const twigs: Place[][] = sticks.map(() => []);
   const hangs: Place[] = [];
+  // (Levels M7: each run names the level's pieces it lies on or hangs from, levelLive.ts dressRun: bare or gone, it is
+  // left out, the random numbers it drew staying drawn; a wall moved across its face, it goes along.)
+  const on = (ids: string[], axes: string, run: () => void) => dressRun(ids, axes, [ferns, grasses, mosses, mossy, ...stones, ...twigs, hangs], run);
 
   // Ferns grow only where there is both light and damp, so: tucked against what stands (wall feet, pier and block bases,
   // where water and soil collect and the floor's joints open) within reach of a sun pool, and a few under the holes
@@ -208,11 +212,11 @@ export async function envProps() {
     }
   };
   const [ax, az] = patch(C.collapse);
-  garden(ax, az, 4.2, 900);
+  on(["floor"], "", () => garden(ax, az, 4.2, 900));
   const [bx, bz] = patch(C.oculus);
-  garden(bx, bz, 4.6, 700);
+  on(["floor"], "", () => garden(bx, bz, 4.6, 700));
   const [lx, lz] = patch(C.lightHole);
-  garden(lx, lz, 3.0, 500);
+  on(["floor"], "", () => garden(lx, lz, 3.0, 500));
 
   // Rubble: the fallen roof under the collapse (mossy blocks and broken stone), chips round the piers' feet and walls.
   const heap = (x: number, z: number, spread: number, n: number, big: number) => {
@@ -227,30 +231,34 @@ export async function envProps() {
       else stones[Math.floor(r() * stones.length)].push({ x: px, y: W, z: pz, size: s, yaw: r() * 6.28, tilt: (r() - 0.5) * 0.6, sink: 0.1, by: "across", colour: new THREE.Color(1, 1, 1).multiplyScalar(0.7 + r() * 0.3) });
     }
   };
-  heap((C.collapse[0] + C.collapse[1]) / 2, (C.collapse[2] + C.collapse[3]) / 2, 1.7, 70, 0.45);
-  heap((C.lightHole[0] + C.lightHole[1]) / 2, (C.lightHole[2] + C.lightHole[3]) / 2, 1.0, 22, 0.25);
-  for (const px of C.gallery.piers) heap(px, C.gallery.front + 0.55, 0.5, 8, 0.12);
+  on(["roof"], "", () => heap((C.collapse[0] + C.collapse[1]) / 2, (C.collapse[2] + C.collapse[3]) / 2, 1.7, 70, 0.45));
+  on(["roof"], "", () => heap((C.lightHole[0] + C.lightHole[1]) / 2, (C.lightHole[2] + C.lightHole[3]) / 2, 1.0, 22, 0.25));
+  for (const px of C.gallery.piers) on(["gallery"], "", () => heap(px, C.gallery.front + 0.55, 0.5, 8, 0.12));
   for (let i = 0; i < 16; i++) {
     const z = -IN_Z + 2 + i * ((2 * IN_Z - 3) / 15);
-    heap(-FOOT_X, z, 0.4, 4, 0.1);
-    heap(FOOT_X, z, 0.4, 4, 0.1);
+    on(["wall-w"], "x", () => heap(-FOOT_X, z, 0.4, 4, 0.1));
+    on([z < C.side.arch.z[0] ? "wall-e-n" : "wall-e-s"], "x", () => heap(FOOT_X, z, 0.4, 4, 0.1));
   }
   // Twigs dropped from the fig, under the holes and in the lee of the walls.
-  for (let i = 0; i < 70; i++) {
-    const [x, z] = r() < 0.5 ? [ax + (r() - 0.5) * 4, az + (r() - 0.5) * 4] : [(r() < 0.5 ? -1 : 1) * (IN_X - 0.1) + (r() - 0.5) * 0.6, -IN_Z + 2 + r() * (2 * IN_Z - 3)];
-    if (free(x, z, 0.05)) twigs[Math.floor(r() * twigs.length)].push({ x, y: W + 0.005, z, size: 0.14 + r() * 0.18, yaw: r() * 6.28, by: "across", sink: 0.3, colour: new THREE.Color(0.5, 0.42, 0.33).multiplyScalar(0.7 + r() * 0.4) });
-  }
-  // Ivy hanging from the rims of the holes, in the light.
-  for (const [x0, x1, z0, z1] of [C.oculus, C.collapse, C.lightHole]) {
-    for (let i = 0; i < 4; i++) {
-      const onX = r() < 0.5;
-      const x = onX ? x0 + (x1 - x0) * r() : r() < 0.5 ? x0 : x1;
-      const z = onX ? (r() < 0.5 ? z0 : z1) : z0 + (z1 - z0) * r();
-      const size = 1.2 + r() * 1.6;
-      const side = onX ? (z === z0 ? 0 : Math.PI) : x === x0 ? Math.PI / 2 : -Math.PI / 2; // the sheet along the rim
-      hangs.push({ x, y: C.roof - size * 0.95, z, size, yaw: side + (r() - 0.5) * 0.4 });
+  on(["floor"], "", () => {
+    for (let i = 0; i < 70; i++) {
+      const [x, z] = r() < 0.5 ? [ax + (r() - 0.5) * 4, az + (r() - 0.5) * 4] : [(r() < 0.5 ? -1 : 1) * (IN_X - 0.1) + (r() - 0.5) * 0.6, -IN_Z + 2 + r() * (2 * IN_Z - 3)];
+      if (free(x, z, 0.05)) twigs[Math.floor(r() * twigs.length)].push({ x, y: W + 0.005, z, size: 0.14 + r() * 0.18, yaw: r() * 6.28, by: "across", sink: 0.3, colour: new THREE.Color(0.5, 0.42, 0.33).multiplyScalar(0.7 + r() * 0.4) });
     }
-  }
+  });
+  // Ivy hanging from the rims of the holes, in the light.
+  on(["roof"], "", () => {
+    for (const [x0, x1, z0, z1] of [C.oculus, C.collapse, C.lightHole]) {
+      for (let i = 0; i < 4; i++) {
+        const onX = r() < 0.5;
+        const x = onX ? x0 + (x1 - x0) * r() : r() < 0.5 ? x0 : x1;
+        const z = onX ? (r() < 0.5 ? z0 : z1) : z0 + (z1 - z0) * r();
+        const size = 1.2 + r() * 1.6;
+        const side = onX ? (z === z0 ? 0 : Math.PI) : x === x0 ? Math.PI / 2 : -Math.PI / 2; // the sheet along the rim
+        hangs.push({ x, y: C.roof - size * 0.95, z, size, yaw: side + (r() - 0.5) * 0.4 });
+      }
+    }
+  });
 
   instance(group, fern, ferns);
   instance(group, ferngrass, grasses);

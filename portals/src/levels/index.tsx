@@ -9,21 +9,26 @@ import "./levels.css";
 import { CISTERN_VIEWS } from "../29-portal/cistern";
 import * as L from "./store";
 import { Plan } from "./plan";
-import { Bar, Foot, Inspector, Outline, PasteBox } from "./ui";
+import { Bar, Foot, Inspector, Outline, PasteBox, useStore } from "./ui";
+import { ReviewPanel } from "./review";
+import { ExtrasIn3D, ExtrasInStage } from "./extras";
+import { playing } from "./tools";
 import { Stage, type View } from "./view";
 
 // The camera: the level's own views (cistern.ts CISTERN_VIEWS), and one over the whole room.
 // (Under the roof, high over the way in: the roof would hide the room from above.)
 const OVER: View = { id: "over", label: "The hall from high up", position: [1.5, 9.3, 9.2], target: [1.5, 1.2, -3.5], fov: 70 };
 
-const VIEWS: View[] = [OVER, ...CISTERN_VIEWS];
+// (M6: the level's own views when it has them, `views` in the file, edited on the page: storyUi.tsx)
+const VIEWS = (): View[] => [OVER, ...((L.S.level.views as View[] | undefined) ?? CISTERN_VIEWS)];
 
 function Views({ view, setView }: { view: View; setView: (v: View) => void }) {
+  useStore();
   return (
     <label className="lv-views">
       <span className="lv-dim">View</span>
-      <select value={view.id} onChange={(e) => setView(VIEWS.find((v) => v.id === e.target.value) ?? OVER)} aria-label="Camera view">
-        {VIEWS.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
+      <select value={view.id} onChange={(e) => setView(VIEWS().find((v) => v.id === e.target.value) ?? OVER)} aria-label="Camera view">
+        {VIEWS().map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
       </select>
     </label>
   );
@@ -36,6 +41,7 @@ function useKeys() {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+      if (playing()) return; // (Play has the keys: play.tsx)
       const mod = e.metaKey || e.ctrlKey;
       const k = e.key.toLowerCase();
       const stop = () => {
@@ -49,8 +55,8 @@ function useKeys() {
       if (k === "b") return stop(), L.addBox();
       if (k === "g") return stop(), ((L.S.coarse = !L.S.coarse), L.emit());
       if (k === "escape") return L.select(null);
-      if ((k === "delete" || k === "backspace") && L.selectedBoxes().length) return stop(), L.remove();
-      if (!L.selectedBoxes().length) return;
+      if ((k === "delete" || k === "backspace") && L.selected().length) return stop(), L.remove();
+      if (!L.selectedMovable().length) return;
       const s = L.snap() * (e.shiftKey ? 10 : 1);
       const d: Record<string, [number, number, number]> = { arrowleft: [-s, 0, 0], arrowright: [s, 0, 0], arrowup: [0, 0, -s], arrowdown: [0, 0, s], pageup: [0, s, 0], pagedown: [0, -s, 0] };
       if (d[k]) {
@@ -86,10 +92,15 @@ function App() {
           <div className="lv-3d">
             <Stage view={view} />
             <Views view={view} setView={setView} />
+            <ExtrasIn3D />
           </div>
           <Plan />
+          <ExtrasInStage />
         </section>
-        <Inspector />
+        <div className="lv-right">
+          <Inspector />
+          <ReviewPanel onView={(v) => setView(typeof v === "string" ? VIEWS().find((x) => x.id === v) ?? view : v)} />
+        </div>
       </main>
       <Foot />
       {paste && <PasteBox onClose={() => setPaste(false)} />}
