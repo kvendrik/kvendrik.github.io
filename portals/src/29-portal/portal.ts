@@ -324,7 +324,32 @@ export function stepBlobs(p: Portal, dt: number, time: number) {
     }
     p.blobs[i * 3 + 2] = b.r * (1 + 0.12 * Math.sin(time * (0.5 + i * 0.17) + ph * 3.1));
   }
+  // QA (pass 2): held together. Each outer ball stays within HOLD × (its radius + its anchor's) of the ball it hangs from
+  // (the top one from the upper one, the rest from the middle), so neither its wander nor a swing leaves it as a circle
+  // of its own: the top one drifted 0.7 m off the upper one on its slow loop and sat apart for seconds, still in hand
+  // (about 1 frame in 8 at rest); a landing splat flung the loose ones out to STRAY, wider than a small ball still joins
+  // the outline at, and the top one floated beside the landed portal as a ring of its own for up to 1 s. A swing still
+  // stretches the outline into trailing lobes, and a splat still puffs it out, up to this reach.
+  for (let i = 1; i < BLOBS; i++) {
+    const j = ANCHOR[i];
+    const dx = p.blobs[i * 3] - p.blobs[j * 3];
+    const dy = p.blobs[i * 3 + 1] - p.blobs[j * 3 + 1];
+    const d = Math.hypot(dx, dy);
+    const most = HOLD * (LAYOUT[i].r + LAYOUT[j].r);
+    if (d <= most) continue;
+    const ux = dx / d;
+    const uy = dy / d;
+    p.blobs[i * 3] = p.blobs[j * 3] + ux * most;
+    p.blobs[i * 3 + 1] = p.blobs[j * 3 + 1] + uy * most;
+    const away = (p.blobVel[i * 2] - p.blobVel[j * 2]) * ux + (p.blobVel[i * 2 + 1] - p.blobVel[j * 2 + 1]) * uy;
+    if (away > 0) {
+      p.blobVel[i * 2] -= ux * away;
+      p.blobVel[i * 2 + 1] -= uy * away;
+    }
+  }
 }
+const ANCHOR = [0, 0, 0, 0, 0, 1];
+const HOLD = 1.3;
 
 // Back to a fresh, round-ish blob, for a newly summoned portal.
 export function resetShape(p: Portal) {
@@ -347,7 +372,15 @@ function kickBlobs(p: Portal, out: number, along = 0, theta = 0) {
 
 // The outline, as a number that is 1 on it, below 1 inside and above 1 outside: the merged metaballs' 1/√(Σ r²/d²) (for one
 // ball, d/r), over the jelly ring's radius there. `x`, `y` in metres at size 1.
+// QA (pass 2): where the ring is drawn in (radius under 1) it shrinks the outline toward the middle instead: as a higher
+// threshold on the field it cut the necks between the balls, and the held portal, shrinking from 2.46 to 1.60 on the
+// ring's rebound, pinched into three stacked lobes for 0.4 s. Pushed out (over 1) it is as before: rounder and fuller.
+// look.ts outlineDistance draws the same.
 export function shapeAt(p: Portal, x: number, y: number) {
+  const ring = radiusAt(p, x / HALF.x, y / HALF.y);
+  const pull = Math.min(ring, 1);
+  x /= pull;
+  y /= pull;
   let f = 0;
   for (let i = 0; i < BLOBS; i++) {
     const dx = x - p.blobs[i * 3];
@@ -355,7 +388,7 @@ export function shapeAt(p: Portal, x: number, y: number) {
     const r = p.blobs[i * 3 + 2];
     f += (r * r) / (dx * dx + dy * dy + 4e-4);
   }
-  return 1 / Math.sqrt(f) / radiusAt(p, x / HALF.x, y / HALF.y);
+  return 1 / Math.sqrt(f) / Math.max(ring, 1);
 }
 
 // A point on the outline in the direction `theta` from the middle (metres at size 1).

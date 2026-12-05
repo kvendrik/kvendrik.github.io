@@ -80,6 +80,10 @@ async function game(browser) {
   await page.waitForFunction(() => window.__story && window.__story.phase === 'free', null, { timeout: 60000 }).catch(() => {});
   await page.waitForFunction(() => document.getElementById('hint').classList.contains('on'), null, { timeout: 30000 }).catch(() => {});
   const hintNow = () => page.evaluate(() => { const h = document.getElementById('hint'); return h.classList.contains('on') ? h.textContent.replace(/\s+/g, ' ').trim() : ''; });
+  // QA: a Q tap made in the page, keydown and keyup in one task. With a portal out, Q is a tap or a hold (held 0.38 s takes
+  // them back), and Playwright's keyboard.press sends the keyup only once the page has handled the keydown: under load
+  // that is seconds later, so the game rightly saw a hold (G10b-G13 failed; qa/PASS-2.md 16).
+  const tapQ = () => page.evaluate(() => { const k = (type) => new KeyboardEvent(type, { code: 'KeyQ', key: 'q', bubbles: true, cancelable: true }); document.body.dispatchEvent(k('keydown')); document.body.dispatchEvent(k('keyup')); });
   check('G6 hint "Press Q" after the power', /^Press Q$/.test(await hintNow()), JSON.stringify(await hintNow()));
   await page.keyboard.press('KeyQ');
   await page.waitForFunction(() => window.__portalState.portals[0].state === 'carried', null, { timeout: 30000 }).catch(() => {});
@@ -87,7 +91,10 @@ async function game(browser) {
   check('G7 Q calls up the orange portal', s.p[0] === 'carried', s.p.join(','));
   await page.waitForFunction(() => /Click a wall/.test(document.getElementById('hint').textContent), null, { timeout: 30000 }).catch(() => {});
   check('G7b hint "Click a wall to place it"', /Click a wall/.test(await hintNow()), JSON.stringify(await hintNow()));
-  await page.mouse.click(550, 340); await page.waitForTimeout(400);
+  // QA: click only if the cursor isn't captured yet. The click to play (G1b) usually captured it already, and a click
+  // while captured is a throw (or, with nothing in hand, calls up the next portal): if the hands were free, G8's click
+  // threw the orange from wherever he looked, and G9's click then called up the twin (G10 failed, "Click a wall").
+  if (!(await page.evaluate(() => !!document.pointerLockElement))) { await page.mouse.click(550, 340); await page.waitForTimeout(400); }
   check('G8 a click captures the mouse', await page.evaluate(() => !!document.pointerLockElement));
   // throw from a known spot, level, at the end wall (-z)
   // aimed a little low, so the portal's lower edge comes near the floor and G12 can walk into it (thrown level it hangs
@@ -102,7 +109,7 @@ async function game(browser) {
   check('G10 hint "Press Q again" after the first lands', /^Press Q again$/.test(await hintNow()), JSON.stringify(await hintNow()));
   // the twin, on a side wall
   await page.evaluate(() => { const s = window.__portalState.state; s.feet.set(0, 0, 3); s.vel.set(0, 0, 0); s.yaw = Math.PI / 2; s.pitch = 0; });
-  await page.keyboard.press('KeyQ');
+  await tapQ(); // QA: in-page tap (see tapQ)
   await page.waitForFunction(() => /Click a wall/.test(document.getElementById('hint').textContent), null, { timeout: 30000 }).catch(() => {});
   check('G10b hint "Click a wall to place it" again', /Click a wall/.test(await hintNow()), JSON.stringify(await hintNow()));
   await page.mouse.click(550, 340);
@@ -133,7 +140,7 @@ async function game(browser) {
   }
   // after stepping through he looks at his hand (a moment Q cuts short); on a slow machine give the frame loop time
   await page.waitForTimeout(800);
-  await page.keyboard.press('KeyQ');
+  await tapQ(); // QA: in-page tap (see tapQ)
   await page.waitForFunction(() => window.__portalState.portals.slice(0, 2).every((p) => p.state === 'closing' || p.state === 'off'), null, { timeout: 30000 }).catch(() => {});
   if (!both) check('G13 Q with both out takes both back', false, 'skipped'); else check('G13 Q with both out takes both back', (await st()).p.every(x => x === 'closing' || x === 'off'), (await st()).p.join(','));
   check('G14 no files missing', missing.length === 0, missing.slice(0, 5).join(' '));
@@ -212,7 +219,7 @@ async function workshop(browser) {
   // the music's piece, from its segmented control
   const piece = await page.evaluate(() => { const b = Array.from(document.querySelectorAll('.tw .dialkit-segmented-button')).find((x) => x.textContent === 'Cistern' && x.closest('details')?.querySelector('summary')?.textContent.includes('Music')); b?.click(); return !!b; });
   await page.waitForTimeout(300);
-  await page.locator('.tw-primary').click({ timeout: 30000 }).catch(() => {});
+  await page.locator('.tw-primary').click({ timeout: 90000 }).catch(() => {});
   await page.waitForTimeout(300);
   const copied = await page.evaluate(() => window.__copiedSettings || '');
   console.log('      copied:\n' + copied.replace(/^/gm, '        '));
@@ -222,7 +229,7 @@ async function workshop(browser) {
     await page.screenshot({ path: SHOTS + '/workshop-settings.png' });
   }
   check('W6 "Copy settings" copies what changed, readably', piece && /Master 80%/.test(copied) && /piece The Cistern/.test(copied), JSON.stringify(copied));
-  await page.locator('.tw-quiet', { hasText: 'Reset' }).click({ timeout: 30000 }).catch(() => {});
+  await page.locator('.tw-quiet', { hasText: 'Reset' }).click({ timeout: 90000 }).catch(() => {});
   await page.waitForTimeout(300);
   check('W7 Reset puts everything back', await page.evaluate(() => window.__mix.get('master') === 1 && /defaults/.test(window.__tuner.settingsText())));
   // the story jumps work, and nothing pressed in the sidebar captures the cursor

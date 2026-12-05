@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="/portals/v.js?v=faf55d7d92"></script>
+<title>Model Viewer</title>
+<meta name="description" content="Every model in the portal game alone in a grey studio, at the size the game shows it: orbit, light and shade it, and read its numbers.">
+<link rel="canonical" href="https://kvendrik.com/portals/workshop/models/">
+<link rel="icon" href="/portals/favicon.svg?v=0fb79e1e9a" type="image/svg+xml">
+<link rel="icon" href="/portals/favicon-32.png?v=7678f9b947" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/portals/apple-touch-icon.png?v=5fd113497f" sizes="180x180">
+<meta name="theme-color" content="#000000">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kvendrik.com/portals/workshop/models/">
+<meta property="og:title" content="Model Viewer">
+<meta property="og:description" content="Every model in the portal game alone in a grey studio, at the size the game shows it: orbit, light and shade it, and read its numbers.">
+<meta property="og:image" content="https://kvendrik.com/portals/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@kvendrik">
+<meta name="twitter:image" content="https://kvendrik.com/portals/og.png">
+<meta name="color-scheme" content="dark">
+<base href="../../">
+<link rel="stylesheet" href="workshop/models/models.css?v=37fef6bfa0">
+<style>
+/* The workshop's model viewer: its own page, one folder deeper than the workshop (<base> reaches the shared assets, as
+   the published workshop's does); the viewer and the sidebar are src/models (built into models/models.css). This
+   folder is also the workshop's models (the files beside this page); the release copies only those to the assets.
+   Its fonts, self-hosted: Inter and JetBrains Mono, SIL Open Font License 1.1. */
+@font-face{font-family:"Inter";src:url("assets/fonts/inter-latin-wght.woff2?v=f11d729bb0") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url("assets/fonts/jetbrains-mono-latin-wght.woff2?v=e7277e7145") format("woff2");font-weight:100 800;font-style:normal;font-display:swap}
+</style>
+<style>
+:root{color-scheme:dark}
+html,body{height:100%;margin:0;background:#000;overflow:hidden}
+body{color:#ededed;font:13px/20px "Inter",system-ui,-apple-system,"Segoe UI",sans-serif}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<!-- Built on the port of Codevember Day 29 "Portal" by Adam Chernick (MIT, LICENSE-codevember.txt). Every model's source and licence: the game's credits (credits.md). -->
+<script type="module" src="workshop/models/models.js?v=e5c00be6a5"></script>
+
+</body>
+</html>

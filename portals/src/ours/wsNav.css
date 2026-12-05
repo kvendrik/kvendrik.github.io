@@ -1,0 +1,64 @@
+/* The workshop's pages (wsNav.tsx): a quiet row of links in the sidebar's type, the page you are on in the bright grey
+   with a hairline under it, the others in the explanations' grey, brighter on hover. The dots between them are drawn,
+   not text, so a screen reader reads three links. */
+.ws-nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  min-width: 0;
+  font: 400 13px/20px var(--tw-font, "Inter", system-ui, -apple-system, "Segoe UI", sans-serif);
+  letter-spacing: 0;
+}
+.ws-nav-item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  /* a 32 px target, the dot in the gap */
+  height: 32px;
+  padding: 0 4px;
+  color: var(--tw-text-3, #8f8f8f);
+  text-decoration: none;
+  white-space: nowrap;
+  border-radius: 6px;
+  transition: color 0.15s ease-out;
+}
+.ws-nav-item:first-child {
+  margin-left: -4px;
+}
+.ws-nav-item + .ws-nav-item::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 50%;
+  width: 3px;
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 50%;
+  background: var(--tw-text-3, #8f8f8f);
+  opacity: 0.6;
+}
+.ws-nav-item + .ws-nav-item {
+  margin-left: 8px;
+}
+.ws-nav-here {
+  color: var(--tw-text, #ededed);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--tw-text-3, #8f8f8f);
+  text-underline-offset: 5px;
+  cursor: default;
+}
+@media (hover: hover) and (pointer: fine) {
+  a.ws-nav-item:hover {
+    color: var(--tw-text, #ededed);
+  }
+}
+a.ws-nav-item:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.8);
+  outline-offset: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ws-nav-item {
+    transition: none;
+  }
+}

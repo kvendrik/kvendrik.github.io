@@ -47,7 +47,10 @@ mk(PUB);
 const excluded = (f) => [...EXCLUDE].some((e) => f.endsWith("/" + e.replace(/^port\//, "")));
 const assetOk = (f) => !excluded(f) && !/\.(py|txt|md|orig|bak)$/.test(f) || /CREDITS.*\.txt$/.test(f);
 copy(path.join(OUT, "assets"), path.join(PUB, "assets"), assetOk);
-for (const b of [OUT, WS]) for (const d of ["models", "sounds"]) if (fs.existsSync(path.join(b, d))) copy(path.join(b, d), path.join(PUB, "assets", d), assetOk);
+// A folder of ws/ can also be one of the workshop's pages (ws/models/ is the model viewer's, beside the models): its
+// page, script and style are published with the pages (3. below), not as assets.
+const pageFile = (f) => /\.(html|js|css)$/.test(f) && fs.existsSync(path.join(path.dirname(f), "index.html"));
+for (const b of [OUT, WS]) for (const d of ["models", "sounds"]) if (fs.existsSync(path.join(b, d))) copy(path.join(b, d), path.join(PUB, "assets", d), (f) => assetOk(f) && !pageFile(f));
 
 // 2. The game.
 fs.writeFileSync(path.join(PUB, "app.js"), rewrite(fs.readFileSync(path.join(OUT, "app.js"), "utf8")));
@@ -110,7 +113,7 @@ let wh = fs.readFileSync(path.join(WS, "index.html"), "utf8");
 wh = wh.replace(/(src|href)="(?!https?:|\/|#|\.\.\/|data:)([^"]+\.(?:js|css))"/g, (m, a, f) => `${a}="workshop/${f}"`);
 fs.writeFileSync(path.join(PUB, "workshop/index.html"), page(noTitle(wh), '<base href="../">\n' +
   meta("Portals workshop", "Play Portals from the start and tune its sounds, music and feel as you go, then copy the settings.", "https://kvendrik.com/portals/workshop/")));
-// The workshop's own pages, each a folder of ws/ with an index.html (ws/timeline/): published one folder below the
+// The workshop's own pages, each a folder of ws/ with an index.html (ws/animations/, ws/models/): published one folder below the
 // workshop, sharing the same assets. Their <base> goes one level deeper (ws/<dir>/ reaches ws/ with "../";
 // /portals/workshop/<dir>/ needs "../../" to reach /portals/), their scripts and styles load as "workshop/<dir>/<file>",
 // and each keeps its own title and description. Cache busting and the privacy check below cover them as every page.
