@@ -172,6 +172,12 @@ copy(path.join(S, "port/src"), path.join(SRC, "src"), srcOk);
 copy(path.join(S, "port/test"), path.join(SRC, "test"), (f) => f.endsWith(".ts") && !/_dbg/.test(f));
 // The levels (levels/<id>.level.json): the game bundles them, and the Levels page edits them (LEVELS.md).
 if (fs.existsSync(path.join(S, "port/levels"))) copy(path.join(S, "port/levels"), path.join(SRC, "levels"), (f) => f.endsWith(".json"));
+// The studio research behind the Studio plan (research/studio/*.md), kept with the source. Only that folder: the rest of
+// research/ holds working notes that aren't for the repository.
+{
+  const studio = input("research/studio", "portals/research/studio");
+  if (studio) copy(studio, path.join(SRC, "research/studio"), (f) => f.endsWith(".md"));
+}
 // The agents' proposals (levels/proposals/<level>/<n>.changes.json, LEVELS.md "Change lists") are published too, with an
 // index the Levels page reads (levels/proposals/index.json: same-origin, and v.js adds ?v=<hash> to every fetch). A file
 // that isn't a readable change list is left out, loudly.
