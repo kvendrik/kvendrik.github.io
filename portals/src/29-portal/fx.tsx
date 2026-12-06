@@ -30,6 +30,7 @@ import {
   sin,
   smoothstep,
   step,
+  uniform,
   uv,
   varying,
   vec3,
@@ -43,6 +44,7 @@ import { clock, edgeColours } from "./look";
 import { edgePoint, extent, isOpen } from "./portal";
 import { portals } from "./portals";
 import { CISTERN, roomsBuilt, type Opening, type Room } from "./world";
+import { copyMotes, copyShafts } from "../ours/doorCopies";
 
 // The air of the hall: the low sun pouring through the four slits as shafts of lit dust, motes drifting through them,
 // and the sparks, embers and droplets thrown off the portals' edges.
@@ -116,11 +118,13 @@ export const inSun = (p: any, r: Room) => {
 // The shafts: along each pixel's ray, the stretch inside each opening's beam (the beam is a slanted box, so its bounds
 // are four pairs of planes), cut short by the scene, as lit dust that thickens and drifts. Every room's are built at load
 // and the one on show is shown, so a new room compiles nothing.
-function shaftsFor(room: Room, sceneZ: any) {
+// Port (door copies, ours/doorCopies.ts): `shift`, for a copy of the room beyond a doorway: its shafts are the room's
+// own, worked out from the eye moved back by the copy's offset (the ray and how far along it the scene is are the same).
+function shaftsFor(room: Room, sceneZ: any, shift?: any) {
   const sun = room.sun.dir;
   const colour = new THREE.Color(room.shafts.colour);
   return Fn(() => {
-    const o = cameraPosition as any;
+    const o = (shift ? cameraPosition.sub(shift) : cameraPosition) as any;
     const d = normalize(positionWorld.sub(cameraPosition)) as any;
     const dv = normalize(positionView) as any;
     const tScene = sceneZ.div(min(dv.z, -1e-4)) as any;
@@ -193,35 +197,60 @@ export function SunShafts({ room, extra }: { room: Room; extra?: Room[] }) {
         mesh.layers.set(OVERLAY_LAYER);
         mesh.frustumCulled = false;
         mesh.visible = false;
-        return { room: r, geometry, material, mesh };
+        return { room: r, geometry, material, mesh, shift: undefined as any, level: 0 };
       }),
     []
   );
-  useDispose(...parts.flatMap((p) => [p.geometry, p.material]));
+  // Port (door copies): the cistern's shafts again for each copy of it beyond its doorways (levels ±1, ±2), shown only
+  // while its copy is drawn, moved to where it stands (ours/doorCopies.ts sets both, and the offset, each frame).
+  const copies = useMemo(() => {
+    const own = parts.find((p) => p.room.name === "cistern");
+    if (!own) return [];
+    return [1, 2, -1, -2].map((k) => {
+      const shift = uniform(new THREE.Vector3());
+      const material = overlayMaterial(THREE.BackSide);
+      const mesh = new THREE.Mesh(own.geometry, material);
+      mesh.layers.set(OVERLAY_LAYER);
+      mesh.frustumCulled = false;
+      mesh.visible = false;
+      return { ...own, material, mesh, shift, level: k };
+    });
+  }, [parts]);
+  useEffect(() => {
+    copyShafts.length = 0;
+    copyShafts.push(...copies.map((c) => ({ k: c.level, mesh: c.mesh, shift: c.shift })));
+    return () => {
+      copyShafts.length = 0;
+    };
+  }, [copies]);
+  useDispose(...parts.flatMap((p) => [p.geometry, p.material]), ...copies.map((c) => c.material));
 
   useEffect(
     () =>
       overlayLink.listen((depth) => {
         const sceneZ = perspectiveDepthToViewZ(depth.sample(screenUV).r, cameraNear, cameraFar);
-        for (const p of parts) {
-          p.material.colorNode = shaftsFor(p.room, sceneZ);
+        for (const p of [...parts, ...copies]) {
+          p.material.colorNode = shaftsFor(p.room, sceneZ, p.shift);
           p.material.needsUpdate = true;
         }
       }),
-    [parts]
+    [parts, copies]
   );
   useEffect(() => {
     for (const p of parts) p.mesh.visible = p.room.name === room.name;
   }, [parts, room]);
   useWarm(
-    parts.map((p) => p.mesh),
-    (i) => parts[i].room.name === room.name
+    [...parts, ...copies].map((p) => p.mesh),
+    (i) => i < parts.length && parts[i].room.name === room.name
   );
 
   return (
     <>
       {parts.map((p) => (
         <primitive key={p.room.name} object={p.mesh} />
+      ))}
+      {copies.map((p) => (
+        <primitive key={`copy${p.level}`} object={p.mesh} />
       ))}
     </>
   );
@@ -246,8 +275,10 @@ function motesFor(room: Room, count: number, quad: THREE.BufferGeometry) {
       const lens = step(s.w, room.name === "cistern" ? 0.0 : 0.05) as any; // Port: no lens discs in the cistern
       const box = mix(float(9), float(1.4), lens) as any;
       const drift = vec3(sin(t.mul(0.07).add(s.w.mul(40))).mul(0.4), t.mul(s.w.mul(0.02).add(0.008)), sin(t.mul(0.05).add(s.x.mul(30))).mul(0.4)) as any;
+      // Port (door copies): in the cistern the lattice moves with each crossing of the door loop (`copyMotes.anchor`)
+      const eye = (dust ? cameraPosition.sub(copyMotes.anchor) : cameraPosition) as any;
       const centre = cameraPosition.add(
-        fract(s.xyz.add(drift.div(box)).sub(cameraPosition.div(box)))
+        fract(s.xyz.add(drift.div(box)).sub(eye.div(box)))
           .sub(0.5)
           .mul(box)
       ) as any;
@@ -306,7 +337,9 @@ function motesFor(room: Room, count: number, quad: THREE.BufferGeometry) {
       const scatter = hg.div(peak).mul(0.92).add(0.08) as any;
       const few = step(b.s.z, 0.16) as any;
       const near = smoothstep(0.9, 2.2, length(cameraPosition.sub(b.centre))) as any;
-      const beam = (room.name === "cistern" ? inBeam(b.centre, room) : inSun(b.centre, room).min(1)) as any;
+      // Port (door copies): dust in the copy beyond a doorway is lit by that copy's beams
+      const copyBeams = () => inBeam(b.centre.sub(copyMotes.ahead), room).max(inBeam(b.centre.add(copyMotes.ahead), room)).mul(copyMotes.on);
+      const beam = (room.name === "cistern" ? inBeam(b.centre, room).max(copyBeams()) : inSun(b.centre, room).min(1)) as any;
       const grey = vec3(0.7, 0.7, 0.68).mul(beam.mul(beam)).mul(b.s.x.mul(0.5).add(0.5)) as any;
       const r2 = uv().sub(0.5).length().mul(2) as any;
       out = varying(grey.mul(scatter).mul(few).mul(near).mul(0.11)).mul(thin).mul(exp(r2.mul(r2).mul(-4.5)));

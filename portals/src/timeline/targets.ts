@@ -7,7 +7,7 @@ import type { CurveKey } from "../ours/curve";
 import { eq, n3, type Binding, type ClipEdit, type LayerEdit, type Target, type Unit } from "./clip";
 
 // ---- making targets
-// A number on an object (CAST_TIMING.closeDur, INTRO.walkM). `fallback`: the value while the game leaves it unset (the
+// A number on an object (CAST_TIMING.closeDur, INTRO.settle). `fallback`: the value while the game leaves it unset (the
 // hand-held close's, for the placed close's own timing).
 export function num(obj: Record<string, any>, key: string, meta: { name?: string; file: string; unit?: Unit; note?: string; fallback?: () => number }): Target<number> {
   const name = meta.name ?? key;

@@ -53,7 +53,7 @@ Every layer has `id`, `name`, `color`, `note` (where it lives in the game), opti
 | `curve` | `keys` (times), `kv` (per key: each channel's value, `ease`, `tan_<channel>`) | Its keys (drag in time) over its channels, faint. Picked, the inspector shows the graph: every channel against its value, the keys on it (across: time; up and down: value), and the picked key's tangent handles. `end`: a last key the game works out (where the portal is). | The picked key's time, each channel (`angle` channels in degrees), its ease (smooth, rest, ease in, ease out, linear, own tangents) and, with own tangents, each channel's slope |
 | `audio` | `delay`, `vals.gain` | A recorded line: its own `length` (not stretched), its `words`, and the `duck` after it, shaded. | Start, Gain |
 | `marker` | `delay` | One moment, dragged. | At |
-| `ticks` | none | Read-only moments worked out from other layers (`from(e)`): footsteps from the walk move and stretch with it. `labels(e)` names each (the knife's sounds). | none |
+| `ticks` | none | Read-only moments worked out from other layers (`from(e)`; footsteps worked out from a walk would move and stretch with it). `labels(e)` names each (the knife's sounds). | none |
 
 Curve eases (`ours/curve.ts`): **smooth** is Catmull-Rom through the neighbours (×`tension`, 0.8); **rest** has no
 speed through the key; **ease in** arrives with none; **ease out** leaves with none; **linear** goes straight to and from
@@ -68,7 +68,7 @@ A field's `path` is in the layer's edit: `delay`, `dur`, `vals.<name>`, or for t
 - `angle`: radians stored, degrees shown; `words` for − and + ("right", "left").
 - `toggle`: 1 or 0.
 - `select`: `options` of `{ value, label }`.
-- `readout`: `text(l, e)`, read-only (a walk's speed and steps).
+- `readout`: `text(l, e)`, read-only (a speed worked out from a length, a count).
 - `view` ("Set from view"): `paths` to fill, `read(ctx)` what the live view shows for them (the camera's yaw and
   pitch), `hold(v, ctx)` to show a held value while you aim (a drag on the game's view, `drag` per pixel, within
   `limits`). On the picked key's frame, paused: drag the view to aim, then the button writes it into the key.
@@ -85,7 +85,8 @@ A field's `path` is in the layer's edit: `delay`, `dur`, `vals.<name>`, or for t
 - `hint(e, t, ctx)`: the on-screen hint, if the clip changes it.
 - `readsLive`: the game reads the targets every frame (the opening), so an edit replays only from where it changes;
   otherwise (the portal's clips read their timings at the press) it replays from the trigger. A layer's `triggerVals`
-  are values the trigger itself reads (where he starts).
+  are values the trigger itself reads (where he starts: the Opening's Look layer holds it, so a curve layer may
+  have them too).
 - `setup()`: make what the targets write to before the defaults are read (a copy of a gesture).
 - `apply(e, ctx)`: anything beyond the bindings (rarely needed).
 - `room` ("cistern": its own page load) and `keepOpening` (the loader and the opening left alone, for the opening's own
@@ -139,8 +140,8 @@ export const wave: Clip = {
 };
 ```
 
-The clips now: `close.ts` (50 lines), `cast.ts` (71), `closeOpen.ts` (108), `intro.ts` (177, with its map and its view
-field) and `knife.ts` (172, the Knife group's four clips: `knifeAll` "Whole sequence", `knifePickup` "Pick it up", `knifeInspect` "Look it over", `knifeStow` "Put it away"; read-only, so Copy edits never lists them: the beats (hands.js `PICKUP_BEATS`, `INSPECT_BEATS`, `STOW_BEATS`),
+The clips now: `close.ts` (50 lines), `cast.ts` (71), `closeOpen.ts` (108), `intro.ts` (127, the Opening: the black lift, the look with where he stands, the two lines, bars off and the
+hand-off; with its map and its view field; the walk and footsteps rows went with the walk-in on 5 Dec) and `knife.ts` (172, the Knife group's four clips: `knifeAll` "Whole sequence", `knifePickup` "Pick it up", `knifeInspect` "Look it over", `knifeStow` "Put it away"; read-only, so Copy edits never lists them: the beats (hands.js `PICKUP_BEATS`, `INSPECT_BEATS`, `STOW_BEATS`),
 the sounds and the camera tracks, played through the hands' trigger with the KNIFE_SFX samples timed on the timeline's
 clock), with what the portals' clips share in `common.ts` (143, with `homePose()`, where each of them starts); the
 registry, `index.ts`, is 10.

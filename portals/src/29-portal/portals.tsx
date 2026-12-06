@@ -29,6 +29,7 @@ import { DETAIL_LAYER } from "./plants";
 import { addDoorAir } from "../ours/doorAir";
 import { doorDof } from "../ours/doorDof";
 import { canGoBack } from "../ours/doorLoop";
+import { doorCopiesOn } from "../ours/doorCopies";
 import { CISTERN } from "./world";
 import { CARRY_SCALE, extent, HALF, isOpen, local, makePortal, MAX_PORTALS, partnerOf, REACH, stepPortal, through, type Portal } from "./portal";
 
@@ -68,6 +69,8 @@ const DOOR_RES: Record<QualityTier, number> = { high: 1, medium: 0.85, low: 0.7 
 // 22%, pillars 28%, ceiling 14%, floor 7% in the frame's own values: its bounce is about spent on its occlusion. So 1 on
 // every tier until it is matched on High: `__doorFill.value` tries another in the running game.)
 export const DOOR_FILL = { value: 1, flat: 1, gain: 1 };
+// Port (door copies): the portals' own lights, which the room beyond a doorway is drawn without (ours/doorCopies.ts).
+export const portalLights: THREE.PointLight[] = [];
 (globalThis as unknown as { __doorFill: unknown }).__doorFill = DOOR_FILL;
 
 function makeTarget() {
@@ -268,6 +271,8 @@ export function Portals({ edge, tier }: { edge: number; tier: QualityTier }) {
       return { u, su, main, stub, mainMesh, stubMesh };
     });
     const lights = Array.from({ length: LIGHTS }, () => new THREE.PointLight(0xffffff, 0, 7, 2));
+    portalLights.length = 0;
+    portalLights.push(...lights);
     const ghostU = ghostUniforms();
     const ghost = new THREE.Mesh(quad, ghostMaterial(ghostU, rimTex));
     ghost.layers.set(VEIL_LAYER);
@@ -398,7 +403,11 @@ export function Portals({ edge, tier }: { edge: number; tier: QualityTier }) {
       const door = p.seamless ? doorwayOf(p) : null;
       tmp.sphere.set(p.pos, door ? door.half.length() : HALF.y * REACH * s);
       const d = tmp.eye.distanceTo(p.pos);
-      const seen = tmp.frustum.intersectsSphere(tmp.sphere) && tmp.eye.dot(p.normal) - p.pos.dot(p.normal) > -0.05; // Port (perf): no clone a portal a frame
+      let seen = tmp.frustum.intersectsSphere(tmp.sphere) && tmp.eye.dot(p.normal) - p.pos.dot(p.normal) > -0.05; // Port (perf): no clone a portal a frame
+      // Port (door copies, perf): a doorway's round holds the eye as you stand in it, and so counted as seen behind you
+      // (the bottom doorway's view, drawn for nothing the moment you arrived: 42 passes a frame to 54). In a doorway, it
+      // is seen only while you look into it.
+      if (door && seen && d < tmp.sphere.radius) seen = -camera.getWorldDirection(tmp.at).dot(p.normal) > 0.05;
       // Nearer and bigger first, the one in hand above all.
       let weight = (seen ? 1 : 0.001) * (s / Math.max(d, 0.5)) * (p.state === "carried" ? 4 : 1);
       // Port: a doorway in sight always gets its view first (it reads as a doorway only with one); one behind the entry's
@@ -584,6 +593,12 @@ export function Portals({ edge, tier }: { edge: number; tier: QualityTier }) {
       const e = parts.each[p.index];
       e.u.full.value = 0;
       if (!isOpen(p)) continue;
+      // Port (door copies, owner: "Do C"): the room beyond the doorway is drawn into the frame itself (ours/doorCopies.ts),
+      // so the doorway shows no view of its own: what you walk into is what you saw.
+      if (doorCopiesOn()) {
+        e.mainMesh.visible = false;
+        continue;
+      }
       const other = partner(p);
       const door = doorwayOf(p);
       local(p, tmp.eye, tmp.at);

@@ -4,7 +4,7 @@
 // objects, particles, the slab) that keeps state between frames adds its saver here.
 import { _roots } from "@react-three/fiber";
 import { handsCtl } from "../ours/handsRig";
-import { intro, introWalk } from "../ours/intro";
+import { intro } from "../ours/intro";
 import * as THREE from "three/webgpu";
 
 const W = window as unknown as Record<string, any>;
@@ -152,12 +152,11 @@ export const SAVERS: Saver[] = [
     load: (s) => { const st = r3f(); if (st) { st.clock.elapsedTime = s.elapsed; st.clock.oldTime = s.oldTime; } }
   },
   {
-    // the opening: its clock and lines, the walk, the loader and the bars (their classes)
+    // the opening: its clock and lines, the loader and the bars (their classes)
     id: "opening",
-    save: () => ({ intro: { ...intro, from: { ...intro.from } }, walk: { ...introWalk }, load: document.getElementById("load")?.className ?? null, bars: document.getElementById("bars")?.className ?? null }),
+    save: () => ({ intro: { ...intro, from: { ...intro.from } }, load: document.getElementById("load")?.className ?? null, bars: document.getElementById("bars")?.className ?? null }),
     load: (s) => {
       Object.assign(intro, s.intro, { from: { ...s.intro.from } });
-      Object.assign(introWalk, s.walk);
       const l = document.getElementById("load"), b = document.getElementById("bars");
       if (l && s.load !== null && l.className !== s.load) l.className = s.load;
       if (b && s.bars !== null && b.className !== s.bars) b.className = s.bars;

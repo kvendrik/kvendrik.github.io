@@ -9,7 +9,7 @@ export const FPS = 60;
 
 // ---- what the timeline may change about one layer (plain JSON: saved, exported, undone)
 // `delay` its start, `dur` its length; `keys` key times (from its start; the last is its end), `vals` its other numbers
-// (a walk's distance and eases, a line's gain), `kv` each key's own (a curve key's values, ease and tangents).
+// (a line's gain, where he stands), `kv` each key's own (a curve key's values, ease and tangents).
 export type LayerEdit = { delay: number; dur: number; keys?: number[]; vals?: Record<string, number>; kv?: Record<string, number>[] };
 export type ClipEdit = Record<string, LayerEdit>;
 // The export format, and what a later "apply to the game" step would load: one clip's edits, versioned.
@@ -25,7 +25,7 @@ export type Span = { start: number; end: number; marks: Mark[] };
 // value (at load: the default), `set` writes one into the running game. `file`, `name` and `unit` write Copy edits.
 export type Unit = "s" | "m" | "m/s" | "rad" | "×" | "";
 export type Target<V = number> = {
-  name: string; // "CAST_TIMING.closeDur", "INTRO.walkM"
+  name: string; // "CAST_TIMING.closeDur", "INTRO.settle"
   file: string; // "hands.js", "intro.ts"
   unit?: Unit;
   note?: string; // where the game reads it
@@ -91,7 +91,7 @@ export type CurveLayer = Base & {
 export type AudioLayer = Base & { kind: "audio"; length: number; duck?: number; words?: string };
 // one moment
 export type MarkerLayer = Base & { kind: "marker"; label: string };
-// read-only moments worked out from the other layers (footsteps from the walk); `labels` names each (else "label n")
+// read-only moments worked out from the other layers (the knife's sounds); `labels` names each (else "label n")
 export type TicksLayer = Base & { kind: "ticks"; from: (e: ClipEdit) => number[]; label: string; labels?: (e: ClipEdit) => string[] };
 export type LayerDef = SpanLayer | KeysLayer | CurveLayer | AudioLayer | MarkerLayer | TicksLayer;
 

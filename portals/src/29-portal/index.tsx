@@ -22,11 +22,12 @@ import { land, makeLoop, portalSound, reverbRoom, step, stoneDoor, warmDoor, war
 import { isTouch, stick, touchActions, TouchControls, touchState } from "./touch";
 import { CISTERN, CISTERN_ROOM, raycast, room, ROOMS, setRoom, type RoomName } from "./world";
 import { cisternListener, cisternSound } from "../ours/cisternSound";
-import { intro, INTRO, introWalk, locked as introLocked, stepIntro } from "../ours/intro";
+import { intro, INTRO, locked as introLocked, stepIntro } from "../ours/intro";
 import * as CisternLevel from "./world";
 import * as CisternBits from "./cistern";
 import { arrivedThroughDoor, canGoBack, DOOR_PAIR, doorShake, focusThroughDoor, placeDoorPortals, resetDoorLoop, slabMesh, stepDoorLoop, wentBackThroughDoor, type Doorway } from "../ours/doorLoop";
 import { CISTERN_AMBIENCE } from "./cistern";
+import { DoorCopies } from "../ours/doorCopies";
 import { STAIRHALL_ROOM } from "./world";
 import { fadeThrough, resetStairDoor, stairDoor, STAIRHALL_AMBIENCE, stepStairDoor, throughDoor } from "./stairhall";
 import { breathFrame, breathJump, breathLand, breathStep, CROUCH, crouchStep, feelFootfall, feelFrame, feelJump, feelLand, makeFeel } from "../ours/bodyFeel";
@@ -264,8 +265,7 @@ function Scene() {
         intro.cinematic = true;
         const entry = cisternExtras().entry;
         if (entry) {
-          // right at the (sealed) doorway he will one day come back through, his back to it, facing the room (the opening
-          // walks him in from there: ours/intro.ts)
+          // 0.62 m in from the (sealed) doorway he will one day come back through, facing the room (INTRO.startFromWall)
           const n = Math.hypot(entry.normal[0], entry.normal[2]) || 1;
           state.feet.x = entry.pos[0] - (entry.normal[0] / n) * INTRO.startFromWall;
           state.feet.z = entry.pos[2] - (entry.normal[2] / n) * INTRO.startFromWall;
@@ -975,8 +975,6 @@ function Scene() {
     else if (handsCtl.marveling) wish.multiplyScalar(0.4);
     // Port: knee-deep in water, the going is slower.
     wish.multiplyScalar(wadeSlow(waterDepth(room.current.name, state.feet.x, state.feet.z, state.feet.y)));
-    // Port: the opening walks him in a few slow steps from the back wall (ours/intro.ts); the keys aren't his yet.
-    if (introWalk.stride) wish.set(introWalk.x, 0, introWalk.z);
     // Coming to a halt after the lure vanishes is a slow drift, not a stop.
     const halting = story.phase === "vanish" || story.phase === "discover";
     // Full grip on the ground; in the air, only a little, so a fling out of a portal carries.
@@ -1028,7 +1026,7 @@ function Scene() {
       const speedNow = Math.hypot(state.vel.x, state.vel.z);
       // Port (body): crouched, short steps (0.72 m); when the length changes the stride keeps its proportion, so the
       // head bob and the footsteps never jump.
-      const len = introWalk.stride || (run ? 1.7 : 1.4 + (CROUCH.stride - 1.4) * feel.crouch); // Port: the opening's slow steps
+      const len = run ? 1.7 : 1.4 + (CROUCH.stride - 1.4) * feel.crouch;
       if (len !== state.strideLen) {
         state.stride *= len / state.strideLen;
         state.strideLen = len;
@@ -1152,7 +1150,7 @@ function Scene() {
 
     // Port (body): the head bob and the breathing, driven by the stride the footsteps keep (ours/bodyFeel.ts).
     const speedXZ = Math.hypot(state.vel.x, state.vel.z);
-    const feelIn = { dt, speed: speedXZ, walk: introWalk.gait || WALK, grounded: state.grounded, run: state.sprint, phase: state.stride / state.strideLen, running: state.sprint > 0.5 && state.grounded && speedXZ > WALK * 1.1 };
+    const feelIn = { dt, speed: speedXZ, walk: WALK, grounded: state.grounded, run: state.sprint, phase: state.stride / state.strideLen, running: state.sprint > 0.5 && state.grounded && speedXZ > WALK * 1.1 };
     const bob = feelFrame(feel, feelIn);
     breathFrame(feel, feelIn, breathSound);
     tmp.euler.set(Math.max(-1.55, Math.min(1.55, state.pitch + handsCtl.pitchOffset + bob.pitch)), state.yaw, bob.roll);
@@ -1274,6 +1272,8 @@ function Scene() {
       <Rooms name={current.name} extra={EXTRA} />
       {current === CISTERN_ROOM && <CisternEars />}
       {current === CISTERN_ROOM && <SlabForTheEyeOnly />}
+      {/* Port (owner: "Do C"): the room beyond the door loop's doorways, drawn into the frame itself (ours/doorCopies.ts). */}
+      {current === CISTERN_ROOM && <DoorCopies />}
       {current === STAIRHALL_ROOM && <StairEars />}
       <Hands />
       <Swarm />

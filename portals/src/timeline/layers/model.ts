@@ -237,6 +237,7 @@ export function changedFrom(c: Clip, a: ClipEdit, b: ClipEdit, ctx: ClipCtx) {
   for (const d of c.layers) {
     const x = a[d.id], y = b[d.id];
     if (!x || !y || sameLayer(x, y)) continue;
+    if ((d.triggerVals ?? []).some((v) => !eq(x.vals?.[v] ?? 0, y.vals?.[v] ?? 0))) return 0; // (a curve's too: the opening's start)
     if (d.kind === "curve") {
       const kx = x.keys!, ky = y.keys!;
       if (kx.length !== ky.length || !eq(x.delay, y.delay)) return 0;
@@ -244,7 +245,6 @@ export function changedFrom(c: Clip, a: ClipEdit, b: ClipEdit, ctx: ClipCtx) {
         if (!eq(kx[i], ky[i]) || JSON.stringify(x.kv![i]) !== JSON.stringify(y.kv![i])) t = Math.min(t, x.delay + Math.min(kx[Math.max(0, i - 2)], ky[Math.max(0, i - 2)]));
       continue;
     }
-    if ((d.triggerVals ?? []).some((v) => !eq(x.vals?.[v] ?? 0, y.vals?.[v] ?? 0))) return 0;
     const sx = spanOf(d, a, ctx).start, sy = spanOf(d, b, ctx).start;
     t = Math.min(t, sx, sy);
   }

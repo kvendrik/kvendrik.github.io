@@ -1,5 +1,5 @@
-// Layer kind "ticks": read-only moments worked out from other layers (footsteps from the walk: they move and stretch
-// with it).
+// Layer kind "ticks": read-only moments worked out from other layers (the knife's sounds; footsteps from a walk would
+// move and stretch with it).
 import type { TicksLayer } from "../clip";
 import { keyTitle, type RowProps } from "./row";
 

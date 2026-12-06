@@ -65,6 +65,10 @@ export const postRest = { current: false };
 // The passes that draw the scene (the scene itself, and its haze and overlay layers), for the warm-up to build their
 // shaders ahead of the first frame, with the very render targets and outputs the frames will draw into (HubStage.tsx).
 export const postPasses: { current: any[] } = { current: [] };
+// Port (door copies, ours/doorCopies.ts): run once the scene pass has drawn the frame into its own buffers (colour, and
+// the depth and normals the occlusion and bounce light read), before anything reads them: the room beyond a doorway is
+// drawn into the same buffers there, so it is lit, occluded and bounced exactly as the frame itself. Inert unless set.
+export const scenePassHook: { after: null | ((renderer: any, target: any, mrt: any, camera: THREE.Camera, scene: THREE.Scene) => void) } = { after: null };
 // A scene resting on something flat, such as a page, can ask for it untouched: no depth of field and no edge smoothing, so
 // that its text comes out texel for pixel. Off unless a scene sets it, and that scene clears it when it goes. Between 0 and
 // 1, the two are mixed, for easing from one to the other.
@@ -243,6 +247,12 @@ export function Post({
     stack.outputColorTransform = false;
 
     const scenePass: any = pass(scene, camera);
+    // Port (door copies): the hook above, straight after the scene is drawn.
+    const drawScene = scenePass.updateBefore.bind(scenePass);
+    scenePass.updateBefore = (frame: any) => {
+      drawScene(frame);
+      scenePassHook.after?.(frame.renderer, scenePass.renderTarget, scenePass.getMRT(), camera, scene);
+    };
     let color: any;
     let useTemporal = false;
     const tuners: ((next: Look) => void)[] = [];
