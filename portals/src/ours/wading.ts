@@ -1,7 +1,7 @@
 // Wading in the cistern's pool, for the game (index.tsx) and the workshop's walk (shared/engine/walk.tsx `ground`):
 // slower going in the water, a wading stride instead of a footstep, a plunge stepping or dropping in, rings on the water
 // at every stride and a trail of small ones while moving, and the water stirred by the legs.
-import { CISTERN, inPool, inStairPool, STAIRHALL } from "../29-portal/world";
+import { CISTERN, inPool, inStairPool, STAIRHALL, styleNamed } from "../29-portal/world";
 import { plunge, wade, wadeStir } from "../29-portal/sound";
 import { addWake, updateWakes } from "./wakes";
 import type { WalkGround } from "../shared/engine/walk";
@@ -10,7 +10,8 @@ import type { WalkGround } from "../shared/engine/walk";
 export function waterDepth(roomName: string, x: number, z: number, feetY: number) {
   // (The stair hall's pools too.)
   if (roomName === "stairhall") return inStairPool(x, z, -0.05) ? Math.max(0, STAIRHALL.water - feetY) : 0;
-  if (roomName !== "cistern" || !inPool(x, z, -0.05)) return 0;
+  // (the studio: by the room's style, a level's own; a level without the cistern's pool has none: CISTERN.pool far away)
+  if (styleNamed(roomName) !== "cistern" || !inPool(x, z, -0.05)) return 0;
   return Math.max(0, CISTERN.water - feetY);
 }
 

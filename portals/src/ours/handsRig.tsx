@@ -7,11 +7,14 @@ import { useEffect, useMemo, useRef } from "react";
 import { suspend } from "suspend-react";
 import * as THREE from "three/webgpu";
 import { loadGltfJson } from "./gltfLoad";
+import { asset } from "../shared/assets";
 import * as TSL from "three/tsl";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 // @ts-expect-error plain JS module
 import { createHands } from "./hands.js";
+import { CHOICES } from "./choices.data";
+import { onTable } from "../shared/data/table";
 // @ts-expect-error plain JS module
 export { CAST_TIMING } from "./hands.js"; // the cast and close timing, one place (hands.js)
 
@@ -79,13 +82,16 @@ export const storyCtl = { skip: () => {}, restart: () => {}, phase: () => "seek"
 // While set, the dev panel says whether a portal is held (the game otherwise decides).
 export const devHold = { on: false };
 
-// Which sound design plays with finding the power (swarm.tsx): A "Light" or B "Fire". Remembered per viewer.
+// Which sound design plays with finding the power (swarm.tsx): A "Light" or B "Fire". The game's is data/choices.json
+// (choices.data.ts; DATA.md); a viewer's own pick, remembered in their browser, wins. The workshop's Choices section edits
+// the file's through the studio's override layer, and that becomes the viewer's pick (none, when it is the file's).
 export const powerSound = {
   get(): "A" | "B" {
     try {
-      return localStorage.getItem("power-sound") === "B" ? "B" : "A";
+      const v = localStorage.getItem("power-sound");
+      return v === "A" || v === "B" ? v : CHOICES.live.powerSound;
     } catch {
-      return "A";
+      return CHOICES.live.powerSound;
     }
   },
   set(v: "A" | "B") {
@@ -96,6 +102,15 @@ export const powerSound = {
     }
   }
 };
+
+onTable("choices", () => {
+  try {
+    if (CHOICES.live.powerSound === CHOICES.bundled.powerSound) localStorage.removeItem("power-sound");
+    else powerSound.set(CHOICES.live.powerSound);
+  } catch {
+    /* not remembered */
+  }
+});
 
 export const handsCtl = {
   hands: null as HandsApi | null,
@@ -114,6 +129,10 @@ export const handsCtl = {
   async playDiscover(alongside?: () => void, designed = true, recorded = true) {
     const hands = this.hands;
     if (!hands) return;
+    // the moment the power is found, as the game plays it (data/choices.json powerMoment): "discover", the designed one;
+    // A or B, one of the two quieter "What is this?" (the workshop's options)
+    const moment = CHOICES.live.powerMoment;
+    if (moment !== "discover") return this.playWhatIs(moment);
     const token = ++this.momentToken;
     if (designed && recorded) await decodeAll(DISCOVER_SFX.map((s) => s.url));
     if (token !== this.momentToken) return; // skipped or stopped while its sounds were loading
@@ -255,7 +274,7 @@ export function Hands({ fromCamera = false, visible = true, knife = handsOptions
     // The procedural hands are the default (the user's choice); the scanned hand only with "scanned" in the address.
     if (!wantScanned()) return null;
     try {
-      return await Promise.all([loadGltfJson("models/rigged_hand.gltf.json"), loadGltfJson("models/rigged_hand.gltf.json")]);
+      return await Promise.all([loadGltfJson(asset("model:rigged-hand")), loadGltfJson(asset("model:rigged-hand"))]);
     } catch (e) {
       console.warn("Hand model not loaded; using procedural hands", e);
       return null;
@@ -267,7 +286,7 @@ export function Hands({ fromCamera = false, visible = true, knife = handsOptions
     const say = (m: string) => ((window as unknown as { __knifeStatus?: string }).__knifeStatus = m);
     try {
       say("fetching the model");
-      const g = await loadGltfJson("models/knife_ceremonial.gltf.json");
+      const g = await loadGltfJson(asset("model:knife"));
       say("model loaded, building");
       return g;
     } catch (e) {

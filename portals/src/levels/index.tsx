@@ -11,7 +11,7 @@ import * as L from "./store";
 import { Plan } from "./plan";
 import { Bar, Foot, Inspector, Outline, PasteBox, useStore } from "./ui";
 import { ReviewPanel } from "./review";
-import { ExtrasIn3D, ExtrasInStage } from "./extras";
+import { ExtrasIn3D, ExtrasInStage, HookPanels } from "./extras";
 import { playing } from "./tools";
 import { Stage, type View } from "./view";
 
@@ -20,14 +20,19 @@ import { Stage, type View } from "./view";
 const OVER: View = { id: "over", label: "The hall from high up", position: [1.5, 9.3, 9.2], target: [1.5, 1.2, -3.5], fov: 70 };
 
 // (M6: the level's own views when it has them, `views` in the file, edited on the page: storyUi.tsx)
-const VIEWS = (): View[] => [OVER, ...((L.S.level.views as View[] | undefined) ?? CISTERN_VIEWS)];
+// (the studio: another level without views of its own has only the one from high up, over its start)
+const VIEWS = (): View[] => [L.S.level.id === "cistern" ? OVER : overOf(), ...((L.S.level.views as View[] | undefined) ?? (L.S.level.id === "cistern" ? CISTERN_VIEWS : []))];
+function overOf(): View {
+  const s = L.S.level.room.start.feet;
+  return { id: "over", label: "From high up, over the start", position: [s[0] + 6, s[1] + 9, s[2] + 9], target: [s[0], s[1], s[2] - 4], fov: 60 };
+}
 
 function Views({ view, setView }: { view: View; setView: (v: View) => void }) {
   useStore();
   return (
     <label className="lv-views">
       <span className="lv-dim">View</span>
-      <select value={view.id} onChange={(e) => setView(VIEWS().find((v) => v.id === e.target.value) ?? OVER)} aria-label="Camera view">
+      <select value={view.id} onChange={(e) => setView(VIEWS().find((v) => v.id === e.target.value) ?? VIEWS()[0])} aria-label="Camera view">
         {VIEWS().map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
       </select>
     </label>
@@ -81,7 +86,7 @@ function useLoaderInView() {
 function App() {
   useKeys();
   useLoaderInView();
-  const [view, setView] = useState<View>(OVER);
+  const [view, setView] = useState<View>(VIEWS()[0]);
   const [paste, setPaste] = useState(false);
   return (
     <div className="lv-app">
@@ -100,6 +105,7 @@ function App() {
         <div className="lv-right">
           <Inspector />
           <ReviewPanel onView={(v) => setView(typeof v === "string" ? VIEWS().find((x) => x.id === v) ?? view : v)} />
+          <HookPanels />
         </div>
       </main>
       <Foot />

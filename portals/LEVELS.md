@@ -30,7 +30,8 @@ Build: `npx esbuild src/levels/index.tsx --bundle --format=esm --outfile=ws/leve
 
 ```jsonc
 {
-  "format": "portals-level", "version": 1, "id": "cistern", "label": "Cistern", "note": "…",
+  "format": "portals-level", "version": 1, "id": "cistern", "label": "Cistern", "style": "cistern", "note": "…",
+  // style: its look ("Styles" below); stage (optional): Plan … Ready ("The level registry")
   "grid": { "snap": 0.05, "major": 0.5, "coarse": 1 },        // the editor's snapping (5 cm, lines every 50 cm; 1 m)
   "room": { "name": "cistern", "inside": {…}, "start": {…}, "sun": { "dir": [0.22, 1, 0.34], … }, "fill": {…},
             "bounce": {…}, "lamps": [ { "id": "lamp-collapse", "pos": […], "colour": "#ffc890", "intensity": 12.8, "note": "…" }, … ],
@@ -134,6 +135,16 @@ Build: `npx esbuild src/levels/index.tsx --bundle --format=esm --outfile=ws/leve
 | `routeSim.ts`, `routes.tsx` | (M5) the route checks (test/routes.ts's sim, as a generator run in slices) on the page: the panel, the foot badge, a route drawn on the plan and in 3D |
 | `play.tsx` | (M6) Play: the game's own Scene in the page's canvas, Esc back |
 | `storyUi.tsx` | (M6, M9) the outline's Story section, the inspector of a spot, view, link or trigger, them on the plan (drag) and in 3D, Place in view |
+| `studio.tsx`, `studio.css` | (the studio) the level picker and New level; the blockout strip (Draw room, Push/pull, Doorway, Ruler, Play here, Metrics) and its parts on the plan and in 3D; duplicate ×N, mirror, align, distribute, snap in the inspector; a group's hide, solo, lock; the budget bar; the hook panels |
+| `templates.ts` | (the studio) New level's templates (Blank, Room, Copy of…), ids, and what can't go (`mandatoryProblem`, `keptIds`). Pure data |
+| `blockout.ts` | (the studio) the blockout operations on a level: `drawRoom`, `pushFace`, `cutDoorway`, `duplicateN`, `mirrorCopy`, `align`, `distribute`, `snapProp`, `snapLamp`; the style's kit (`STYLE_KIT`). Pure data |
+| `simBody.ts` | the game's walking as one body in a room of boxes (moves by `29-portal/movement.ts`, throws by the game's `raycast` and `landing()`): the route checks, the recorded checks and the solver all move by it |
+| `solver.ts`, `solver.worker.ts` | the reachability solver and its Web Worker (built to `ws/levels/solver.worker.js`); "The solver" below |
+| `checks.ts` | recorded checks: their format, the play revision (`playRev`), replaying them. Pure |
+| `gate.ts` | the stages' gate: Played, Ready, linkable. Pure |
+| `checksUi.tsx`, `checks.css` | on the page: the Solver and Checks-and-stage panels (hook panels), the overlays and route on the plan, recording Play, Save as check, the "not played yet" banner; `window.__levelsSolver` |
+| `metrics.ts` | (the studio) the movement overlays from the game's walking (`arcFrom`, `flingSpeed`, `JUMP_UP`, `flatJumps`), the ruler's words, the budget (`BUDGET`, `budgetOf`) |
+| `hooks.ts` | (the studio) the hook points for parts built apart: the panel slot, Play's recorded path, the stage ("Hook points" below) |
 
 - **Look** draws the room as the game does. It is built again about a second after you stop editing (never mid-drag);
   until then the pieces changed since it was drawn show as grey stand-ins, and removed ones as red lines. On this
@@ -182,8 +193,118 @@ Build: `npx esbuild src/levels/index.tsx --bundle --format=esm --outfile=ws/leve
   drag the volume on the plan, its corner to size it; in the inspector its height, when, looking where, how often, and
   its actions: a line or a moment, with Try to hear it now and "Open in Animations" for a clip). "Place in view" puts
   the picked spot or trigger on the next floor you click in the 3D view.
+- **The studio**: the level picker, New level, the blockout tools, Play from here, Metrics, the budget: "The studio" below.
 - Not yet: Before/after on a held key (Try it does the job);
   a pin's text in the 3D view (its number shows there, the text in the panel).
+
+## The level registry
+
+`levels/index.json` lists every level of the game, one a line (so a diff shows the level that changed), written by
+`indexText` (`src/ours/levels.ts`):
+
+```jsonc
+{ "format": "portals-levels", "version": 1, "start": "cistern", "note": "…",
+  "levels": [
+    { "id": "cistern", "label": "Cistern", "style": "cistern", "stage": "Polish", "hidden": false, "links": [] },
+    { "id": "stair-hall", "label": "The stair hall", "style": "cistern", "stage": "Blockout", "hidden": true, "links": [] } ] }
+```
+
+- **A level is 1 to 3 rooms in one file**; a longer journey is several levels, linked (later: `links`, a chain first,
+  `{ from: "cistern:exit", to: "stair-hall:entry" }`; nothing reads them yet, and nothing in the studio stands in their
+  way).
+- **The game bundles every level file** (`bundledLevel(id)`: esbuild takes `levels/*.level.json` by a pattern), so a new
+  level is one file and one line, no fetch, no CSP change. It opens in `start` (the cistern), which plays exactly as
+  before. **Any level plays by its id in the address: `?level=<id>`** (main.tsx: `levelFromAddress`, then
+  `levelSlot.ts putLevel` before anything is built). An unknown id, or none, is the cistern.
+- **`hidden: true`**: the level ships but the game never leads to it; only `?level=<id>` plays it. Every new level is
+  hidden until the owner says it is ready. (Its file is in the public bundle all the same: hidden is not secret.)
+- **One level slot.** The game has one level in play at a time, in world.ts's `CISTERN_ROOM` and `CISTERN` (named for
+  the first level; they hold whichever is in play). `levelLive.ts fillRoom(level)` fills them in place (the room's name
+  becomes the level's id, its style, boxes, light, air, start), `applyLevelLive` the spots (a level without the
+  cistern's spots gets ones derived from it: `spotsFor`; the code's cistern spots it lacks are put far away, so the
+  cistern's own content never shows up there), `levelStory.ts` the spots, door loop and triggers. The Levels page edits
+  the level in the same slot. Switching levels on the page saves, sets `#level=<id>` and reloads (fresh module state).
+- `stage`: Plan → Blockout → Played → Look → Light → Sound → Polish → Ready (`STAGES`), in the file and in its index
+  line; the inspector's empty state sets it. The Ready gate (the solver's) reads it.
+
+## Styles
+
+A level's `style` (`"cistern"`, the one style so far; `STYLES` in `src/ours/level.ts`) is its **look**: the stone and
+its wear, the puddles' and pool's wetness and reflections, the sky in the holes, the clouds, the leaves, the light's
+softness, the doorway air, the wading, the cistern's sound (drips, its ears). Every place the game asked "is this the
+cistern room?" for a look now asks `styleOf(room) === "cistern"` (`world.ts`: `styleOf(r) = r.style ?? r.name`; files:
+room.tsx, fx.tsx, doorAir.ts, wading.ts, plants.ts, the sound's mounts in index.tsx). So a new level in the cistern style
+gets the cistern's look, light, air, water and sound.
+
+What is **content**, not look, follows what the level holds (`levelHas(level)` in `levelLive.ts`): the side chamber
+(a `special:side-chamber` piece), the door loop and its door copies (a seamless-pair link), the entry slab (an
+`entryDoor` tagged piece), the lure (`spots.lure`). The opening plays only in the start level (`isStartLevel`). The
+dressing by code (moss, the cistern's own plants and pipes, its env props) stays the cistern's by its id; a copy of the
+cistern keeps its pieces, lamps and props but not that code-placed dressing.
+
+A second style is: its entry in `STYLES`, its kit in `blockout.ts STYLE_KIT` (wall and slab thickness, a room's height,
+a doorway's size), and its branches where the look is chosen (search `styleOf(`).
+
+## The studio: New level, the blockout tools, Play from here
+
+**The level picker** (the level's name in the bar): every level of the registry and those made in this browser, with
+their style, stage, hidden, "made here" and "edited here"; click one to open it (the page saves and reloads on it).
+**New level…** opens the dialog:
+
+- **Blank**: a 20 × 20 m floor under the sky, where you start (south, facing north) and one doorway out (a short wall
+  with a doorway and its stair, on the north). Draw your rooms on it.
+- **Room**: a closed 12 × 10 m room, 5 m high, of the style's kit pieces (floor, four walls, a roof slab with a hole for
+  the sun), a doorway in on the south and one out on the north, each with its stair outside.
+- **Copy of…**: any level as it stands, under a new id (its room renamed).
+
+Its name gives its id (lower case, a letter first, letters, digits and dashes; not a room's name, not taken); the
+style (one so far). **Where you start (`room.start`), the way in (`spots.entry`) and the way out (`spots.exit`) are in
+every level and can't go**: an edit that loses one, or deletes a doorway's stair (`keptIds`), is refused and the foot
+line says why. They move like anything else.
+
+A level made here lives in this browser (`portals-levels-new` remembers it was made here and how it was made;
+`portals-levels` its working copy; `portals-levels-open` the level open last). **To send it:** Copy for Claude sends the
+**whole level** and how to add it (over 8,000 characters it saves `<id>.level.json` instead); File → Export saves the
+file. **To add it (an agent):** `node tools/addLevel.cjs <the file or the pasted text> --write` from `port/` (build:
+`npx esbuild tools/addLevel.ts --bundle --platform=node --format=cjs --alias:three/webgpu=three --outfile=tools/addLevel.cjs`).
+It checks the level (it builds, has its start and ways in and out, a free id), writes `levels/<id>.level.json` through
+the one writer and adds its line to `levels/index.json`, hidden; without `--write` it is a dry run. Then build the game
+and the Levels page and check it at `?level=<id>` and on the page. After that the owner's edits to it travel as change
+lists like the cistern's.
+
+**The blockout strip** (over the 3D view, under the paint strip). Axis-aligned boxes only; every tool is an edit of the
+level file (one undo step, kept, exported, a change list).
+
+| Tool | Key | What |
+| --- | --- | --- |
+| Draw room | R | drag a rectangle on the plan (0.5 m snap, 1 m on the coarse grid): the room's floor (left out where a floor already lies under it at that height), four walls of the style's wall kit, the roof of its slab kit; its group `room-N`; the level's `inside` grows to hold it |
+| Push/pull | U | drag a face in the 3D view along its normal (the face under the pointer is outlined): a drawn room's wall moves out or in and takes its room with it (the walls either side, the roof, the floor, and the stairs, openings and spots along that wall); any other box or wall/slab/cornice kit face sizes that piece |
+| Doorway | C | click a wall in the 3D view or on the plan: a doorway of the style's size cut in it (the wall split either side and over it; the first part keeps the wall's id); ⇧-click: a window (a sill 1 m up) |
+| Ruler | T | drag on the plan: the distance in metres, run-jumps and walk-jumps |
+| Play here | H | Play from the cursor (the last spot you pointed at, the cross on the floor), facing the way the camera faces, the power already yours. Esc comes back to editing **with the camera where it was**; a fall (under −8 m) drops back to editing with the cursor where you last stood |
+| Metrics | M | at the cursor, facing the camera's way, by the game's own walking (`simBody.ts`, the numbers in `movement.ts`): the walk-jump and run-jump arcs (green, orange: where they land against the real boxes), the step-up (0.36 m) and jump-up (1.61 m) rings, the fling out of a wall portal from a drop of N m (violet; √(2gh), at least 2.2 m/s); on the plan, the two jumps' reach and the arcs. "A portal fits here" is the Fit ghost (F) |
+
+Esc goes back to Select. **In the inspector**, under the picked pieces: duplicate ×N (along x, z or up, each its own size
+plus a gap on from the last), mirror (a mirrored copy across the cursor's x or z; box, wall, slab, cornice, pier and prop
+pieces), align (min, middle, max on the axis chosen) and distribute (three or more), snap (props down onto the floor
+under them; a picked lamp 0.4 m off the nearest surface). **In the outline**: search by id, kit, kind, group, tag or
+note (words all match); beside each group **hide**, **solo** (only it) and **lock** (shown, not picked): on the plan
+and in Blockout; Look draws the whole level. **The budget** (the foot line): boxes, draw calls (estimated), lamps and
+props against limits set from the cistern's own numbers with room to spare (700 boxes, 90 draw calls (the cistern
+measures about 70; the estimate gives it 71), 8 lamps, 40 props); amber past 80 %, red past the limit.
+
+## Hook points (for parts built apart from the page)
+
+`src/levels/hooks.ts`; on the page `window.__levelsHooks`.
+
+- **A panel slot**: `addPanel({ id, label, render, open? })` puts a collapsible panel in the right-hand column under the
+  review, in the order added (`render` is React; it may use the store). Adding the same id again replaces it.
+- **Play's recorded path**: every Play (Play, ⇧Play, Play from here) is recorded: `{ level, rev, from, path, t, ended,
+  power }`, the feet every 0.1 s while the game is live, `ended` "stopped" or "fell". `onPlayEnded(f)` hears each run;
+  `lastRun()` is the last.
+- **The level's stage**: `stageOf()`, `setStage(s)` (an edit of the file's `stage`, undone and exported like any other;
+  the inspector's stage select goes through it). `setStageGate(f)`: the Ready gate (`checksUi.tsx`) may refuse a stage,
+  `f(stage)` returning why (the foot line says it, the stage stays).
 
 ## Kits, the side chamber, props, lamps and dressing (M4, M7, M8)
 
@@ -339,15 +460,136 @@ delete it in the panel. Pins live in this browser with the open proposal (`porta
   undone; any edit, undo or redo ends it. **Accept all**: every open change, one undo step; conflicts stay.
 - **Close** leaves what was accepted in the working copy. Copy for Claude then sends it, with what was kept.
 
+## The solver, recorded checks, stages and the gate
+
+What proves a level plays, without anyone playing it, and what proves it was played.
+
+### The solver (`src/levels/solver.ts`)
+
+A reachability solver over the level's boxes. It answers: can the exit be reached from the start, by how few portal
+shots, by which route, and which places can't be reached or are soft-locks (reached, but with no way on to the exit).
+The Levels page runs it in a Web Worker (`solver.worker.ts`, built beside `levels.js`) a moment after every change that
+touches play. `tools/solve.ts` runs the same code on the command line.
+
+- **It moves by the game's own code.** `src/levels/simBody.ts` is the game's walking as one body in a room of boxes
+  (it was the inside of `routeSim.ts`): the same axis-by-axis collision with step-up, the same air control, the same
+  crossing of a portal (speed kept and turned, at least 2.2 m/s out). Its numbers are `src/29-portal/movement.ts`,
+  which the game imports too. The portals are thrown with the game's `raycast` and `landing()`. Nothing is copied.
+- **Cells.** Walkable tops on a 0.25 m grid: where the body's footprint (radius 0.3) stands with its height clear above.
+  Neighbours within the step-up (0.36 m) are walked between. Connected cells make a *place* (a region).
+- **Free moves** (cost 0): walks; drops (one way); jumps. A jump is tried only where the running jump's envelope could
+  reach (measured once by simulation), and is kept only if a simulated jump lands there.
+- **Portal moves** (cost 1 pair, 2 shots). Portal spots are sampled every metre on every face that takes one. A place
+  sees a spot if a ray from an eye in it (a 1.5 m lattice) hits that face there. The ways in are the place's own faces
+  you can walk, run or fall into, with the speed each gives: walked into a wall at 2.2, 4.2 or 7 m/s, stepped onto a
+  floor portal, or fallen into one from a height (√(2gh), with or without a jump). Coming out of each spot at each of
+  those speeds is simulated and lands somewhere. A cheap ballistic guess first skips the outcomes that can't be new.
+- **The search** is a 0-1 breadth-first search over places: the fewest portal pairs to every place, the exit's among
+  them. A place the exit can't be reached from has all its moves worked out before it is called a soft-lock.
+- **What it doesn't model** (the game has them; a route that needs one is not found): crouching under things, wading,
+  the funnel that steers you to a wall portal's middle, the door loop's seamless pair, and re-using a portal already
+  placed (each move is a fresh pair). Corners of plinths under 0.25 m² of standing room are *specks*: counted, not
+  claimed either way. A sim that teleports the body more than a metre in one frame is thrown out and reported as a
+  possible movement glitch (the warning names the place).
+- **Speed:** about 0.7 s for the cistern on this machine with nothing else running (1.1-2 s with the other workers
+  building: about 1 ms a simulation, 1.3k simulations); the Gym, which is open, about 1.5 s.
+
+The result (`SolveResult`): `exit` (`found`, `reachable`, `pairs`, `shots`, `zeroPortal`), `route` (walk, jump, drop and
+portal legs, each portal leg with where the exit portal is seen from, the way in and where you land), `unreachable` and
+`softlock` (cells, for the overlays) and `regions` (named by what they stand on: "gallery 4.4 m"), `moves` (every portal
+move found from the places the player reaches), `warnings`. `probes: [{ name, at }]` asks for every free and portal move
+from the place at each point (the tests use it).
+
+On the page, the **Solver** panel (a hook panel) says whether the exit is reachable and in how many shots, warns when it
+is reachable with no portal at all, lists the unreachable places and soft-locks; the plan shows them red and amber and
+draws the route (walks, the aim at the exit portal dashed, the way in blue, the way out orange).
+
+**For agents:** after changing a level, from `port/`:
+
+```sh
+npx esbuild tools/solve.ts --bundle --platform=node --format=cjs --alias:three/webgpu=three --outfile=tools/solve.cjs
+node tools/solve.cjs levels/<id>.level.json [--moves] [--json] [--no-checks] [--cell 0.25]
+```
+
+It prints the answer, the route, the unreachable places and soft-locks, the recorded checks replayed and the gate, and
+exits 1 when the exit can't be reached or a check fails. `--moves` lists every portal move found: read them against the
+routes the level means to have; a move nobody meant is a possible unintended solution. Say so to the owner; don't
+"fix" the level unasked.
+
+### Recorded checks (`src/levels/checks.ts`)
+
+A level's `checks` are runs that must still play, stored in its file (after `pieces`), each against the level's **play
+revision**: `playRev(level)`, a hash of only what play depends on (the boxes, which faces take a portal, the start, the
+room's inside, the exit). A change of light, look or sound keeps it; a moved box makes a new revision.
+
+- `kind: "run"`: `start` { feet, yaw }; `path` flat [t, x, y, z, flags, …] with flags `JUMPED` 1 (pressed here),
+  `THROUGH` 2 (the first point after a portal), `RAN` 4, `AIR` 8, `COAST` 16 (no keys on the way here: agents' flings);
+  `shots` [{ t, index, eye, at, size, pos }]; `through` [{ t, index }]; `gone` [{ t, index }]; `goal` "exit" or
+  { min, max }; `expect` "reach" (default) or "miss"; `secs`.
+- `kind: "throw"`: from `eye` at `at`: `expect` "lands" (with `minSize`, `maxSize`) or "refused".
+- `by`: "play" (recorded on the page) or "agent".
+
+**Replayed** in the game's walking (`replay`, `replayAll`): the body follows the path point to point (a take-off point
+within a frame), jumps where it jumped, steers into the portal it went through, and throws each shot from where it is
+toward where the portal landed (it must land within 60 cm of it). A run with `expect: "miss"` passes when its goal is
+not reached. The page's worker, `tools/solve`, `test/routes.ts` (every level's checks after the 56 routes) and
+`tools/check.mjs` replay them.
+
+**Recording:** every Play on the page is recorded from the game's state and its events (`portal:thrown`,
+`portal:through`, `portal:closed`): the start, the feet each frame thinned to every 0.15 s plus each event, how it moved.
+A run from the level's start that gets through the exit can be saved from the **Checks and stage** panel with
+**Save as check**: it goes into `checks` with the current revision, `by: "play"`. A run from Play from here can't be
+saved. A Play run that ends short of the exit is kept until the next Play but can't be saved.
+
+### Stages and the gate (`src/levels/gate.ts`)
+
+`stage`: Plan → Blockout → Played → Look → Light → Sound → Polish → Ready (in the file and its line in
+`levels/index.json`).
+
+- **Played** is reached by saving a clear run recorded in Play on the current revision (Save as check sets it). Every
+  stage from Played on is refused without one.
+- **Ready** (and, later, being linked from another level: `linkProblem`) is refused unless the solver finds the exit
+  **and** a run recorded in Play on the current revision passes when replayed.
+- Going back down is always allowed. The page asks the gate through `hooks.ts setStage` (the inspector's stage line and
+  the panel's both); a refusal says why in the foot line.
+- In Look mode, a level not played on its current revision shows the banner **"Blockout not played yet"** over the view.
+- `tools/check.mjs` (check `levels-play`, `tools/checks/40-levels.mjs`): every level's exit reachable and every
+  recorded check passing (errors), a level at Ready without what Ready needs (error), unreachable places, soft-locks, a
+  stage past Played with no run on this revision, an exit reachable with no portal (warnings; a hidden level: a note).
+
+### The Gym (`levels/gym.level.json`)
+
+A hidden level (`?level=gym`, `#level=gym` on the page), style cistern, of the movement's limits, each a pair just
+either side of it, in lanes walled apart. Made by `tools/gym.ts`, which measures each limit with the checks' own replay
+(take-off points every 1 cm, the best of them), sets the pair by a margin and writes the file with its checks:
+
+| Pair | Possible | Impossible | Limit measured |
+| --- | --- | --- | --- |
+| Step, walked onto | 0.34 m | 0.40 m | the step-up, 0.36 m (`movement.ts`) |
+| Ledge, running jump | 1.83 m | 1.99 m | 1.91 m (jumped right at the face) |
+| Gap between platforms 2.5 m up, running jump | 7.37 m | 7.87 m | 7.62 m |
+| Wall for a portal (throws) | 2.53 m wide (whole, 1.6), 1.44 (1.0), 0.91 (0.6), 0.67 (0.42) | 0.61 m (refused) | portal.ts `HALF`, `SIZES.min`, a 6 cm margin |
+| Fling: off a 3 m tower into a floor portal, out of a wall over a pit | 5.61 m | 7.72 m | 5.91 m holding forward, 7.42 m coasting |
+
+`test/gym.ts` replays every one (and the solver must agree on the ledges and the gaps), so a movement change that moves
+a limit fails a test. After a deliberate movement change: `node tools/gym.cjs --write` (it remeasures and rewrites the
+file and its checks), then `node tools/addLevel.cjs levels/gym.level.json --replace --write`, and say which limits moved.
+The limits are at the simulation's fixed 60 steps a second; the game's frame time varies, so a real jump at the edge of
+a limit can go either way.
+
 ## Checks
 
 | Check | Command (from `port/`) |
 | --- | --- |
 | The file builds the code's cistern exactly, and writes back byte for byte; the kits (M4: one piece moved moves only its boxes); the props and puddles are the code's; dressing by piece (M7) | `npx esbuild test/level.ts --bundle --platform=node --format=cjs --alias:three/webgpu=three --outfile=test/level.cjs && node test/level.cjs` |
-| Routes | `test/routes.ts`, must be 56/56 (it drives `src/levels/routeSim.ts`, the same sim the page runs) |
+| Routes | `test/routes.ts`, must be 56/56 (it drives `src/levels/routeSim.ts`, the same sim the page runs), then every level's recorded checks |
 | The weird line, the trigger against the code it replaced (M9: every line, frame, delay and mix the same over scripted frames) | run once when it moved; the harness (old doorLoop.ts against `ours/levelStory.ts`) is kept with the worker's notes, not in the repo |
 | Regression | `tools/bslot.sh node tools/regress.js game` and `cistern` |
+| The studio: the registry and the index's form, the style, each New level template (loads, has its start and ways in and out, builds, plays: stands at its start and walks out of its exit doorway), the blockout tools, the store's guard, the movement overlays, the budget; the cistern unchanged after another level was in the slot | `npx esbuild test/studio.ts --bundle --platform=node --format=cjs --alias:three/webgpu=three --outfile=test/studio.cjs && node test/studio.cjs` |
 | Change lists: the round trip, conflicts, the review loop on the store, every proposal applies and builds, the apply tool | `npx esbuild test/changes.ts --bundle --platform=node --format=cjs --alias:three/webgpu=three --outfile=test/changes.cjs && node test/changes.cjs` |
+| The solver against the cistern's known routes (each route found as a move, every "out of reach" agreed), the moves the routes don't have listed, the play revision | `npx esbuild test/solver.ts --bundle --platform=node --format=cjs --alias:three/webgpu=three --outfile=test/solver.cjs && node test/solver.cjs` |
+| The Gym: every limit's pair replayed, the solver agreeing | `npx esbuild test/gym.ts --bundle --platform=node --format=cjs --alias:three/webgpu=three --outfile=test/gym.cjs && node test/gym.cjs` |
+| Every level solves and its recorded checks pass; the Ready gate | `node tools/solve.cjs levels/<id>.level.json` (one level), `node ../tools/check.mjs --only levels-play` (all) |
 
 `tools/levelDump.ts` made the file from `cisternFromCode()` once; `tools/levelKits.ts` (M4), `tools/levelProps.ts` and
 `tools/levelPuddles.ts` (M7) changed it once each. They are kept as the record of where the ids came from; each refuses

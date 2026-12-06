@@ -6,7 +6,9 @@ import * as L from "./store";
 export type Pick = { kind: "start" | "lure" | "view" | "trigger" | "link"; id: string } | null;
 export const T = {
   // select: click picks a piece; paint: click paints it (takes or refuses a portal), the whole piece or one face
-  tool: "select" as "select" | "paint",
+  // (the studio's blockout tools, studio.tsx: draw a room on the plan, push or pull a face in the 3D view, cut a doorway
+  // in a wall, measure on the plan)
+  tool: "select" as "select" | "paint" | "draw" | "push" | "cut" | "ruler",
   brush: "refuses" as "takes" | "refuses",
   face: false,
   // the "would a portal fit here" ghost under the cursor in the 3D view, at this size (the game's portal size: 1.6 is a
@@ -19,8 +21,19 @@ export const T = {
   placing: false,
   // walking the level in the game (play.tsx)
   playing: false,
-  playN: 0
+  playN: 0,
+  // (the studio) the movement overlays at the cursor: jump arcs, step-up, the fling from `drop` metres (M); the groups
+  // hidden, the one isolated, the locked (shown, not picked); the ruler's ends on the plan
+  metrics: false,
+  drop: 4,
+  hidden: [] as string[],
+  isolate: null as string | null,
+  locked: [] as string[],
+  ruler: null as null | { a: [number, number]; b: [number, number] }
 };
+// (the studio) whether a group's pieces are drawn and picked
+export const groupShown = (g: string | undefined) => (T.isolate ? (g ?? "other") === T.isolate : !T.hidden.includes(g ?? "other"));
+export const groupPickable = (g: string | undefined) => groupShown(g) && !T.locked.includes(g ?? "other");
 
 const subs = new Set<() => void>();
 let ver = 0;

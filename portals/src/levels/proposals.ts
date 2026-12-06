@@ -21,6 +21,7 @@ import {
   type Status
 } from "./changes";
 import * as L from "./store";
+import { entryFor } from "../ours/levels";
 
 const KEEP = "portals-level-review";
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
@@ -277,6 +278,16 @@ export function claudeText(c = ownerChanges()) {
     `${c.review ? ` Reviewed proposal ${c.review.proposal}: kept ${c.review.accepted.join(", ") || "none"}, dropped ${c.review.rejected.join(", ") || "none"}.` : ""}\n` +
     `A change list (LEVELS.md "Change lists"): apply it with port/tools/applyChanges.ts; answer pins with "comment" changes.\n` +
     changesText(c)
+  );
+}
+// (the studio) A level made on the page, not in the repo yet: Copy for Claude sends the whole level and how to add it
+// (port/tools/addLevel.ts writes the file and its hidden line in levels/index.json).
+export function newLevelText(l = L.working()) {
+  return (
+    `Portals Levels page: a new level "${l.id}" ("${l.label}", style ${l.style ?? l.room.name}), made here, not in the repo yet.\n` +
+    `Add it (LEVELS.md "New level"): save the level below as a file and run node tools/addLevel.cjs <file> --write from port/ ` +
+    `(it writes levels/${l.id}.level.json and its hidden line in levels/index.json: ${JSON.stringify(entryFor(l))}). It plays at ?level=${l.id}.\n` +
+    levelText(l)
   );
 }
 export const fileName = (c = ownerChanges()) => `${c.level}-${levelRev(L.working())}.changes.json`;

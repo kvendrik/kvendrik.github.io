@@ -7,6 +7,7 @@ import { sound } from "../shared/engine/sound";
 import { hall, reverbRoom } from "../29-portal/sound";
 import { mixNode } from "./mix";
 import { CISTERN } from "../29-portal/world";
+import { asset } from "../shared/assets";
 
 type Live = { c: AudioContext; out: GainNode; loops: AudioBufferSourceNode[]; timer: number };
 let live: Live | null = null;
@@ -22,7 +23,7 @@ const get = (c: BaseAudioContext, url: string) => {
   }
   return p;
 };
-const DRIPS = Array.from({ length: 12 }, (_, i) => `sounds/cistern/drip-${String(i + 1).padStart(2, "0")}.mp3`);
+const DRIPS = Array.from({ length: 12 }, (_, i) => asset("sound:cistern-drips", `drip-${String(i + 1).padStart(2, "0")}`));
 
 function panner(c: AudioContext, x: number, y: number, z: number, ref: number, roll = 1.1) {
   const p = c.createPanner();
@@ -66,6 +67,8 @@ function loopAt(L: Live, master: AudioNode, url: string, at: [number, number, nu
 // water or on the wet walk.
 function drip(L: Live, master: AudioNode) {
   const h = Math.random() < 0.6 ? CISTERN.collapse : CISTERN.oculus;
+  // (the studio: a level in the cistern's style without that hole has it far away: no drop)
+  if (Math.abs(h[0]) > 1000) return;
   const x = h[0] + Math.random() * (h[1] - h[0]);
   const z = h[2] + Math.random() * (h[3] - h[2]);
   const inWater = x > CISTERN.pool.x[0] && x < CISTERN.pool.x[1] && z > CISTERN.pool.z[0] && z < CISTERN.pool.z[1];

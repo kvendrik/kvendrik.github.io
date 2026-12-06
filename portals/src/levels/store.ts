@@ -4,15 +4,59 @@
 // plan's ghosts compare against. No React and no renderer here.
 import shippedCistern from "../../levels/cistern.level.json";
 import { CISTERN_ROOM, LEVEL_SPECIALS } from "../29-portal/world";
-import { boxesOf, isBox, levelProblem, levelText, roomFromLevel, type BoxPiece, type LevelFile, type Piece, type V3 } from "../ours/level";
+import { boxesOf, isBox, levelProblem, levelText, type BoxPiece, type LevelFile, type Piece, type V3 } from "../ours/level";
 // M4/M7/M8: kit pieces move by their params; the side chamber, lamps and props follow the working copy (levelLive.ts).
 import { isKit, moveKit, type KitPiece } from "../ours/kits";
-import { applyLevelLive } from "../ours/levelLive";
+import { fillRoom } from "../ours/levelLive";
 import { moveAttached, movePieceFrom, nextKitId } from "./kitOps";
+// The studio: every level of the registry (levels/index.json), and new ones made here; the open one is the page's.
+import { bundledLevel, entryFor, LEVEL_INDEX, startLevelId, type LevelEntry } from "../ours/levels";
+import { keptIds, mandatoryProblem } from "./templates";
 
 const LS = "portals-levels";
+// (the studio) the levels made on this page, not in the repo yet: { <id>: { base: <its text as made>, from, at } }; and
+// the level open last
+const LS_NEW = "portals-levels-new";
+const LS_OPEN = "portals-levels-open";
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
-export const SHIPPED = clone(shippedCistern) as unknown as LevelFile;
+const read = <T>(k: string): T | null => {
+  try {
+    return JSON.parse(localStorage.getItem(k) ?? "null") as T | null;
+  } catch {
+    return null;
+  }
+};
+type Made = Record<string, { base: string; from: string; at: number }>;
+export const madeHere = (): Made => read<Made>(LS_NEW) ?? {};
+// The level the page opens: `#level=<id>` in the address (a proposal's link says it too), else the one open last, else
+// the game's start level. A level made here and not in the repo yet opens from this browser.
+function openId(): string {
+  const h = typeof location === "undefined" ? null : new URLSearchParams(location.hash.slice(1)).get("level");
+  let last: string | null = null;
+  try {
+    last = localStorage.getItem(LS_OPEN);
+  } catch {
+    /* none */
+  }
+  for (const id of [h, last]) if (id && (bundledLevel(id) || madeHere()[id])) return id;
+  return startLevelId();
+}
+const OPEN = openId();
+const baseOf = (id: string): LevelFile | null => {
+  const b = bundledLevel(id);
+  if (b) return clone(b);
+  const m = madeHere()[id];
+  try {
+    return m ? (JSON.parse(m.base) as LevelFile) : null;
+  } catch {
+    return null;
+  }
+};
+// The level as it is in the repo (what Reset goes back to and the ghosts and change lists compare against); for a level
+// made here, the level as it was made.
+export const SHIPPED = (baseOf(OPEN) ?? clone(shippedCistern)) as unknown as LevelFile;
+// A level made here, not in the repo yet (Copy for Claude sends the whole level: an agent adds it).
+export const isNewLevel = () => !bundledLevel(SHIPPED.id);
 
 export type Mode = "look" | "blockout";
 export const S = {
@@ -43,22 +87,32 @@ export const emit = () => {
 };
 
 // ---- the working copy in this browser (a convenience: it can be missing or refused)
+// (every level's working copy in one place: this one's written, the others kept)
 function save() {
   try {
-    localStorage.setItem(LS, JSON.stringify({ version: 1, levels: { [S.level.id]: levelText(S.level) } }));
+    const all = read<{ version: number; levels: Record<string, string> }>(LS);
+    const levels = all?.version === 1 && all.levels ? all.levels : {};
+    levels[S.level.id] = levelText(S.level);
+    localStorage.setItem(LS, JSON.stringify({ version: 1, levels }));
+    localStorage.setItem(LS_OPEN, S.level.id);
     S.saved = true;
   } catch {
     S.saved = false;
   }
 }
-function load(): LevelFile | null {
+function load(id = SHIPPED.id): LevelFile | null {
   try {
-    const all = JSON.parse(localStorage.getItem(LS) ?? "null");
-    const t = all?.version === 1 ? all.levels?.[SHIPPED.id] : null;
+    const all = read<{ version: number; levels: Record<string, string> }>(LS);
+    const t = all?.version === 1 ? all.levels?.[id] : null;
     if (typeof t !== "string") return null;
     const l = JSON.parse(t);
     if (levelProblem(l)) return null;
     boxesOf(l, LEVEL_SPECIALS);
+    // (the studio: a copy kept from before levels had a style takes the shipped one's, so it isn't a change)
+    if (l.style === undefined && SHIPPED.style !== undefined && l.id === SHIPPED.id) {
+      const { format, version, id: lid, label, ...rest } = l;
+      return { format, version, id: lid, label, style: SHIPPED.style, ...rest } as LevelFile;
+    }
     return l;
   } catch {
     return null;
@@ -66,10 +120,9 @@ function load(): LevelFile | null {
 }
 
 // ---- the game's room follows the working copy (the 3D view, raycasts and the dressing read CISTERN_ROOM)
+// (the studio: the whole room, so a level that isn't the cistern is drawn as itself: levelLive.ts fillRoom)
 export function syncRoom() {
-  const r = roomFromLevel(S.level, LEVEL_SPECIALS);
-  CISTERN_ROOM.boxes.splice(0, CISTERN_ROOM.boxes.length, ...r.boxes);
-  applyLevelLive(S.level);
+  fillRoom(S.level);
 }
 // box i of the room -> its piece
 let owners: string[] = [];
@@ -113,6 +166,14 @@ export function edit(fn: (l: LevelFile) => void, group?: string) {
   const next = clone(before);
   fn(next);
   if (levelText(next) === levelText(before)) return;
+  // (the studio) where you start, the way in and the way out (and a doorway's stair) never go
+  const gone = mandatoryProblem(next);
+  const lost = keptIds(before).filter((id) => !next.pieces.some((p) => p.id === id));
+  if ((gone && !mandatoryProblem(before)) || lost.length) {
+    S.message = gone ?? `${lost.join(", ")}: the way in and the way out stay (move them, don't delete them)`;
+    emit();
+    return;
+  }
   const top = undos[undos.length - 1];
   const now = performance.now();
   if (group && top && top.group === group && now - top.at < 1500) {
@@ -223,7 +284,12 @@ export function duplicate() {
   emit();
 }
 export function remove() {
-  const ids = new Set(selected().filter((p) => isBox(p) || isKit(p)).map((p) => p.id));
+  const kept = new Set(keptIds(S.level));
+  const ids = new Set(selected().filter((p) => (isBox(p) || isKit(p)) && !kept.has(p.id)).map((p) => p.id));
+  if (selected().some((p) => kept.has(p.id))) {
+    S.message = "The way in and the way out stay: move them, don't delete them";
+    emit();
+  }
   if (!ids.size) return;
   edit((l) => {
     l.pieces = l.pieces.filter((p) => !ids.has(p.id));
@@ -288,11 +354,19 @@ export function readLevel(t: string): string | null {
   }
   const p = levelProblem(l);
   if (p) return p;
-  if (l.id !== SHIPPED.id) return `It is the level "${l.id}"; this page edits "${SHIPPED.id}"`;
   try {
     boxesOf(l, LEVEL_SPECIALS);
   } catch (e) {
     return (e as Error).message;
+  }
+  // (the studio) another level: it becomes that level's working copy (one not in the repo yet: a new level here), and
+  // the page opens it
+  if (l.id !== SHIPPED.id) {
+    const m = mandatoryProblem(l);
+    if (m) return m;
+    keepLevel(l);
+    openLevel(l.id);
+    return null;
   }
   edit((cur) => {
     for (const k of Object.keys(cur)) delete (cur as Record<string, unknown>)[k];
@@ -307,6 +381,74 @@ export function rev(t = text()) {
   return (h >>> 0).toString(16).padStart(8, "0").slice(0, 6);
 }
 
+// ---- the studio: the levels, a new one, opening another
+export type ListedLevel = LevelEntry & { made?: boolean; edited?: boolean };
+export function levelList(): ListedLevel[] {
+  const all = read<{ version: number; levels: Record<string, string> }>(LS)?.levels ?? {};
+  const out: ListedLevel[] = LEVEL_INDEX.levels.map((e) => ({ ...e, edited: !!all[e.id] && all[e.id] !== levelText(bundledLevel(e.id) ?? SHIPPED) }));
+  for (const [id, m] of Object.entries(madeHere())) {
+    if (out.some((e) => e.id === id)) continue;
+    let l: LevelFile | null = null;
+    try {
+      l = JSON.parse(all[id] ?? m.base) as LevelFile;
+    } catch {
+      continue;
+    }
+    out.push({ ...entryFor(l), made: true });
+  }
+  return out;
+}
+// A level kept in this browser (its working copy; one not in the repo is remembered as made here, its text as it came).
+export function keepLevel(l: LevelFile, from = "imported") {
+  try {
+    const all = read<{ version: number; levels: Record<string, string> }>(LS);
+    const levels = all?.version === 1 && all.levels ? all.levels : {};
+    levels[l.id] = levelText(l);
+    localStorage.setItem(LS, JSON.stringify({ version: 1, levels }));
+    if (!bundledLevel(l.id)) {
+      const made = madeHere();
+      made[l.id] ??= { base: levelText(l), from, at: Date.now() };
+      localStorage.setItem(LS_NEW, JSON.stringify(made));
+    }
+  } catch {
+    S.message = "This browser keeps nothing (private window?): export the level to keep it";
+    emit();
+  }
+}
+// Open another level: this one is kept, and the page starts again on that one (`#level=<id>`).
+export function openLevel(id: string) {
+  save();
+  try {
+    localStorage.setItem(LS_OPEN, id);
+  } catch {
+    /* the address says it */
+  }
+  location.hash = `level=${id}`;
+  location.reload();
+}
+// Forget a level made here (not one in the repo): its working copy and the record that it was made.
+export function forgetLevel(id: string) {
+  if (bundledLevel(id)) return;
+  try {
+    const made = madeHere();
+    delete made[id];
+    localStorage.setItem(LS_NEW, JSON.stringify(made));
+    const all = read<{ version: number; levels: Record<string, string> }>(LS);
+    if (all?.levels) {
+      delete all.levels[id];
+      localStorage.setItem(LS, JSON.stringify(all));
+    }
+  } catch {
+    /* nothing kept anyway */
+  }
+}
+// A level's text as kept here, or as shipped (for Copy of…)
+export function levelById(id: string): LevelFile | null {
+  if (id === S.level.id) return clone(S.level);
+  const kept = load(id);
+  return kept ?? baseOf(id);
+}
+
 export const boxCount = () => ({ all: CISTERN_ROOM.boxes.length, takes: CISTERN_ROOM.boxes.filter((b) => !b.refuse && b.kind !== "hidden").length });
 
 // ---- start: the working copy kept in this browser, if any
@@ -315,4 +457,9 @@ export const boxCount = () => ({ all: CISTERN_ROOM.boxes.length, takes: CISTERN_
   if (kept) S.level = kept;
   reindex();
   syncRoom();
+  try {
+    localStorage.setItem(LS_OPEN, S.level.id);
+  } catch {
+    /* fine */
+  }
 }

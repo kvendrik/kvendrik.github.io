@@ -8,6 +8,7 @@ import { CISTERN, CISTERN_ROOM } from "./world";
 import { asCisternStone, envProps } from "./envprops";
 import { liveProps } from "../ours/levelLive";
 import type { Placing } from "../ours/propsFromCode";
+import { asset } from "../shared/assets"; // Port: files by id from the asset catalogue (ASSETS.md)
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- TSL's node types do not model every operator. */
 
@@ -67,7 +68,9 @@ const W = C.walk;
 const props = () => liveProps().map((p) => p.params as unknown as Placing);
 
 // Loads the props and returns them placed, in one group (each prop's meshes casting and taking the sun's shadow).
-export async function cisternProps() {
+// (The studio: `dressing`, the cistern's own scanned debris and plants, envProps: for the cistern's hall alone; a new
+// level in its style has its props and no more.)
+export async function cisternProps(dressing = true) {
   const files = new Map<string, THREE.Group>();
   const PROPS = props();
   await Promise.all(
@@ -136,7 +139,7 @@ export async function cisternProps() {
   }
   // Scanned plants, moss, rubble, chips and twigs, placed by light and damp (env ideas 2, 5, 12, 19, 22).
   try {
-    group.add(await envProps());
+    if (dressing) group.add(await envProps());
   } catch (e) {
     console.warn("envProps not loaded", e);
   }
@@ -592,7 +595,7 @@ export function stepEntryDust(dt: number, camera: THREE.Camera) {
 // The room's sound: a quiet 48 s loop (wind moaning through the doorway, leaves and a bird outside), from CC0 recordings
 // on Freesound (CREDITS-cistern.txt). Port (body, 3 Dec): no water in it any more: the drips are placed
 // (ours/cisternSound.ts) and the lion heads' pouring, with no source left in the room, is gone.
-export const CISTERN_AMBIENCE = `${ROOT}/cistern_ambience.mp3`;
+export const CISTERN_AMBIENCE = asset("sound:cistern-ambience"); // assets/cistern/cistern_ambience.mp3
 
 // (The brazier is gone; its flicker kept for anything still asking.)
 export const flicker = (t: number) => 0.78 + 0.14 * Math.sin(t * 2.1) + 0.06 * Math.sin(t * 7.3 + 1.3) + 0.04 * Math.sin(t * 13.1 + 0.4);

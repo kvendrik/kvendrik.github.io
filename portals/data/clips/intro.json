@@ -1,0 +1,31 @@
+{
+  "format": "portals-data",
+  "table": "intro",
+  "version": 1,
+  "rev": "bf3434b1",
+  "note": "The opening (intro.ts INTRO): times in seconds from the click, the look's keys (yaw from where he faces at the start, + left; pitch + up; radians), where he stands (m from the sealed doorway), the two lines' levels. Animations › Opening.",
+  "data": {
+    "startFromWall": 0.62,
+    "keys": [
+      { "t": 0, "yaw": 0.22, "pitch": -0.26 },
+      { "t": 2, "yaw": 0.22, "pitch": -0.25, "rest": true },
+      { "t": 4.9, "yaw": 0.62, "pitch": 0.34 },
+      { "t": 7.4, "yaw": 0.1, "pitch": 0.42 },
+      { "t": 9.6, "yaw": -0.5, "pitch": 0.2 }
+    ],
+    "settle": 12,
+    "barsOff": 12.2,
+    "length": 12.9,
+    "sayPlace": 5.5,
+    "sayThat": 15.3,
+    "placeGain": 0.62,
+    "thatGain": 0.6
+  },
+  "notes": {
+    "keys.0": "eyes low, still taking it in as the black lifts",
+    "keys.1": "(user: a couple of seconds of stillness before he starts to look round)",
+    "keys.2": "up and left, toward the light from the roof",
+    "keys.3": "across the high wall",
+    "keys.4": "the gallery, and the doorway up on the right"
+  }
+}

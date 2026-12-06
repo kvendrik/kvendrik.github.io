@@ -26,10 +26,15 @@ export type Opening = { axis: 0 | 1 | 2; at: number; u: [number, number]; v: [nu
 // A bed of earth for things to grow in (its top, in x and z), and where a tree stands.
 export type Bed = { x: [number, number]; z: [number, number]; y: number };
 
-export type RoomName = "hall" | "gallery" | "night" | "court" | "cistern" | "stairhall";
+// (Levels, the studio: a level's room is named for the level, its id; the game's own rooms keep their names.)
+export type RoomName = "hall" | "gallery" | "night" | "court" | "cistern" | "stairhall" | (string & {});
 export type Room = {
   name: RoomName;
   label: string;
+  // Port (levels, the studio): the look it is drawn in (its stone, light, air, water and sound): a level says its own
+  // (`style` in levels/<id>.level.json, LEVELS.md "Styles"); left out, the room's name (the game's own rooms, each its
+  // own look). styleOf() reads it.
+  style?: string;
   boxes: Box[];
   // The open space inside, for a portal to stay within.
   inside: { min: THREE.Vector3; max: THREE.Vector3 };
@@ -808,6 +813,7 @@ export const cisternFromCode = (): Room => {
   return {
     name: "cistern",
     label: "Cistern",
+    style: "cistern",
     boxes,
     // (Out east to take in the side chamber.)
     inside: { min: new THREE.Vector3(-x, 0, -z), max: new THREE.Vector3(SIDE.centre[0] + SIDE.inradius, h, z) },
@@ -884,6 +890,14 @@ export function flagJoint(x: number, z: number, alongX: boolean): [number, numbe
   const { length, shift } = flagRow(Math.floor(z / FLAG_ROW));
   return [Math.round((x + shift) / length) * length - shift, z];
 }
+
+// Port (levels, the studio): a room's style, the look its code draws it in: the level's `style`, else its name. A new
+// level in the cistern's style is drawn as the cistern is (room.tsx, fx.tsx, doorAir.ts, wading.ts, the cistern's sound);
+// what belongs to the cistern itself (its side chamber, its door loop, its dressing) goes by what the level holds
+// (ours/levelLive.ts levelHas), never by a name.
+export const styleOf = (r: { name: string; style?: string }) => r.style ?? r.name;
+// The style of the room called `name` (the level in play, or one of the game's own rooms by its name).
+export const styleNamed = (name: string) => (name === CISTERN_ROOM.name ? styleOf(CISTERN_ROOM) : name);
 
 export const ROOMS: Room[] = [hall(), gallery(), night(), court()];
 // Port (memory): the rooms a visit builds: a level (the cistern, the stair hall) alone, or else the hall's rooms.

@@ -3,11 +3,14 @@
 import { sound } from "../shared/engine/sound";
 import { play, tone, hiss } from "../29-portal/sound";
 import type { MixGroup } from "./mix";
+import { asset } from "../shared/assets";
+import { WHAT_IS_TABLE } from "./whatIs.data";
 
+// The voice lines' files come from the asset catalogue (src/shared/assets.ts, assets/registry.json: id voice:<name>).
 export const VOICE = {
-  weird: "sounds/voice-weird.mp3", // "Huh. … That's weird." when the doorway behind him is gone (ours/doorLoop.ts)
-  discover: "sounds/voice-discover.mp3", // "Ugh… ugh… what was that?" (7.0 s)
-  marvel: "sounds/voice-marvel.mp3", // "Oh… oh." after the first portal lands (2.35 s)
+  weird: asset("voice:weird"), // "Huh. … That's weird." when the doorway behind him is gone (ours/doorLoop.ts)
+  discover: asset("voice:discover"), // "Ugh… ugh… what was that?" (7.0 s)
+  marvel: asset("voice:marvel"), // "Oh… oh." after the first portal lands (2.35 s)
 };
 
 // "What is this?" — two ways of finding the power quietly, for the workshop (hands.js whatA / whatB). The lure's embers
@@ -16,31 +19,46 @@ export const VOICE = {
 //   B, the pull: "[exhales] [whispers] What is this?" (exhale 0-0.64 s, "What" 1.12 s, "this" 1.6 s): the embers rush in
 //   and sting, he holds his breath, lets go, then asks.
 const W = (f: string) => `sounds/discover/${f}.mp3`;
-export const WHAT_IS = {
+// The files, item for item with the numbers in data/clips/whatIs.json (whatIs.data.ts; DATA.md): each line's time, level,
+// reverb and how long it ducks the rest, then each sound's time, level, reverb and fades. WHAT_IS joins the two each
+// time it is read, so the studio's overrides and an edited file play at once.
+const WHAT_IS_FILES = {
   A: {
-    voice: "sounds/voice-whatis-a.mp3", at: 8.26, gain: 0.95, wet: 0.06, end: 12.8,
+    voice: "sounds/voice-whatis-a.mp3",
     sfx: [
-      { url: W("glow_fireflies_875330"), at: 0.4, gain: 0.1, wet: 0.4, rampIn: 1.6, rampOut: 3.5 }, // the embers drifting in
-      { url: W("glow_orb_hum_670641"), at: 3.0, gain: 0.09, wet: 0.3, rampIn: 2.2, rampOut: 3.5 }, // warm on the skin
-      { url: W("pulse_heartbeat_21409"), at: 4.3, gain: 0.3, wet: 0.05, rampOut: 1.5 }, // the glow's pulse, faint
-      { url: W("turn_cloth_19291"), at: 6.5, gain: 0.15, wet: 0.08 }, // turning the hands over…
-      { url: W("turn_cloth_19291"), at: 8.3, gain: 0.1, wet: 0.08 }, // …and back
-      { url: W("fade_power_down_169994"), at: 11.2, gain: 0.16, wet: 0.2, rampOut: 1.2 }, // sinking in
+      W("glow_fireflies_875330"), // the embers drifting in
+      W("glow_orb_hum_670641"), // warm on the skin
+      W("pulse_heartbeat_21409"), // the glow's pulse, faint
+      W("turn_cloth_19291"), // turning the hands over…
+      W("turn_cloth_19291"), // …and back
+      W("fade_power_down_169994"), // sinking in
     ],
   },
   B: {
-    voice: "sounds/voice-whatis-b.mp3", at: 6.63, gain: 0.95, wet: 0.05, end: 12.0,
+    voice: "sounds/voice-whatis-b.mp3",
     sfx: [
-      { url: W("glow_fireflies_875330"), at: 0.3, gain: 0.08, wet: 0.4, rampIn: 0.9, rampOut: 1.6 }, // embers hanging in the air
-      { url: W("tremor_crackle_238597"), at: 1.2, gain: 0.3, wet: 0.2, rampIn: 1.5, rampOut: 0.5 }, // drawn in, crackling
-      { url: W("pulse_heartbeat_21409"), at: 1.5, gain: 0.6, wet: 0.05 }, // his pulse under it
-      { url: W("burst_mirror_blast_814051"), at: 2.15, gain: 0.42, wet: 0.35, rampOut: 1.6 }, // the rush, peaking as they sink in
-      { url: W("clench_knuckles_449608"), at: 2.75, gain: 0.4, wet: 0.12 }, // fists: the knuckles give
-      { url: W("glow_orb_hum_670641"), at: 3.6, gain: 0.12, wet: 0.3, rampIn: 0.6, rampOut: 3.0 }, // alive in his hands
-      { url: W("turn_cloth_19291"), at: 6.1, gain: 0.15, wet: 0.08 },
-      { url: W("turn_cloth_19291"), at: 6.85, gain: 0.1, wet: 0.08 },
-      { url: W("fade_power_down_169994"), at: 10.3, gain: 0.2, wet: 0.2, rampOut: 1.2 },
+      W("glow_fireflies_875330"), // embers hanging in the air
+      W("tremor_crackle_238597"), // drawn in, crackling
+      W("pulse_heartbeat_21409"), // his pulse under it
+      W("burst_mirror_blast_814051"), // the rush, peaking as they sink in
+      W("clench_knuckles_449608"), // fists: the knuckles give
+      W("glow_orb_hum_670641"), // alive in his hands
+      W("turn_cloth_19291"),
+      W("turn_cloth_19291"),
+      W("fade_power_down_169994"),
     ],
+  },
+};
+const whatIs = (k: "A" | "B") => {
+  const { sfx, ...line } = WHAT_IS_TABLE.live[k];
+  return { voice: WHAT_IS_FILES[k].voice, ...line, sfx: sfx.map((s, i) => ({ url: WHAT_IS_FILES[k].sfx[i], ...s })) };
+};
+export const WHAT_IS = {
+  get A() {
+    return whatIs("A");
+  },
+  get B() {
+    return whatIs("B");
   },
 };
 export function whatIsSound(which: "A" | "B") {
@@ -82,7 +100,7 @@ export const DISCOVER = {
 
 // The sound design under it: CC0 recordings from Freesound (sounds/discover/, credits in CREDITS-discover.txt), each
 // placed so its own peak lands on its beat, and a few synthesized layers tying it to the score.
-const D = (f: string) => `sounds/discover/${f}.mp3`;
+const D = (f: string) => asset("sound:discover", f); // sounds/discover/<f>.mp3, from the asset catalogue
 export const DISCOVER_SFX = [
   { url: D("clench_grip_704921"), at: 2.1, gain: 0.42, wet: 0.15 }, // spasm into fists: its peak (0.3) on 2.4
   { url: D("pulse_heartbeat_21409"), at: 3.35, gain: 0.7, wet: 0.05 }, // heartbeat under the tension, done by the burst
@@ -389,7 +407,7 @@ export function marvelSound(level = 1) {
 // ---- The found knife (hands.js knifePickup / knifeInspect). CC0 recordings from Freesound (sounds/knife/, credits in
 // CREDITS-knife.txt), cut, filtered and levelled offline (each cut's loudest 100 ms at -22 dBFS RMS), each placed so its
 // own peak lands on its animation beat. Low and close: under the voice and the portal sounds, about a footstep's level.
-const K = (f: string) => `sounds/knife/${f}.mp3`;
+const K = (f: string) => asset("sound:knife", f); // sounds/knife/<f>.mp3, from the asset catalogue
 type Sfx = { url: string; at: number; gain: number; wet?: number; pan?: number; rampIn?: number; rampOut?: number };
 export const KNIFE_SFX: { pickup: Sfx[]; inspect: Sfx[]; stow: Sfx[]; carry: Sfx[] } = {
   // (knife worker, the ceremonial knife) re-timed to the new beats (hands.js PICKUP_BEATS, INSPECT_BEATS, STOW_BEATS); the

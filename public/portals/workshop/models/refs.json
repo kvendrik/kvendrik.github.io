@@ -1,0 +1,859 @@
+{
+ "clip:cast": {
+  "usedBy": [
+   "code:src/timeline/clips/index.ts"
+  ],
+  "uses": []
+ },
+ "clip:close": {
+  "usedBy": [
+   "code:src/timeline/clips/index.ts"
+  ],
+  "uses": []
+ },
+ "clip:closeOpen": {
+  "usedBy": [
+   "code:src/timeline/clips/index.ts"
+  ],
+  "uses": [
+   "model:hands"
+  ]
+ },
+ "clip:intro": {
+  "usedBy": [
+   "code:src/timeline/clips/index.ts"
+  ],
+  "uses": []
+ },
+ "clip:knifeAll": {
+  "usedBy": [
+   "code:src/timeline/clips/index.ts"
+  ],
+  "uses": []
+ },
+ "clip:knifeInspect": {
+  "usedBy": [
+   "code:src/timeline/clips/index.ts"
+  ],
+  "uses": []
+ },
+ "clip:knifePickup": {
+  "usedBy": [
+   "code:src/timeline/clips/index.ts"
+  ],
+  "uses": []
+ },
+ "clip:knifeStow": {
+  "usedBy": [
+   "code:src/timeline/clips/index.ts"
+  ],
+  "uses": []
+ },
+ "code:src/29-portal/cistern.ts": {
+  "usedBy": [],
+  "uses": [
+   "model:fallen-stone",
+   "sound:cistern-ambience",
+   "tex:large-sandstone-blocks",
+   "tex:large-sandstone-blocks-01"
+  ]
+ },
+ "code:src/29-portal/envprops.ts": {
+  "usedBy": [],
+  "uses": [
+   "model:dressing-fern",
+   "model:dressing-ferngrass",
+   "model:dressing-groundmoss",
+   "model:dressing-ivy",
+   "model:dressing-mossrock",
+   "model:dressing-rocks",
+   "model:dressing-sticks"
+  ]
+ },
+ "code:src/29-portal/room.tsx": {
+  "usedBy": [],
+  "uses": [
+   "tex:bark-brown-02",
+   "tex:coast-sand-rocks-02",
+   "tex:concrete-pavement",
+   "tex:dirty-concrete",
+   "tex:granite-tile",
+   "tex:moss003",
+   "tex:oak-veneer-05",
+   "tex:red-brick-03",
+   "tex:sand"
+  ]
+ },
+ "code:src/29-portal/sideChamber.ts": {
+  "usedBy": [],
+  "uses": [
+   "tex:carvings"
+  ]
+ },
+ "code:src/29-portal/sound.ts": {
+  "usedBy": [],
+  "uses": [
+   "sound:door",
+   "sound:portal-hum",
+   "sound:portal-whoosh",
+   "sound:steps",
+   "sound:wade"
+  ]
+ },
+ "code:src/29-portal/stairhall.ts": {
+  "usedBy": [],
+  "uses": [
+   "model:columns",
+   "model:dagger",
+   "model:olmec",
+   "model:vase",
+   "sound:stairhall-ambience",
+   "tex:carvings"
+  ]
+ },
+ "code:src/knifelab.ts": {
+  "usedBy": [],
+  "uses": [
+   "model:knife-scan"
+  ]
+ },
+ "code:src/knifelab2.ts": {
+  "usedBy": [],
+  "uses": [
+   "model:hands",
+   "model:knife-scan",
+   "model:rigged-hand"
+  ]
+ },
+ "code:src/ours/bodySound.ts": {
+  "usedBy": [],
+  "uses": [
+   "sound:breath"
+  ]
+ },
+ "code:src/ours/carvings.ts": {
+  "usedBy": [],
+  "uses": [
+   "tex:carvings",
+   "tex:large-sandstone-blocks"
+  ]
+ },
+ "code:src/ours/carvingsBench.tsx": {
+  "usedBy": [],
+  "uses": [
+   "tex:carvings",
+   "tex:large-sandstone-blocks",
+   "tex:large-sandstone-blocks-01"
+  ]
+ },
+ "code:src/ours/cisternMoss.ts": {
+  "usedBy": [],
+  "uses": [
+   "model:beech-fern",
+   "model:ground-moss"
+  ]
+ },
+ "code:src/ours/cisternSound.ts": {
+  "usedBy": [],
+  "uses": [
+   "sound:cistern-drips"
+  ]
+ },
+ "code:src/ours/doorLoop.ts": {
+  "usedBy": [],
+  "uses": [
+   "voice:weird"
+  ]
+ },
+ "code:src/ours/handsRig.tsx": {
+  "usedBy": [],
+  "uses": [
+   "model:hands",
+   "model:knife",
+   "model:rigged-hand"
+  ]
+ },
+ "code:src/ours/intro.ts": {
+  "usedBy": [],
+  "uses": [
+   "voice:place",
+   "voice:that"
+  ]
+ },
+ "code:src/ours/kits.ts": {
+  "usedBy": [],
+  "uses": [
+   "model:vase"
+  ]
+ },
+ "code:src/ours/modelViewer.tsx": {
+  "usedBy": [],
+  "uses": [
+   "model:hands"
+  ]
+ },
+ "code:src/ours/moments.ts": {
+  "usedBy": [],
+  "uses": [
+   "sound:discover",
+   "sound:knife",
+   "voice:discover",
+   "voice:marvel",
+   "voice:weird",
+   "voice:whatis-a",
+   "voice:whatis-b"
+  ]
+ },
+ "code:src/ours/music.data.ts": {
+  "usedBy": [],
+  "uses": [
+   "music:cistern",
+   "music:hall",
+   "music:shrine"
+  ]
+ },
+ "code:src/ours/music.ts": {
+  "usedBy": [],
+  "uses": [
+   "music:cistern",
+   "music:hall",
+   "music:shrine"
+  ]
+ },
+ "code:src/ours/propsFromCode.ts": {
+  "usedBy": [],
+  "uses": [
+   "model:fallen-stone",
+   "model:vase"
+  ]
+ },
+ "code:src/ours/swarm.tsx": {
+  "usedBy": [],
+  "uses": [
+   "sound:discover"
+  ]
+ },
+ "code:src/ours/tuner.tsx": {
+  "usedBy": [],
+  "uses": [
+   "sound:cand",
+   "sound:portal-hum",
+   "sound:portal-whoosh"
+  ]
+ },
+ "code:src/timeline/clips/closeOpen.ts": {
+  "usedBy": [],
+  "uses": [
+   "model:hands"
+  ]
+ },
+ "code:src/timeline/clips/common.ts": {
+  "usedBy": [],
+  "uses": [
+   "model:hands"
+  ]
+ },
+ "code:src/timeline/clips/index.ts": {
+  "usedBy": [],
+  "uses": [
+   "clip:cast",
+   "clip:close",
+   "clip:closeOpen",
+   "clip:intro",
+   "clip:knifeAll",
+   "clip:knifeInspect",
+   "clip:knifePickup",
+   "clip:knifeStow"
+  ]
+ },
+ "font:inter": {
+  "usedBy": [
+   "page:ws/animations/index.html",
+   "page:ws/index.html",
+   "page:ws/levels/index.html",
+   "page:ws/models/index.html"
+  ],
+  "uses": [],
+  "byName": [
+   "page:ws/animations/index.html",
+   "page:ws/index.html",
+   "page:ws/levels/index.html",
+   "page:ws/models/index.html"
+  ]
+ },
+ "font:jetbrains-mono": {
+  "usedBy": [
+   "page:ws/animations/index.html",
+   "page:ws/index.html",
+   "page:ws/levels/index.html",
+   "page:ws/models/index.html"
+  ],
+  "uses": [],
+  "byName": [
+   "page:ws/animations/index.html",
+   "page:ws/index.html",
+   "page:ws/levels/index.html",
+   "page:ws/models/index.html"
+  ]
+ },
+ "image:phone-postcard": {
+  "usedBy": [
+   "page:out/index.html"
+  ],
+  "uses": [],
+  "byName": [
+   "page:out/index.html"
+  ]
+ },
+ "level:cistern": {
+  "usedBy": [],
+  "uses": [
+   "model:columns",
+   "model:fallen-stone",
+   "model:vase",
+   "voice:weird"
+  ]
+ },
+ "model:apollo": {
+  "usedBy": [],
+  "uses": []
+ },
+ "model:beech-fern": {
+  "usedBy": [
+   "code:src/ours/cisternMoss.ts"
+  ],
+  "uses": [],
+  "byName": [
+   "code:src/ours/cisternMoss.ts"
+  ]
+ },
+ "model:brazier": {
+  "usedBy": [],
+  "uses": []
+ },
+ "model:columns": {
+  "usedBy": [
+   "code:src/29-portal/stairhall.ts",
+   "level:cistern#column-drum-1",
+   "level:cistern#column-drum-2",
+   "level:cistern#column-drum-3",
+   "level:cistern#column-standing",
+   "level:cistern#column-west"
+  ],
+  "uses": [],
+  "byName": [
+   "code:src/29-portal/stairhall.ts"
+  ]
+ },
+ "model:dagger": {
+  "usedBy": [
+   "code:src/29-portal/stairhall.ts"
+  ],
+  "uses": [],
+  "byName": [
+   "code:src/29-portal/stairhall.ts"
+  ]
+ },
+ "model:dressing-fern": {
+  "usedBy": [
+   "code:src/29-portal/envprops.ts"
+  ],
+  "uses": [],
+  "byName": [
+   "code:src/29-portal/envprops.ts"
+  ]
+ },
+ "model:dressing-ferngrass": {
+  "usedBy": [
+   "code:src/29-portal/envprops.ts"
+  ],
+  "uses": [],
+  "byName": [
+   "code:src/29-portal/envprops.ts"
+  ]
+ },
+ "model:dressing-groundmoss": {
+  "usedBy": [
+   "code:src/29-portal/envprops.ts"
+  ],
+  "uses": [],
+  "byName": [
+   "code:src/29-portal/envprops.ts"
+  ]
+ },
+ "model:dressing-ivy": {
+  "usedBy": [
+   "code:src/29-portal/envprops.ts"
+  ],
+  "uses": [],
+  "byName": [
+   "code:src/29-portal/envprops.ts"
+  ]
+ },
+ "model:dressing-mossrock": {
+  "usedBy": [
+   "code:src/29-portal/envprops.ts"
+  ],
+  "uses": [],
+  "byName": [
+   "code:src/29-portal/envprops.ts"
+  ]
+ },
+ "model:dressing-rocks": {
+  "usedBy": [
+   "code:src/29-portal/envprops.ts"
+  ],
+  "uses": [],
+  "byName": [
+   "code:src/29-portal/envprops.ts"
+  ]
+ },
+ "model:dressing-sticks": {
+  "usedBy": [
+   "code:src/29-portal/envprops.ts"
+  ],
+  "uses": [],
+  "byName": [
+   "code:src/29-portal/envprops.ts"
+  ]
+ },
+ "model:fallen-stone": {
+  "usedBy": [
+   "code:src/29-portal/cistern.ts",
+   "code:src/ours/propsFromCode.ts",
+   "level:cistern#stone-1",
+   "level:cistern#stone-2",
+   "level:cistern#stone-3",
+   "level:cistern#stone-4",
+   "level:cistern#stone-5",
+   "level:cistern#stone-6",
+   "level:cistern#stone-7",
+   "level:cistern#stone-8"
+  ],
+  "uses": [],
+  "byName": [
+   "code:src/29-portal/cistern.ts",
+   "code:src/ours/propsFromCode.ts"
+  ]
+ },
+ "model:ground-moss": {
+  "usedBy": [
+   "code:src/ours/cisternMoss.ts"
+  ],
+  "uses": [],
+  "byName": [
+   "code:src/ours/cisternMoss.ts"
+  ]
+ },
+ "model:hands": {
+  "usedBy": [
+   "code:src/knifelab2.ts",
+   "code:src/ours/handsRig.tsx",
+   "code:src/ours/modelViewer.tsx",
+   "code:src/timeline/clips/closeOpen.ts",
+   "code:src/timeline/clips/common.ts"
+  ],
+  "uses": []
+ },
+ "model:knife": {
+  "usedBy": [
+   "code:src/ours/handsRig.tsx"
+  ],
+  "uses": []
+ },
+ "model:knife-scan": {
+  "usedBy": [
+   "code:src/knifelab.ts",
+   "code:src/knifelab2.ts"
+  ],
+  "uses": [],
+  "byName": [
+   "code:src/knifelab.ts",
+   "code:src/knifelab2.ts"
+  ]
+ },
+ "model:lion": {
+  "usedBy": [],
+  "uses": []
+ },
+ "model:olmec": {
+  "usedBy": [
+   "code:src/29-portal/stairhall.ts"
+  ],
+  "uses": [],
+  "byName": [
+   "code:src/29-portal/stairhall.ts"
+  ]
+ },
+ "model:rigged-hand": {
+  "usedBy": [
+   "code:src/knifelab2.ts",
+   "code:src/ours/handsRig.tsx"
+  ],
+  "uses": [],
+  "byName": [
+   "code:src/knifelab2.ts"
+  ]
+ },
+ "model:tlaloc": {
+  "usedBy": [],
+  "uses": []
+ },
+ "model:torso": {
+  "usedBy": [],
+  "uses": []
+ },
+ "model:vase": {
+  "usedBy": [
+   "code:src/29-portal/stairhall.ts",
+   "code:src/ours/kits.ts",
+   "code:src/ours/propsFromCode.ts",
+   "level:cistern#jar-1",
+   "level:cistern#jar-2",
+   "level:cistern#jar-3",
+   "level:cistern#jar-4",
+   "level:cistern#jar-gallery",
+   "level:cistern#jar-ledge-1",
+   "level:cistern#jar-ledge-2",
+   "level:cistern#jar-shrine",
+   "level:cistern#jar-toppled"
+  ],
+  "uses": [],
+  "byName": [
+   "code:src/29-portal/stairhall.ts",
+   "code:src/ours/kits.ts",
+   "code:src/ours/propsFromCode.ts"
+  ]
+ },
+ "music:cistern": {
+  "usedBy": [
+   "code:src/ours/music.data.ts",
+   "code:src/ours/music.ts"
+  ],
+  "uses": []
+ },
+ "music:hall": {
+  "usedBy": [
+   "code:src/ours/music.data.ts",
+   "code:src/ours/music.ts"
+  ],
+  "uses": []
+ },
+ "music:shrine": {
+  "usedBy": [
+   "code:src/ours/music.data.ts",
+   "code:src/ours/music.ts"
+  ],
+  "uses": []
+ },
+ "page:out/index.html": {
+  "usedBy": [],
+  "uses": [
+   "image:phone-postcard"
+  ]
+ },
+ "page:ws/animations/index.html": {
+  "usedBy": [],
+  "uses": [
+   "font:inter",
+   "font:jetbrains-mono"
+  ]
+ },
+ "page:ws/index.html": {
+  "usedBy": [],
+  "uses": [
+   "font:inter",
+   "font:jetbrains-mono"
+  ]
+ },
+ "page:ws/levels/index.html": {
+  "usedBy": [],
+  "uses": [
+   "font:inter",
+   "font:jetbrains-mono"
+  ]
+ },
+ "page:ws/models/index.html": {
+  "usedBy": [],
+  "uses": [
+   "font:inter",
+   "font:jetbrains-mono"
+  ]
+ },
+ "sound:breath": {
+  "usedBy": [
+   "code:src/ours/bodySound.ts"
+  ],
+  "uses": []
+ },
+ "sound:cand": {
+  "usedBy": [
+   "code:src/ours/tuner.tsx"
+  ],
+  "uses": [],
+  "byName": [
+   "code:src/ours/tuner.tsx"
+  ]
+ },
+ "sound:cistern-ambience": {
+  "usedBy": [
+   "code:src/29-portal/cistern.ts"
+  ],
+  "uses": []
+ },
+ "sound:cistern-drips": {
+  "usedBy": [
+   "code:src/ours/cisternSound.ts"
+  ],
+  "uses": []
+ },
+ "sound:cistern-fire": {
+  "usedBy": [],
+  "uses": []
+ },
+ "sound:cistern-spout": {
+  "usedBy": [],
+  "uses": []
+ },
+ "sound:discover": {
+  "usedBy": [
+   "code:src/ours/moments.ts",
+   "code:src/ours/swarm.tsx"
+  ],
+  "uses": [],
+  "byName": [
+   "code:src/ours/moments.ts",
+   "code:src/ours/swarm.tsx"
+  ]
+ },
+ "sound:door": {
+  "usedBy": [
+   "code:src/29-portal/sound.ts"
+  ],
+  "uses": [],
+  "byName": [
+   "code:src/29-portal/sound.ts"
+  ]
+ },
+ "sound:knife": {
+  "usedBy": [
+   "code:src/ours/moments.ts"
+  ],
+  "uses": [],
+  "byName": [
+   "code:src/ours/moments.ts"
+  ]
+ },
+ "sound:knife-grip": {
+  "usedBy": [],
+  "uses": []
+ },
+ "sound:portal-hum": {
+  "usedBy": [
+   "code:src/29-portal/sound.ts",
+   "code:src/ours/tuner.tsx"
+  ],
+  "uses": [],
+  "byName": [
+   "code:src/ours/tuner.tsx"
+  ]
+ },
+ "sound:portal-whoosh": {
+  "usedBy": [
+   "code:src/29-portal/sound.ts",
+   "code:src/ours/tuner.tsx"
+  ],
+  "uses": [],
+  "byName": [
+   "code:src/ours/tuner.tsx"
+  ]
+ },
+ "sound:stairhall-ambience": {
+  "usedBy": [
+   "code:src/29-portal/stairhall.ts"
+  ],
+  "uses": []
+ },
+ "sound:steps": {
+  "usedBy": [
+   "code:src/29-portal/sound.ts"
+  ],
+  "uses": []
+ },
+ "sound:wade": {
+  "usedBy": [
+   "code:src/29-portal/sound.ts"
+  ],
+  "uses": []
+ },
+ "tex:bark-brown-02": {
+  "usedBy": [
+   "code:src/29-portal/room.tsx"
+  ],
+  "uses": [],
+  "byName": [
+   "code:src/29-portal/room.tsx"
+  ]
+ },
+ "tex:carvings": {
+  "usedBy": [
+   "code:src/29-portal/sideChamber.ts",
+   "code:src/29-portal/stairhall.ts",
+   "code:src/ours/carvings.ts",
+   "code:src/ours/carvingsBench.tsx"
+  ],
+  "uses": [
+   "tex:carvings",
+   "tex:large-sandstone-blocks"
+  ],
+  "byName": [
+   "code:src/ours/carvings.ts"
+  ]
+ },
+ "tex:coast-sand-rocks-02": {
+  "usedBy": [
+   "code:src/29-portal/room.tsx"
+  ],
+  "uses": [],
+  "byName": [
+   "code:src/29-portal/room.tsx"
+  ]
+ },
+ "tex:concrete-pavement": {
+  "usedBy": [
+   "code:src/29-portal/room.tsx"
+  ],
+  "uses": [],
+  "byName": [
+   "code:src/29-portal/room.tsx"
+  ]
+ },
+ "tex:dirty-concrete": {
+  "usedBy": [
+   "code:src/29-portal/room.tsx"
+  ],
+  "uses": [],
+  "byName": [
+   "code:src/29-portal/room.tsx"
+  ]
+ },
+ "tex:granite-tile": {
+  "usedBy": [
+   "code:src/29-portal/room.tsx"
+  ],
+  "uses": [],
+  "byName": [
+   "code:src/29-portal/room.tsx"
+  ]
+ },
+ "tex:large-sandstone-blocks": {
+  "usedBy": [
+   "code:src/29-portal/cistern.ts",
+   "code:src/ours/carvings.ts",
+   "code:src/ours/carvingsBench.tsx"
+  ],
+  "uses": [],
+  "byName": [
+   "code:src/29-portal/cistern.ts",
+   "code:src/ours/carvings.ts",
+   "code:src/ours/carvingsBench.tsx"
+  ]
+ },
+ "tex:large-sandstone-blocks-01": {
+  "usedBy": [
+   "code:src/29-portal/cistern.ts",
+   "code:src/ours/carvingsBench.tsx"
+  ],
+  "uses": [],
+  "byName": [
+   "code:src/29-portal/cistern.ts",
+   "code:src/ours/carvingsBench.tsx"
+  ]
+ },
+ "tex:moss003": {
+  "usedBy": [
+   "code:src/29-portal/room.tsx"
+  ],
+  "uses": [],
+  "byName": [
+   "code:src/29-portal/room.tsx"
+  ]
+ },
+ "tex:oak-veneer-05": {
+  "usedBy": [
+   "code:src/29-portal/room.tsx"
+  ],
+  "uses": [],
+  "byName": [
+   "code:src/29-portal/room.tsx"
+  ]
+ },
+ "tex:red-brick-03": {
+  "usedBy": [
+   "code:src/29-portal/room.tsx"
+  ],
+  "uses": [],
+  "byName": [
+   "code:src/29-portal/room.tsx"
+  ]
+ },
+ "tex:sand": {
+  "usedBy": [
+   "code:src/29-portal/room.tsx"
+  ],
+  "uses": [],
+  "byName": [
+   "code:src/29-portal/room.tsx"
+  ]
+ },
+ "voice:discover": {
+  "usedBy": [
+   "code:src/ours/moments.ts"
+  ],
+  "uses": []
+ },
+ "voice:marvel": {
+  "usedBy": [
+   "code:src/ours/moments.ts"
+  ],
+  "uses": []
+ },
+ "voice:place": {
+  "usedBy": [
+   "code:src/ours/intro.ts"
+  ],
+  "uses": []
+ },
+ "voice:that": {
+  "usedBy": [
+   "code:src/ours/intro.ts"
+  ],
+  "uses": []
+ },
+ "voice:weird": {
+  "usedBy": [
+   "code:src/ours/doorLoop.ts",
+   "code:src/ours/moments.ts",
+   "level:cistern#t-weird"
+  ],
+  "uses": []
+ },
+ "voice:whatis-a": {
+  "usedBy": [
+   "code:src/ours/moments.ts"
+  ],
+  "uses": [],
+  "byName": [
+   "code:src/ours/moments.ts"
+  ]
+ },
+ "voice:whatis-b": {
+  "usedBy": [
+   "code:src/ours/moments.ts"
+  ],
+  "uses": [],
+  "byName": [
+   "code:src/ours/moments.ts"
+  ]
+ }
+}

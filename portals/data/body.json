@@ -1,0 +1,8 @@
+{
+  "format": "portals-data",
+  "table": "body",
+  "version": 1,
+  "rev": "20f19138",
+  "note": "Body feel, as every player starts (each player can change theirs). Workshop › Body.",
+  "data": { "bob": true, "breath": true, "strength": 1 }
+}

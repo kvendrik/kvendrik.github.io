@@ -32,6 +32,9 @@ export type Target<V = number> = {
   get(): V;
   set(v: V): void;
   same?(a: V, b: V): boolean; // (numbers: within half a millisecond / millimetre)
+  // Where it lives in a data file (DATA.md): its table and path. A target with one is saved by the studio's Save (into the
+  // file, or a change list); one without (a hands.js gesture's keys) still goes only by Copy edits.
+  data?: { table: string; path: string };
   format?(v: V): string; // one value, for Copy edits
   lines?(v: V, was: V): string[]; // or whole lines (a table)
 };

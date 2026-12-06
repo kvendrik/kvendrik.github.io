@@ -10,6 +10,8 @@ import { handsCtl } from "../ours/handsRig";
 import { cloneEdit, EDITS_VERSION, FPS, sameLayer, type Clip, type ClipCtx, type ClipEdit, type EditsFile, type LayerEdit, type Runner } from "./clip";
 import { r3f, SAVERS } from "./gameState";
 import { applyOf, changedFrom, changesOf, changeWords, copyOf, defaultsOf, rangeOf } from "./layers/model";
+import { studio, type Overrides } from "../shared/data/studio";
+import { tables } from "../shared/data/table";
 
 const W = window as unknown as Record<string, any>;
 const FRAME = 1000 / FPS;
@@ -207,6 +209,31 @@ export function invalidateFrom(t: number, id = S.clip) {
   T.cur = -1;
 }
 
+// ---- the studio (DATA.md): the edits that land in a data file (the opening's INTRO, CAST_TIMING) are this page's
+// overrides of those tables: kept with the page's own, sent live to any open game tab, counted as unsaved until Save.
+// What Save would write, table → path → value, from every clip's changes whose target lives in a file.
+export function dataOverrides(): Record<string, Overrides> {
+  const out: Record<string, Overrides> = {};
+  for (const c of clips) {
+    if (!S.base[c.id] || !S.edits[c.id]) continue;
+    for (const ch of changesOf(c, S.edits[c.id], S.base[c.id])) if (ch.target.data) (out[ch.target.data.table] ??= {})[ch.target.data.path] = ch.value;
+  }
+  return out;
+}
+// A change in words, for the change list ("Opening › SAY_PLACE (intro.ts): 5.5 → 6").
+export function dataWhy(table: string, path: string, from: unknown, to: unknown) {
+  for (const c of clips)
+    for (const d of c.layers)
+      for (const b of d.bind ?? []) {
+        const at = b.target.data;
+        if (!at || at.table !== table || (path !== at.path && !path.startsWith(at.path + "."))) continue;
+        const v = (x: unknown) => (x === undefined ? "(not set)" : typeof x === "number" ? String(+x.toFixed(4)) : JSON.stringify(x));
+        return `Animations › ${c.label} › ${b.target.name}${path === at.path ? "" : " " + path.slice(at.path.length + 1)} (${b.target.file}): ${v(from)} → ${v(to)}${b.target.unit ? " " + b.target.unit : ""}`;
+      }
+  return undefined;
+}
+studio.join("animations", { owns: tables().filter((t) => t.page === "animations").map((t) => t.id), source: dataOverrides });
+
 // ---- edits, and undo
 const applyAll = () => { for (const c of clips) applyOf(c, S.edits[c.id], S.base[c.id], ctx(c.id)); };
 type Undo = { clip: string; before: ClipEdit; after: ClipEdit; group?: string; at: number };
@@ -217,6 +244,7 @@ const save = () => {
     for (const c of clips) out[c.id] = { clip: c.id, version: EDITS_VERSION, edits: S.edits[c.id] };
     localStorage.setItem(LS, JSON.stringify(out));
   } catch { /* not remembered */ }
+  studio.publish();
 };
 // An edit's clip set to `next`: into the game, its frames from where it changes played again, remembered.
 function commit(id: string, prev: ClipEdit, next: ClipEdit) {
@@ -384,6 +412,7 @@ export function setClip(id: string) {
     return;
   }
   S.clip = id;
+  studio.announce({ clip: id, room: roomOf(c), at: Date.now() });
   preparing = preparing.then(() => prepare(c)).catch(fail);
   emit();
 }
@@ -425,6 +454,8 @@ export async function boot(list: Clip[]) {
     applyAll();
     const want = new URLSearchParams(location.search).get("clip");
     if (want && clips.some((c) => c.id === want)) S.clip = want;
+    studio.publish();
+    studio.announce({ clip: S.clip, room: roomOf(current()), at: Date.now() });
     if (current().keepOpening) {
       // the opening's own clip: the loader up, waiting for its click, in the cistern
       S.message = "Waiting for the loader";
@@ -457,4 +488,4 @@ export async function boot(list: Clip[]) {
 
 export type { LayerEdit };
 // for checks (tools/)
-W.__timeline = { S, seek, play, setSpeed, setClip, setVariant, setEdits, stepBy, text, count, clock, invalidateFrom, undo, redo, exportEdits, importEdits, get cur() { return track().cur; } };
+W.__timeline = { S, dataOverrides, seek, play, setSpeed, setClip, setVariant, setEdits, stepBy, text, count, clock, invalidateFrom, undo, redo, exportEdits, importEdits, get cur() { return track().cur; } };

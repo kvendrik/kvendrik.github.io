@@ -11,6 +11,7 @@ import { ReviewButtons } from "./review";
 import { ExtrasInFoot } from "./extras";
 import { PlayButton } from "./play";
 import { StoryOutline, storyInspectorBody } from "./extras";
+import { ArrangeRow, GroupControls, LevelPicker, pieceMatches, StageLine } from "./extras";
 import { isKit, KITS } from "../ours/kits";
 import { DressRow, KitPalette, kitInspectorBody } from "./kitsUi";
 import { diffLevels } from "./changes";
@@ -92,7 +93,7 @@ export function Bar({ onPaste }: { onPaste: () => void }) {
     <header className="lv-bar">
       <WsNav here="levels" />
       <div className="lv-level">
-        <b>{s.level.label}</b>
+        <LevelPicker />
         <span className="lv-rev" title="rev: a short hash of the level's text, which version this is; changes: values changed since the shipped level (pieces, spots, views, the door loop, triggers, lamps), as Copy for Claude counts them">
           rev {L.rev()} · {n ? `${n} change${n > 1 ? "s" : ""}` : "as shipped"}
           {!s.saved && " · not kept in this browser"}
@@ -139,7 +140,7 @@ export function Outline() {
   const ch = L.changes();
   const groups = new Map<string, Piece[]>();
   for (const p of s.level.pieces) {
-    if (q && !p.id.includes(q.trim())) continue;
+    if (q && !pieceMatches(p, q)) continue;
     const g = p.group ?? "other";
     groups.set(g, [...(groups.get(g) ?? []), p]);
   }
@@ -147,15 +148,18 @@ export function Outline() {
   return (
     <aside className="lv-side lv-outline" aria-label="Outline">
       <h2>Outline</h2>
-      <input className="lv-search" type="search" placeholder="Search pieces" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search pieces" />
+      <input className="lv-search" type="search" placeholder="Search: id, kit, kind, tag" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search pieces by id, kit, kind, group or tag" />
       <div className="lv-tree" role="tree">
         {[...groups].map(([g, list]) => {
           const closed = shut[g] ?? (!q && list.length > 24 && !list.some((p) => s.sel.includes(p.id)));
           return (
             <div key={g} role="group">
-              <button className="lv-grp" aria-expanded={!closed} onClick={() => setShut({ ...shut, [g]: !closed })}>
-                <span className="lv-caret">{closed ? "▸" : "▾"}</span> {GROUPS[g] ?? g} <span className="lv-count">{list.length}</span>
-              </button>
+              <div className="lv-grp-row">
+                <button className="lv-grp" aria-expanded={!closed} onClick={() => setShut({ ...shut, [g]: !closed })}>
+                  <span className="lv-caret">{closed ? "▸" : "▾"}</span> {GROUPS[g] ?? g} <span className="lv-count">{list.length}</span>
+                </button>
+                <GroupControls g={g} />
+              </div>
               {!closed &&
                 list.map((p) => {
                   const c = ch.of.get(p.id);
@@ -250,6 +254,7 @@ export function Inspector() {
         G the 1 m grid.
       </p>
     );
+  if (!sel.length) body = (<>{body}<StageLine /></>);
   else if (sel.length > 1) {
     const boxes = sel.filter(isBox);
     body = (
@@ -337,6 +342,7 @@ export function Inspector() {
     <aside className="lv-side lv-inspector" aria-label="Inspector">
       <h2>Inspector</h2>
       {body}
+      <ArrangeRow />
     </aside>
   );
 }

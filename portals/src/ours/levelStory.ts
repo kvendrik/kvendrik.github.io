@@ -13,6 +13,7 @@ import { doorLoop, SLAB, VOICE_WEIRD, type Doorway } from "./doorLoop";
 import { VOICE, voiceLine } from "./moments";
 import { VOICE_PLACE, VOICE_THAT } from "./intro";
 import { handsCtl, storyCtl } from "./handsRig";
+import { assetIds } from "../shared/assets";
 
 type V3 = [number, number, number];
 const level = (): LevelFile => LIVE.level;
@@ -48,11 +49,11 @@ export function doorwayOf(name: string | undefined, l: LevelFile = level()): Doo
   if (q?.pos && q.normal && q.width && q.height) return { pos: q.pos, normal: q.normal, width: q.width, height: q.height };
   return undefined;
 }
-// The two doorways the game's loop uses (index.tsx cisternExtras): the link's, or the code's while there's no link.
+// The two doorways the game's loop uses (index.tsx cisternExtras): the link's. (The studio: a level with no door-loop
+// link has no loop, a new level's doorways are only doorways; before, the cistern's code doorways stood in for it.)
 export function loopDoors(): { exit?: Doorway; entry?: Doorway } {
   const k = doorLink();
-  const C = CISTERN as unknown as { exit?: Doorway; entry?: Doorway };
-  if (!k) return { exit: C.exit, entry: C.entry };
+  if (!k) return {};
   return { exit: doorwayOf(k.top), entry: doorwayOf(k.bottom) };
 }
 // The link's slab timing into SLAB (doorLoop.ts reads it), and its slab piece's boxes tagged as the slab.
@@ -81,7 +82,7 @@ export const MOMENTS: Record<string, { label: string; clip?: string; play: () =>
   power: { label: "The power is yours (skip the finding)", play: () => storyCtl.skip() }
 };
 // The Animations page's clips by id (src/timeline/clips), for "Open in Animations".
-export const CLIPS = ["intro", "close", "cast", "closeOpen", "knifeAll", "knifePickup", "knifeInspect", "knifeStow"];
+export const CLIPS = assetIds("clip").map((id) => id.slice("clip:".length)); // the asset catalogue's clip:<id>, in its order
 
 // What a trigger's actions did last (the Levels page shows it while you play).
 export const said = { last: "", at: 0, n: 0, log: [] as string[] };

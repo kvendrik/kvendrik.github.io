@@ -37,6 +37,18 @@ export function ReviewButtons() {
     return () => window.removeEventListener("pointerdown", off);
   }, [menu]);
   const copy = () => {
+    // (the studio) a level made here, not in the repo yet: the whole level, and how to add it
+    if (L.isNewLevel()) {
+      const t = Rv.newLevelText();
+      const id = L.S.level.id;
+      if (t.length > Rv.BIG) {
+        download(`${id}.level.json`, L.text());
+        return say(`A whole new level is a lot to paste: saved as ${id}.level.json instead; attach it in the chat (an agent adds it with tools/addLevel.ts)`);
+      }
+      const ok = () => (setCopied(true), window.setTimeout(() => setCopied(false), 1600));
+      if (navigator.clipboard?.writeText) return void navigator.clipboard.writeText(t).then(ok, () => say("The browser kept the clipboard closed: use File → Export instead"));
+      return say("No clipboard here: use File → Export instead");
+    }
     const c = Rv.ownerChanges();
     if (!c.changes.length && !c.pins?.length) return say("Nothing to send yet: no changes since the shipped level and no open pins");
     const t = Rv.claudeText(c);

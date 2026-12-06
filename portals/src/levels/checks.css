@@ -1,0 +1,117 @@
+/* The solver's and the checks' panels, the solver's marks on the plan, the "not played yet" banner (checksUi.tsx).
+   Colours from extras.css's tokens. */
+.lv-solver,
+.lv-checks {
+  font: 500 12px/18px var(--tw-font);
+  padding: 2px 12px 10px;
+}
+.lv-solver p,
+.lv-checks p {
+  margin: 4px 0;
+}
+.lv-solver-head,
+.lv-solver-opts,
+.lv-checks-run,
+.lv-checks-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.lv-solver .lv-good,
+.lv-checks .lv-good {
+  color: var(--lv-good);
+}
+.lv-solver .lv-bad {
+  color: var(--lv-bad);
+}
+.lv-solver .lv-warn {
+  color: var(--lv-orange);
+}
+.lv-solver-reg {
+  padding-left: 18px;
+  color: var(--tw-text-2);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.lv-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  vertical-align: -1px;
+  margin-right: 2px;
+}
+.lv-swatch-bad {
+  background: var(--lv-bad);
+}
+.lv-swatch-soft {
+  background: var(--lv-orange);
+}
+.lv-checks-list {
+  border-top: 1px solid var(--tw-line);
+  margin-top: 6px;
+  padding-top: 4px;
+}
+.lv-checks-item {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.lv-checks .lv-dot {
+  flex: none;
+}
+
+/* on the plan, in metres */
+.lv-solver-unreach {
+  fill: var(--lv-bad);
+  fill-opacity: 0.45;
+}
+.lv-solver-soft {
+  fill: var(--lv-orange);
+  fill-opacity: 0.5;
+}
+.lv-solver-walk,
+.lv-solver-fling,
+.lv-solver-jump,
+.lv-solver-aim {
+  fill: none;
+  stroke: var(--lv-blue);
+  stroke-width: 0.12;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.lv-solver-fling {
+  stroke-dasharray: 0.4 0.25;
+}
+.lv-solver-aim {
+  stroke-opacity: 0.45;
+  stroke-width: 0.06;
+  stroke-dasharray: 0.2 0.2;
+}
+.lv-solver-in,
+.lv-solver-out {
+  fill: none;
+  stroke-width: 0.12;
+}
+.lv-solver-in {
+  stroke: var(--lv-blue);
+}
+.lv-solver-out {
+  stroke: var(--lv-orange);
+}
+
+/* over the Look view: bottom left, clear of the views menu (top left) and the tool strips (top right) */
+.lv-notplayed {
+  position: absolute;
+  bottom: 10px;
+  left: 12px;
+  max-width: min(420px, calc(100% - 24px));
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: var(--lv-raise-2);
+  border: 1px solid var(--lv-orange);
+  color: var(--tw-text);
+  font: 500 12px/18px var(--tw-font);
+  pointer-events: none;
+  z-index: 3;
+}

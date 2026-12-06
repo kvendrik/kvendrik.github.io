@@ -1,10 +1,12 @@
 // Workshop timeline: targets, the adapter between a layer and the game. A target is a named value the game reads (a
 // number in a table, a gesture's key times, a list of curve keys) with `get` and `set`; a binding ties one of a layer's
 // fields to it. From these alone come a clip's defaults (the game's values when the page loaded), what an edit writes
-// into the running game, what counts as changed, and the lines of Copy edits (file, name, old → new, unit).
+// into the running game, what counts as changed, the lines of Copy edits (file, name, old → new, unit) and, for a value
+// in a data file (its table's live values: INTRO, CAST_TIMING), what Save writes (`data`: its table and path).
 // New kinds of target (a light, an object, the slab) are new adapters here; nothing else changes.
 import type { CurveKey } from "../ours/curve";
 import { eq, n3, type Binding, type ClipEdit, type LayerEdit, type Target, type Unit } from "./clip";
+import { locate } from "../shared/data/table";
 
 // ---- making targets
 // A number on an object (CAST_TIMING.closeDur, INTRO.settle). `fallback`: the value while the game leaves it unset (the
@@ -12,7 +14,7 @@ import { eq, n3, type Binding, type ClipEdit, type LayerEdit, type Target, type 
 export function num(obj: Record<string, any>, key: string, meta: { name?: string; file: string; unit?: Unit; note?: string; fallback?: () => number }): Target<number> {
   const name = meta.name ?? key;
   return {
-    name, file: meta.file, unit: meta.unit, note: meta.note,
+    name, file: meta.file, unit: meta.unit, note: meta.note, data: locate(obj, key) ?? undefined,
     get: () => (obj[key] ?? meta.fallback?.() ?? 0) as number,
     set: (v) => { obj[key] = v; }
   };
@@ -29,7 +31,7 @@ export function curveKeys(obj: Record<string, any>, key: string, meta: { name: s
   const line = (k: CurveKey, i: number) =>
     `{ t: ${n3(k.t)}, ${ch.map((c) => `${c.id}: ${n3(k[c.id] as number)}`).join(", ")}${k.rest ? ", rest: true" : ""}${k.ease ? `, ease: "${k.ease}"` : ""}${k.tan ? `, tan: { ${ch.map((c) => `${c.id}: ${n3(k.tan![c.id] ?? 0)}`).join(", ")} }` : ""} }, // ${meta.comments?.[i] ? meta.comments[i] + ": " : ""}${ch.map((c) => `${c.id} ${word(c, k[c.id] as number)}`).join(", ")}`;
   return {
-    name: meta.name, file: meta.file, note: meta.note,
+    name: meta.name, file: meta.file, note: meta.note, data: locate(obj, key) ?? undefined,
     get: () => obj[key],
     set: (v) => { obj[key] = v; },
     same: (a, b) => a.length === b.length && a.every((k, i) => sameKey(k, b[i])),

@@ -8,6 +8,7 @@ import { carvedPanel, type CarvedPanel } from "../ours/carvings";
 import type { CisternTextures } from "./cistern";
 import { stoneBox } from "./shapes";
 import { STAIRHALL, STAIRHALL_ROOM, type Box } from "./world";
+import { asset } from "../shared/assets"; // Port: files by id from the asset catalogue (ASSETS.md)
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- TSL's node types do not model every operator. */
 
@@ -342,7 +343,7 @@ export async function stairhallProps() {
 export const stairLoaded = { models: false };
 
 // The room's sound: a 48 s loop (CREDITS-stairhall.txt), quiet.
-export const STAIRHALL_AMBIENCE = `${ROOT}/stairhall_ambience.mp3`;
+export const STAIRHALL_AMBIENCE = asset("sound:stairhall-ambience"); // assets/stairhall/stairhall_ambience.mp3
 
 // ---- Looking round --------------------------------------------------------------------------------------------------
 

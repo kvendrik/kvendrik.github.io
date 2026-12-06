@@ -1,0 +1,2333 @@
+{
+  "format": "portals-assets",
+  "version": 1,
+  "note": "Every shipped asset, by a permanent typed id. ASSETS.md says how to add, rename and check one.",
+  "aliases": [],
+  "entries": [
+    {
+      "id": "model:apollo",
+      "kind": "model",
+      "label": "Apollo Belvedere",
+      "files": [
+        "assets/cistern/apollo.gltf.json"
+      ],
+      "source": {
+        "site": "sketchfab",
+        "title": "Apollo Belvedere",
+        "author": "Rigsters",
+        "authorUrl": "https://sketchfab.com/rigsters",
+        "url": "https://sketchfab.com/3d-models/apollo-belvedere-9b67614ab3f9422d9f6c88fb4fdd60cc",
+        "licence": "CC-BY-4.0"
+      },
+      "changes": "simplified to 60% of its triangles, textures re-encoded to 1k JPEG; converted to glTF JSON with embedded data-URI buffers",
+      "tags": [
+        "cistern",
+        "statue",
+        "not-placed"
+      ],
+      "credits": "models",
+      "note": "Earlier versions of the cistern (not placed now).",
+      "viewer": {
+        "group": "Statues and carvings",
+        "kind": "gltf"
+      }
+    },
+    {
+      "id": "model:torso",
+      "kind": "model",
+      "label": "Torso of Dionysos",
+      "files": [
+        "assets/cistern/torso.gltf.json"
+      ],
+      "source": {
+        "site": "sketchfab",
+        "title": "Marble torso from a statue of Dionysos",
+        "author": "Thomas Flynn",
+        "authorUrl": "https://sketchfab.com/nebulousflynn",
+        "url": "https://sketchfab.com/3d-models/marble-torso-from-a-statue-of-dionysos-de078950bd474c73bb6cd7e1cf31de9b",
+        "licence": "CC-BY-4.0"
+      },
+      "changes": "simplified to 60%, textures re-encoded to 1k JPEG; converted to glTF JSON with embedded data-URI buffers",
+      "tags": [
+        "cistern",
+        "statue",
+        "not-placed"
+      ],
+      "credits": "models",
+      "note": "Earlier versions of the cistern (not placed now).",
+      "viewer": {
+        "group": "Statues and carvings",
+        "kind": "gltf",
+        "scale": 0.25,
+        "scaleNote": "about life size"
+      }
+    },
+    {
+      "id": "model:olmec",
+      "kind": "model",
+      "label": "Olmec head",
+      "files": [
+        "assets/stairhall/olmec_head.gltf.json"
+      ],
+      "source": {
+        "site": "sketchfab",
+        "title": "Olmec Head",
+        "author": "rmark",
+        "authorUrl": "https://sketchfab.com/rmark",
+        "url": "https://sketchfab.com/3d-models/olmec-head-ee3dbc67de9c44e59fe6be774510e8f7",
+        "licence": "CC-BY-4.0"
+      },
+      "changes": "simplified to 25% of its triangles (meshoptimizer), texture re-encoded to 1k JPEG, converted to glTF JSON with an embedded data-URI buffer, its colour greyed in the game",
+      "tags": [
+        "stairhall",
+        "statue"
+      ],
+      "credits": "models",
+      "note": "Stair hall: the landmark, lying on its cheek at the nave's east end (greyed toward the room's sandstone in the game).",
+      "viewer": {
+        "group": "Statues and carvings",
+        "kind": "gltf",
+        "scale": 0.5,
+        "scaleNote": "about 3 m, as in the stair hall",
+        "view": [
+          -60,
+          12
+        ]
+      }
+    },
+    {
+      "id": "model:tlaloc",
+      "kind": "model",
+      "label": "Tláloc mask",
+      "files": [
+        "assets/cistern/tlaloc_mask.gltf.json"
+      ],
+      "source": {
+        "site": "sketchfab",
+        "title": "tlaloc mask",
+        "author": "franchus",
+        "url": "https://sketchfab.com/3d-models/tlaloc-mask-997aed9787a5445dabfb6ca954cb0de8",
+        "licence": "CC-BY-4.0"
+      },
+      "changes": "converted to glTF JSON",
+      "tags": [
+        "cistern",
+        "statue",
+        "not-placed"
+      ],
+      "credits": "models",
+      "note": "Tried as the cistern's fountain heads (not placed now).",
+      "viewer": {
+        "group": "Statues and carvings",
+        "kind": "gltf",
+        "scale": 0.001,
+        "scaleNote": "file in millimetres"
+      }
+    },
+    {
+      "id": "model:lion",
+      "kind": "model",
+      "label": "Lion head",
+      "files": [
+        "assets/cistern/lion_head.gltf.json"
+      ],
+      "source": {
+        "site": "polyhaven",
+        "title": "lion_head",
+        "author": "Tina",
+        "url": "https://polyhaven.com/a/lion_head",
+        "licence": "CC0-1.0"
+      },
+      "changes": "decimated to 40%; 1k textures, re-encoded to 512 px JPEG, embedded in .gltf.json",
+      "tags": [
+        "cistern",
+        "statue",
+        "not-placed"
+      ],
+      "credits": "models",
+      "note": "Earlier versions of the cistern: fountain heads (not placed now).",
+      "viewer": {
+        "group": "Statues and carvings",
+        "kind": "gltf"
+      }
+    },
+    {
+      "id": "model:vase",
+      "kind": "model",
+      "label": "Ceramic vase",
+      "files": [
+        "assets/cistern/antique_ceramic_vase_01.gltf.json"
+      ],
+      "source": {
+        "site": "polyhaven",
+        "title": "antique_ceramic_vase_01",
+        "author": "James Ray Cock",
+        "url": "https://polyhaven.com/a/antique_ceramic_vase_01",
+        "licence": "CC0-1.0"
+      },
+      "changes": "1k textures, re-encoded to 512 px JPEG, embedded in .gltf.json",
+      "tags": [
+        "cistern",
+        "stairhall",
+        "prop"
+      ],
+      "credits": "models",
+      "note": "Cistern and stair hall: the jars in the aisles, on the gallery and the shrine, 0.40 to 0.66 m tall (aged and broken in the game).",
+      "viewer": {
+        "group": "Props",
+        "kind": "gltf",
+        "scale": 1.36,
+        "scaleNote": "0.60 m, like the game's jars"
+      }
+    },
+    {
+      "id": "model:columns",
+      "kind": "model",
+      "label": "Broken column set",
+      "files": [
+        "assets/cistern/columns.gltf.json"
+      ],
+      "source": {
+        "site": "sketchfab",
+        "title": "Broken Medieval column set",
+        "author": "Sousinho",
+        "authorUrl": "https://sketchfab.com/sousinho",
+        "url": "https://sketchfab.com/3d-models/broken-medieval-column-set-962ed874cf9a4db5bc5405584c29b664",
+        "licence": "CC-BY-4.0"
+      },
+      "changes": "textures re-encoded to 512 px JPEG; converted to glTF JSON with embedded data-URI buffers",
+      "tags": [
+        "cistern",
+        "stairhall",
+        "prop"
+      ],
+      "credits": "models",
+      "note": "Cistern and stair hall: the broken column at the walk's corner, fallen drums, the stepping stones (one part each).",
+      "viewer": {
+        "group": "Props",
+        "kind": "gltf",
+        "scale": 0.159,
+        "scaleNote": "the tallest 2.1 m, as in the cistern",
+        "view": [
+          20,
+          14
+        ]
+      }
+    },
+    {
+      "id": "model:brazier",
+      "kind": "model",
+      "label": "Medieval brazier",
+      "files": [
+        "assets/cistern/brazier.gltf.json"
+      ],
+      "source": {
+        "site": "sketchfab",
+        "title": "Medieval Brazier",
+        "author": "Sky_Hunter",
+        "authorUrl": "https://sketchfab.com/Sky_Hunter",
+        "url": "https://sketchfab.com/3d-models/medieval-brazier-cff29e533e3a4298a5d112cf7bb2558c",
+        "licence": "CC-BY-4.0"
+      },
+      "changes": "textures re-encoded to 512 px JPEG; converted to glTF JSON with embedded data-URI buffers",
+      "tags": [
+        "cistern",
+        "prop",
+        "not-placed"
+      ],
+      "credits": "models",
+      "note": "Earlier versions of the cistern (not placed now).",
+      "viewer": {
+        "group": "Props",
+        "kind": "gltf",
+        "scale": 0.01,
+        "scaleNote": "file in centimetres"
+      }
+    },
+    {
+      "id": "model:knife",
+      "kind": "model",
+      "label": "Ceremonial knife",
+      "files": [
+        "models/knife_ceremonial.gltf.json"
+      ],
+      "source": {
+        "site": "sketchfab",
+        "title": "Shabby Knife",
+        "author": "Hesoyam",
+        "authorUrl": "https://sketchfab.com/soup110",
+        "url": "https://sketchfab.com/3d-models/shabby-knife-c057c08a4d3d4b6aa6f50b39eb1d81ec",
+        "licence": "CC-BY-4.0"
+      },
+      "changes": "restyled (new blade, engraved silver bolster, carved handle); blade, bolster and carvings modelled from code (knifeStyle.ts)",
+      "tags": [
+        "hands",
+        "knife"
+      ],
+      "credits": "models",
+      "note": "The found knife: picked up, looked over and pocketed. Shown in its game material (knifeStyle.ts).",
+      "viewer": {
+        "group": "In the hand",
+        "kind": "knife",
+        "rot": [
+          0,
+          0,
+          1.5707963267948966
+        ],
+        "view": [
+          30,
+          34
+        ],
+        "aim": 0.12
+      }
+    },
+    {
+      "id": "model:knife-scan",
+      "kind": "model",
+      "label": "Shabby knife (the scan)",
+      "files": [
+        "models/knife.gltf.json"
+      ],
+      "source": {
+        "site": "sketchfab",
+        "title": "Shabby Knife",
+        "author": "Hesoyam",
+        "authorUrl": "https://sketchfab.com/soup110",
+        "url": "https://sketchfab.com/3d-models/shabby-knife-c057c08a4d3d4b6aa6f50b39eb1d81ec",
+        "licence": "CC-BY-4.0"
+      },
+      "changes": "converted to glTF JSON",
+      "tags": [
+        "knife",
+        "not-placed"
+      ],
+      "credits": "models",
+      "note": "The scan the ceremonial knife restyles (not shown in the game now).",
+      "viewer": {
+        "group": "In the hand",
+        "kind": "gltf",
+        "scale": 0.2165,
+        "scaleNote": "0.30 m, the game's knife",
+        "rot": [
+          0,
+          0,
+          1.5707963267948966
+        ],
+        "view": [
+          30,
+          34
+        ],
+        "aim": 0.12
+      }
+    },
+    {
+      "id": "model:dagger",
+      "kind": "model",
+      "label": "Ornate dagger",
+      "files": [
+        "assets/cistern/ornate_medieval_dagger.gltf.json"
+      ],
+      "source": {
+        "site": "polyhaven",
+        "title": "ornate_medieval_dagger",
+        "author": "Sofia Pahaoja",
+        "url": "https://polyhaven.com/a/ornate_medieval_dagger",
+        "licence": "CC0-1.0"
+      },
+      "changes": "1k textures, re-encoded to 512 px JPEG, embedded in .gltf.json",
+      "tags": [
+        "stairhall",
+        "prop"
+      ],
+      "credits": "models",
+      "note": "Stair hall: on the low altar.",
+      "viewer": {
+        "group": "In the hand",
+        "kind": "gltf",
+        "rot": [
+          -1.5707963267948966,
+          0,
+          0
+        ],
+        "view": [
+          30,
+          34
+        ],
+        "aim": 0.12
+      }
+    },
+    {
+      "id": "model:hands",
+      "kind": "model",
+      "label": "Procedural hands",
+      "files": [],
+      "module": "src/ours/hands.js",
+      "source": {
+        "site": "own",
+        "title": "Procedural hands",
+        "author": "Portals",
+        "licence": "MIT"
+      },
+      "changes": "built from code (hands.js)",
+      "tags": [
+        "hands"
+      ],
+      "credits": "prose",
+      "note": "The player's hands (the default), live: pick a pose or play a gesture.",
+      "viewer": {
+        "group": "Hands",
+        "kind": "hands",
+        "float": 0.08,
+        "view": [
+          18,
+          24
+        ]
+      }
+    },
+    {
+      "id": "model:ground-moss",
+      "kind": "model",
+      "label": "Ground moss",
+      "files": [
+        "assets/cistern/ground_moss.gltf.json"
+      ],
+      "source": {
+        "site": "sketchfab",
+        "title": "Ground moss fores square 2k",
+        "author": "3dhdscan",
+        "authorUrl": "https://sketchfab.com/3dhdscan",
+        "url": "https://sketchfab.com/3d-models/ground-moss-fores-square-2k-8b5699d30035485c9564035bb4458a91",
+        "licence": "CC-BY-4.0"
+      },
+      "changes": "simplified to ~1.5k triangles, textures re-encoded to 1k JPEG, its packed AO map dropped; geometry simplified (meshoptimizer), textures resized and re-encoded, converted to glTF JSON with embedded data-URI buffers",
+      "tags": [
+        "cistern",
+        "dressing"
+      ],
+      "credits": "models",
+      "note": "The moss along the walls' and piers' feet, on the ledges, the deck and the block, and round the sunlit patches (cisternMoss.ts)."
+    },
+    {
+      "id": "model:fallen-stone",
+      "kind": "model",
+      "label": "Fallen stone",
+      "files": [
+        "assets/cistern/fallen_stone.gltf.json"
+      ],
+      "source": {
+        "site": "sketchfab",
+        "title": "Rock Scan - 13",
+        "author": "Loic Norgeot",
+        "authorUrl": "https://sketchfab.com/norgeotloic",
+        "url": "https://sketchfab.com/3d-models/rock-scan-13-8ffb23ed14824fc29f53dde52398e22b",
+        "licence": "CC-BY-4.0"
+      },
+      "changes": "textures re-encoded to 512 px JPEG, its packed AO map dropped; geometry simplified (meshoptimizer), textures resized and re-encoded, converted to glTF JSON with embedded data-URI buffers",
+      "tags": [
+        "cistern",
+        "prop"
+      ],
+      "credits": "models",
+      "note": "Stones fallen from the roof, scaled up (the level's stone props)."
+    },
+    {
+      "id": "model:beech-fern",
+      "kind": "model",
+      "label": "Beech fern",
+      "files": [
+        "assets/cistern/beech_fern.gltf.json"
+      ],
+      "source": {
+        "site": "sketchfab",
+        "title": "Realistic Beech Fern Plant | Games | Film",
+        "author": "3D Environment Artist Shop",
+        "authorUrl": "https://sketchfab.com/3d-artist-shop",
+        "url": "https://sketchfab.com/3d-models/realistic-beech-fern-plant-games-film-adf1e8832cf74a8a94c98792fa1d9088",
+        "licence": "CC-BY-4.0"
+      },
+      "changes": "textures re-encoded to 512 px, colour kept as PNG for its cut-out; geometry simplified (meshoptimizer), textures resized and re-encoded, converted to glTF JSON with embedded data-URI buffers",
+      "tags": [
+        "cistern",
+        "dressing"
+      ],
+      "credits": "models",
+      "note": "Ferns near the light (cisternMoss.ts)."
+    },
+    {
+      "id": "model:dressing-fern",
+      "kind": "model",
+      "label": "Fern (dressing)",
+      "files": [
+        "assets/29-portal/dressing/fern.gltf.json"
+      ],
+      "source": {
+        "site": "sketchfab",
+        "title": "Realistic HD Common polypody fern (43/55)",
+        "author": "PlantCatalog",
+        "authorUrl": "https://sketchfab.com/PlantCatalog",
+        "url": "https://sketchfab.com/3d-models/realistic-hd-common-polypody-fern-4355-891b474098c54e8db9d5fb07b372e2c9",
+        "licence": "CC-BY-4.0"
+      },
+      "changes": "converted, textures resized (256-1024 px, metal/rough maps dropped)",
+      "tags": [
+        "cistern",
+        "dressing"
+      ],
+      "credits": "models",
+      "note": "Ferns round the sun patches. (envprops.ts)"
+    },
+    {
+      "id": "model:dressing-ferngrass",
+      "kind": "model",
+      "label": "Fern grass (dressing)",
+      "files": [
+        "assets/29-portal/dressing/ferngrass.gltf.json"
+      ],
+      "source": {
+        "site": "sketchfab",
+        "title": "fern grass 02",
+        "author": "POLYSCAN",
+        "authorUrl": "https://sketchfab.com/POLYSCAN3D",
+        "url": "https://sketchfab.com/3d-models/fern-grass-02-93d1f6a261e24b8394d0ea41cf985ef9",
+        "licence": "CC-BY-4.0"
+      },
+      "changes": "converted, textures resized (256-1024 px, metal/rough maps dropped)",
+      "tags": [
+        "cistern",
+        "dressing"
+      ],
+      "credits": "models",
+      "note": "Fern-grass clumps in the gardens. (envprops.ts)"
+    },
+    {
+      "id": "model:dressing-groundmoss",
+      "kind": "model",
+      "label": "Ground moss (dressing)",
+      "files": [
+        "assets/29-portal/dressing/groundmoss.gltf.json"
+      ],
+      "source": {
+        "site": "sketchfab",
+        "title": "Ground moss fores square 2k",
+        "author": "3dhdscan",
+        "authorUrl": "https://sketchfab.com/3dhdscan",
+        "url": "https://sketchfab.com/3d-models/ground-moss-fores-square-2k-8b5699d30035485c9564035bb4458a91",
+        "licence": "CC-BY-4.0"
+      },
+      "changes": "converted, textures resized (256-1024 px, metal/rough maps dropped)",
+      "tags": [
+        "cistern",
+        "dressing"
+      ],
+      "credits": "models",
+      "note": "Moss cushions in the gardens. (envprops.ts)"
+    },
+    {
+      "id": "model:dressing-ivy",
+      "kind": "model",
+      "label": "Ivy (dressing)",
+      "files": [
+        "assets/29-portal/dressing/ivy.gltf.json"
+      ],
+      "source": {
+        "site": "sketchfab",
+        "title": "Ivy",
+        "author": "Daniel Gryningstjerna",
+        "authorUrl": "https://sketchfab.com/dangry",
+        "url": "https://sketchfab.com/3d-models/ivy-d8991bd2a8c84e96b15a721a833bd4c3",
+        "licence": "CC-BY-4.0"
+      },
+      "changes": "converted, textures resized (256-1024 px, metal/rough maps dropped)",
+      "tags": [
+        "cistern",
+        "dressing"
+      ],
+      "credits": "models",
+      "note": "Ivy hanging from the holes' rims. (envprops.ts)"
+    },
+    {
+      "id": "model:dressing-mossrock",
+      "kind": "model",
+      "label": "Moss rock (dressing)",
+      "files": [
+        "assets/29-portal/dressing/mossrock.gltf.json"
+      ],
+      "source": {
+        "site": "sketchfab",
+        "title": "Moss Rock 14 (Free) Rock Pack Vol.2",
+        "author": "Kless",
+        "authorUrl": "https://sketchfab.com/klessgyzen",
+        "url": "https://sketchfab.com/3d-models/moss-rock-14-free-rock-pack-vol2-f612d3d436784570a19893e89c94019f",
+        "licence": "CC-BY-4.0"
+      },
+      "changes": "converted, textures resized (256-1024 px, metal/rough maps dropped)",
+      "tags": [
+        "cistern",
+        "dressing"
+      ],
+      "credits": "models",
+      "note": "Mossy fallen blocks in the rubble. (envprops.ts)"
+    },
+    {
+      "id": "model:dressing-rocks",
+      "kind": "model",
+      "label": "Rocks (dressing)",
+      "files": [
+        "assets/29-portal/dressing/rocks.gltf.json"
+      ],
+      "source": {
+        "site": "sketchfab",
+        "title": "Lowpoly Rocks - Free Download",
+        "author": "Loïc Norgeot",
+        "authorUrl": "https://sketchfab.com/norgeotloic",
+        "url": "https://sketchfab.com/3d-models/lowpoly-rocks-free-download-c5da5675001f4bec9ecfbc8343453417",
+        "licence": "CC-BY-4.0"
+      },
+      "changes": "converted, textures resized (256-1024 px, metal/rough maps dropped)",
+      "tags": [
+        "cistern",
+        "dressing"
+      ],
+      "credits": "models",
+      "note": "Rubble and chips (14 of its rocks). (envprops.ts)"
+    },
+    {
+      "id": "model:dressing-sticks",
+      "kind": "model",
+      "label": "Sticks (dressing)",
+      "files": [
+        "assets/29-portal/dressing/sticks.gltf.json"
+      ],
+      "source": {
+        "site": "sketchfab",
+        "title": "Lowpoly Sticks - Free Download",
+        "author": "Loïc Norgeot",
+        "authorUrl": "https://sketchfab.com/norgeotloic",
+        "url": "https://sketchfab.com/3d-models/lowpoly-sticks-free-download-ca6179af591c417fb4a124f605b6e63d",
+        "licence": "CC-BY-4.0"
+      },
+      "changes": "converted, textures resized (256-1024 px, metal/rough maps dropped)",
+      "tags": [
+        "cistern",
+        "dressing"
+      ],
+      "credits": "models",
+      "note": "Twigs (8 of its sticks). (envprops.ts)"
+    },
+    {
+      "id": "model:rigged-hand",
+      "kind": "model",
+      "label": "Rigged hand (scan)",
+      "files": [
+        "models/rigged_hand.gltf.json",
+        "models/rigged_hand.glb"
+      ],
+      "shipped": false,
+      "source": {
+        "site": "sketchfab",
+        "title": "Rigged hand",
+        "author": "Elena FF",
+        "licence": "CC-BY-SA-4.0"
+      },
+      "changes": "tried for the hands and turned down (DECISIONS.md, Hands); loaded only with \"scanned\" in the address",
+      "tags": [
+        "hands",
+        "not-placed"
+      ],
+      "credits": "none",
+      "note": "Not published (release/exclude.json): the procedural hands are the game's. Its Sketchfab address is not in the notes."
+    },
+    {
+      "id": "tex:dirty-concrete",
+      "kind": "tex",
+      "label": "Dirty Concrete",
+      "files": [
+        "assets/29-portal/dirty_concrete_diff_2k.jpg",
+        "assets/29-portal/dirty_concrete_nor_gl_2k.jpg",
+        "assets/29-portal/1k/dirty_concrete_diff_1k.jpg",
+        "assets/29-portal/1k/dirty_concrete_nor_gl_1k.jpg"
+      ],
+      "source": {
+        "site": "polyhaven",
+        "author": "Rob Tuytel",
+        "licence": "CC0-1.0",
+        "title": "Dirty Concrete"
+      },
+      "changes": "1k copies made offline (portal/1k)",
+      "tags": [
+        "hall"
+      ],
+      "credits": "textures",
+      "note": "The hall's walls."
+    },
+    {
+      "id": "tex:concrete-pavement",
+      "kind": "tex",
+      "label": "Concrete Pavement",
+      "files": [
+        "assets/29-portal/concrete_pavement_diff_2k.jpg",
+        "assets/29-portal/concrete_pavement_nor_gl_2k.jpg",
+        "assets/29-portal/concrete_pavement_rough_2k.jpg",
+        "assets/29-portal/1k/concrete_pavement_diff_1k.jpg",
+        "assets/29-portal/1k/concrete_pavement_nor_gl_1k.jpg",
+        "assets/29-portal/1k/concrete_pavement_rough_1k.jpg"
+      ],
+      "source": {
+        "site": "polyhaven",
+        "author": "Charlotte Baglioni",
+        "licence": "CC0-1.0",
+        "title": "Concrete Pavement"
+      },
+      "changes": "1k copies made offline (portal/1k)",
+      "tags": [
+        "hall"
+      ],
+      "credits": "textures",
+      "note": "The hall's floor."
+    },
+    {
+      "id": "tex:oak-veneer-05",
+      "kind": "tex",
+      "label": "Oak Veneer 05",
+      "files": [
+        "assets/29-portal/oak_veneer_05_diff_2k.jpg",
+        "assets/29-portal/oak_veneer_05_nor_gl_2k.jpg",
+        "assets/29-portal/oak_veneer_05_rough_2k.jpg",
+        "assets/29-portal/1k/oak_veneer_05_diff_1k.jpg",
+        "assets/29-portal/1k/oak_veneer_05_nor_gl_1k.jpg",
+        "assets/29-portal/1k/oak_veneer_05_rough_1k.jpg"
+      ],
+      "source": {
+        "site": "polyhaven",
+        "author": "Jenelle van Heerden",
+        "licence": "CC0-1.0",
+        "title": "Oak Veneer 05"
+      },
+      "changes": "1k copies made offline (portal/1k)",
+      "tags": [
+        "hall"
+      ],
+      "credits": "textures",
+      "note": "The gallery's floor."
+    },
+    {
+      "id": "tex:red-brick-03",
+      "kind": "tex",
+      "label": "Red Brick 03",
+      "files": [
+        "assets/29-portal/red_brick_03_diff_2k.jpg",
+        "assets/29-portal/red_brick_03_nor_gl_2k.jpg",
+        "assets/29-portal/1k/red_brick_03_diff_1k.jpg",
+        "assets/29-portal/1k/red_brick_03_nor_gl_1k.jpg"
+      ],
+      "source": {
+        "site": "polyhaven",
+        "author": "Rob Tuytel",
+        "licence": "CC0-1.0",
+        "title": "Red Brick 03"
+      },
+      "changes": "1k copies made offline (portal/1k)",
+      "tags": [
+        "hall"
+      ],
+      "credits": "textures",
+      "note": "The night atrium's walls."
+    },
+    {
+      "id": "tex:granite-tile",
+      "kind": "tex",
+      "label": "Granite Tile",
+      "files": [
+        "assets/29-portal/granite_tile_diff_2k.jpg",
+        "assets/29-portal/granite_tile_nor_gl_2k.jpg",
+        "assets/29-portal/1k/granite_tile_diff_1k.jpg",
+        "assets/29-portal/1k/granite_tile_nor_gl_1k.jpg"
+      ],
+      "source": {
+        "site": "polyhaven",
+        "author": "Charlotte Baglioni",
+        "licence": "CC0-1.0",
+        "title": "Granite Tile"
+      },
+      "changes": "1k copies made offline (portal/1k)",
+      "tags": [
+        "hall"
+      ],
+      "credits": "textures",
+      "note": "The night atrium's floor."
+    },
+    {
+      "id": "tex:coast-sand-rocks-02",
+      "kind": "tex",
+      "label": "Coast Sand Rocks 02",
+      "files": [
+        "assets/29-portal/coast_sand_rocks_02_diff_2k.jpg",
+        "assets/29-portal/coast_sand_rocks_02_nor_gl_2k.jpg",
+        "assets/29-portal/1k/coast_sand_rocks_02_diff_1k.jpg",
+        "assets/29-portal/1k/coast_sand_rocks_02_nor_gl_1k.jpg"
+      ],
+      "source": {
+        "site": "polyhaven",
+        "author": "Rob Tuytel",
+        "licence": "CC0-1.0",
+        "title": "Coast Sand Rocks 02"
+      },
+      "changes": "1k copies made offline (portal/1k)",
+      "tags": [
+        "hall"
+      ],
+      "credits": "textures",
+      "note": "The courtyard's sandstone."
+    },
+    {
+      "id": "tex:sand",
+      "kind": "tex",
+      "label": "Sand 01",
+      "files": [
+        "assets/29-portal/sand_diff_2k.jpg",
+        "assets/29-portal/sand_nor_2k.jpg",
+        "assets/29-portal/1k/sand_diff_1k.jpg",
+        "assets/29-portal/1k/sand_nor_1k.jpg"
+      ],
+      "source": {
+        "site": "polyhaven",
+        "author": "Rob Tuytel",
+        "licence": "CC0-1.0",
+        "title": "Sand 01"
+      },
+      "changes": "1k copies made offline (portal/1k)",
+      "tags": [
+        "hall"
+      ],
+      "credits": "textures",
+      "note": "The courtyard's floor."
+    },
+    {
+      "id": "tex:bark-brown-02",
+      "kind": "tex",
+      "label": "Bark Brown 02",
+      "files": [
+        "assets/29-portal/bark_brown_02_diff_1k.jpg",
+        "assets/29-portal/bark_brown_02_nor_gl_1k.jpg"
+      ],
+      "source": {
+        "site": "polyhaven",
+        "author": "Rob Tuytel",
+        "licence": "CC0-1.0",
+        "title": "Bark Brown 02"
+      },
+      "changes": "1k copies made offline (portal/1k)",
+      "tags": [
+        "hall"
+      ],
+      "credits": "textures",
+      "note": "The trees' bark, copied from the Tension day."
+    },
+    {
+      "id": "tex:moss003",
+      "kind": "tex",
+      "label": "Moss003",
+      "files": [
+        "assets/29-portal/moss_diff_1k.jpg"
+      ],
+      "source": {
+        "site": "ambientcg",
+        "title": "Moss003",
+        "licence": "CC0-1.0"
+      },
+      "tags": [
+        "hall"
+      ],
+      "credits": "textures",
+      "note": "The moss on the floors, ledges and wall feet, copied from the Moss day."
+    },
+    {
+      "id": "tex:large-sandstone-blocks",
+      "kind": "tex",
+      "label": "large_sandstone_blocks",
+      "files": [
+        "assets/cistern/large_sandstone_blocks_diff_2k.jpg",
+        "assets/cistern/large_sandstone_blocks_nor_gl_2k.jpg",
+        "assets/cistern/large_sandstone_blocks_rough_2k.jpg",
+        "assets/cistern/1k/large_sandstone_blocks_diff_1k.jpg",
+        "assets/cistern/1k/large_sandstone_blocks_nor_gl_1k.jpg",
+        "assets/cistern/1k/large_sandstone_blocks_rough_1k.jpg"
+      ],
+      "source": {
+        "site": "polyhaven",
+        "author": "Rob Tuytel",
+        "licence": "CC0-1.0",
+        "title": "large_sandstone_blocks",
+        "url": "https://polyhaven.com/a/large_sandstone_blocks"
+      },
+      "changes": "re-encoded (JPEG q82/q88) and downsized for the 1k set",
+      "tags": [
+        "cistern",
+        "stairhall"
+      ],
+      "credits": "textures",
+      "note": "The dark ashlar walls, roof, gallery."
+    },
+    {
+      "id": "tex:large-sandstone-blocks-01",
+      "kind": "tex",
+      "label": "large_sandstone_blocks_01",
+      "files": [
+        "assets/cistern/large_sandstone_blocks_01_diff_2k.jpg",
+        "assets/cistern/large_sandstone_blocks_01_nor_gl_2k.jpg",
+        "assets/cistern/large_sandstone_blocks_01_rough_2k.jpg",
+        "assets/cistern/1k/large_sandstone_blocks_01_diff_1k.jpg",
+        "assets/cistern/1k/large_sandstone_blocks_01_nor_gl_1k.jpg",
+        "assets/cistern/1k/large_sandstone_blocks_01_rough_1k.jpg"
+      ],
+      "source": {
+        "site": "polyhaven",
+        "author": "Rob Tuytel",
+        "licence": "CC0-1.0",
+        "title": "large_sandstone_blocks_01",
+        "url": "https://polyhaven.com/a/large_sandstone_blocks_01"
+      },
+      "changes": "re-encoded (JPEG q82/q88) and downsized for the 1k set",
+      "tags": [
+        "cistern",
+        "stairhall"
+      ],
+      "credits": "textures",
+      "note": "The pale limestone (piers, panels, walk, island)."
+    },
+    {
+      "id": "tex:carvings",
+      "kind": "tex",
+      "label": "Carvings (sun, procession, fret, glyphs)",
+      "files": [
+        "assets/carvings/carvings.json",
+        "assets/carvings/fret_hac.jpg",
+        "assets/carvings/fret_line_hac.jpg",
+        "assets/carvings/fret_line_nor_gl.jpg",
+        "assets/carvings/fret_nor_gl.jpg",
+        "assets/carvings/glyphs_hac.jpg",
+        "assets/carvings/glyphs_line_hac.jpg",
+        "assets/carvings/glyphs_line_nor_gl.jpg",
+        "assets/carvings/glyphs_nor_gl.jpg",
+        "assets/carvings/procession_hac.jpg",
+        "assets/carvings/procession_line_hac.jpg",
+        "assets/carvings/procession_line_nor_gl.jpg",
+        "assets/carvings/procession_nor_gl.jpg",
+        "assets/carvings/sun_hac.jpg",
+        "assets/carvings/sun_line_hac.jpg",
+        "assets/carvings/sun_line_nor_gl.jpg",
+        "assets/carvings/sun_nor_gl.jpg"
+      ],
+      "module": "src/ours/carvings.ts",
+      "source": {
+        "site": "own",
+        "title": "Carvings",
+        "author": "Portals",
+        "licence": "CC0-1.0"
+      },
+      "changes": "our own designs, drawn procedurally by port/tools/carvings.py and carvelib.py (no image traced or copied). Inspired by pre-Columbian sculpture (the Mexica Sun Stone, Yaxchilan's lintels, Mitla's step frets). The glyphs are invented and say nothing. Maps: _nor_gl = OpenGL normal; _hac = R height, G ambient occlusion, B convexity (0.5 flat)",
+      "tags": [
+        "cistern",
+        "stairhall"
+      ],
+      "credits": "textures",
+      "note": "Each as a relief (<name>_*) and as line carving (<name>_line_*); carvings.json describes them."
+    },
+    {
+      "id": "image:phone-postcard",
+      "kind": "image",
+      "label": "Phone postcard",
+      "files": [
+        "assets/phone/cistern.jpg"
+      ],
+      "source": {
+        "site": "own",
+        "licence": "UNKNOWN"
+      },
+      "tags": [
+        "phone"
+      ],
+      "credits": "none",
+      "note": "The picture on the phone notice (out/index.html #phone): a view of the cistern from the game. Its licence is not written down anywhere."
+    },
+    {
+      "id": "font:inter",
+      "kind": "font",
+      "label": "Inter",
+      "files": [
+        "assets/fonts/inter-latin-wght.woff2"
+      ],
+      "source": {
+        "site": "own-copy",
+        "title": "Inter",
+        "author": "The Inter Project Authors",
+        "licence": "OFL-1.1"
+      },
+      "tags": [
+        "workshop",
+        "credits"
+      ],
+      "credits": "prose",
+      "licenceFile": "assets/fonts/LICENSE-inter.txt",
+      "note": "The workshop's and the credits page's text."
+    },
+    {
+      "id": "font:jetbrains-mono",
+      "kind": "font",
+      "label": "JetBrains Mono",
+      "files": [
+        "assets/fonts/jetbrains-mono-latin-wght.woff2"
+      ],
+      "source": {
+        "site": "own-copy",
+        "title": "JetBrains Mono",
+        "author": "The JetBrains Mono Project Authors",
+        "licence": "OFL-1.1"
+      },
+      "tags": [
+        "workshop",
+        "credits"
+      ],
+      "credits": "prose",
+      "licenceFile": "assets/fonts/LICENSE-jetbrains-mono.txt",
+      "note": "The workshop's numbers and code."
+    },
+    {
+      "id": "sound:portal-hum",
+      "kind": "sound",
+      "label": "Portal hum",
+      "files": [
+        "sounds/hum.mp3"
+      ],
+      "source": {
+        "site": "freesound",
+        "title": "Magic Portal Hum",
+        "author": "Qvantor",
+        "url": "https://freesound.org/s/880775/",
+        "licence": "CC0-1.0"
+      },
+      "changes": "loudness-normalised with ffmpeg",
+      "tags": [
+        "portal"
+      ],
+      "credits": "sounds",
+      "note": "The open portal's hum. With the whoosh, in place of the original day's own recorded portal sounds, which are not used or shipped here."
+    },
+    {
+      "id": "sound:portal-whoosh",
+      "kind": "sound",
+      "label": "Portal whoosh",
+      "files": [
+        "sounds/whoosh.mp3"
+      ],
+      "source": {
+        "site": "freesound",
+        "title": "Ramon's Sexy Sub Drop 6000",
+        "author": "IV_Studios_666",
+        "url": "https://freesound.org/s/346316/",
+        "licence": "CC0-1.0"
+      },
+      "changes": "loudness-normalised with ffmpeg",
+      "tags": [
+        "portal"
+      ],
+      "credits": "sounds",
+      "note": "Walking through a portal."
+    },
+    {
+      "id": "sound:steps",
+      "kind": "sound",
+      "label": "Footsteps",
+      "files": [
+        "sounds/steps/dry-01.mp3",
+        "sounds/steps/dry-02.mp3",
+        "sounds/steps/dry-03.mp3",
+        "sounds/steps/dry-04.mp3",
+        "sounds/steps/dry-05.mp3",
+        "sounds/steps/dry-06.mp3",
+        "sounds/steps/dry-07.mp3",
+        "sounds/steps/dry-08.mp3",
+        "sounds/steps/dry-09.mp3",
+        "sounds/steps/dry-10.mp3",
+        "sounds/steps/dry-11.mp3",
+        "sounds/steps/dry-12.mp3",
+        "sounds/steps/grit-01.mp3",
+        "sounds/steps/grit-02.mp3",
+        "sounds/steps/grit-03.mp3",
+        "sounds/steps/grit-04.mp3",
+        "sounds/steps/grit-05.mp3",
+        "sounds/steps/grit-06.mp3",
+        "sounds/steps/grit-07.mp3",
+        "sounds/steps/grit-08.mp3",
+        "sounds/steps/wet-01.mp3",
+        "sounds/steps/wet-02.mp3",
+        "sounds/steps/wet-03.mp3",
+        "sounds/steps/wet-04.mp3",
+        "sounds/steps/wet-05.mp3",
+        "sounds/steps/wet-06.mp3",
+        "sounds/steps/wet-07.mp3",
+        "sounds/steps/wet-08.mp3",
+        "sounds/steps/wet-09.mp3",
+        "sounds/steps/wet-10.mp3",
+        "sounds/steps/wet-11.mp3",
+        "sounds/steps/wet-12.mp3"
+      ],
+      "source": {
+        "site": "freesound",
+        "licence": "CC0-1.0",
+        "parts": [
+          {
+            "title": "Footsteps over water puddle.",
+            "author": "felix.blume",
+            "url": "https://freesound.org/people/felix.blume/sounds/413933/",
+            "files": [
+              "sounds/steps/wet-03.mp3",
+              "sounds/steps/wet-05.mp3",
+              "sounds/steps/wet-07.mp3",
+              "sounds/steps/wet-09.mp3",
+              "sounds/steps/wet-11.mp3"
+            ]
+          },
+          {
+            "title": "footsteps on surfaced road in boots",
+            "author": "Frigus_XIII",
+            "url": "https://freesound.org/people/Frigus_XIII/sounds/456428/",
+            "files": [
+              "sounds/steps/dry-03.mp3"
+            ]
+          },
+          {
+            "title": "Footsteps Leather Concrete (male, leather sole on gritty concrete)",
+            "author": "Kinoton",
+            "url": "https://freesound.org/people/Kinoton/sounds/546827/",
+            "files": [
+              "sounds/steps/grit-01.mp3",
+              "sounds/steps/grit-02.mp3",
+              "sounds/steps/grit-03.mp3",
+              "sounds/steps/grit-04.mp3",
+              "sounds/steps/grit-05.mp3",
+              "sounds/steps/grit-06.mp3",
+              "sounds/steps/grit-07.mp3",
+              "sounds/steps/grit-08.mp3"
+            ]
+          },
+          {
+            "title": "Walking through puddle",
+            "author": "NachtmahrTV",
+            "url": "https://freesound.org/people/NachtmahrTV/sounds/553238/",
+            "files": [
+              "sounds/steps/wet-04.mp3",
+              "sounds/steps/wet-06.mp3",
+              "sounds/steps/wet-08.mp3",
+              "sounds/steps/wet-10.mp3",
+              "sounds/steps/wet-12.mp3"
+            ]
+          },
+          {
+            "title": "Footsteps_Mountain_Boots_Rock_Walk_Sequence_Mono.wav",
+            "author": "Nox_Sound",
+            "url": "https://freesound.org/people/Nox_Sound/sounds/558472/",
+            "files": [
+              "sounds/steps/dry-02.mp3",
+              "sounds/steps/dry-06.mp3",
+              "sounds/steps/dry-09.mp3",
+              "sounds/steps/dry-12.mp3"
+            ]
+          },
+          {
+            "title": "Footsteps - Stone, Rock, Concrete, Cement",
+            "author": "SecureSubset",
+            "url": "https://freesound.org/people/SecureSubset/sounds/813622/",
+            "files": [
+              "sounds/steps/dry-01.mp3",
+              "sounds/steps/dry-05.mp3",
+              "sounds/steps/dry-08.mp3",
+              "sounds/steps/dry-11.mp3"
+            ]
+          },
+          {
+            "title": "Splashing Footsteps Shallow Water",
+            "author": "ChristopherJngs",
+            "url": "https://freesound.org/people/ChristopherJngs/sounds/861369/",
+            "files": [
+              "sounds/steps/wet-02.mp3"
+            ]
+          },
+          {
+            "title": "Splashing Stomps Impacts Shallow Water",
+            "author": "ChristopherJngs",
+            "url": "https://freesound.org/people/ChristopherJngs/sounds/861370/",
+            "files": [
+              "sounds/steps/wet-01.mp3"
+            ]
+          },
+          {
+            "title": "Footsteps on Old Concrete Slabs",
+            "author": "SiriusS19YT",
+            "url": "https://freesound.org/people/SiriusS19YT/sounds/868548/",
+            "files": [
+              "sounds/steps/dry-04.mp3",
+              "sounds/steps/dry-07.mp3",
+              "sounds/steps/dry-10.mp3"
+            ]
+          }
+        ]
+      },
+      "changes": "the HQ MP3 previews were downloaded, single steps cut out, cleaned (high-pass, fades, tone matched across the set, loudness matched, slightly pitched down for weight) and re-encoded as mono MP3. dry: boot heel-and-toe on concrete and stone; grit: leather on gritty concrete, high-passed at 1.4 kHz, with a fast decay; wet: splashes in shallow water, high-passed at 110 Hz. Each file's cut: sounds/steps/CREDITS-steps.txt",
+      "tags": [
+        "player",
+        "footsteps"
+      ],
+      "credits": "sounds",
+      "note": "The player's footsteps (sound.ts): dry the step's body, grit the scuff layer, wet the splash over a dry step."
+    },
+    {
+      "id": "sound:breath",
+      "kind": "sound",
+      "label": "Breath and body",
+      "files": [
+        "sounds/breath/soft-in-01.mp3",
+        "sounds/breath/soft-in-02.mp3",
+        "sounds/breath/soft-in-03.mp3",
+        "sounds/breath/soft-in-04.mp3",
+        "sounds/breath/soft-in-05.mp3",
+        "sounds/breath/soft-out-01.mp3",
+        "sounds/breath/soft-out-02.mp3",
+        "sounds/breath/soft-out-03.mp3",
+        "sounds/breath/soft-out-04.mp3",
+        "sounds/breath/soft-out-05.mp3",
+        "sounds/breath/heavy-in-01.mp3",
+        "sounds/breath/heavy-in-02.mp3",
+        "sounds/breath/heavy-in-03.mp3",
+        "sounds/breath/heavy-in-04.mp3",
+        "sounds/breath/heavy-in-05.mp3",
+        "sounds/breath/heavy-out-01.mp3",
+        "sounds/breath/heavy-out-02.mp3",
+        "sounds/breath/heavy-out-03.mp3",
+        "sounds/breath/heavy-out-04.mp3",
+        "sounds/breath/heavy-out-05.mp3",
+        "sounds/breath/deep-in-01.mp3",
+        "sounds/breath/deep-in-02.mp3",
+        "sounds/breath/deep-in-03.mp3",
+        "sounds/breath/deep-out-01.mp3",
+        "sounds/breath/deep-out-02.mp3",
+        "sounds/breath/deep-out-03.mp3",
+        "sounds/breath/grunt-01.mp3",
+        "sounds/breath/grunt-02.mp3",
+        "sounds/breath/grunt-03.mp3",
+        "sounds/breath/grunt-04.mp3",
+        "sounds/breath/cloth-01.mp3",
+        "sounds/breath/cloth-02.mp3",
+        "sounds/breath/cloth-03.mp3",
+        "sounds/breath/cloth-04.mp3",
+        "sounds/breath/cloth-05.mp3",
+        "sounds/breath/cloth-06.mp3",
+        "sounds/breath/cloth-07.mp3",
+        "sounds/breath/cloth-08.mp3",
+        "sounds/breath/knee-01.mp3",
+        "sounds/breath/knee-02.mp3",
+        "sounds/breath/knee-03.mp3"
+      ],
+      "source": {
+        "site": "freesound",
+        "licence": "CC0-1.0",
+        "parts": [
+          {
+            "title": "Man breathing regularly then faster",
+            "author": "exe2be",
+            "url": "https://freesound.org/s/512741/",
+            "files": [
+              "sounds/breath/soft-in-01.mp3",
+              "sounds/breath/soft-in-02.mp3",
+              "sounds/breath/soft-in-03.mp3",
+              "sounds/breath/soft-in-04.mp3",
+              "sounds/breath/soft-in-05.mp3",
+              "sounds/breath/soft-out-01.mp3",
+              "sounds/breath/soft-out-02.mp3",
+              "sounds/breath/soft-out-03.mp3",
+              "sounds/breath/soft-out-04.mp3",
+              "sounds/breath/soft-out-05.mp3"
+            ]
+          },
+          {
+            "title": "Male_Breath_Fast_Loop_Stereo.wav",
+            "author": "Nox_Sound",
+            "url": "https://freesound.org/s/554907/",
+            "files": [
+              "sounds/breath/heavy-in-01.mp3",
+              "sounds/breath/heavy-in-02.mp3",
+              "sounds/breath/heavy-in-03.mp3",
+              "sounds/breath/heavy-in-04.mp3",
+              "sounds/breath/heavy-in-05.mp3",
+              "sounds/breath/heavy-out-01.mp3",
+              "sounds/breath/heavy-out-02.mp3",
+              "sounds/breath/heavy-out-03.mp3",
+              "sounds/breath/heavy-out-04.mp3",
+              "sounds/breath/heavy-out-05.mp3"
+            ]
+          },
+          {
+            "title": "Male Breathing Exhale Grunts.wav",
+            "author": "gtrempe",
+            "url": "https://freesound.org/s/444726/",
+            "files": [
+              "sounds/breath/deep-in-01.mp3",
+              "sounds/breath/deep-in-02.mp3",
+              "sounds/breath/deep-in-03.mp3",
+              "sounds/breath/deep-out-01.mp3",
+              "sounds/breath/deep-out-02.mp3",
+              "sounds/breath/deep-out-03.mp3",
+              "sounds/breath/grunt-01.mp3",
+              "sounds/breath/grunt-02.mp3",
+              "sounds/breath/grunt-03.mp3",
+              "sounds/breath/grunt-04.mp3"
+            ]
+          },
+          {
+            "title": "Clothes movements (walking foley)",
+            "author": "xkeril",
+            "url": "https://freesound.org/s/788342/",
+            "files": [
+              "sounds/breath/cloth-01.mp3",
+              "sounds/breath/cloth-02.mp3",
+              "sounds/breath/cloth-03.mp3",
+              "sounds/breath/cloth-04.mp3",
+              "sounds/breath/cloth-05.mp3",
+              "sounds/breath/cloth-06.mp3",
+              "sounds/breath/cloth-07.mp3",
+              "sounds/breath/cloth-08.mp3"
+            ]
+          },
+          {
+            "title": "Cracking joints.wav",
+            "author": "lucantunes",
+            "url": "https://freesound.org/s/390962/",
+            "files": [
+              "sounds/breath/knee-01.mp3",
+              "sounds/breath/knee-02.mp3",
+              "sounds/breath/knee-03.mp3"
+            ]
+          }
+        ]
+      },
+      "changes": "single breaths, rustles and pops cut out with ffmpeg, high-passed, faded, levelled and re-encoded as mono MP3",
+      "tags": [
+        "player",
+        "breath"
+      ],
+      "credits": "sounds",
+      "note": "His breathing and his clothes (bodySound.ts)."
+    },
+    {
+      "id": "sound:wade",
+      "kind": "sound",
+      "label": "Wading",
+      "files": [
+        "sounds/wade/wade-01.mp3",
+        "sounds/wade/wade-02.mp3",
+        "sounds/wade/wade-03.mp3",
+        "sounds/wade/wade-04.mp3",
+        "sounds/wade/wade-05.mp3",
+        "sounds/wade/wade-06.mp3",
+        "sounds/wade/wade-07.mp3",
+        "sounds/wade/wade-08.mp3",
+        "sounds/wade/wade-09.mp3",
+        "sounds/wade/wade-10.mp3",
+        "sounds/wade/wade-11.mp3",
+        "sounds/wade/wade-12.mp3",
+        "sounds/wade/wade-13.mp3",
+        "sounds/wade/wade-14.mp3",
+        "sounds/wade/wade-15.mp3",
+        "sounds/wade/stir.mp3"
+      ],
+      "source": {
+        "site": "freesound",
+        "licence": "CC0-1.0",
+        "parts": [
+          {
+            "title": "Wading in Shallow Water.wav",
+            "url": "https://freesound.org/s/342932/",
+            "files": [
+              "sounds/wade/wade-01.mp3",
+              "sounds/wade/wade-02.mp3",
+              "sounds/wade/wade-03.mp3",
+              "sounds/wade/wade-04.mp3",
+              "sounds/wade/wade-05.mp3",
+              "sounds/wade/wade-06.mp3",
+              "sounds/wade/wade-07.mp3",
+              "sounds/wade/wade-08.mp3",
+              "sounds/wade/wade-09.mp3",
+              "sounds/wade/wade-10.mp3",
+              "sounds/wade/wade-11.mp3",
+              "sounds/wade/wade-12.mp3",
+              "sounds/wade/wade-13.mp3",
+              "sounds/wade/wade-14.mp3",
+              "sounds/wade/wade-15.mp3"
+            ]
+          },
+          {
+            "title": "Walking through water",
+            "url": "https://freesound.org/s/627004/",
+            "files": [
+              "sounds/wade/stir.mp3"
+            ]
+          }
+        ]
+      },
+      "changes": "wade-01..15 cut, filtered and levelled; stir a loop cut from its recording",
+      "tags": [
+        "player",
+        "water"
+      ],
+      "credits": "sounds",
+      "note": "Wading in the side chamber's pool (sound.ts)."
+    },
+    {
+      "id": "sound:cistern-drips",
+      "kind": "sound",
+      "label": "Cistern drips",
+      "files": [
+        "sounds/cistern/drip-01.mp3",
+        "sounds/cistern/drip-02.mp3",
+        "sounds/cistern/drip-03.mp3",
+        "sounds/cistern/drip-04.mp3",
+        "sounds/cistern/drip-05.mp3",
+        "sounds/cistern/drip-06.mp3",
+        "sounds/cistern/drip-07.mp3",
+        "sounds/cistern/drip-08.mp3",
+        "sounds/cistern/drip-09.mp3",
+        "sounds/cistern/drip-10.mp3",
+        "sounds/cistern/drip-11.mp3",
+        "sounds/cistern/drip-12.mp3"
+      ],
+      "source": {
+        "site": "freesound",
+        "title": "Water Dripping in Cave.wav",
+        "url": "https://freesound.org/s/177958/",
+        "licence": "CC0-1.0"
+      },
+      "changes": "cut, filtered and levelled",
+      "tags": [
+        "cistern"
+      ],
+      "credits": "sounds",
+      "note": "Drops falling into the pool, each placed where it falls (cisternSound.ts)."
+    },
+    {
+      "id": "sound:cistern-spout",
+      "kind": "sound",
+      "label": "Lion heads pouring",
+      "files": [
+        "sounds/cistern/spout.mp3"
+      ],
+      "shipped": false,
+      "source": {
+        "site": "freesound",
+        "title": "small fountain",
+        "url": "https://freesound.org/s/415027/",
+        "licence": "CC0-1.0"
+      },
+      "changes": "cut, filtered, levelled and looped",
+      "tags": [
+        "cistern",
+        "retired"
+      ],
+      "credits": "sounds",
+      "note": "The lion heads pouring: gone from the room, not published (release/exclude.json)."
+    },
+    {
+      "id": "sound:cistern-fire",
+      "kind": "sound",
+      "label": "Brazier fire",
+      "files": [
+        "sounds/cistern/fire.mp3"
+      ],
+      "shipped": false,
+      "source": {
+        "site": "freesound",
+        "title": "Fire Crackling 01.wav",
+        "url": "https://freesound.org/s/181563/",
+        "licence": "CC0-1.0"
+      },
+      "changes": "cut, filtered, levelled and looped",
+      "tags": [
+        "cistern",
+        "retired"
+      ],
+      "credits": "sounds",
+      "note": "The brazier: gone from the room, not published (release/exclude.json)."
+    },
+    {
+      "id": "sound:cistern-ambience",
+      "kind": "sound",
+      "label": "Cistern ambience",
+      "files": [
+        "assets/cistern/cistern_ambience.mp3"
+      ],
+      "source": {
+        "site": "freesound",
+        "licence": "CC0-1.0",
+        "parts": [
+          {
+            "title": "Wind, window moan howl soft, very slow tonal shifts",
+            "author": "TRP",
+            "url": "https://freesound.org/s/713996/"
+          },
+          {
+            "title": "Water Dripping in Cave.wav",
+            "url": "https://freesound.org/s/177958/"
+          },
+          {
+            "title": "Fountain or water tap in monastery.wav",
+            "url": "https://freesound.org/s/442539/"
+          },
+          {
+            "title": "forest_ambience_steady_breeze_summer_sweden_leaves_light_wind",
+            "url": "https://freesound.org/s/460178/"
+          }
+        ]
+      },
+      "changes": "a 48 s loop: cut, filtered, levelled, crossfaded into a seamless loop and normalised to -27 LUFS (tools/cistern_amb.py)",
+      "tags": [
+        "cistern",
+        "ambience"
+      ],
+      "credits": "sounds",
+      "note": "The cistern's bed: wind through the doorway, leaves and a bird outside."
+    },
+    {
+      "id": "sound:stairhall-ambience",
+      "kind": "sound",
+      "label": "Stair Hall ambience",
+      "files": [
+        "assets/stairhall/stairhall_ambience.mp3"
+      ],
+      "source": {
+        "site": "freesound",
+        "licence": "CC0-1.0",
+        "parts": [
+          {
+            "title": "RoomTone2.wav",
+            "url": "https://freesound.org/s/482878/"
+          },
+          {
+            "title": "AMBLM wind interior howling stronger.wav",
+            "url": "https://freesound.org/s/202519/"
+          },
+          {
+            "title": "Droplets in a cave",
+            "url": "https://freesound.org/s/177031/"
+          },
+          {
+            "title": "Spring Birds 2019 (processed loop)",
+            "url": "https://freesound.org/s/471891/"
+          }
+        ]
+      },
+      "changes": "a 48 s loop (from CC0-only searches): cut, filtered, levelled, crossfaded into a seamless loop and normalised to -27 LUFS (tools/stairhall_amb.py)",
+      "tags": [
+        "stairhall",
+        "ambience"
+      ],
+      "credits": "sounds",
+      "note": "The Stair Hall's bed."
+    },
+    {
+      "id": "sound:discover",
+      "kind": "sound",
+      "label": "Finding the power",
+      "files": [
+        "sounds/discover/clench_grip_704921.mp3",
+        "sounds/discover/pulse_heartbeat_21409.mp3",
+        "sounds/discover/clench_knuckles_449608.mp3",
+        "sounds/discover/tremor_crackle_238597.mp3",
+        "sounds/discover/burst_mirror_blast_814051.mp3",
+        "sounds/discover/burst_sparkle_880771.mp3",
+        "sounds/discover/glow_orb_hum_670641.mp3",
+        "sounds/discover/glow_fireflies_875330.mp3",
+        "sounds/discover/turn_cloth_19291.mp3",
+        "sounds/discover/fade_power_down_169994.mp3",
+        "sounds/discover/burst_cinematic_177242.mp3",
+        "sounds/discover/burst_spell_814946.mp3",
+        "sounds/discover/clench_bone_147993.mp3",
+        "sounds/discover/clench_leather_704770.mp3",
+        "sounds/discover/fade_apparition_532213.mp3",
+        "sounds/discover/fade_power_down_159399.mp3",
+        "sounds/discover/glow_gleam_chime_351408.mp3",
+        "sounds/discover/pulse_focus_energy_519415.mp3",
+        "sounds/discover/pulse_slomo_heart_250965.mp3",
+        "sounds/discover/tremor_electric_187363.mp3",
+        "sounds/discover/tremor_electricity_398274.mp3"
+      ],
+      "source": {
+        "site": "freesound",
+        "licence": "CC0-1.0",
+        "parts": [
+          {
+            "label": "Gripping fist",
+            "url": "https://freesound.org/s/704921/",
+            "files": [
+              "sounds/discover/clench_grip_704921.mp3"
+            ]
+          },
+          {
+            "label": "Heartbeat",
+            "url": "https://freesound.org/s/21409/",
+            "files": [
+              "sounds/discover/pulse_heartbeat_21409.mp3"
+            ]
+          },
+          {
+            "label": "Knuckles cracking",
+            "url": "https://freesound.org/s/449608/",
+            "files": [
+              "sounds/discover/clench_knuckles_449608.mp3"
+            ]
+          },
+          {
+            "label": "Light electric crackle",
+            "url": "https://freesound.org/s/238597/",
+            "files": [
+              "sounds/discover/tremor_crackle_238597.mp3"
+            ]
+          },
+          {
+            "label": "Magical mirror blast",
+            "url": "https://freesound.org/s/814051/",
+            "files": [
+              "sounds/discover/burst_mirror_blast_814051.mp3"
+            ]
+          },
+          {
+            "label": "Sparkle burst",
+            "url": "https://freesound.org/s/880771/",
+            "files": [
+              "sounds/discover/burst_sparkle_880771.mp3"
+            ]
+          },
+          {
+            "label": "Humming magical orb",
+            "url": "https://freesound.org/s/670641/",
+            "files": [
+              "sounds/discover/glow_orb_hum_670641.mp3"
+            ]
+          },
+          {
+            "label": "Magic fireflies",
+            "url": "https://freesound.org/s/875330/",
+            "files": [
+              "sounds/discover/glow_fireflies_875330.mp3"
+            ]
+          },
+          {
+            "label": "Cloth rustle",
+            "url": "https://freesound.org/s/19291/",
+            "files": [
+              "sounds/discover/turn_cloth_19291.mp3"
+            ]
+          },
+          {
+            "label": "Power down",
+            "url": "https://freesound.org/s/169994/",
+            "files": [
+              "sounds/discover/fade_power_down_169994.mp3"
+            ]
+          },
+          {
+            "label": "Options board: burst cinematic",
+            "url": "https://freesound.org/s/177242/",
+            "files": [
+              "sounds/discover/burst_cinematic_177242.mp3"
+            ]
+          },
+          {
+            "label": "Options board: burst spell",
+            "url": "https://freesound.org/s/814946/",
+            "files": [
+              "sounds/discover/burst_spell_814946.mp3"
+            ]
+          },
+          {
+            "label": "Options board: clench bone",
+            "url": "https://freesound.org/s/147993/",
+            "files": [
+              "sounds/discover/clench_bone_147993.mp3"
+            ]
+          },
+          {
+            "label": "Options board: clench leather",
+            "url": "https://freesound.org/s/704770/",
+            "files": [
+              "sounds/discover/clench_leather_704770.mp3"
+            ]
+          },
+          {
+            "label": "Options board: fade apparition",
+            "url": "https://freesound.org/s/532213/",
+            "files": [
+              "sounds/discover/fade_apparition_532213.mp3"
+            ]
+          },
+          {
+            "label": "Options board: fade power down",
+            "url": "https://freesound.org/s/159399/",
+            "files": [
+              "sounds/discover/fade_power_down_159399.mp3"
+            ]
+          },
+          {
+            "label": "Options board: glow gleam chime",
+            "url": "https://freesound.org/s/351408/",
+            "files": [
+              "sounds/discover/glow_gleam_chime_351408.mp3"
+            ]
+          },
+          {
+            "label": "Options board: pulse focus energy",
+            "url": "https://freesound.org/s/519415/",
+            "files": [
+              "sounds/discover/pulse_focus_energy_519415.mp3"
+            ]
+          },
+          {
+            "label": "Options board: pulse slomo heart",
+            "url": "https://freesound.org/s/250965/",
+            "files": [
+              "sounds/discover/pulse_slomo_heart_250965.mp3"
+            ]
+          },
+          {
+            "label": "Options board: tremor electric",
+            "url": "https://freesound.org/s/187363/",
+            "files": [
+              "sounds/discover/tremor_electric_187363.mp3"
+            ]
+          },
+          {
+            "label": "Options board: tremor electricity",
+            "url": "https://freesound.org/s/398274/",
+            "files": [
+              "sounds/discover/tremor_electricity_398274.mp3"
+            ]
+          }
+        ]
+      },
+      "tags": [
+        "story",
+        "power"
+      ],
+      "credits": "sounds",
+      "note": "The sound design under finding the power (moments.ts DISCOVER_SFX, WHAT_IS; swarm.tsx). The options board's are the other candidates, kept on the workshop's board."
+    },
+    {
+      "id": "sound:door",
+      "kind": "sound",
+      "label": "Stone doors",
+      "files": [
+        "sounds/door/grind-open.mp3",
+        "sounds/door/grind-shut.mp3",
+        "sounds/door/slab-close.mp3"
+      ],
+      "source": {
+        "site": "freesound",
+        "title": "Stone Slab Door Grinding - Heavy Rock Scrape (Mono)",
+        "url": "https://freesound.org/s/844329/",
+        "licence": "CC0-1.0"
+      },
+      "changes": "grind-open.mp3: 5.55-7.05 s; grind-shut.mp3: 6.05-6.75 s; both high-passed at 45 Hz, low-passed, faded and loudness-matched (-20 LUFS). slab-close.mp3 (the cistern's entry slab sliding shut, slowly): 4.95-8.80 s of the same recording, high-passed at 40 Hz, low-passed at 6.5 kHz, faded and loudness-normalised (-19 LUFS). The thud and the settling after it are synthesised",
+      "tags": [
+        "door"
+      ],
+      "credits": "sounds",
+      "note": "The Stair Hall's door and the cistern's entry slab (sound.ts)."
+    },
+    {
+      "id": "sound:knife",
+      "kind": "sound",
+      "label": "The found knife",
+      "files": [
+        "sounds/knife/crouch-cloth.mp3",
+        "sounds/knife/sleeve-turn.mp3",
+        "sounds/knife/stow-rub.mp3",
+        "sounds/knife/edge-ring.mp3",
+        "sounds/knife/grab-scrape.mp3",
+        "sounds/knife/knee-crack.mp3",
+        "sounds/knife/blade-in.mp3",
+        "sounds/knife/pocket-slide.mp3",
+        "sounds/knife/lift-off.mp3",
+        "sounds/knife/pat.mp3",
+        "sounds/knife/pat-soft.mp3",
+        "sounds/knife/breath-in.mp3",
+        "sounds/knife/breath-out.mp3",
+        "sounds/knife/thumb-rust.mp3",
+        "sounds/knife/rust-tick.mp3"
+      ],
+      "source": {
+        "site": "freesound",
+        "licence": "CC0-1.0",
+        "parts": [
+          {
+            "title": "Clothing rustles",
+            "author": "trettfilms",
+            "url": "https://freesound.org/s/128233/",
+            "files": [
+              "sounds/knife/crouch-cloth.mp3",
+              "sounds/knife/sleeve-turn.mp3"
+            ]
+          },
+          {
+            "title": "Rubbing against clothing.ogg",
+            "author": "qubodup",
+            "url": "https://freesound.org/s/172586/",
+            "files": [
+              "sounds/knife/stow-rub.mp3"
+            ]
+          },
+          {
+            "title": "knife cling",
+            "author": "sgarrison2127",
+            "url": "https://freesound.org/s/178079/",
+            "files": [
+              "sounds/knife/edge-ring.mp3"
+            ]
+          },
+          {
+            "title": "Scraping Stone",
+            "author": "dslrguide",
+            "url": "https://freesound.org/s/321488/",
+            "files": [
+              "sounds/knife/grab-scrape.mp3"
+            ]
+          },
+          {
+            "title": "sfx_pukajuci klb_cracking joints-02.wav",
+            "author": "bajko",
+            "url": "https://freesound.org/s/387897/",
+            "files": [
+              "sounds/knife/knee-crack.mp3"
+            ]
+          },
+          {
+            "title": "pulling out a sword or knife and putting it back",
+            "author": "JoeDoe22",
+            "url": "https://freesound.org/s/462579/",
+            "files": [
+              "sounds/knife/blade-in.mp3"
+            ]
+          },
+          {
+            "title": "Clothing: Rustling 2 (Phone out of Pocket)",
+            "author": "Sheyvan",
+            "url": "https://freesound.org/s/476804/",
+            "files": [
+              "sounds/knife/pocket-slide.mp3"
+            ]
+          },
+          {
+            "title": "knife_pick_up 01.wav",
+            "author": "ShadowSilhouette",
+            "url": "https://freesound.org/s/489756/",
+            "files": [
+              "sounds/knife/lift-off.mp3"
+            ]
+          },
+          {
+            "title": "searching through pockets and patting self down.wav",
+            "author": "sidequesting",
+            "url": "https://freesound.org/s/540849/",
+            "files": [
+              "sounds/knife/pat.mp3",
+              "sounds/knife/pat-soft.mp3"
+            ]
+          },
+          {
+            "title": "Sigh - man - voice - breath in nose - breath out mouth",
+            "author": "ValentinPetiteau",
+            "url": "https://freesound.org/s/569568/",
+            "files": [
+              "sounds/knife/breath-in.mp3",
+              "sounds/knife/breath-out.mp3"
+            ]
+          },
+          {
+            "title": "metal_polyhedron_scrape.wav",
+            "author": "nellylongarms",
+            "url": "https://freesound.org/s/627523/",
+            "files": [
+              "sounds/knife/thumb-rust.mp3"
+            ]
+          },
+          {
+            "title": "Small Metal or Stone Item",
+            "author": "qubodup",
+            "url": "https://freesound.org/s/743260/",
+            "files": [
+              "sounds/knife/rust-tick.mp3"
+            ]
+          }
+        ]
+      },
+      "changes": "the HQ MP3 previews were cut, high- and low-passed, faded, levelled (each cut's loudest 100 ms at -22 dBFS RMS, peaks under -3 dBFS) and re-encoded as mono MP3. Each file's cut and use: sounds/knife/CREDITS-knife.txt",
+      "tags": [
+        "knife"
+      ],
+      "credits": "sounds",
+      "note": "The knife's pickup, inspection and put-away (moments.ts KNIFE_SFX)."
+    },
+    {
+      "id": "sound:knife-grip",
+      "kind": "sound",
+      "label": "The old knife's grip",
+      "files": [
+        "sounds/knife/grip-squeak.mp3",
+        "sounds/knife/grip-creak.mp3",
+        "sounds/knife/grip-settle.mp3",
+        "sounds/knife/weigh-catch.mp3"
+      ],
+      "shipped": false,
+      "source": {
+        "site": "freesound",
+        "licence": "CC0-1.0",
+        "parts": [
+          {
+            "title": "Rubber_squeaks.aif",
+            "author": "kbnevel",
+            "url": "https://freesound.org/s/119852/",
+            "files": [
+              "sounds/knife/grip-squeak.mp3",
+              "sounds/knife/grip-creak.mp3",
+              "sounds/knife/grip-settle.mp3"
+            ]
+          },
+          {
+            "title": "patting metal.wav",
+            "author": "vestibule-door",
+            "url": "https://freesound.org/s/669712/",
+            "files": [
+              "sounds/knife/weigh-catch.mp3"
+            ]
+          }
+        ]
+      },
+      "changes": "the HQ MP3 previews were cut, high- and low-passed, faded, levelled (each cut's loudest 100 ms at -22 dBFS RMS, peaks under -3 dBFS) and re-encoded as mono MP3. Each file's cut and use: sounds/knife/CREDITS-knife.txt",
+      "tags": [
+        "knife",
+        "retired"
+      ],
+      "credits": "sounds",
+      "note": "No longer used (the old knife's rubber grip); the files are kept in the working copy but not published (release/exclude.json)."
+    },
+    {
+      "id": "sound:cand",
+      "kind": "sound",
+      "label": "Candidate sounds (the workshop)",
+      "files": [
+        "sounds/cand/hum_b.mp3",
+        "sounds/cand/whoosh_a.mp3",
+        "sounds/cand/teleport.mp3",
+        "sounds/cand/fire_whoosh.mp3",
+        "sounds/cand/chime.mp3",
+        "sounds/cand/roomtone.mp3"
+      ],
+      "source": {
+        "site": "freesound",
+        "licence": "CC0-1.0",
+        "parts": [
+          {
+            "title": "Forcefield Hum 2",
+            "author": "Zeraora",
+            "url": "https://freesound.org/s/812392/",
+            "files": [
+              "sounds/cand/hum_b.mp3"
+            ]
+          },
+          {
+            "title": "Sliding Trailer Woosh",
+            "author": "qubodup",
+            "url": "https://freesound.org/s/171255/",
+            "files": [
+              "sounds/cand/whoosh_a.mp3"
+            ]
+          },
+          {
+            "title": "Teleport",
+            "author": "LilMati",
+            "url": "https://freesound.org/s/441225/",
+            "files": [
+              "sounds/cand/teleport.mp3"
+            ]
+          },
+          {
+            "title": "Basic Fire whoosh",
+            "author": "LookIMadeAThing",
+            "url": "https://freesound.org/s/260554/",
+            "files": [
+              "sounds/cand/fire_whoosh.mp3"
+            ]
+          },
+          {
+            "title": "Shine Chime",
+            "author": "Qvantor",
+            "url": "https://freesound.org/s/879797/",
+            "files": [
+              "sounds/cand/chime.mp3"
+            ]
+          },
+          {
+            "title": "room tone, big hall, heavy ventilation hum, extremely sparse people.wav",
+            "author": "be_a_hero_not_a_patriot",
+            "url": "https://freesound.org/s/509477/",
+            "files": [
+              "sounds/cand/roomtone.mp3"
+            ]
+          }
+        ]
+      },
+      "changes": "loudness-normalised with ffmpeg",
+      "tags": [
+        "workshop",
+        "candidate"
+      ],
+      "credits": "sounds",
+      "note": "Candidate sounds on the workshop's sound board (tuner.tsx)."
+    },
+    {
+      "id": "voice:place",
+      "kind": "voice",
+      "label": "“What is this place?”",
+      "files": [
+        "sounds/voice-place.mp3"
+      ],
+      "source": {
+        "site": "elevenlabs",
+        "url": "https://elevenlabs.io",
+        "licence": "LicenseRef-ElevenLabs-paid-plan",
+        "note": "AI-generated speech, made with ElevenLabs (https://elevenlabs.io), voice \"James – Deep, Raspy and Grim\", model eleven_v4, on a paid plan, which includes a commercial licence."
+      },
+      "transcript": "What is this place?",
+      "tags": [
+        "voice"
+      ],
+      "credits": "voice",
+      "note": "The opening, 5.5 s in (intro.ts)."
+    },
+    {
+      "id": "voice:that",
+      "kind": "voice",
+      "label": "“…and what's that?”",
+      "files": [
+        "sounds/voice-that.mp3"
+      ],
+      "source": {
+        "site": "elevenlabs",
+        "url": "https://elevenlabs.io",
+        "licence": "LicenseRef-ElevenLabs-paid-plan",
+        "note": "AI-generated speech, made with ElevenLabs (https://elevenlabs.io), voice \"James – Deep, Raspy and Grim\", model eleven_v4, on a paid plan, which includes a commercial licence."
+      },
+      "transcript": "…and what's that?",
+      "tags": [
+        "voice"
+      ],
+      "credits": "voice",
+      "note": "The opening, as the controls come (intro.ts)."
+    },
+    {
+      "id": "voice:discover",
+      "kind": "voice",
+      "label": "“Ugh… ugh… what was that?”",
+      "files": [
+        "sounds/voice-discover.mp3"
+      ],
+      "source": {
+        "site": "elevenlabs",
+        "url": "https://elevenlabs.io",
+        "licence": "LicenseRef-ElevenLabs-paid-plan",
+        "note": "AI-generated speech, made with ElevenLabs (https://elevenlabs.io), voice \"James – Deep, Raspy and Grim\", model eleven_v4, on a paid plan, which includes a commercial licence."
+      },
+      "transcript": "Ugh… ugh… what was that?",
+      "tags": [
+        "voice"
+      ],
+      "credits": "voice",
+      "note": "Finding the power, played in slices (moments.ts DISCOVER)."
+    },
+    {
+      "id": "voice:marvel",
+      "kind": "voice",
+      "label": "“Oh… oh.”",
+      "files": [
+        "sounds/voice-marvel.mp3"
+      ],
+      "source": {
+        "site": "elevenlabs",
+        "url": "https://elevenlabs.io",
+        "licence": "LicenseRef-ElevenLabs-paid-plan",
+        "note": "AI-generated speech, made with ElevenLabs (https://elevenlabs.io), voice \"James – Deep, Raspy and Grim\", model eleven_v4, on a paid plan, which includes a commercial licence."
+      },
+      "transcript": "Oh… oh.",
+      "tags": [
+        "voice"
+      ],
+      "credits": "voice",
+      "note": "The first hold of a portal (handsRig.tsx)."
+    },
+    {
+      "id": "voice:weird",
+      "kind": "voice",
+      "label": "“Huh. … That's weird.”",
+      "files": [
+        "sounds/voice-weird.mp3"
+      ],
+      "source": {
+        "site": "elevenlabs",
+        "url": "https://elevenlabs.io",
+        "licence": "LicenseRef-ElevenLabs-paid-plan",
+        "note": "AI-generated speech, made with ElevenLabs (https://elevenlabs.io), voice \"James – Deep, Raspy and Grim\", model eleven_v4, on a paid plan, which includes a commercial licence."
+      },
+      "transcript": "Huh. … That's weird.",
+      "tags": [
+        "voice"
+      ],
+      "credits": "voice",
+      "note": "When the doorway behind him is gone (the level's trigger t-weird)."
+    },
+    {
+      "id": "voice:whatis-a",
+      "kind": "voice",
+      "label": "“What… is this…?”",
+      "files": [
+        "sounds/voice-whatis-a.mp3"
+      ],
+      "source": {
+        "site": "elevenlabs",
+        "url": "https://elevenlabs.io",
+        "licence": "LicenseRef-ElevenLabs-paid-plan",
+        "note": "AI-generated speech, made with ElevenLabs (https://elevenlabs.io), voice \"James – Deep, Raspy and Grim\", model eleven_v4, on a paid plan, which includes a commercial licence."
+      },
+      "transcript": "What… is this…?",
+      "tags": [
+        "voice"
+      ],
+      "credits": "voice",
+      "note": "\"What is this?\" A, quiet wonder (moments.ts WHAT_IS; the workshop's choice)."
+    },
+    {
+      "id": "voice:whatis-b",
+      "kind": "voice",
+      "label": "“What is this?”",
+      "files": [
+        "sounds/voice-whatis-b.mp3"
+      ],
+      "source": {
+        "site": "elevenlabs",
+        "url": "https://elevenlabs.io",
+        "licence": "LicenseRef-ElevenLabs-paid-plan",
+        "note": "AI-generated speech, made with ElevenLabs (https://elevenlabs.io), voice \"James – Deep, Raspy and Grim\", model eleven_v4, on a paid plan, which includes a commercial licence."
+      },
+      "transcript": "What is this?",
+      "tags": [
+        "voice"
+      ],
+      "credits": "voice",
+      "note": "\"What is this?\" B, the pull (moments.ts WHAT_IS; the workshop's choice)."
+    },
+    {
+      "id": "music:hall",
+      "kind": "music",
+      "label": "The Hall",
+      "files": [],
+      "module": "src/ours/audio.js",
+      "source": {
+        "site": "own",
+        "title": "The Hall",
+        "author": "Portals",
+        "licence": "MIT"
+      },
+      "tags": [
+        "music"
+      ],
+      "credits": "prose",
+      "note": "Generative, written in code (audio.js PIECES). D aeolian. The original."
+    },
+    {
+      "id": "music:cistern",
+      "kind": "music",
+      "label": "The Cistern",
+      "files": [],
+      "module": "src/ours/audio.js",
+      "source": {
+        "site": "own",
+        "title": "The Cistern",
+        "author": "Portals",
+        "licence": "MIT"
+      },
+      "tags": [
+        "music"
+      ],
+      "credits": "prose",
+      "note": "Generative, written in code (audio.js PIECES). B minor."
+    },
+    {
+      "id": "music:shrine",
+      "kind": "music",
+      "label": "Sunken Shrine",
+      "files": [],
+      "module": "src/ours/audio.js",
+      "source": {
+        "site": "own",
+        "title": "Sunken Shrine",
+        "author": "Portals",
+        "licence": "MIT"
+      },
+      "tags": [
+        "music"
+      ],
+      "credits": "prose",
+      "note": "Generative, written in code (audio.js PIECES). F lydian."
+    },
+    {
+      "id": "clip:intro",
+      "kind": "clip",
+      "label": "Opening",
+      "files": [],
+      "module": "src/timeline/clips/intro.ts",
+      "source": {
+        "site": "own",
+        "title": "Opening",
+        "author": "Portals",
+        "licence": "MIT"
+      },
+      "tags": [
+        "animation"
+      ],
+      "credits": "prose",
+      "note": "A clip on the Animations page (src/timeline/clips); the Levels page's trigger picker lists them in this order."
+    },
+    {
+      "id": "clip:close",
+      "kind": "clip",
+      "label": "Portal close (Q)",
+      "files": [],
+      "module": "src/timeline/clips/close.ts",
+      "source": {
+        "site": "own",
+        "title": "Portal close (Q)",
+        "author": "Portals",
+        "licence": "MIT"
+      },
+      "tags": [
+        "animation"
+      ],
+      "credits": "prose",
+      "note": "A clip on the Animations page (src/timeline/clips); the Levels page's trigger picker lists them in this order."
+    },
+    {
+      "id": "clip:cast",
+      "kind": "clip",
+      "label": "Portal open / cast (Q)",
+      "files": [],
+      "module": "src/timeline/clips/cast.ts",
+      "source": {
+        "site": "own",
+        "title": "Portal open / cast (Q)",
+        "author": "Portals",
+        "licence": "MIT"
+      },
+      "tags": [
+        "animation"
+      ],
+      "credits": "prose",
+      "note": "A clip on the Animations page (src/timeline/clips); the Levels page's trigger picker lists them in this order."
+    },
+    {
+      "id": "clip:closeOpen",
+      "kind": "clip",
+      "label": "Close open portal",
+      "files": [],
+      "module": "src/timeline/clips/closeOpen.ts",
+      "source": {
+        "site": "own",
+        "title": "Close open portal",
+        "author": "Portals",
+        "licence": "MIT"
+      },
+      "tags": [
+        "animation"
+      ],
+      "credits": "prose",
+      "note": "A clip on the Animations page (src/timeline/clips); the Levels page's trigger picker lists them in this order."
+    },
+    {
+      "id": "clip:knifeAll",
+      "kind": "clip",
+      "label": "Knife: whole sequence",
+      "files": [],
+      "module": "src/timeline/clips/knife.ts",
+      "source": {
+        "site": "own",
+        "title": "Knife: whole sequence",
+        "author": "Portals",
+        "licence": "MIT"
+      },
+      "tags": [
+        "animation"
+      ],
+      "credits": "prose",
+      "note": "A clip on the Animations page (src/timeline/clips); the Levels page's trigger picker lists them in this order."
+    },
+    {
+      "id": "clip:knifePickup",
+      "kind": "clip",
+      "label": "Knife: pick it up",
+      "files": [],
+      "module": "src/timeline/clips/knife.ts",
+      "source": {
+        "site": "own",
+        "title": "Knife: pick it up",
+        "author": "Portals",
+        "licence": "MIT"
+      },
+      "tags": [
+        "animation"
+      ],
+      "credits": "prose",
+      "note": "A clip on the Animations page (src/timeline/clips); the Levels page's trigger picker lists them in this order."
+    },
+    {
+      "id": "clip:knifeInspect",
+      "kind": "clip",
+      "label": "Knife: look it over",
+      "files": [],
+      "module": "src/timeline/clips/knife.ts",
+      "source": {
+        "site": "own",
+        "title": "Knife: look it over",
+        "author": "Portals",
+        "licence": "MIT"
+      },
+      "tags": [
+        "animation"
+      ],
+      "credits": "prose",
+      "note": "A clip on the Animations page (src/timeline/clips); the Levels page's trigger picker lists them in this order."
+    },
+    {
+      "id": "clip:knifeStow",
+      "kind": "clip",
+      "label": "Knife: put it away",
+      "files": [],
+      "module": "src/timeline/clips/knife.ts",
+      "source": {
+        "site": "own",
+        "title": "Knife: put it away",
+        "author": "Portals",
+        "licence": "MIT"
+      },
+      "tags": [
+        "animation"
+      ],
+      "credits": "prose",
+      "note": "A clip on the Animations page (src/timeline/clips); the Levels page's trigger picker lists them in this order."
+    }
+  ]
+}

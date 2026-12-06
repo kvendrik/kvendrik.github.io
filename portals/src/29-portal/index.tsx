@@ -34,6 +34,9 @@ import { breathFrame, breathJump, breathLand, breathStep, CROUCH, crouchStep, fe
 import { breathSound, clothSound, kneeSound, warmBody } from "../ours/bodySound";
 import { mixElement } from "../ours/mix";
 import { loopDoors, resetTriggers, stepTriggers } from "../ours/levelStory";
+import { levelHas, LIVE } from "../ours/levelLive";
+import { isStartLevel } from "../ours/levels";
+import { styleOf } from "./world";
 
 // Port: what the level gives for the cistern's door loop (optional until it does).
 const cisternExtras = () => {
@@ -44,9 +47,14 @@ const cisternExtras = () => {
   return { exit: C.exit, entry: C.entry, setEntryDoor: L.setEntryDoor ?? B.setEntryDoor };
 };
 // Port: the cistern is the first level and where the game starts; #hall in the address plays the old hall instead.
-export const playCistern = () => !/hall/.test(location.hash) && !new URLSearchParams(location.search).has("hall");
+// (The studio: the Levels page's `#level=<id>` is a level's name, never a room's: left out of these tests.)
+const roomTag = () => location.hash.replace(/(^#|&)(level|proposal)=[^&]*/g, "");
+export const playCistern = () => !/hall/.test(roomTag()) && !new URLSearchParams(location.search).has("hall");
 // Port: #stairhall in the address plays the next level, the Stair Hall (stairhall.ts), with the power already yours.
-export const playStairhall = () => /stairhall/.test(location.hash) || new URLSearchParams(location.search).has("stairhall");
+export const playStairhall = () => /stairhall/.test(roomTag()) || new URLSearchParams(location.search).has("stairhall");
+// The studio: Play on the Levels page sets these (play.tsx): a fall out of the level hands back to editing there, from
+// the last place you stood, instead of starting again from the level's start.
+export const playHooks = { fell: null as null | ((lastStood: THREE.Vector3) => boolean) };
 const EXTRA = playStairhall() ? [STAIRHALL_ROOM] : playCistern() ? [CISTERN_ROOM] : undefined;
 
 // Rooms to throw portals round. Press Q and a portal comes alive in front of you, a blob of loose jelly that never stops
@@ -54,16 +62,9 @@ const EXTRA = playStairhall() ? [STAIRHALL_ROOM] : playCistern() ? [CISTERN_ROOM
 // ceiling and it flies there and splats flat. The next one you call up is its twin; after that, a new pair. Walk through
 // one and out of the other, keeping your speed.
 
-const EYE = 1.62;
-const RADIUS = 0.3;
-const HEIGHT = 1.75;
-const WALK = 4.2;
-const RUN = 7;
-const GRAVITY = 13.5;
-const JUMP = 6.6;
-const STEP = 0.36;
-// A new portal's size: big enough to walk through without ducking.
-const START_SIZE = 1.6;
+// (The body's numbers, a new portal's size among them, live in movement.ts: the route checks and the Levels page's
+// solver move by the same ones.)
+import { EYE, GRAVITY, HEIGHT, JUMP, RADIUS, RUN, START_SIZE, STEP, WALK } from "./movement";
 // Port (cast timing, 3 Dec): the cast and close timing lives in one place, hands.js CAST_TIMING. Let go by Q, the portal
 // is gone closeDur after the press, as the fist shuts; called up, it waits summonWait before it opens, so the hand moves first.
 // Workshop (the animation timeline, src/timeline): it may also set these on CAST_TIMING (seconds after the press; summonOpen
@@ -261,7 +262,8 @@ function Scene() {
       resetTriggers();
       placeDoorPortals(portals, cisternExtras());
       // Port: the opening (ours/intro.ts), the first visit only: he starts with his back to the wall.
-      if (intro.phase === "waiting") {
+      // (The studio: only in the level the game opens in; another level starts from its start.)
+      if (intro.phase === "waiting" && isStartLevel(LIVE.level)) {
         intro.cinematic = true;
         const entry = cisternExtras().entry;
         if (entry) {
@@ -271,6 +273,12 @@ function Scene() {
           state.feet.z = entry.pos[2] - (entry.normal[2] / n) * INTRO.startFromWall;
         }
       }
+    }
+    // (The studio: a level without a lure: the power is yours from the start, as in the stair hall.)
+    if (current === CISTERN_ROOM && !levelHas().lure) {
+      story.phase = "free";
+      window.setTimeout(() => window.dispatchEvent(new Event("portal:power")), 600);
+      return;
     }
     const lure = portals[0];
     const onAltar = current === CISTERN_ROOM;
@@ -802,6 +810,8 @@ function Scene() {
   // A portal's opening lets you into the box behind it, once its twin is down too.
   const body = useMemo(() => new THREE.Vector3(), []);
   const inPortal = useMemo(() => new THREE.Vector3(), []);
+  // (the studio: the last place the feet stood, for Play's fall back to editing, playHooks)
+  const lastStood = useMemo(() => new THREE.Vector3(), []);
   // Whether the body's middle (in a portal's frame) is over its opening, very generously: anywhere across its width plus
   // the body's own, from a little below its foot to just over its top, or anywhere within its wandering outline. The
   // same test lets the body into the wall and takes it through, so nothing can catch between the two.
@@ -1053,7 +1063,8 @@ function Scene() {
       }
     }
     wadeFrame(room.current.name, state.feet.x, state.feet.z, state.feet.y, state.yaw, Math.hypot(state.vel.x, state.vel.z), state.grounded, dt);
-    if (state.feet.y < -8) {
+    if (state.grounded) lastStood.copy(state.feet);
+    if (state.feet.y < -8 && !playHooks.fell?.(lastStood)) {
       state.feet.set(...room.current.start.feet);
       state.vel.set(0, 0, 0);
     }
@@ -1270,10 +1281,11 @@ function Scene() {
           for every warm-up (theirs, and the views through the portals). Arriving late, their shaders for the portal views
           were built the first time a pair linked (eleven pipelines, a second-long freeze). */}
       <Rooms name={current.name} extra={EXTRA} />
-      {current === CISTERN_ROOM && <CisternEars />}
-      {current === CISTERN_ROOM && <SlabForTheEyeOnly />}
+      {/* (The studio: the cistern's sound for a level in its style; the slab and the door copies for a level with the door loop.) */}
+      {current === CISTERN_ROOM && styleOf(current) === "cistern" && <CisternEars />}
+      {current === CISTERN_ROOM && levelHas().loop && <SlabForTheEyeOnly />}
       {/* Port (owner: "Do C"): the room beyond the door loop's doorways, drawn into the frame itself (ours/doorCopies.ts). */}
-      {current === CISTERN_ROOM && <DoorCopies />}
+      {current === CISTERN_ROOM && levelHas().loop && <DoorCopies />}
       {current === STAIRHALL_ROOM && <StairEars />}
       <Hands />
       <Swarm />

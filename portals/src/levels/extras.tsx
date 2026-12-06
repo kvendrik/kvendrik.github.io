@@ -10,14 +10,19 @@ import { PlayUi, startPlay, stopPlay, usePlaying } from "./play";
 import { said } from "../ours/levelStory";
 import { addTrigger, lookFrom, pick, StoryIn3D, StoryOnPlan, StoryOutline, storyInspectorBody } from "./storyUi";
 export { StoryOutline, storyInspectorBody };
+// (the studio: the levels, the blockout tools, Play from here, the overlays, the budget: studio.tsx)
+import { ArrangeRow, BudgetBar, GroupControls, HookPanels, LevelPicker, pieceMatches, planTool, playFromHere, StageLine, StudioInCanvas, StudioOnPlan, StudioStrip } from "./studio";
+export { ArrangeRow, GroupControls, HookPanels, LevelPicker, pieceMatches, planTool, StageLine };
+// (the solver, the recorded runs and the stage's gate: their panels hang on hooks.ts; checksUi.tsx)
+import { NotPlayedBanner, SolverPlan } from "./checksUi";
 
 // Handles for scripts (tests and screenshots), beside index.tsx's __levels.
-Object.assign(window as unknown as Record<string, unknown>, { __levelsExtras: { T, setTool, paint, R, runRoutes, stopRoutes, showRoute, startPlay, stopPlay, pick, addTrigger, lookFrom, said } });
+Object.assign(window as unknown as Record<string, unknown>, { __levelsExtras: { T, setTool, paint, R, runRoutes, stopRoutes, showRoute, startPlay, stopPlay, pick, addTrigger, lookFrom, said, playFromHere } });
 
 // Over the 3D view (DOM): the tool strip; while playing, Play's own.
 export function ExtrasIn3D() {
   const playing = usePlaying();
-  return playing ? <PlayUi /> : <ToolStrip />;
+  return playing ? <PlayUi /> : (<><ToolStrip /><StudioStrip /><NotPlayedBanner /></>);
 }
 // Over the stage (DOM): the route checks' panel.
 export function ExtrasInStage() {
@@ -30,6 +35,7 @@ export function ExtrasInCanvas() {
       <PaintAndGhost />
       <Route3D />
       <StoryIn3D />
+      <StudioInCanvas />
     </>
   );
 }
@@ -39,10 +45,12 @@ export function ExtrasOnPlan({ svg, span }: { svg: React.RefObject<SVGSVGElement
     <>
       <StoryOnPlan svg={svg} span={span} />
       <RoutePlan />
+      <StudioOnPlan span={span} />
+      <SolverPlan />
     </>
   );
 }
 // In the foot line: the routes' summary.
 export function ExtrasInFoot() {
-  return <RouteBadge />;
+  return (<><RouteBadge /><BudgetBar /></>);
 }

@@ -1,14 +1,15 @@
 // The workshop's model viewer, its own page (ws/models/, published at /portals/workshop/models/): any of the game's
 // models alone in a grey studio (ours/modelViewer.tsx, its own renderer, no game behind it), with the workshop's
 // sidebar on the right: the workshop's pages, then the viewer's controls (the models, view, shading, studio, numbers).
-// The page is always on a model: #model=<id> in the address (ids: MODELS in modelViewer.tsx), else the first; the
-// address follows the model shown, so it can be linked to.
+// The page is always on a model: #model=<id> in the address (ids: MODELS in modelViewer.tsx, the asset catalogue's
+// model:<id> entries with a viewer block), else the first; the address follows the model shown, so it can be linked to.
+// Each model shows where it is used (refs.json) and its catalogue entry (source, licence, changes).
 import "dialkit/vanilla/styles.css";
 import "../ours/tuner.css";
 import "./models.css";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { MODELS, ModelViewer, ModelViewerControls, openModel, pinViewer, useViewerModel } from "../ours/modelViewer";
+import { MODELS, ModelViewer, ModelViewerControls, openModel, pinViewer, setAssetRefs, useViewerModel, type AssetRefs } from "../ours/modelViewer";
 import { WsNav } from "../ours/wsNav";
 
 const wanted = () => location.hash.match(/model=([\w-]+)/)?.[1] ?? new URLSearchParams(location.search).get("model");
@@ -16,6 +17,13 @@ const known = (id: string | null | undefined) => (id && MODELS.some((m) => m.id 
 
 pinViewer();
 openModel(known(wanted()) ?? MODELS[0].id);
+
+// "Used in": refs.json beside this script (tools/refs.mjs writes it to ws/models/ and the release publishes it with the
+// page). Resolved against the script, not the page, since <base> points at the shared assets.
+fetch(new URL("refs.json", import.meta.url))
+  .then((r) => (r.ok ? (r.json() as Promise<AssetRefs>) : Promise.reject(new Error(String(r.status)))))
+  .then((r) => setAssetRefs(r))
+  .catch(() => setAssetRefs("missing"));
 
 // The address follows the model (replaced, not pushed: Back leaves the page); a link with another #model= opens it.
 // Absolute, since a bare "#…" would resolve against <base> (the shared assets' folder).

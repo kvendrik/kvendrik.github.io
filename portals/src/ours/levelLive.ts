@@ -24,10 +24,113 @@ export const HOLE_SPOTS: Record<string, "oculus" | "collapse" | "lightHole" | "g
 const setArr = (to: number[], from: readonly number[]) => from.forEach((v, i) => (to[i] = v));
 const kp = (l: LevelFile, id: string) => l.pieces.find((p) => p.id === id) as KitPiece | undefined;
 
+// ---- the studio: any level in the game's one level slot (CISTERN_ROOM and CISTERN are the level being played or
+// edited, whichever it is). CISTERN's spots as the code made them, to start each level from; a level that doesn't say a
+// spot (a new one has only its start, entry, exit and walk) gets one made from its room (spotsFor), so the cistern's
+// style, which reads them (its floor's sunlit patches under the holes, the moulded course, the drips), draws it right.
+const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
+const CODE = clone(CISTERN) as unknown as Record<string, unknown>;
+// Far away and empty: a hole, a pool, a ledge the level doesn't have (nothing reads as near it).
+const FAR = 1e4;
+// Deep assign `from` into `to`, keeping every object and list `to` holds (others hold them: sideChamber.ts, the pool).
+function into(to: Record<string, unknown>, from: Record<string, unknown>) {
+  for (const [k, v] of Object.entries(from)) {
+    const t = to[k];
+    if (Array.isArray(v) && Array.isArray(t)) t.splice(0, t.length, ...clone(v));
+    else if (v && typeof v === "object" && t && typeof t === "object" && !Array.isArray(v)) into(t as Record<string, unknown>, v as Record<string, unknown>);
+    else to[k] = clone(v);
+  }
+}
+// The spots a level that is not the cistern's hall gets for what it doesn't say: from its room (the floor you start
+// on, the inside's size and roof, its holes to the sky in order), the rest far away.
+export function spotsFor(level: LevelFile): Record<string, unknown> {
+  const r = level.room;
+  const walk = r.start.feet[1];
+  const hole = (o?: { u: number[]; v: number[] }) => (o ? [o.u[0], o.u[1], o.v[0], o.v[1]] : [FAR, FAR, FAR, FAR]);
+  const named = new Set(Object.keys(HOLE_SPOTS));
+  const holes = r.openings.filter((o) => o.axis === 1 && !named.has(o.id));
+  const far2 = [FAR, FAR];
+  return {
+    walk,
+    water: walk - 0.25,
+    pool: { x: far2, z: far2 },
+    side: { pool: { x: far2, z: far2 }, oculus: [FAR, FAR, FAR, FAR], oculusCentre: far2, centre: far2, altar: [FAR, walk, FAR], island: [FAR, FAR, FAR, FAR] },
+    hall: { x: Math.max(Math.abs(r.inside.min[0]), Math.abs(r.inside.max[0])), z: Math.max(Math.abs(r.inside.min[2]), Math.abs(r.inside.max[2])) },
+    roof: r.inside.max[1],
+    // (the first three holes to the sky the level names freely stand for the cistern's three: sun on the floor under
+    // each, drips through them)
+    oculus: hole(holes[0]),
+    collapse: hole(holes[1]),
+    lightHole: hole(holes[2]),
+    galleryHole: hole(),
+    shrineHole: hole(),
+    block: { x: far2, z: far2, top: walk },
+    lure: [FAR, walk, FAR],
+    altar: [FAR, walk, FAR],
+    gallery: { top: walk + 3.7, front: -FAR, deck: walk + 3.2, piers: [] },
+    door: { x: far2, y: [walk, walk] },
+    entrySkirt: 0,
+    ledge: walk,
+    ledgeFrom: FAR,
+    shrine: { top: walk, x: far2, z: far2 },
+    piers: [],
+    parapet: walk + 4.8
+  };
+}
+// What the level holds that the game's cistern code acts on (not its look: world.ts styleOf). The shipped cistern holds
+// all of it, so the game plays as it did; a new level only what it has.
+export function levelHas(l: LevelFile = LIVE.level) {
+  const spots = (l.spots ?? {}) as Record<string, unknown>;
+  const loop = (l.links ?? []).find((k) => k.kind === "seamless-pair") as { slab?: string } | undefined;
+  return {
+    // the side chamber (its own look, pool, lamps, the shadow's stone round it)
+    side: l.pieces.some((p) => p.kit === "special:side-chamber"),
+    // the door loop (its doorways' portals, the slab, the door copies)
+    loop: !!loop,
+    slab: !!loop?.slab && l.pieces.some((p) => p.id === loop.slab),
+    // the lure (the power to find): without one the power is yours from the start
+    lure: Array.isArray(spots.lure)
+  };
+}
+// The level in the game's one slot, whichever it is: its room into CISTERN_ROOM (in place: the page's view, raycasts and
+// the game hold it) and its spots into CISTERN. (The game's default, the shipped cistern, is already there.)
+export function fillRoom(level: LevelFile) {
+  const r = roomFromLevel(level, LEVEL_SPECIALS);
+  const to = CISTERN_ROOM;
+  to.name = r.name;
+  to.label = r.label;
+  to.style = r.style;
+  to.boxes.splice(0, to.boxes.length, ...r.boxes);
+  to.sun.dir.copy(r.sun.dir);
+  Object.assign(to.sun, { colour: r.sun.colour, intensity: r.sun.intensity, soft: r.sun.soft });
+  Object.assign(to.fill, r.fill);
+  to.sconces.splice(0, to.sconces.length, ...r.sconces);
+  Object.assign(to.sky, r.sky);
+  Object.assign(to.shafts, r.shafts);
+  Object.assign(to.air, r.air);
+  to.wind = r.wind;
+  to.beds.splice(0, to.beds.length, ...r.beds);
+  to.trees.splice(0, to.trees.length, ...r.trees);
+  to.exposure = r.exposure;
+  setArr(to.start.feet, r.start.feet);
+  to.start.yaw = r.start.yaw;
+  if (r.shadowReach !== undefined) to.shadowReach = r.shadowReach;
+  else delete to.shadowReach;
+  applyLevelLive(level);
+}
+
 export function applyLevelLive(level: LevelFile) {
   LIVE.level = level;
   LIVE.n++;
   const C = CISTERN as unknown as Record<string, unknown> & typeof CISTERN;
+  // (the studio) the spots: the code's, then what the level doesn't say made from its room, then what it says
+  const own = (level.spots ?? {}) as Record<string, unknown>;
+  into(C, CODE);
+  if (!level.pieces.some((p) => p.kit === "special:side-chamber") || !own.side) {
+    const made = spotsFor(level);
+    for (const k of Object.keys(made)) if (!(k in own)) into(C, { [k]: made[k] });
+  }
+  into(C, own);
   // the side chamber, its object kept (sideChamber.ts and others hold it), its pool the same object as CISTERN.pool
   const side = level.pieces.find((p) => p.kit === "special:side-chamber") as SpecialPiece | undefined;
   if (side) {

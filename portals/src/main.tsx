@@ -6,6 +6,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import * as THREE from "three/webgpu";
 import "./shared/engine/instancing";
+import "./ours/studioLink"; // the studio's live link: overrides from open workshop pages (DATA.md)
 import { Post } from "./shared/engine/Post";
 import { AdaptiveQuality, initialTier, topDpr, QualityProvider, scenePhase, useQuality, type QualityChoice } from "./shared/engine/quality";
 import { SettingsProvider, useCreateSettings } from "./shared/engine/settings";
@@ -25,8 +26,17 @@ import { ambience } from "./ours/music";
 import { CanvasSlot } from "./ours/slot";
 import { uploadGradually } from "./ours/upload";
 import { mountReadout, PerfProbe, quality as perfQuality, STEPS as QUALITY_STEPS } from "./ours/perf";
+import { levelFromAddress } from "./ours/levels";
+import { putLevel } from "./ours/levelSlot";
 
 extend(THREE as never);
+
+// ---- the studio: `?level=<id>` plays that level (a hidden one too: LEVELS.md "The level registry"), put in the game's
+// one level slot before anything is built; it starts from its start, the opening is the start level's alone.
+{
+  const asked = levelFromAddress();
+  if (asked) putLevel(asked);
+}
 
 // ---- the loading bar
 const bar = document.querySelector("#bar i") as HTMLElement | null;

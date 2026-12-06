@@ -15,6 +15,7 @@ import { slabClose, warmDoor } from "../29-portal/sound";
 import { entryGlow, puffDust, stepEntryDust } from "../29-portal/cistern";
 import { overlayLevel } from "../shared/engine/Post";
 import { HALF, quatFrom, resetShape, through, type Portal } from "../29-portal/portal";
+import { asset } from "../shared/assets";
 
 export type Doorway = { pos: [number, number, number]; normal: [number, number, number]; width: number; height: number };
 type Opts = {
@@ -25,7 +26,7 @@ type Opts = {
   closePortals: () => void;
 };
 
-export const VOICE_WEIRD = "sounds/voice-weird.mp3"; // "Huh. … That's weird." (2.6 s)
+export const VOICE_WEIRD = asset("voice:weird"); // "Huh. … That's weird." (2.6 s)
 export const DOOR_PAIR = [2, 3] as const; // [in the top doorway, in the bottom one]
 // ("back": you went back out through the bottom doorway, onto the gallery; the slab stands open, waiting for you.)
 export const doorLoop = { phase: "idle" as "idle" | "arrived" | "back" | "closing" | "closed", t: 0, loops: 0, backs: 0, said: false, open: 0 };

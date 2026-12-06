@@ -27,7 +27,7 @@ import {
 import { mulberry32 } from "../shared/engine/random";
 import type { QualityTier } from "../shared/engine/types";
 import type { Ground } from "./grime";
-import { CISTERN, flagJoint, inPool, inStairPool, STAIRHALL, type Room } from "./world";
+import { CISTERN, flagJoint, inPool, inStairPool, STAIRHALL, styleOf, type Room } from "./world";
 import { dressOf } from "../ours/levelLive";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- TSL's node types do not model every operator. */
@@ -1787,7 +1787,7 @@ function stairhall(g: Garden) {
   g.stones(-6.9, 0.0, 0.8, 10, 0.1, 5.9);
 }
 
-const PALETTES: Record<Room["name"], Palette> = {
+const PALETTES: Record<string, Palette> = {
   hall: { ivy: IVY, tree: hex("#2a4010"), fern: FERN, grass: GRASS, weed: WEED, creeper: CREEPER, trail: TRAIL },
   gallery: { ivy: IVY, tree: hex("#3b4a26", "#46552c", "#33421f", "#55603a"), fern: hex("#24450e", "#2f5212"), grass: GRASS, weed: WEED, trail: TRAIL },
   night: { ivy: IVY, tree: hex("#2a4010"), fern: FERN, grass: GRASS, weed: WEED, creeper: CREEPER, trail: TRAIL },
@@ -1835,8 +1835,10 @@ const BUILD = { hall, gallery, night, court, cistern, stairhall };
 // started on (never rebuilt when Auto steps down).
 export function buildPlants(r: Room, materials: PlantMaterials, rubble: THREE.Material, tier: QualityTier, ground: Ground) {
   const density = tier === "low" ? 0.4 : tier === "medium" ? 0.75 : 1;
-  const g = new Garden(r.name.length * 131 + 7, PALETTES[r.name], density, r, ground);
-  BUILD[r.name](g, r);
+  // (The studio: what grows is the room's own code, by its name, the cistern's hall's for it; a new level in the
+  // cistern's style has none yet (the palette is its style's).)
+  const g = new Garden(r.name.length * 131 + 7, PALETTES[r.name] ?? PALETTES[styleOf(r)] ?? PALETTES.cistern, density, r, ground);
+  (BUILD as Record<string, ((g: Garden, r: Room) => void) | undefined>)[r.name]?.(g, r);
   const group = new THREE.Group();
   const geometries: THREE.BufferGeometry[] = [];
   const shapes = {

@@ -1,0 +1,253 @@
+/* The studio's parts of the Levels page (studio.tsx): the level picker and New level, the blockout tools' strip over
+   the 3D view, the movement overlays' readout, the plan's drawing, ruler and arcs, the inspector's arrange rows, the
+   outline's group controls, the budget bar. The same tokens as levels.css (tuner.css) and extras.css. */
+.lv-picker-btn {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  background: transparent;
+  border-color: transparent;
+  padding-left: 4px;
+}
+.lv-picker-btn:hover {
+  border-color: var(--tw-line);
+}
+.lv-picker .lv-levels-menu {
+  left: 0;
+  right: auto;
+  width: min(380px, calc(100vw - 32px));
+}
+.lv-level-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.lv-level-row > .lv-menu-item {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.lv-new .lv-field {
+  margin-top: 10px;
+}
+.lv-new input,
+.lv-new select {
+  width: 100%;
+  box-sizing: border-box;
+}
+.lv-new-kinds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.lv-app .lv-new-kind,
+.lv-new-kind {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  height: auto;
+  padding: 10px;
+  white-space: normal;
+}
+.lv-new-kind.lv-on {
+  border-color: var(--tw-accent);
+}
+@media (max-width: 560px) {
+  .lv-new-kinds {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---- the strip over the 3D view (under the paint tools' strip) ---- */
+.lv-studio {
+  position: absolute;
+  top: 48px;
+  right: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: 6px;
+  max-width: calc(100% - 24px);
+  z-index: 2;
+  pointer-events: none;
+}
+.lv-studio > * {
+  pointer-events: auto;
+}
+.lv-studio .lv-seg {
+  display: flex;
+}
+.lv-studio .lv-seg > button {
+  border-radius: 0;
+  margin-left: -1px;
+}
+.lv-studio .lv-seg > :first-child {
+  border-radius: 6px 0 0 6px;
+  margin-left: 0;
+}
+.lv-studio .lv-seg > :last-child {
+  border-radius: 0 6px 6px 0;
+}
+.lv-studio .lv-seg > :only-child {
+  border-radius: 6px;
+}
+.lv-studio-hint,
+.lv-metrics-read {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 12px;
+  font: 400 11px/16px var(--tw-font);
+  color: var(--tw-text-2);
+  background: rgba(0, 0, 0, 0.62);
+  border-radius: 6px;
+  padding: 4px 8px;
+  margin-left: auto;
+  max-width: 560px;
+}
+.lv-metrics-read input {
+  width: 52px;
+  margin: 0 4px;
+}
+.lv-sw {
+  display: inline-block;
+  width: 10px;
+  height: 2px;
+  margin: 0 5px 3px 0;
+  vertical-align: middle;
+}
+.lv-sw-walk {
+  background: var(--lv-good);
+}
+.lv-sw-run {
+  background: var(--lv-orange);
+}
+.lv-sw-fling {
+  background: var(--lv-trig);
+}
+
+/* ---- on the plan ---- */
+.lv-studio-plan text {
+  fill: var(--tw-text);
+  paint-order: stroke;
+  stroke: #000;
+  stroke-width: calc(var(--px) * 3px);
+  font-family: var(--tw-font);
+  pointer-events: none;
+}
+.lv-draw rect {
+  fill: rgba(243, 180, 107, 0.14);
+  stroke: var(--tw-accent);
+  stroke-width: calc(var(--px) * 2px);
+  stroke-dasharray: calc(var(--px) * 6px) calc(var(--px) * 4px);
+  pointer-events: none;
+}
+.lv-ruler line {
+  stroke: var(--lv-view);
+  stroke-width: calc(var(--px) * 2px);
+}
+.lv-ruler circle {
+  fill: var(--lv-view);
+}
+.lv-plan-metrics circle,
+.lv-plan-metrics polyline {
+  fill: none;
+  stroke-width: calc(var(--px) * 1.5px);
+  pointer-events: none;
+}
+.lv-plan-metrics .lv-m-walk {
+  stroke: var(--lv-good);
+  stroke-dasharray: calc(var(--px) * 5px) calc(var(--px) * 4px);
+}
+.lv-plan-metrics .lv-m-run {
+  stroke: var(--lv-orange);
+}
+.lv-plan-metrics circle.lv-m-run {
+  stroke-dasharray: calc(var(--px) * 5px) calc(var(--px) * 4px);
+}
+.lv-plan-metrics .lv-m-fling {
+  stroke: var(--lv-trig);
+}
+
+/* ---- the inspector's arrange rows ---- */
+.lv-arrange {
+  margin-top: 12px;
+  border-top: 1px solid var(--tw-line);
+  padding-top: 8px;
+}
+.lv-row.lv-tight {
+  gap: 4px;
+  flex-wrap: wrap;
+  margin: 0;
+}
+.lv-arrange .lv-num {
+  width: 56px;
+}
+
+/* ---- the outline's group controls ---- */
+.lv-grp-row {
+  display: flex;
+  align-items: center;
+}
+.lv-grp-row > .lv-grp {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.lv-grp-ctl {
+  display: inline-flex;
+  gap: 2px;
+  opacity: 0.55;
+}
+.lv-grp-row:hover .lv-grp-ctl,
+.lv-grp-ctl:focus-within,
+.lv-grp-ctl:has(.lv-on) {
+  opacity: 1;
+}
+.lv-app .lv-grp-ctl button {
+  height: 20px;
+  padding: 0 5px;
+  font-size: 10px;
+}
+
+/* ---- the budget bar (in the foot line) ---- */
+.lv-budget {
+  display: inline-flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.lv-budget-item {
+  position: relative;
+  padding-bottom: 3px;
+  white-space: nowrap;
+}
+.lv-budget-item i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--tw-line);
+}
+.lv-budget-item i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+  transform: scaleX(var(--f));
+  background: var(--lv-good);
+}
+.lv-budget-item.lv-near i::after {
+  background: var(--lv-orange);
+}
+.lv-budget-item.lv-over {
+  color: var(--lv-bad);
+}
+.lv-budget-item.lv-over i::after {
+  background: var(--lv-bad);
+}
+.lv-app.lv-playing .lv-studio {
+  display: none;
+}

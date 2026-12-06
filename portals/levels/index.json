@@ -1,0 +1,10 @@
+{
+  "format": "portals-levels",
+  "version": 1,
+  "start": "cistern",
+  "note": "Every level of the game: its file is levels/<id>.level.json. `start` is the level the game opens in. A hidden level ships but is never reached from the game: play it with ?level=<id> in the address. `links` (later: where its doorways lead, as a chain) and `stage` (Plan, Blockout, Played, Look, Light, Sound, Polish, Ready) per level. LEVELS.md \"The level registry\".",
+  "levels": [
+    { "id": "cistern", "label": "Cistern", "style": "cistern", "stage": "Polish", "hidden": false, "links": [] },
+    { "id": "gym", "label": "Gym", "style": "cistern", "stage": "Blockout", "hidden": true, "links": [] }
+  ]
+}

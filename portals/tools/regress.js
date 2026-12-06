@@ -220,11 +220,11 @@ async function workshop(browser) {
   await page.evaluate(() => window.__mix.set('master', 0.8));
   await page.waitForTimeout(300);
   const shown = await page.evaluate(() => ({ count: document.querySelector('.tw-count').textContent, value: Array.from(document.querySelectorAll('.tw .dialkit-slider')).find((s) => /Master/.test(s.textContent))?.querySelector('.dialkit-slider-value')?.textContent }));
-  check('W5 a mixer change shows and is counted', /80/.test(shown.value || '') && /1 changed/.test(shown.count), JSON.stringify(shown));
+  check('W5 a mixer change shows and is counted', /80/.test(shown.value || '') && /1 (changed|unsaved)/.test(shown.count), JSON.stringify(shown));
   // the music's piece, from its segmented control
   const piece = await page.evaluate(() => { const b = Array.from(document.querySelectorAll('.tw .dialkit-segmented-button')).find((x) => x.textContent === 'Cistern' && x.closest('details')?.querySelector('summary')?.textContent.includes('Music')); b?.click(); return !!b; });
   await page.waitForTimeout(300);
-  await page.locator('.tw-primary').click({ timeout: 90000 }).catch(() => {});
+  await page.locator('.tw-copy-old').click({ timeout: 90000 }).catch(() => {});
   await page.waitForTimeout(300);
   const copied = await page.evaluate(() => window.__copiedSettings || '');
   console.log('      copied:\n' + copied.replace(/^/gm, '        '));
@@ -237,6 +237,14 @@ async function workshop(browser) {
   await page.locator('.tw-quiet', { hasText: 'Reset' }).click({ timeout: 90000 }).catch(() => {});
   await page.waitForTimeout(300);
   check('W7 Reset puts everything back', await page.evaluate(() => window.__mix.get('master') === 1 && /defaults/.test(window.__tuner.settingsText())));
+  // Save, with no repo folder connected: a data change list (DATA.md) of what changed, and nothing left unsaved
+  await page.evaluate(() => window.__mix.set('master', 0.7));
+  await page.waitForTimeout(300);
+  await page.locator('.tw-save').click({ timeout: 90000 }).catch(() => {});
+  await page.waitForTimeout(500);
+  const list = await page.evaluate(() => ({ text: window.__studioList || '', count: document.querySelector('.tw-count').textContent, master: window.__mix.get('master') }));
+  let parsed = null; try { parsed = JSON.parse(list.text); } catch {}
+  check('W7b Save makes a change list of what changed (no folder connected)', parsed?.format === 'portals-data-changes' && parsed.changes.length === 1 && parsed.changes[0].table === 'mix' && parsed.changes[0].path === 'master' && parsed.changes[0].from === 1 && parsed.changes[0].to === 0.7 && /Nothing changed/.test(list.count) && list.master === 0.7, JSON.stringify({ ...list, text: list.text.slice(0, 300) }));
   // the story jumps work, and nothing pressed in the sidebar captures the cursor
   const goPower = await page.evaluate(() => { const b = Array.from(document.querySelectorAll('.tw .dialkit-button')).find((x) => x.textContent === 'Go to the power'); b?.click(); return !!b; });
   const power = goPower && await page.waitForFunction(() => window.__story.phase !== 'seek', null, { timeout: 90000, polling: 200 }).then(() => true, () => false);

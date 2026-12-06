@@ -3,7 +3,8 @@
 The Animations page, `ws/animations/` (published at /portals/workshop/animations/, which /portals/workshop/timeline/
 redirects to; linked from every workshop page's header nav, Workshop · Animations · Models · Levels: `src/ours/wsNav.tsx`). It
 shows an animation's parts as layers on one time axis, plays it in the real game frame by frame, lets you retime and
-reshape it, and writes the edits up (Copy edits) or out as a file (Export). Source: `src/timeline/`.
+reshape it, and saves the edits into the data files (Save: DATA.md), writes them up (Copy edits) or out as a file
+(Export). Source: `src/timeline/`.
 
 Build: `npx esbuild src/timeline/index.tsx --bundle --format=esm --outfile=ws/animations/animations.js --jsx=automatic --minify --target=es2022 --define:process.env.NODE_ENV='"production"'`
 
@@ -154,14 +155,22 @@ same layers, the same number of keys) and the page is on that clip. The page kee
 Copy edits is the other way out: text for every clip with changes, in the game's own names (file, table, old → new,
 unit). Script handle: `window.__timeline` (`setClip`, `setEdits`, `text`, `count`, `exportEdits`, `importEdits`).
 
+**Save** (the button beside Copy edits; `src/shared/data/saveUi.tsx`): the edits to values that live in data files
+(`CAST_TIMING` in `data/cast.json`, the opening in `data/clips/intro.json`; DATA.md) go into the owner's repo folder when
+one is connected, or into a change list ("Change list" beside the folder, or Save without one) that an agent applies
+with `tools/applyData.ts`. Which targets are data: `targets.ts` `num()` and `curveKeys()` give a target `data: { table,
+path }` when the value sits in a live data table (`locate()`, table.ts); `engine.ts` `dataOverrides()` turns the clips'
+changes into `table → path → value` and `dataWhy()` writes each one's words. Those overrides also go live to every open
+page (an open game plays the next cast or opening with them) and are what "N unsaved" counts. Gestures (`gestureTarget`,
+`ACTIONS`) aren't data yet: Copy edits still carries them. `test/clips.ts` checks each clip plays frame for frame.
+
 How the owner's Copy edits and Export reach the game's tables, the "Nothing changed" check after a rebuild, and how an agent proposes timing back as a file the owner Imports: SKILL.md, "Working with the owner through the workshop pages".
 
 ## Next steps, and where they plug in
 
-- **Tuning files the game loads**, so edits apply without copy-paste: the game would read an edits file at load and
-  run each binding's `set` with it (`applyOf` in `layers/model.ts` already does exactly this for the timeline). That
-  needs the clip declarations' bindings importable by the game without the timeline's UI: `targets.ts` and
-  `layers/model.ts` have no React and no engine, on purpose.
+- **Tuning files the game loads**: done for `CAST_TIMING` and the opening (Studio M1b, DATA.md: the game bundles
+  `data/*.json`, Save writes them). Next: the gestures (`ACTIONS.summon`, `place`, `dismiss`… in hands.js) into a data
+  table, so `gestureTarget` gets `data` like `num()` and Copy edits can go.
 - **Sequencing several clips** (the opening into the find into the first cast): each clip already has its own track and
   context in the engine (`track(id)`), so a sequence is a list of clips with offsets, prepared once and triggered in
   turn on the one clock. The game state is one world, so clips in a sequence share it rather than each preparing its

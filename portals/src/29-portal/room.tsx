@@ -51,8 +51,8 @@ import { buildPipes } from "./pipes";
 import { brickPier, lantern, plainBox, seenFaces, stoneBox } from "./shapes";
 import { cisternMoss, mossField } from "../ours/cisternMoss";
 import { cisternProps, cisternTextures, doorway, ENTRY_DOOR, entryDoor, entryDustMesh, forgetCisternTextures, SHADOW_ONLY_LAYER, shadowBlockers, type CisternTextures } from "./cistern";
-import { livePuddles } from "../ours/levelLive";
-import { CISTERN, FLAG_ROW, inPool, inStairPool, ROOMS, roomsBuilt, STAIRHALL, type Box, type Kind, type Room, type RoomName } from "./world";
+import { levelHas, livePuddles } from "../ours/levelLive";
+import { CISTERN, FLAG_ROW, inPool, inStairPool, ROOMS, roomsBuilt, STAIRHALL, styleOf, type Box, type Kind, type Room, type RoomName } from "./world";
 import { asRoomShape, buildStairhall, stairDoor, stairhallProps } from "./stairhall";
 import { chamberCarvings, chamberGeometry } from "./sideChamber";
 import { wakeSlope } from "../ours/wakes";
@@ -354,10 +354,10 @@ function weathered(r: Room, tex: Textures, ground: Ground, colour: any, roughnes
       const at = (v: any, k: number) => (k === 0 ? v.x : k === 1 ? v.y : v.z) as any;
       // Port: the temples' holes in the roof are seen softened in their water, a bright sky disc fading at its edges
       // (rippled by the drops), not a hard white rectangle; the other rooms' are as they were.
-      const soft = r.name === "cistern" || r.name === "stairhall" ? 0.35 : 0;
+      const soft = styleOf(r) === "cistern" || r.name === "stairhall" ? 0.35 : 0;
       const edge = (lo: number, x: any, hi: number) => (soft ? smoothstep(lo - soft * 0.2, lo + soft, x).mul(float(1).sub(smoothstep(hi - soft, hi + soft * 0.2, x))) : step(lo, x).mul(step(x, hi))) as any;
       // Port: and in the cistern a hole in the roof is a round bright disc of sky, soft-edged, not the hole's hard square.
-      const disc = r.name === "cistern" && o.axis === 1;
+      const disc = styleOf(r) === "cistern" && o.axis === 1;
       const half = Math.min(o.u[1] - o.u[0], o.v[1] - o.v[0]) / 2;
       const round = disc ? (float(1).sub(smoothstep(0, half * 1.3, vec2(at(hit, ua).sub((o.u[0] + o.u[1]) / 2), at(hit, va).sub((o.v[0] + o.v[1]) / 2)).length())) as any) : null;
       const inside = (round ?? edge(o.u[0], at(hit, ua), o.u[1]).mul(edge(o.v[0], at(hit, va), o.v[1]))).mul(float(1).sub(smoothstep(0.03, 0.12, abs(at(hit, o.axis).sub(o.at))))) as any;
@@ -365,7 +365,7 @@ function weathered(r: Room, tex: Textures, ground: Ground, colour: any, roughnes
     }
     // (Port: the cistern's a warm, dimmer sky: bright in the dark water, not a white tile.)
     // (Playtest 8: still read as a glowing orb lying in a puddle, under the bloom. Dimmer: a pale smudge of sky.)
-    env = mix(env, r.name === "cistern" ? sky.mul(vec3(0.17, 0.165, 0.15)) : r.name === "stairhall" ? sky.mul(0.55) : sky, open.clamp(0, 1));
+    env = mix(env, styleOf(r) === "cistern" ? sky.mul(vec3(0.17, 0.165, 0.15)) : r.name === "stairhall" ? sky.mul(0.55) : sky, open.clamp(0, 1));
     for (const l of pool.lamps) {
       const to = vec3(l.at.x, l.at.y, l.at.z).sub(p) as any;
       const ahead = dot(to, R).max(0) as any;
@@ -404,7 +404,7 @@ function weathered(r: Room, tex: Textures, ground: Ground, colour: any, roughnes
       .mul(float(1).sub(damp.mul(0.35)))
       .mul(float(1).sub(puddle.mul(0.45))) as any,
     // (Port, the opening: the cistern's puddles a little less sharp; see its floor in cisternMaterials.)
-    roughness: mix(mix(mix(rough, float(0.95), max(grime.mul(0.7), max(cover, earth))), float(0.3), damp), float(r.name === "cistern" ? 0.16 : 0.1), puddle) as any,
+    roughness: mix(mix(mix(rough, float(0.95), max(grime.mul(0.7), max(cover, earth))), float(0.3), damp), float(styleOf(r) === "cistern" ? 0.16 : 0.1), puddle) as any,
     // For a floor: the puddles' reflection (as emissive) and their flat, rippled normal (view space) where they are.
     shine,
     puddle,
@@ -413,7 +413,8 @@ function weathered(r: Room, tex: Textures, ground: Ground, colour: any, roughnes
 }
 
 function materialsFor(r: Room, tex: Textures, ground: Ground, ctex: CisternTextures | null): Materials {
-  const name: RoomName = r.name;
+  // (the studio: drawn by its style, the level's own or the room's name: world.ts styleOf)
+  const name: RoomName = styleOf(r);
   const w = worldUv();
   const glow = new THREE.MeshBasicNodeMaterial();
   glow.colorNode = vec3(6, 3.4, 1.4);
@@ -1042,7 +1043,7 @@ function shapeOf(r: Room, b: Box, i: number) {
     cistern: { floor: 0.03, accent: 0.045, block: 0.035 },
     stairhall: { floor: 0.03, accent: 0.03, block: 0.05 }
   };
-  const radius = worn[r.name]?.[b.kind];
+  const radius = worn[styleOf(r)]?.[b.kind];
   return radius ? stoneBox(b, seen, radius, i + 1) : plainBox(b, seen);
 }
 
@@ -1090,11 +1091,11 @@ function wetFor(r: Room, drips: { floor: THREE.Vector3 }[]) {
   if (r.name === "stairhall") list.push([-7.6, 5.0, 1.1], [-8.0, -0.2, 0.9], [-2.0, 5.3, 1.0], [6.2, 5.0, 1.2], [7.8, -4.8, 0.9], [4.8, -5.0, 1.0], [-2.4, -6.6, 0.7], [0.8, 4.6, 0.8]);
   // (Port: and on the court, where the rain comes in under the oculus and the collapse.)
   // (Levels M7: the cistern's puddles are its level file's, room.puddles; the Levels page moves them.)
-  if (r.name === "cistern") list.push(...livePuddles());
+  if (styleOf(r) === "cistern") list.push(...livePuddles());
   if (r.name === "night") list.push([-4.6, 0.3, 1.4], [3.8, -0.4, 1.6], [-0.2, 2.2, 0.9], [5.8, 0.6, 0.9], [-8.8, -5.6, 0.8], [-6.5, 5.4, 1.1], [8.6, 2.2, 1.0], [-2.2, -5.4, 1.0], [0.4, 5.6, 0.9]);
   const pools = puddles(list);
   // The pool, wet through (its water is drawn as the deepest puddle there is).
-  if (r.name === "cistern") return (x: number, z: number) => (inPool(x, z) ? 1 : pools(x, z));
+  if (styleOf(r) === "cistern") return (x: number, z: number) => (inPool(x, z) ? 1 : pools(x, z));
   if (r.name === "stairhall") return (x: number, z: number) => (inStairPool(x, z) ? 1 : pools(x, z));
   if (r.name !== "night") return pools;
   // Under the slot, a long wet strip, deepest in its middle.
@@ -1194,7 +1195,7 @@ export function Rooms({ name, extra }: { name: RoomName; extra?: Room[] }) {
     // The cistern's scans, arriving in the background (cistern.ts).
     // The cistern's scans, arriving in the background (cistern.ts), only when it is built.
     let ctex: CisternTextures | null = null;
-    if (list.some((r) => r.name === "cistern" || r.name === "stairhall")) {
+    if (list.some((r) => styleOf(r) === "cistern" || r.name === "stairhall")) {
       forgetCisternTextures();
       ctex = cisternTextures(Math.min(isTouch() ? 4 : 8, (gl as any).getMaxAnisotropy?.() ?? 8));
       textures.push(...Object.values(ctex));
@@ -1206,11 +1207,11 @@ export function Rooms({ name, extra }: { name: RoomName; extra?: Room[] }) {
       const { pipes, ground, byKind } = prepared.current!.get(r.name)!;
       // What its puddles reflect: the room's box, its walls, sky and lamps (see `weathered`).
       if (r.name !== "gallery") {
-        const look = REFLECTS[r.name as Exclude<RoomName, "gallery">];
+        const look = REFLECTS[styleOf(r) as Exclude<RoomName, "gallery">] ?? REFLECTS.cistern;
         ground.reflection = {
           min: r.inside.min.clone(),
           max: r.inside.max.clone().setY(Math.min(r.inside.max.y, 14)),
-          wall: (r.name === "cistern" || r.name === "stairhall") && ctex ? ctex.wall : tex[look.wall],
+          wall: (styleOf(r) === "cistern" || r.name === "stairhall") && ctex ? ctex.wall : tex[look.wall],
           scale: look.scale,
           tint: look.tint,
           wallTop: look.wallTop,
@@ -1223,7 +1224,7 @@ export function Rooms({ name, extra }: { name: RoomName; extra?: Room[] }) {
             // (The cistern's lamps are no lamps to see in a puddle: they stand for light off the sunlit stone. Its brazier,
             // once the one flame in its water, is gone, and its reflection with it: playtest 8, a bright orb in a puddle
             // by the gallery with nothing above it to cast it.)
-            ...(r.name === "stairhall" ? r.lamps.slice(1) : r.name === "cistern" ? [] : r.lamps).map((l) => ({ at: new THREE.Vector3(...l.pos), colour: [7, 3.6, 1.5] as [number, number, number], size: 0.2 }))
+            ...(r.name === "stairhall" ? r.lamps.slice(1) : styleOf(r) === "cistern" ? [] : r.lamps).map((l) => ({ at: new THREE.Vector3(...l.pos), colour: [7, 3.6, 1.5] as [number, number, number], size: 0.2 }))
           ],
           ripples: [...pipes.drips.map((d) => d.floor), ...(SPOUTS[r.name] ?? []).map(([x, z]) => new THREE.Vector3(x, 0, z))].slice(0, 10),
           rain:
@@ -1231,7 +1232,7 @@ export function Rooms({ name, extra }: { name: RoomName; extra?: Room[] }) {
               ? (x: any, z: any) => smoothstep(1.3, 0.9, abs(z)).mul(smoothstep(7.2, 6.8, abs(x)))
               : // Port: the cistern's water is stirred by drops only under the holes in the roof (the oculus and the
                 // collapse), most where the hole is and fading out just past its edge; elsewhere it lies still.
-                r.name === "cistern"
+                styleOf(r) === "cistern"
                 ? (x: any, z: any) =>
                     [CISTERN.oculus, CISTERN.collapse, CISTERN.lightHole, CISTERN.side.oculus]
                       .map(([x0, x1, z0, z1]) => {
@@ -1274,17 +1275,22 @@ export function Rooms({ name, extra }: { name: RoomName; extra?: Room[] }) {
       textures.push(ground.texture);
       geometries.push(...grown.geometries);
       group.add(grown.group);
-      if (r.name === "cistern") {
+      if (styleOf(r) === "cistern") {
+        // (The studio: the cistern's own parts go by what the level holds, levelLive.ts levelHas: the shipped cistern
+        // holds them all; a new level only its doorways.)
+        const has = levelHas();
         // Port: the daylight beyond both doorways (the way out, and the way in, the same), and the slab that shuts the way in.
+        // (a doorway, with its width: a new level's entry can be only a spot on the floor)
         for (const d of [CISTERN.exit, CISTERN.entry]) {
+          if (!d?.width) continue;
           const out = doorway(d);
           geometries.push(out.geometry);
           materials.push(out.material);
           group.add(out.mesh, out.light);
-          if (d === CISTERN.entry) ENTRY_DOOR.light = out.light;
+          if (d === CISTERN.entry && has.slab) ENTRY_DOOR.light = out.light;
         }
         // Port: the side chamber: its walls and vault, floor, stela, bowls, its pool's water, and its carvings.
-        if (ctex) {
+        if (ctex && has.side) {
           const cm = chamberMaterials(r, ctex);
           materials.push(cm.wall, cm.stela, cm.floor, cm.bowl, cm.altar);
           const cg = chamberGeometry();
@@ -1315,26 +1321,33 @@ export function Rooms({ name, extra }: { name: RoomName; extra?: Room[] }) {
             group.add(c.mesh);
           }
         }
-        const slab = entryDoor(m.wall, m.trim);
-        asRoomShape(slab.geometry, 0.6);
-        geometries.push(slab.geometry);
-        group.add(slab.mesh);
-        if (slab.skirt) {
-          asRoomShape(slab.skirt.geometry, 0.86);
-          geometries.push(slab.skirt.geometry);
-          group.add(slab.skirt);
+        if (has.slab) {
+          const slab = entryDoor(m.wall, m.trim);
+          asRoomShape(slab.geometry, 0.6);
+          geometries.push(slab.geometry);
+          group.add(slab.mesh);
+          if (slab.skirt) {
+            asRoomShape(slab.skirt.geometry, 0.86);
+            geometries.push(slab.skirt.geometry);
+            group.add(slab.skirt);
+          }
         }
         // Port (playtest 5, 7): stone only the sun's shadow sees, closing the cracks it shone through (cistern.ts).
-        const blockers = shadowBlockers();
-        geometries.push(blockers.geometry);
-        materials.push(blockers.material);
-        group.add(blockers.mesh);
+        // (the cistern's hall and side chamber: a level with the side chamber is the cistern's hall)
+        if (has.side) {
+          const blockers = shadowBlockers();
+          geometries.push(blockers.geometry);
+          materials.push(blockers.material);
+          group.add(blockers.mesh);
+        }
         ENTRY_DOOR.light && (ENTRY_DOOR.light.intensity = ENTRY_DOOR.glow * ENTRY_DOOR.open);
         // Port: the dust the slab shakes from the lintel as it shuts (doorLoop.ts lets it go).
-        const dust = entryDustMesh();
-        geometries.push(dust.geometry);
-        materials.push(dust.material);
-        group.add(dust.mesh);
+        if (has.slab) {
+          const dust = entryDustMesh();
+          geometries.push(dust.geometry);
+          materials.push(dust.material);
+          group.add(dust.mesh);
+        }
       }
       if (r.name === "stairhall") {
         // The pools' water: each of its rectangles at the water's height.
@@ -1488,16 +1501,20 @@ export function Rooms({ name, extra }: { name: RoomName; extra?: Room[] }) {
   const redraw = useMemo(() => ({ frames: 0, warm: 0 }), []);
   // The cistern's props, added when they come (and the sun's shadow drawn again round them).
   useEffect(() => {
-    if (!list.some((r) => r.name === "cistern")) return;
+    // (The studio: a level in the cistern's style: its props are its file's; the dressing code, the scanned debris and
+    // moss, is the cistern's own, for the cistern's hall alone.)
+    const lv = list.find((r) => styleOf(r) === "cistern");
+    if (!lv) return;
+    const own = lv.name === "cistern";
     // (The stair hall's props: in their own effect, below.)
     let alive = true;
     let props: THREE.Group | null = null;
     // (Port, round 4: the scanned moss and ferns, ours/cisternMoss.ts, in the same group.)
-    Promise.all([cisternProps(), cisternMoss().catch(() => null)]).then(([g, green]) => {
+    Promise.all([cisternProps(own), own ? cisternMoss().catch(() => null) : null]).then(([g, green]) => {
       if (green) g.add(green);
       if (!alive) return;
       props = g;
-      parts.groups.get("cistern")?.add(g);
+      parts.groups.get(lv.name)?.add(g);
       redraw.frames = 0;
     });
     return () => {
@@ -1539,14 +1556,14 @@ export function Rooms({ name, extra }: { name: RoomName; extra?: Room[] }) {
     skyHigh.value.set(r.sky.high);
     skyGlow.value = r.sky.glow;
     skyStars.value = r.name === "night" ? 1 : 0;
-    skyClouds.value = r.name === "court" ? 1 : r.name === "gallery" ? 0.7 : r.name === "hall" || r.name === "cistern" || r.name === "stairhall" ? 0.5 : 0;
+    skyClouds.value = r.name === "court" ? 1 : r.name === "gallery" ? 0.7 : r.name === "hall" || styleOf(r) === "cistern" || r.name === "stairhall" ? 0.5 : 0;
     skySun.value.copy(r.sun.dir);
     airTint.value.set(r.air.tint);
     airAmount.value = r.air.amount / 0.06;
     windAmount.value = r.wind;
     sunDirection.value.copy(r.sun.dir);
     sunColour.value.set(r.sun.colour);
-    throughLeaf.value = r.name === "court" ? 0.9 : r.name === "night" ? 0.25 : r.name === "cistern" || r.name === "stairhall" ? 0.8 : 0.55;
+    throughLeaf.value = r.name === "court" ? 0.9 : r.name === "night" ? 0.25 : styleOf(r) === "cistern" || r.name === "stairhall" ? 0.8 : 0.55;
   };
   useEffect(() => {
     for (const [key, group] of parts.groups) group.visible = key === name;

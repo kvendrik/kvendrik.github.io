@@ -30,7 +30,9 @@ A man wakes in a buried Maya cistern, finds a small two-coloured portal on the f
 | change sound or voice | RESEARCH §4, §11, §13 |
 | change hands, the portal blobs, cast or close timing | RESEARCH §11 (hands), **MODELS-SKILL.md** §6, `KNIFE-NOTES.md`, `CHARACTER-FEEL.md` |
 | add or tune an animation on the Animations page | **TIMELINE.md** (`port/TIMELINE.md`) |
+| apply a Save or change list from the Workshop or Animations, or change a tuning table (mix, music, body, choices, cast timing, the opening, What is this?) | **DATA.md** (`port/DATA.md`: the data files, schemas, the live link, `tools/applyData.ts`) |
 | make or change a 3D model, prop or material | **MODELS-SKILL.md** |
+| add, rename or remove any asset (model, texture, sound, voice line), or change a credit or licence | **ASSETS.md** (`port/ASSETS.md`: the registry, `asset("id")`, refs.json, generated credits, `tools/check.mjs`) |
 | build, test or release | **Build**, **Test** and **Release** below; RESEARCH §12, §14 |
 | find where something lives | RESEARCH §10 (source map) |
 | debug something odd | RESEARCH §19 (symptom → cause → fix), §20 (numbers) |
@@ -44,8 +46,9 @@ A man wakes in a buried Maya cistern, finds a small two-coloured portal on the f
   - `tools/`: the harness, release and asset scripts (`tools/port/`: the carving bakers);
   - `pages/`: the page fragments, at the same paths as in the build folders (`out/index.html`, `ws/index.html`, `ws/animations/index.html`, `ws/models/index.html`, `ws/levels/index.html`);
   - `levels/`: the level files (`<id>.level.json`; LEVELS.md);
+  - `data/`: the tuning tables and clip timing (`*.json`, `clips/*.json`; DATA.md);
   - `release/`: the release's other inputs (`site/`: favicons, `og.png`, the redirect pages; `exclude.json`: files never to publish; `tools.json`: the tools copied into `portals/tools`);
-  - the notes: `SKILL.md`, `RESEARCH.md`, `MODELS-SKILL.md`, `DECISIONS.md`, `STATUS.md`, `LEVEL-STATUS.md`, `CHARACTER-FEEL.md`, `KNIFE-NOTES.md`, `TIMELINE.md`, `LEVELS.md`; `README.md`, `LICENSE`, `LICENSE-codevember.txt`.
+  - the notes: `SKILL.md`, `RESEARCH.md`, `MODELS-SKILL.md`, `DECISIONS.md`, `STATUS.md`, `LEVEL-STATUS.md`, `CHARACTER-FEEL.md`, `KNIFE-NOTES.md`, `TIMELINE.md`, `LEVELS.md`, `DATA.md`; `README.md`, `LICENSE`, `LICENSE-codevember.txt`.
 - `public/portals/` is the built site: `index.html` + `app.js` (game), `workshop/` (+ `animations/`, `models/`, `levels/`), `assets/` (textures, `models/`, `sounds/`, fonts, shared by every page), `credits.md`, `credits/`, `v.js` (cache busting), `llms.md`, `llms/` (these notes).
 - `.claude/skills/portals/SKILL.md`: a short pointer here for agents working in the repository.
 - Both `portals/` and `public/portals/` are **generated** by `tools/release.mjs`. Never hand-edit them: the next release deletes and rewrites them.
@@ -57,8 +60,9 @@ A man wakes in a buried Maya cistern, finds a small two-coloured portal on the f
 | `port/src`, `port/test`, `port/tools`, `port/package*.json` | the source | `portals/src`, `portals/test`, `portals/tools/port`, `portals/package*.json` |
 | `port/out/` | the game build: `index.html` (a page fragment), `app.js`, `credits.md`, `LICENSE-codevember.txt`, `assets/`, `models/`, `sounds/` | `portals/pages/out/index.html`, the build, the assets |
 | `port/ws/` | the workshop build: `index.html`, `workshop.js`, `animations/`, `models/` and `levels/` (each with its `index.html`; the Models page's files sit beside the model files), `assets/`, `models/`, `sounds/` | `portals/pages/ws/…`, the builds, the assets |
-| `port/STATUS.md`, `LEVEL-STATUS.md`, `CHARACTER-FEEL.md`, `KNIFE-NOTES.md`, `TIMELINE.md`, `LEVELS.md` | area notes | `portals/*.md` |
+| `port/STATUS.md`, `LEVEL-STATUS.md`, `CHARACTER-FEEL.md`, `KNIFE-NOTES.md`, `TIMELINE.md`, `LEVELS.md`, `DATA.md` | area notes | `portals/*.md` |
 | `port/levels/` | the level files | `portals/levels/` |
+| `port/data/` | the data files (DATA.md) | `portals/data/` |
 | `SKILL.md`, `RESEARCH.md`, `MODELS-SKILL.md`, `DECISIONS.md` | these notes | `portals/*.md` |
 | `release/llms.md`, `release/README.md`, `release/LICENSE` | the agents' entry page, the source README and licence | `public/portals/llms.md`, `portals/README.md`, `portals/LICENSE` |
 | `release/site/`, `release/exclude.json`, `release/tools.json` | the release's other inputs | `portals/release/` |
@@ -70,7 +74,7 @@ A man wakes in a buried Maya cistern, finds a small two-coloured portal on the f
 
 ### Recreating the working copy
 
-1. Clone the repository. Make `<root>/port` from `portals/` as in the table; `npm ci` in `port/`. Copy `portals/tools` to `<root>/tools` (the tools find the root as the folder above themselves, or `PORTALS_ROOT`).
+1. Clone the repository. Make `<root>/port` from `portals/` as in the table (with `data/` and `levels/`); `npm ci` in `port/`. Copy `portals/tools` to `<root>/tools` (the tools find the root as the folder above themselves, or `PORTALS_ROOT`).
 2. Copy the page fragments: `portals/pages/out/index.html` to `port/out/`, and `portals/pages/ws/…` to `port/ws/…`.
 3. Assets: everything the pages load is published under `public/portals/assets/` (textures at its top, plus `models/` and `sounds/`). Copy `assets/models` and `assets/sounds` to `port/out/` and `port/ws/`, the rest to `port/out/assets/` (link `port/ws/assets` to it), and `portals/LICENSE-codevember.txt` and `public/portals/credits.md` to `port/out/` and `port/ws/`. The workshop's set is a superset; extra files do no harm.
 4. Build (below), then run the routes sim and `regress.js` once to confirm the copy is whole.
@@ -90,6 +94,7 @@ npx esbuild src/workshop.tsx      $F --outfile=ws/workshop.js              "$D" 
 npx esbuild src/timeline/index.tsx $F --outfile=ws/animations/animations.js "$D"   # the Animations page
 npx esbuild src/models/index.tsx  $F --outfile=ws/models/models.js         "$D"   # the Models page
 npx esbuild src/levels/index.tsx  $F --outfile=ws/levels/levels.js         "$D"   # the Levels page
+npx esbuild src/levels/solver.worker.ts --bundle --format=esm --minify --target=es2022 --alias:three/webgpu=three --outfile=ws/levels/solver.worker.js   # its solver's worker
 ```
 
 - esbuild writes a bundle's CSS next to it with the same base name (`ws/workshop.js` → `ws/workshop.css`, which the page links). If you build to a temporary name and rename, rename the CSS too (`workshop.tmp.css` → `workshop.css`, not `workshop.js.css`), or the page keeps loading the old stylesheet.
@@ -102,7 +107,7 @@ The machine here has no GPU. Chromium and Playwright are preinstalled; pages ren
 
 | Check | Command (from `<root>`) | Notes |
 | --- | --- | --- |
-| Portal routes through the cistern (Node, no browser) | `cd port && npx esbuild test/routes.ts --bundle --platform=node --format=cjs --alias:three/webgpu=three --outfile=test/routes.cjs && node test/routes.cjs` | must be 56/56. Also `test/seams.ts` (light through cracks, from the sun's shadow geometry), `test/boxes.ts`, `test/stairhall.ts`, `test/level.ts` (the level file, LEVELS.md): each file's first lines give its build line |
+| Portal routes through the cistern (Node, no browser) | `cd port && npx esbuild test/routes.ts --bundle --platform=node --format=cjs --alias:three/webgpu=three --outfile=test/routes.cjs && node test/routes.cjs` | must be 56/56. Also `test/seams.ts` (light through cracks, from the sun's shadow geometry), `test/boxes.ts`, `test/stairhall.ts`, `test/level.ts` (the level file, LEVELS.md), `test/data.ts`, `test/sync.ts` and `test/clips.ts` (the data files, the live link, each clip frame for frame: DATA.md): each file's first lines give its build line |
 | Regression: game, cistern, workshop | `tools/bslot.sh node tools/regress.js [all\|game\|cistern\|workshop]` | flows G (the old `#hall`), C (cistern: start, opening, lure, power), W (workshop); writes `tools/last-requested.txt`. Must pass before a release |
 | The release as the site serves it | `READY_MS=600000 tools/bslot.sh node tools/sitecheck.js <repo>/public <outdir>` | game and workshop; fails on a missing file, a request to another host or a page error. The workshop takes 100–300 s to be ready here |
 | Click-through of the released game | `tools/bslot.sh node tools/clickcheck.js <repo>/public` | loads, clicks "Click to play", logs the loader for 40 s |
@@ -145,8 +150,8 @@ Work in this order. Each step ends with something you can load and look at.
 7. **Hands:** procedural first-person hands and arms (`ours/hands.js`, rigged in `handsRig.tsx`), one keyed action per gesture, all cast and close timing in `CAST_TIMING` (RESEARCH §11). Out of view at rest. Never swap in a scanned rig unless asked.
 8. **Sound:** synthesise most of it with the weight in 70–250 Hz (laptop speakers); per-room convolution reverb; recordings only from Freesound CC0 (`tools/fs_search.py`); HRTF for placed sounds; every group through `ours/mix.ts`. Voice: ElevenLabs "James – Deep, Raspy and Grim" (`jtE6dbPUTt2kchN89Uej`), `eleven_v4`, soft, under the breath.
 9. **Look:** warm. Sketchfab first for plants, moss, rubble and props (downloadable CC0/CC BY, credited, decimated, 1K textures, `.gltf.json`); Poly Haven scans with world UVs; a baked ground map for grime and moss; worn edges; aged props; dust only in the sun shafts; the Codevember post stack (GTAO/SSGI, bloom, TRAA, grain, vignette). Realism lives in the details.
-10. **The workshop** (`src/workshop.tsx` → `ws/`): the real game from the start, with a black right-hand sidebar (`ours/tuner.tsx`): the frame meter and recorder, the mixer, music, body feel, story jumps, gestures, A/B choices, all in grouped collapsible sections with a search, and one "Copy settings". Every new thing the owner should review goes here. A header nav (`ours/wsNav.tsx`: Workshop · Animations · Models · Levels) links the four pages.
-11. **Animations** (`src/timeline/`, TIMELINE.md): an After-Effects-style timeline that plays the real game frame by frame on a virtual clock; clips (Cast, Close, Close open portal, Opening, and the knife's four, read-only) declared as layers bound to the game's tuning tables; drag to retime, 1×/0.5×/0.25×, undo, Copy edits, Export/Import JSON. **Models** (`src/models/`, `ours/modelViewer.tsx`): any model alone in a grey studio, orbit and zoom, `#model=<id>` links. **Levels** (`src/levels/`, LEVELS.md): the level files (`levels/<id>.level.json`, which the game bundles) edited in the game's own renderer: an outline, a plan from above, an inspector; move, add, size and delete pieces on a 5 cm grid, undo, Copy level, Export/Import/Paste.
+10. **The workshop** (`src/workshop.tsx` → `ws/`): the real game from the start, with a black right-hand sidebar (`ours/tuner.tsx`): the frame meter and recorder, the mixer, music, body feel, story jumps, gestures, A/B choices, all in grouped collapsible sections with a search; the tuning tables are data files with schemas (`data/`, DATA.md), their panels made from the schemas, one Save (into the repo folder, or a change list) and the older "Copy settings". Every new thing the owner should review goes here. A header nav (`ours/wsNav.tsx`: Workshop · Animations · Models · Levels) links the four pages.
+11. **Animations** (`src/timeline/`, TIMELINE.md): an After-Effects-style timeline that plays the real game frame by frame on a virtual clock; clips (Cast, Close, Close open portal, Opening, and the knife's four, read-only) declared as layers bound to the game's tuning tables; drag to retime, 1×/0.5×/0.25×, undo, Save (the timing in `data/cast.json` and `data/clips/intro.json`), Copy edits, Export/Import JSON. **Models** (`src/models/`, `ours/modelViewer.tsx`): any model alone in a grey studio, orbit and zoom, `#model=<id>` links. **Levels** (`src/levels/`, LEVELS.md): the level files (`levels/<id>.level.json`, which the game bundles) edited in the game's own renderer: an outline, a plan from above, an inspector; move, add, size and delete pieces on a 5 cm grid, undo, Copy level, Export/Import/Paste.
 12. **Credits and release:** `credits.md` lists every asset, licence and inspiration (and a disclaimer); a tiny "credits" link bottom right. Phones get a postcard screen instead of the game. Publish with `release.mjs` as above.
 
 ## Making a change (the loop)
@@ -186,12 +191,12 @@ The full list is DECISIONS.md and RESEARCH §18. What comes up again and again:
 
 ## Working with the owner through the workshop pages
 
-The owner tunes on the four workshop pages and sends the result back as pasted text or a file. Each page keeps their work in their own browser (localStorage), so nothing they do there reaches the source until they send it.
+The owner tunes on the four workshop pages and sends the result back as pasted text or a file. Each page keeps their work in their own browser (localStorage), so nothing they do there reaches the source until they send it. The Workshop and Animations also **Save**: with their repo folder connected (Chrome) Save writes the data files (`data/*.json`) straight into their checkout; anywhere else it makes a **change list** (`<page>.changes.json`) that you apply with `tools/applyData.ts` (DATA.md). Unsaved edits play live in every open page of the site (a game tab too).
 
 | Page | The owner sends | You send back |
 | --- | --- | --- |
-| Workshop | "Copy settings" (text); a performance trace | a new control or A/B choice on the sidebar, in a release |
-| Animations | "Copy edits" (text) or Export (a clip's JSON) | an edits file they Import |
+| Workshop | Save (data files written, or a change list); "Copy settings" (text); a performance trace | a change list to apply once they agree, or a new control or A/B choice on the sidebar, in a release |
+| Animations | Save (data files written, or a change list) for the timing in data; "Copy edits" (text) for the gestures; Export (a clip's JSON) | an edits file they Import |
 | Models | a `#model=<id>` link, screenshots | studio screenshots; after a release, a `#model=<id>` link |
 | Levels | "Copy level" (text) or Export (`<id>.level.json`) | a level, or a proposal, they Paste or Import |
 
@@ -203,9 +208,11 @@ The owner tunes on the four workshop pages and sends the result back as pasted t
 - It reaches the site only with a release, and a release only when the owner says "deploy" (**Release** above).
 - Show the result the way **Reporting to the owner** says: before/after images or frame strips, numbers where you can measure, and what only their machine can show.
 
-### Workshop (/portals/workshop/, "Copy settings")
+### Workshop (/portals/workshop/, Save, "Copy settings")
 
-**What they send.** Only what differs from the defaults, one line per section (`settingsText()` in `src/ours/tuner.tsx`), sections with nothing changed left out:
+**What they send.** Usually **Save**: either the data files changed in their checkout (`data/mix.json`, `music.json`, `body.json`, `choices.json`: review the diff, it is just values and revs) or a change list (`workshop.changes.json`, or the pasted text). Apply a list with `node tools/applyData.cjs <list> --write` (DATA.md, "Applying one"): the values go into the data files as they are, which is the change (the mixer's factors stay factors: the file's 0.8 is what plays, and the slider then shows 80 % as the file's value). Then the checks below.
+
+The older **Copy settings** link is still there (DATA.md says why): only what differs from the files, one line per section (`settingsText()` in `src/ours/tuner.tsx`), sections with nothing changed left out:
 
 ```
 Portal workshop settings (6 changed from the defaults)
@@ -217,7 +224,7 @@ Choices: power sound B (Fire)
 
 With nothing changed it says `Portal workshop settings: all at their defaults.` The music's Volume slider is the mixer's "Music" and shows under Mixer. A performance trace (Record, Download, or Copy summary) is read with `tools/trace.py` (llms.md, "Sending a performance trace").
 
-**Where each part goes.** A mixer level is a factor on the game's own level (100% is as designed, 0–200%; `src/ours/mix.ts`): multiply the constant by it. The mixer then shows 100% for the new level.
+**Where each part goes.** From a change list or Save: the data file and path it names, nothing else. From Copy settings: the same values into the same files (`data/mix.json` by group id, `music.json` `piece` and `layers`, `body.json`, `choices.json`), through a change list or by hand plus `--rehash --write`. Folding a mixer factor into the sound's own constant (the table below) is optional, only when asked; then set the file back to 1 in the same change, and tell the owner their page will show it as unsaved until they press Reset all.
 
 | Line | Change in the game |
 | --- | --- |
@@ -239,22 +246,22 @@ With nothing changed it says `Portal workshop settings: all at their defaults.` 
 | Mixer: Knife | the gains in `KNIFE_SFX`, moments.ts |
 | Mixer: Hint chime | the gains in `hintSound()`, moments.ts |
 | Mixer: Reverb (wet) | the send's 0.5 in `buildHall()` (`mixParam("reverb", …, 0.5)`), sound.ts |
-| Music: piece … | `DEFAULT_PIECE` in music.ts (ids: `PIECES` in `src/ours/audio.js`) |
+| Music: piece … | `piece` in `data/music.json` (ids: `PIECES` in `src/ours/audio.js`) |
 | Music: drone, pads, bells, wind … % | that layer's gains in the piece's `SCORE` entry, audio.js |
 | Body: bob strength k× | multiply the amplitudes of `WALK_G`, `RUN_G`, `CROUCH_G` (`v`, `lat`, `roll`, `nod`, `surge`, `impact`; not `lag`) and the kicks in `feelLand()` and `feelJump()`, `src/ours/bodyFeel.ts` |
 | Body: head bob off, breathing off | Comfort switches (`feelSettings`, bodyFeel.ts). Ask before turning one off for every player. |
-| Choices: power sound B (Fire) | the default in `powerSound.get()`, `src/ours/handsRig.tsx`, and what the sidebar counts as the default (`changes()`, `resetAll()` in tuner.tsx) |
-| Choices: power moment: What is this? A or B | The game plays "Finding the power" (`handsCtl.discover()`, handsRig.tsx); this would play `playWhatIs("A")` or `("B")` there instead, and the sidebar's default with it. It replaces a designed moment: confirm first. |
+| Choices: power sound B (Fire) | `powerSound` in `data/choices.json` (read by `powerSound.get()`, `src/ours/handsRig.tsx`) |
+| Choices: power moment: What is this? A or B | The game plays "Finding the power" (`handsCtl.discover()`, handsRig.tsx); this would play `playWhatIs("A")` or `("B")` there instead (`powerMoment` in `data/choices.json`). It replaces a designed moment: confirm first. |
 
-**Check it.** Build the game and the workshop (all five if a shared file changed); the routes; `tools/bslot.sh node tools/regress.js workshop` (W6 checks Copy settings) and `game` or `cistern` for the sound or feel you changed. In a fresh browser the workshop must show the new values as its defaults: the moved sliders at 100%, and `window.__tuner.settingsText()` "all at their defaults". Measure a level before and after where you can (dBFS, through `__soundTap`); a headless run can't judge by ear.
+**Check it.** Build the game and the workshop (all five if a shared file changed); the routes; `test/data.ts`; `tools/bslot.sh node tools/regress.js workshop` (W6 checks Copy settings, W7b Save's change list) and `game` or `cistern` for the sound or feel you changed. In a fresh browser the workshop must show "Nothing changed" with the new values as the files' (the sliders' marks), and `window.__tuner.settingsText()` "all at their defaults". Measure a level before and after where you can (dBFS, through `__soundTap`); a headless run can't judge by ear.
 
-**Tell the owner** to press **Reset all** (the icon beside Copy settings) in the workshop once the release is live: their browser keeps their old levels, which would now scale the new ones, so they would hear the change twice. Body settings and the power sound are read from the browser by the public game too (same site), so on their machine the game already plays their choice; check the new default in a fresh browser.
+**Tell the owner** what to expect once the release is live: values applied exactly as sent simply stop counting (their page shows "Nothing changed"); anything still counted was not applied as sent, and **Reset all** (the icon by the count) puts it back to the new files. Body settings and the power sound are read from the browser by the public game too (same site), so on their machine the game already plays their choice; check the new default in a fresh browser.
 
-**Sending something back.** Put it on the sidebar: a slider or an A/B choice in the right section of `tuner.tsx` (controls from `ours/dial.tsx`), the game's current value as its default, and a line for it in `changes()` so Copy settings names it. After a release, tell the owner which section to open and what to compare; they answer with Copy settings.
+**Sending something back.** A value in a table: a change list (DATA.md) they agree to, applied with the tool. A new control: a field in the table's schema (`src/ours/*.data.ts`) and its file; the panel shows it (`DataControls`/`DataControl`, `src/shared/data/panel.tsx`), and Save covers it. Something not in a table: an A/B choice in the right section of `tuner.tsx` (controls from `ours/dial.tsx`), with a line for it in `changes()` so Copy settings names it. After a release, tell the owner which section to open and what to compare; they answer with Save.
 
-### Animations (/portals/workshop/animations/, "Copy edits", Export, Import)
+### Animations (/portals/workshop/animations/, Save, "Copy edits", Export, Import)
 
-How the page works: TIMELINE.md.
+How the page works: TIMELINE.md. **Save** covers the timing that lives in data (DATA.md): `CAST_TIMING` (`data/cast.json`) and the opening (`data/clips/intro.json`), written into their checkout or sent as `animations.changes.json`; apply it as for the Workshop. The hand gestures (`ACTIONS.summon`, `place`, `dismiss`… in hands.js) are not data yet: they still come as Copy edits, below.
 
 **What they send.** "Copy edits" covers every clip they changed. The first line counts the changes; each clip has a line in short words, then one line per changed value in the game: the file, the name, the old value → the new one, the unit, and where the game reads it. For example (the shape, not real values):
 
@@ -277,14 +284,14 @@ Export is one clip's edits as a file: `{ "clip": "<id>", "version": 1, "edits": 
 
 | Copy edits names | Change |
 | --- | --- |
-| `hands.js CAST_TIMING.<field>` | that field of `CAST_TIMING`. A field the game leaves unset (it falls back to another, e.g. the placed close's to the hand-held one's) is added. |
+| `hands.js CAST_TIMING.<field>` | that field in `data/cast.json` (`CAST_TIMING` is its live table). A field the game leaves unset (it falls back to another, e.g. the placed close's to the hand-held one's) is added. |
 | `hands.js ACTIONS.<gesture>` | the gesture's right-hand key times (`R`) to the new ones, its `dur` to the last; the left-hand keys (`L`) and `fd` by the factor given; `peak`, if it has one, moved with its keys. The exact rule is `gestureTarget()` in `src/timeline/clips/common.ts`. The `CAST_TIMING` lines under it change those fields too. |
-| `intro.ts <CONSTANT>` (`START_FROM_WALL`, `SETTLE`, `SAY_PLACE`, …) | that constant, which `INTRO` is made from |
-| `intro.ts KEYS` | the `KEYS` table, line for line |
+| `intro.ts <CONSTANT>` (`START_FROM_WALL`, `SETTLE`, `SAY_PLACE`, …) | its field in `data/clips/intro.json` (`startFromWall`, `settle`, `sayPlace`, …) |
+| `intro.ts KEYS` | `keys` in `data/clips/intro.json`, line for line |
 
 Put in the new values exactly as written. Keep the comment beside each value true. The note in brackets says where the game reads it (`index.tsx` is `src/29-portal/index.tsx`; `portal.ts` and `sound.ts` are beside it): don't change those.
 
-**Check it.** Build all five (hands.js and intro.ts are shared); the routes; `regress.js` (C plays the opening, G the casts and closes). Look at it frame by frame (`tools/fixedstep.js`) and send a frame strip. Then the page itself: with the owner's edits in it (their Export imported, or the values set with `__timeline.setEdits`), the bar must say **"Nothing changed"**, because what they tuned is now the default. Tell the owner the same: after the release, their page should show "Nothing changed" for those clips; anything still counted was not applied.
+**Check it.** Build all five (hands.js and intro.ts are shared); `test/clips.ts` (the changed clip's frames move on purpose: `--write`, and say which); the routes; `regress.js` (C plays the opening, G the casts and closes). Look at it frame by frame (`tools/fixedstep.js`) and send a frame strip. Then the page itself: with the owner's edits in it (their Export imported, or the values set with `__timeline.setEdits`), the bar must say **"Nothing changed"**, because what they tuned is now the default. Tell the owner the same: after the release, their page should show "Nothing changed" for those clips; anything still counted was not applied.
 
 **Sending timing back.** Never write your own timing into a table the owner tunes; propose it as an edits file they Import:
 
@@ -297,7 +304,7 @@ Put in the new values exactly as written. Keep the comment beside each value tru
 
 **What they send.** The page has nothing to copy. The address follows the model shown, so the owner names a model with its link (`…/workshop/models/#model=<id>`; the ids are `MODELS` in `src/ours/modelViewer.tsx`) and shows what they mean with screenshots. Shading, backdrop and light are kept in their browser, so ask which they used if it matters.
 
-**Adding a model and sending it.** MODELS-SKILL.md §5 (the checks) and §7 (delivery): the file in `ws/models/` or `assets/<room>/`, an entry in `MODELS` (id, label, group, kind, file, scale and scale note, credit, licence, source, where it is used), its line in `credits.md`, then build the Models page. Until the release, send studio screenshots (and the room at three distances). After it, send `https://kvendrik.com/portals/workshop/models/#model=<id>`.
+**Adding a model and sending it.** MODELS-SKILL.md §5 (the checks) and §7 (delivery): the file in `ws/models/` or `assets/<room>/`, an entry in the asset registry (`assets/registry.json`, ASSETS.md: id `model:<id>`, file, source and licence, changes, where it is used, and a `viewer` block with group, kind, scale and scale note; `MODELS` is made from it), then `node tools/credits.mjs` (credits.md is generated), `node tools/check.mjs`, and build the Models page. Until the release, send studio screenshots (and the room at three distances). After it, send `https://kvendrik.com/portals/workshop/models/#model=<id>`.
 
 ### Levels (/portals/workshop/levels/, "Copy level", Export, Import, Paste)
 
@@ -308,6 +315,10 @@ LEVELS.md has the file format, the page and the checks, and it is being extended
 **Apply it.** Replace `port/levels/<id>.level.json` with it as sent (the page writes through the same writer as the source, so it is already the file); never make the change in `world.ts`. Then the checks in LEVELS.md, "Checks" (`test/level.ts` reads it and writes it back byte for byte; routes 56/56; the regression), and build. Show before/after images from the same views, and the plan.
 
 **Sending one back.** A whole level as text they Paste, or a file they Import (either replaces their working copy; undo brings it back), or a smaller proposal in the form LEVELS.md describes.
+
+**Does it play?** After any change to a level's boxes, run the solver (LEVELS.md "The solver, recorded checks, stages and the gate"): `node tools/solve.cjs levels/<id>.level.json --moves` from `port/` (build line in that section). It says whether the exit is reachable and in how few portal shots, lists unreachable places, soft-locks and every portal move found, and replays the level's recorded checks. Report a move the level doesn't mean to have as a possible unintended route; don't change the level for it unasked. A stage past Played needs a run the owner recorded in Play; Ready needs that run passing and the solver finding the exit (the gate refuses otherwise): agents don't set stages to get round it.
+
+**A new level they made** (New level on the page; LEVELS.md "The studio"). Copy for Claude sends the whole level with a line saying it is new (or they attach the exported `<id>.level.json`). Add it with `node tools/addLevel.cjs <file or pasted text> --write` from `port/`: it writes `levels/<id>.level.json` and a hidden line in `levels/index.json`. Run `test/studio.ts`, `test/level.ts` and the routes, build the game and the Levels page, and check it at `?level=<id>` (the game) and `#level=<id>` (the page). It stays `hidden` until the owner says it is ready; linking it into the chain is later work. From then on their edits to it come as change lists like the cistern's.
 
 ## How the work was organised
 
@@ -346,6 +357,8 @@ All in `tools/` (the repository's `portals/tools/`, listed in `release/tools.jso
 | `smoke.js`, `prof.js`, `introcap.js` | a quick load check, a profile, opening captures |
 | `fs_search.py`, `fetch_ph.py`, `ph_model.py` | Freesound CC0 search; Poly Haven textures and models |
 | `release.mjs`, `cachebust.mjs`, `mdpage.mjs` | the release, its cache busting and the credits page |
+| `check.mjs` (+ `checks/*.mjs`), `refs.mjs`, `credits.mjs`, `assetlib.mjs` | the one check (check-report.json; the release stops on an error), the asset reference index (refs.json), credits.md from the registry (ASSETS.md); `checks/30-data.mjs`: the data files against their schemas (DATA.md) |
+| `port/tools/applyData.ts` | applies a data change list from Save to `data/*.json` (dry run, `--write`; `--check`, `--rehash`; DATA.md) |
 
 The Python tools need numpy, Pillow and matplotlib (`PYTHONPATH` to a folder holding them, or `pip install`). A new tool that the next agent will need goes in `release/tools.json`, with no absolute paths in it.
 
@@ -354,6 +367,10 @@ The Python tools need numpy, Pillow and matplotlib (`PYTHONPATH` to a folder hol
 **Live:** `main` at 4f13869 or later (merged as 17aea6f): the Levels page (M1), the knife clips, the sound fix, the door view's depth of field and the far door (17), the opening polish, the panel resize. Everything below "In progress" is in the source but not deployed.
 
 **In progress:**
+- **Studio M1b, data files** (6 Dec, not deployed): the Workshop's mix, music, body and choices, `CAST_TIMING`, the opening and the What-is-this timing are JSON files with schemas (`data/`), panels made from the schemas, Save into a connected repo folder or a change list applied by `tools/applyData.ts`, unsaved edits live in every open page (BroadcastChannel); `test/data.ts`, `test/clips.ts` (frame for frame). DATA.md.
+- **Studio M1–M2, new levels and blockout** (6 Dec, not deployed): the level registry (`levels/index.json`; any level plays at `?level=<id>`, new ones hidden), the cistern a reusable **style** (`room.style`, `styleOf`; its content gated by what a level holds), New level on the Levels page (Blank, Room, Copy of…; start, way in and way out can't go), the blockout tools (Draw room, Push/pull, Doorway, Ruler, duplicate ×N, mirror, align, distribute, snap, hide/solo/lock, search by kit), Play from here, Metrics, the budget, hook points for the solver; `tools/addLevel.ts` adds a sent level; `test/studio.ts`. LEVELS.md "The level registry", "Styles", "The studio", "Hook points".
+- **Studio, proving a level plays** (6 Dec, not deployed): a reachability solver (walks, jumps, drops and portal moves by the game's own movement, `simBody.ts`/`movement.ts`) on the Levels page in a worker and as `tools/solve`; Play recorded and saved as checks against a play revision; stages with the Played/Ready gate; the hidden Gym level of movement limits (`tools/gym.ts`, `test/gym.ts`, `test/solver.ts`). LEVELS.md "The solver, recorded checks, stages and the gate".
+- **Studio M1a, the asset catalogue** (6 Dec, not deployed): every shipped asset in `assets/registry.json` by a permanent typed id, `asset("id")` in code, `tools/refs.mjs` (refs.json: used by / uses), credits.md generated from the registry (`tools/credits.mjs`), `tools/check.mjs` (run by the release; errors stop it), "Used in" and the registry entry on the Models page. ASSETS.md.
 - **Door copies** (6 Dec, owner: "Do C"; not deployed): the room beyond the top door (and back out through the open entry) is drawn into the frame itself, as a copy of the room one door-pair on. Straight after the scene pass the scene is drawn again from the eye carried through the doorway, depth-tested and scissored to the doorway, so occlusion and bounce light cover it and the crossing has no light jump. `src/ours/doorCopies.ts`, Post's `scenePassHook`, fx.tsx (the copies' shafts, the dust carried through), portals.tsx (the door's own view off while the copies are on). RESEARCH §11 "The door crossing"; notes `status/door-copy.md`. To check on the owner's Mac (WebGPU High): the list in that file.
 - **Opening restored** (5 Dec, not deployed): the walk-in is removed and the opening is the 3 Dec one again (23b8b40: still at the doorway, the old look keys, lines at 5.5 s and 15.3 s); the owner wants to talk about improving it next, on the Animations page's Opening clip. Notes: `status/intro-restore.md`.
 - **Levels M2–M9** (PROPOSAL.md §8; three workers, file ownership split): change lists, Copy for Claude, proposals with ✓/✗ and Accept all, Try it, pins, proposals from the repo (M2, M3); kit pieces and the side chamber movable (M4); portal-surface painting, fit ghost, route checks on the page (M5); Play on the page, start/lure/views by drag (M6); lights, dressing and props from the level (M7, M8); links, triggers and voice lines from the level (M9). The shipped cistern must stay identical (test/level.ts, routes, regress, screenshot A/B). Progress notes: `status/levels-m2m3.md`, `levels-m4m7m8.md`, `levels-m5m6m9.md`.

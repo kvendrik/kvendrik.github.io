@@ -1,16 +1,25 @@
 // The workshop's sidebar: play the real game on the left and tune it on the right, as you go. Every control acts on
-// the running game; what you change is remembered in this browser (the workshop only: the public game plays as
-// designed), counted, and copied as one short block with "Copy settings", to paste back to us.
-// The controls are DialKit's (dial.tsx); the layout, search, sections and copying are ours.
+// the running game. The mixer, the music, the body and the choices are data files the game bundles (data/*.json;
+// DATA.md): their controls are made from the files' schemas (shared/data/panel.tsx), what you change is an override
+// kept in this browser and sent live to any other open page (shared/data/studio.ts), counted as unsaved, and Save
+// writes it into the repo folder or makes a change list to send (shared/data/save.ts). "Copy settings" still copies the
+// old short block. The controls are DialKit's (dial.tsx); the layout, search and sections are ours.
 import "dialkit/vanilla/styles.css";
 import "./tuner.css";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { DialButtons, DialSegmented, DialSlider, DialToggle } from "./dial";
+import { DialButtons, DialSegmented, DialToggle } from "./dial";
 import { mix, MIX_GROUPS } from "./mix";
-import { ambience, DEFAULT_PIECE, MUSIC_LAYERS, MUSIC_PIECES, musicLayers } from "./music";
-import { feelSettings } from "./bodyFeel";
-import { devHold, handsCtl, powerSound, storyCtl } from "./handsRig";
+import { ambience, MUSIC_LAYERS, MUSIC_PIECES, musicLayers } from "./music";
+import { MUSIC } from "./music.data";
+import { BODY } from "./bodyFeel.data";
+import { CHOICES, type PowerMoment } from "./choices.data";
+import { devHold, handsCtl, storyCtl } from "./handsRig";
+import { studio } from "../shared/data/studio";
+import { DataControl, DataControls, changedIn, useStudio } from "../shared/data/panel";
+import { FolderLine, SaveShown, useSave } from "../shared/data/saveUi";
+import { fieldAt } from "../shared/data/schema";
+import { tableById } from "../shared/data/table";
 import { skipIntro } from "./intro";
 import { land, portalSound, step, stoneDoor } from "../29-portal/sound";
 import { playCistern, playStairhall } from "../29-portal/index";
@@ -35,81 +44,60 @@ const save = (key: string, v: unknown) => {
   }
 };
 
-// One store for the settings that aren't the mixer's or the body's own: the music and the A/B choices.
-type Moment = "discover" | "A" | "B";
-const tuned = {
-  piece: load<string>("tw-piece", DEFAULT_PIECE),
-  layers: load<Record<string, number>>("tw-layers", {}),
-  moment: load<Moment>("tw-moment", "discover"),
-  musicOn: true
-};
-const listeners = new Set<() => void>();
-let version = 0;
-const changedNow = () => {
-  version++;
-  for (const l of listeners) l();
-};
-const useTuned = () =>
-  useSyncExternalStore(
-    (l) => (listeners.add(l), () => void listeners.delete(l)),
-    () => version
-  );
-mix.subscribe(changedNow);
-feelSettings.listeners.add(changedNow);
-
-const setPiece = (id: string) => {
-  tuned.piece = id;
-  save("tw-piece", id);
-  ambience.setPiece(id);
-  window.setTimeout(() => musicLayers.apply(), 50);
-  changedNow();
-};
-const setLayer = (name: string, v: number) => {
-  tuned.layers[name] = v;
-  save("tw-layers", tuned.layers);
-  musicLayers.set(name, v);
-  changedNow();
-};
-const setMoment = (m: Moment) => {
-  tuned.moment = m;
-  save("tw-moment", m);
-  changedNow();
-};
-const setPower = (v: "A" | "B") => {
-  powerSound.set(v);
-  changedNow();
-};
-
-// The moment the power is found plays the chosen one: the game's "Finding the power", or one of the two quieter
-// "What is this?" options (the game itself always plays the first).
-{
-  const designed = handsCtl.playDiscover.bind(handsCtl);
-  handsCtl.playDiscover = ((alongside?: () => void, d = true, recorded = true) =>
-    tuned.moment === "discover" ? designed(alongside, d, recorded) : handsCtl.playWhatIs(tuned.moment)) as typeof handsCtl.playDiscover;
+// The workshop's tables: its sections edit these (through the studio's override layer), and nothing else.
+const OWNS = ["mix", "music", "body", "choices"];
+const useTuned = useStudio;
+const base = (table: string, path: string) => studio.baseAt(table, path);
+// Before the studio's store (6 Dec), each setting had its own key in this browser: taken over once, as unsaved changes.
+function takeOldSettings() {
+  try {
+    if (localStorage.getItem("portals-studio") !== null) return;
+    const old = (k: string) => {
+      const v = localStorage.getItem(k);
+      return v === null ? undefined : JSON.parse(v);
+    };
+    const sets: Record<string, Record<string, unknown>> = {};
+    const put = (t: string, path: string, v: unknown) => {
+      if (v !== undefined && JSON.stringify(v) !== JSON.stringify(base(t, path))) (sets[t] ??= {})[path] = v;
+    };
+    const m = old("portal-mix") as Record<string, number> | undefined;
+    for (const g of MIX_GROUPS) if (typeof m?.[g.id] === "number") put("mix", g.id, Math.max(0, Math.min(2, m[g.id])));
+    put("music", "piece", MUSIC_PIECES.some((p) => p.id === old("tw-piece")) ? old("tw-piece") : undefined);
+    const l = old("tw-layers") as Record<string, number> | undefined;
+    for (const k of MUSIC_LAYERS) if (typeof l?.[k] === "number") put("music", "layers." + k, l[k]);
+    const f = old("portal.bodyFeel") as { bob?: boolean; breath?: boolean; strength?: number } | undefined;
+    if (f) for (const k of ["bob", "breath", "strength"] as const) put("body", k, f[k]);
+    const ps = localStorage.getItem("power-sound");
+    put("choices", "powerSound", ps === "A" || ps === "B" ? ps : undefined);
+    const mo = old("tw-moment");
+    put("choices", "powerMoment", mo === "discover" || mo === "A" || mo === "B" ? mo : undefined);
+    if (Object.keys(sets).length) localStorage.setItem("portals-studio", JSON.stringify({ v: 1, tables: Object.fromEntries(Object.entries(sets).map(([t, set]) => [t, { set }])) }));
+  } catch {
+    /* nothing to take over */
+  }
 }
 
 // ---- the defaults, what changed, the block to copy ----------------------------------------------------------------
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const pieceName = (id: string) => MUSIC_PIECES.find((p) => p.id === id)?.name ?? id;
-// the short name, for a segment a third of the sidebar wide: "Hall", "Cistern", "Shrine"
-const pieceShort = (name: string) => name.replace(/^(The|Sunken) /, "");
-const MOMENT_NAMES: Record<Moment, string> = { discover: "Finding the power", A: "What is this? A (quiet wonder)", B: "What is this? B (the pull)" };
+const MOMENT_NAMES: Record<PowerMoment, string> = { discover: "Finding the power", A: "What is this? A (quiet wonder)", B: "What is this? B (the pull)" };
 function changes() {
   const out: { group: string; items: string[] }[] = [];
   const add = (group: string, items: string[]) => items.length && out.push({ group, items });
-  add("Mixer", MIX_GROUPS.filter((g) => mix.get(g.id) !== 1).map((g) => `${g.label} ${pct(mix.get(g.id))}`));
+  add("Mixer", MIX_GROUPS.filter((g) => mix.get(g.id) !== base("mix", g.id)).map((g) => `${g.label} ${pct(mix.get(g.id))}`));
+  const M = MUSIC.live, B = BODY.live, C = CHOICES.live;
   add("Music", [
-    ...(tuned.piece !== DEFAULT_PIECE ? [`piece ${pieceName(tuned.piece)}`] : []),
-    ...MUSIC_LAYERS.filter((l) => (tuned.layers[l] ?? 1) !== 1).map((l) => `${l} ${pct(tuned.layers[l])}`)
+    ...(M.piece !== base("music", "piece") ? [`piece ${pieceName(M.piece)}`] : []),
+    ...MUSIC_LAYERS.filter((l) => M.layers[l] !== base("music", "layers." + l)).map((l) => `${l} ${pct(M.layers[l])}`)
   ]);
   add("Body", [
-    ...(!feelSettings.bob ? ["head bob off"] : []),
-    ...(!feelSettings.breath ? ["breathing off"] : []),
-    ...(feelSettings.strength !== 1 ? [`bob strength ${feelSettings.strength.toFixed(2)}×`] : [])
+    ...(B.bob !== base("body", "bob") ? [B.bob ? "head bob on" : "head bob off"] : []),
+    ...(B.breath !== base("body", "breath") ? [B.breath ? "breathing on" : "breathing off"] : []),
+    ...(B.strength !== base("body", "strength") ? [`bob strength ${B.strength.toFixed(2)}×`] : [])
   ]);
   add("Choices", [
-    ...(powerSound.get() !== "A" ? ["power sound B (Fire)"] : []),
-    ...(tuned.moment !== "discover" ? [`power moment: ${MOMENT_NAMES[tuned.moment]}`] : [])
+    ...(C.powerSound !== base("choices", "powerSound") ? [`power sound ${C.powerSound === "B" ? "B (Fire)" : "A (Light)"}`] : []),
+    ...(C.powerMoment !== base("choices", "powerMoment") ? [`power moment: ${MOMENT_NAMES[C.powerMoment]}`] : [])
   ]);
   return out;
 }
@@ -121,14 +109,19 @@ export function settingsText() {
   return [`Portal workshop settings (${n} changed from the defaults)`, ...c.map((g) => `${g.group}: ${g.items.join(", ")}`)].join("\n");
 }
 function resetAll() {
-  mix.reset();
-  tuned.layers = {};
-  save("tw-layers", {});
-  for (const l of MUSIC_LAYERS) musicLayers.set(l, 1);
-  if (tuned.piece !== DEFAULT_PIECE) setPiece(DEFAULT_PIECE);
-  feelSettings.set({ bob: true, breath: true, strength: 1 });
-  powerSound.set("A");
-  setMoment("discover");
+  studio.reset();
+}
+// A change in words, for the change list ("Workshop › Mixer › Footsteps: 100% → 80%").
+function why(table: string, path: string, from: unknown, to: unknown) {
+  const t = tableById(table), f = t && fieldAt(t.schema, path);
+  if (!t || !f) return undefined;
+  const show = (v: unknown) => {
+    if (f.type === "number" && typeof v === "number") return `${Math.round(v * (f.show?.scale ?? 1) * 1000) / 1000}${f.show?.unit ?? f.unit ?? ""}`;
+    if (f.type === "enum") return f.options.find((o) => o.value === v)?.label ?? String(v);
+    if (f.type === "boolean") return v ? "on" : "off";
+    return JSON.stringify(v);
+  };
+  return `Workshop › ${t.label} › ${f.label ?? path}: ${show(from)} → ${show(to)}`;
 }
 
 // ---- the story's jumps (cistern) ----------------------------------------------------------------------------------
@@ -305,9 +298,7 @@ function MixerSection() {
   const moved = mix.changed().length;
   return (
     <Section title="Mixer" meta={moved ? `${moved} changed` : "100% as designed"} hot={!!moved}>
-      {MIX_GROUPS.map((g) => (
-        <DialSlider key={g.id} label={g.label} value={Math.round(mix.get(g.id) * 100)} min={0} max={200} step={5} unit="%" mark={100} changed={mix.get(g.id) !== 1} onChange={(v) => mix.set(g.id, v / 100)} />
-      ))}
+      <DataControls table="mix" />
       <Note>Drag a bar, or click its value to type one. The hairline marks 100%.</Note>
     </Section>
   );
@@ -316,12 +307,10 @@ function MixerSection() {
 function MusicSection() {
   useTuned();
   const [on, setOn] = useState(true);
-  const piece = MUSIC_PIECES.find((p) => p.id === tuned.piece);
+  const piece = MUSIC_PIECES.find((p) => p.id === MUSIC.live.piece);
   return (
-    <Section title="Music" meta={pieceName(tuned.piece)} hot={tuned.piece !== DEFAULT_PIECE || MUSIC_LAYERS.some((l) => (tuned.layers[l] ?? 1) !== 1)}>
-      <Row label="Piece the game plays">
-        <DialSegmented options={MUSIC_PIECES.map((p) => ({ value: p.id, label: pieceShort(p.name) }))} value={tuned.piece} onChange={setPiece} />
-      </Row>
+    <Section title="Music" meta={pieceName(MUSIC.live.piece)} hot={!!changedIn("music")}>
+      <DataControl table="music" path="piece" />
       {piece?.note ? <Note>{piece.note}</Note> : null}
       <DialButtons
         buttons={[
@@ -338,10 +327,8 @@ function MusicSection() {
           }
         ]}
       />
-      <DialSlider label="Volume" value={Math.round(mix.get("music") * 100)} min={0} max={200} step={5} unit="%" mark={100} changed={mix.get("music") !== 1} onChange={(v) => mix.set("music", v / 100)} />
-      {MUSIC_LAYERS.map((l) => (
-        <DialSlider key={l} label={l[0].toUpperCase() + l.slice(1)} value={Math.round((tuned.layers[l] ?? 1) * 100)} min={0} max={200} step={5} unit="%" mark={100} changed={(tuned.layers[l] ?? 1) !== 1} onChange={(v) => setLayer(l, v / 100)} />
-      ))}
+      <DataControl table="mix" path="music" label="Volume" />
+      <DataControls table="music" path="layers" />
       <Note>Switching pieces crossfades over five seconds. The volume is the mixer’s Music slider.</Note>
     </Section>
   );
@@ -349,33 +336,20 @@ function MusicSection() {
 
 function BodySection() {
   useTuned();
+  const n = changedIn("body");
   return (
-    <Section title="Body" meta={!feelSettings.bob || !feelSettings.breath || feelSettings.strength !== 1 ? "Changed" : "As designed"} hot={!feelSettings.bob || !feelSettings.breath || feelSettings.strength !== 1}>
-      <DialToggle label="Head bob" checked={feelSettings.bob} changed={!feelSettings.bob} onChange={(v) => feelSettings.set({ bob: v })} />
-      <DialToggle label="Breathing" checked={feelSettings.breath} changed={!feelSettings.breath} onChange={(v) => feelSettings.set({ breath: v })} />
-      <DialSlider label="Bob strength" value={feelSettings.strength} min={0} max={2} step={0.05} unit="×" mark={1} changed={feelSettings.strength !== 1} onChange={(v) => feelSettings.set({ strength: v })} />
+    <Section title="Body" meta={n ? "Changed" : "As designed"} hot={!!n}>
+      <DataControls table="body" />
     </Section>
   );
 }
 
 function ChoicesSection() {
   useTuned();
+  const C = CHOICES.live;
   return (
-    <Section title="Choices" meta={`Sound ${powerSound.get()} · ${tuned.moment === "discover" ? "Finding" : "Moment " + tuned.moment}`} hot={powerSound.get() !== "A" || tuned.moment !== "discover"}>
-      <Row label="Power sound">
-        <DialSegmented options={[{ value: "A", label: "A · Light" }, { value: "B", label: "B · Fire" }]} value={powerSound.get()} onChange={setPower} />
-      </Row>
-      <Row label="Power moment">
-        <DialSegmented
-          options={[
-            { value: "discover", label: "Finding" },
-            { value: "A", label: "A · Wonder" },
-            { value: "B", label: "B · Pull" }
-          ]}
-          value={tuned.moment}
-          onChange={(v) => setMoment(v as Moment)}
-        />
-      </Row>
+    <Section title="Choices" meta={`Sound ${C.powerSound} · ${C.powerMoment === "discover" ? "Finding" : "Moment " + C.powerMoment}`} hot={!!changedIn("choices")}>
+      <DataControls table="choices" />
       <Note>Finding: the grunts and the burst, as the game plays it. A and B: “What is this?”, said in quiet wonder or as the pull. Heard the next time the power is found (Play › Go to the power).</Note>
     </Section>
   );
@@ -423,6 +397,7 @@ function Tuner() {
     else done();
     (window as unknown as { __copiedSettings: string }).__copiedSettings = text; // for checks (tools/)
   };
+  const saver = useSave(why);
   // search: sections that don't mention it hide, those that do open (and close again after), rows that don't, dim
   const [query, setQuery] = useState("");
   const body = useRef<HTMLDivElement>(null);
@@ -457,7 +432,7 @@ function Tuner() {
       if (hits) set(true);
     });
   }, [query]);
-  const n = changedCount();
+  const n = saver.n;
   // nothing done in here reaches the game: no portal thrown, no cursor captured, no key walking him; a pointer let go
   // leaves the focus behind, so the game's keys work again at once
   const stop = (e: { stopPropagation: () => void }) => e.stopPropagation();
@@ -488,13 +463,14 @@ function Tuner() {
           </button>
         </div>
         <div className="tw-copy-row">
-          <button className="tw-primary" onClick={copy}>
-            {copied ? "Copied" : "Copy settings"}
+          {/* Save: into the repo folder, or a change list to send (shared/data/saveUi.tsx) */}
+          <button className="tw-primary tw-save" onClick={() => void saver.save()}>
+            {saver.label ?? "Save"}
           </button>
           {/* a status, not a button; "Reset all" only once there is something to put back */}
-          <span className={n ? "tw-count tw-count-on" : "tw-count"} aria-live="polite">{n ? `${n} changed` : "Nothing changed"}</span>
-          {n ? (
-            // an icon (with its name for screen readers and as a tooltip), so the row fits "12 changed" at any width
+          <span className={n ? "tw-count tw-count-on" : "tw-count"} aria-live="polite">{n ? `${n} unsaved` : "Nothing changed"}</span>
+          {changedCount() ? (
+            // an icon (with its name for screen readers and as a tooltip), so the row fits "12 unsaved" at any width
             <button className="tw-quiet tw-reset" onClick={resetAll} title="Reset all" aria-label="Reset all">
               <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
                 <path d="M3.5 8a4.5 4.5 0 1 0 1.32-3.18M3.5 2.5v2.75h2.75" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -503,6 +479,14 @@ function Tuner() {
             </button>
           ) : null}
         </div>
+        <div className="tw-save-line">
+          <FolderLine onExport={saver.exportList} />
+          {/* the old block (kept until the change lists have proven themselves) */}
+          <button className="tw-link tw-copy-old" onClick={copy} title="The short block of what changed, as before">
+            {copied ? "Copied" : "Copy settings"}
+          </button>
+        </div>
+        <SaveShown shown={saver.shown} hide={saver.hide} name="workshop" />
         {copied ? (
           <pre className="tw-copied" aria-live="polite">
             {copied}
@@ -528,9 +512,9 @@ function Tuner() {
 }
 
 export function mountTuner() {
-  mix.remember();
-  if (tuned.piece !== DEFAULT_PIECE) ambience.setPiece(tuned.piece);
-  for (const [k, v] of Object.entries(tuned.layers)) musicLayers.set(k, v);
+  // the workshop edits its tables: their overrides back from this browser, and live to and from the other open pages
+  takeOldSettings();
+  studio.join("workshop", { owns: OWNS });
   // the layers again once the music has started (the first press)
   const once = () => window.setTimeout(() => musicLayers.apply(), 100);
   window.addEventListener("pointerdown", once, { once: true, capture: true });
@@ -541,5 +525,5 @@ export function mountTuner() {
   createRoot(host).render(
     <Tuner />
   );
-  (window as unknown as { __tuner: unknown }).__tuner = { settingsText, resetAll, changedCount };
+  (window as unknown as { __tuner: unknown }).__tuner = { settingsText, resetAll, changedCount, unsaved: () => studio.count() };
 }

@@ -32,12 +32,16 @@ import { createHands } from "./hands.js";
 import { holdQuality } from "../shared/engine/quality";
 import { Section } from "./wsSection";
 import { DialButtons, DialSegmented, DialSlider, DialToggle } from "./dial";
+import { ASSETS, asset, type AssetEntry } from "../shared/assets";
 
 // ---------------------------------------------------------------------------------------------------- the models
-// Every model the workshop can show (searching the source for .gltf.json, and the files beside them), at the size the
-// game shows it (or a real-world size where the game doesn't place it): `scale` turns the file's units into metres.
+// Every model the workshop can show, at the size the game shows it (or a real-world size where the game doesn't place it):
+// `scale` turns the file's units into metres. They come from the asset catalogue (src/shared/assets.ts,
+// assets/registry.json): every model entry with a `viewer` block, in the registry's order; the page's id is the asset id
+// without "model:" (#model=knife is model:knife). Source, licence and changes are the entry's own.
 export type ModelEntry = {
   id: string;
+  asset: string; // the asset id (model:<id>)
   label: string;
   group: string;
   kind: "gltf" | "knife" | "hands";
@@ -52,22 +56,29 @@ export type ModelEntry = {
   licence: string;
   source?: string;
   where: string;
+  entry: AssetEntry;
 };
 const GROUPS = ["Statues and carvings", "Props", "In the hand", "Hands"];
-export const MODELS: ModelEntry[] = [
-  { id: "apollo", label: "Apollo Belvedere", group: GROUPS[0], kind: "gltf", file: "assets/cistern/apollo.gltf.json", credit: '"Apollo Belvedere" by Rigsters', licence: "CC BY 4.0", source: "https://sketchfab.com/3d-models/apollo-belvedere-9b67614ab3f9422d9f6c88fb4fdd60cc", where: "Earlier versions of the cistern (not placed now)." },
-  { id: "torso", label: "Torso of Dionysos", group: GROUPS[0], kind: "gltf", file: "assets/cistern/torso.gltf.json", scale: 0.25, scaleNote: "about life size", credit: '"Marble torso from a statue of Dionysos" by Thomas Flynn', licence: "CC BY 4.0", source: "https://sketchfab.com/3d-models/marble-torso-from-a-statue-of-dionysos-de078950bd474c73bb6cd7e1cf31de9b", where: "Earlier versions of the cistern (not placed now)." },
-  { id: "olmec", label: "Olmec head", group: GROUPS[0], kind: "gltf", file: "assets/stairhall/olmec_head.gltf.json", scale: 0.5, scaleNote: "about 3 m, as in the stair hall", view: [-60, 12], credit: '"Olmec Head" by rmark', licence: "CC BY 4.0", source: "https://sketchfab.com/3d-models/olmec-head-ee3dbc67de9c44e59fe6be774510e8f7", where: "Stair hall: the landmark, lying on its cheek at the nave's east end (greyed toward the room's sandstone in the game)." },
-  { id: "tlaloc", label: "Tláloc mask", group: GROUPS[0], kind: "gltf", file: "assets/cistern/tlaloc_mask.gltf.json", scale: 0.001, scaleNote: "file in millimetres", credit: '"tlaloc mask" by franchus', licence: "CC BY 4.0", source: "https://sketchfab.com/3d-models/tlaloc-mask-997aed9787a5445dabfb6ca954cb0de8", where: "Tried as the cistern's fountain heads (not placed now)." },
-  { id: "lion", label: "Lion head", group: GROUPS[0], kind: "gltf", file: "assets/cistern/lion_head.gltf.json", credit: "lion_head by Tina (Poly Haven)", licence: "CC0", source: "https://polyhaven.com/a/lion_head", where: "Earlier versions of the cistern: fountain heads (not placed now)." },
-  { id: "vase", label: "Ceramic vase", group: GROUPS[1], kind: "gltf", file: "assets/cistern/antique_ceramic_vase_01.gltf.json", scale: 1.36, scaleNote: "0.60 m, like the game's jars", credit: "antique_ceramic_vase_01 by James Ray Cock (Poly Haven)", licence: "CC0", source: "https://polyhaven.com/a/antique_ceramic_vase_01", where: "Cistern and stair hall: the jars in the aisles, on the gallery and the shrine, 0.40 to 0.66 m tall (aged and broken in the game)." },
-  { id: "columns", label: "Broken column set", group: GROUPS[1], kind: "gltf", file: "assets/cistern/columns.gltf.json", scale: 0.159, scaleNote: "the tallest 2.1 m, as in the cistern", view: [20, 14], credit: '"Broken Medieval column set" by Sousinho', licence: "CC BY 4.0", source: "https://sketchfab.com/3d-models/broken-medieval-column-set-962ed874cf9a4db5bc5405584c29b664", where: "Cistern and stair hall: the broken column at the walk's corner, fallen drums, the stepping stones (one part each)." },
-  { id: "brazier", label: "Medieval brazier", group: GROUPS[1], kind: "gltf", file: "assets/cistern/brazier.gltf.json", scale: 0.01, scaleNote: "file in centimetres", credit: '"Medieval Brazier" by Sky_Hunter', licence: "CC BY 4.0", source: "https://sketchfab.com/3d-models/medieval-brazier-cff29e533e3a4298a5d112cf7bb2558c", where: "Earlier versions of the cistern (not placed now)." },
-  { id: "knife", label: "Ceremonial knife", group: GROUPS[2], kind: "knife", file: "models/knife_ceremonial.gltf.json", rot: [0, 0, Math.PI / 2], view: [30, 34], aim: 0.12, credit: 'Restyle of "Shabby Knife" by Hesoyam; blade, bolster and carvings modelled from code', licence: "CC BY 4.0", source: "https://sketchfab.com/soup110", where: "The found knife: picked up, looked over and pocketed. Shown in its game material (knifeStyle.ts)." },
-  { id: "knife-scan", label: "Shabby knife (the scan)", group: GROUPS[2], kind: "gltf", file: "models/knife.gltf.json", scale: 0.2165, scaleNote: "0.30 m, the game's knife", rot: [0, 0, Math.PI / 2], view: [30, 34], aim: 0.12, credit: '"Shabby Knife" by Hesoyam', licence: "CC BY 4.0", source: "https://sketchfab.com/soup110", where: "The scan the ceremonial knife restyles (not shown in the game now)." },
-  { id: "dagger", label: "Ornate dagger", group: GROUPS[2], kind: "gltf", file: "assets/cistern/ornate_medieval_dagger.gltf.json", rot: [-Math.PI / 2, 0, 0], view: [30, 34], aim: 0.12, credit: "ornate_medieval_dagger by Sofia Pahaoja (Poly Haven)", licence: "CC0", source: "https://polyhaven.com/a/ornate_medieval_dagger", where: "Stair hall: on the low altar." },
-  { id: "hands", label: "Procedural hands", group: GROUPS[3], kind: "hands", float: 0.08, view: [18, 24], credit: "Built from code (hands.js)", licence: "the game's own", where: "The player's hands (the default), live: pick a pose or play a gesture." },
-];
+// The licence as people write it (the registry keeps the SPDX id).
+export const licenceName = (spdx: string) =>
+  ({ "CC0-1.0": "CC0", "CC-BY-4.0": "CC BY 4.0", "CC-BY-SA-4.0": "CC BY-SA 4.0", MIT: "MIT", "OFL-1.1": "SIL OFL 1.1", UNKNOWN: "licence not recorded" })[spdx] ?? spdx.replace(/^LicenseRef-/, "");
+const SITE: Record<string, string> = { sketchfab: "Sketchfab", polyhaven: "Poly Haven", freesound: "Freesound", ambientcg: "ambientCG", elevenlabs: "ElevenLabs" };
+export const siteName = (site: string) => SITE[site] ?? "";
+function creditOf(e: AssetEntry) {
+  const s = e.source;
+  if (s.site === "own") return (e.changes ?? "Made for the game").replace(/^./, (c) => c.toUpperCase());
+  const who = s.author ? ` by ${s.author}` : "";
+  if (s.site === "sketchfab") return `"${s.title}"${who}`;
+  return `${s.title ?? e.label}${who}${SITE[s.site] ? ` (${SITE[s.site]})` : ""}`;
+}
+export const MODELS: ModelEntry[] = ASSETS.filter((e) => e.kind === "model" && e.viewer).map((e) => {
+  const v = e.viewer as NonNullable<AssetEntry["viewer"]>;
+  const m: ModelEntry = { id: e.id.slice("model:".length), asset: e.id, label: e.label, group: v.group, kind: v.kind, credit: creditOf(e), licence: licenceName(e.source.licence), where: e.note ?? "", entry: e };
+  if (e.files.length) m.file = asset(e.id);
+  for (const k of ["scale", "scaleNote", "rot", "view", "float", "aim"] as const) if (v[k] !== undefined) (m as Record<string, unknown>)[k] = v[k];
+  if (e.source.url ?? e.source.authorUrl) m.source = e.source.url ?? e.source.authorUrl;
+  return m;
+});
 const byId = (id: string | null) => MODELS.find((m) => m.id === id) ?? null;
 
 // ---------------------------------------------------------------------------------------------------- the state
@@ -126,6 +137,15 @@ const subscribe = (l: () => void) => (listeners.add(l), () => listeners.delete(l
 const useViewer = () => useSyncExternalStore(subscribe, () => state);
 export const useViewerOpen = () => useSyncExternalStore(subscribe, () => state.model !== null);
 export const useViewerModel = () => useSyncExternalStore(subscribe, () => state.model);
+// Where each asset is used (tools/refs.mjs writes refs.json; the Models page fetches it and hands it over here). null:
+// not asked for (the panel leaves the row out); "missing": asked for and not there.
+export type AssetRefs = Record<string, { usedBy: string[]; uses: string[] }>;
+let assetRefs: AssetRefs | "missing" | null = null;
+export function setAssetRefs(r: AssetRefs | "missing") {
+  assetRefs = r;
+  listeners.forEach((l) => l());
+}
+const useAssetRefs = () => useSyncExternalStore(subscribe, () => assetRefs);
 // A page that is only the viewer (the workshop's model page): it stays on a model, so there is nothing to close.
 let pinned = false;
 export function pinViewer() {
@@ -1093,6 +1113,37 @@ function Swatch({ canvas }: { canvas: HTMLCanvasElement | null }) {
   }, [canvas]);
   return <span className="mv-swatch" ref={ref} aria-hidden="true" />;
 }
+// "Used in": the level pieces, clips, data files and source files that name this asset (refs.json, from tools/refs.mjs).
+const usedLabel = (r: string) => {
+  const [kind, rest] = [r.slice(0, r.indexOf(":")), r.slice(r.indexOf(":") + 1)];
+  if (kind === "level") return { group: `Level ${rest.split("#")[0]}`, item: rest.split("#")[1] ?? "" };
+  if (kind === "code") return { group: "Code", item: rest.replace(/^src\//, "") };
+  return { group: kind === "clip" ? "Animations" : kind === "data" ? "Data" : kind, item: rest };
+};
+function UsedIn({ id }: { id: string }) {
+  const refs = useAssetRefs();
+  if (refs === null) return null;
+  const used = refs === "missing" ? null : refs[id]?.usedBy ?? [];
+  const groups = new Map<string, string[]>();
+  for (const r of used ?? []) {
+    const { group, item } = usedLabel(r);
+    groups.set(group, [...(groups.get(group) ?? []), item]);
+  }
+  return (
+    <>
+      <dt>Used in</dt>
+      <dd>
+        {used === null ? <span className="mv-dim">not known (refs.json didn&apos;t load)</span> : used.length === 0 ? <span className="mv-dim">nothing: no level, clip or code names it</span> : null}
+        {[...groups].map(([g, items]) => (
+          <div key={g}>
+            {g}
+            {items.some(Boolean) ? <span className="mv-dim">: {items.filter(Boolean).join(", ")}</span> : null}
+          </div>
+        ))}
+      </dd>
+    </>
+  );
+}
 const Row = ({ label, children }: { label?: string; children: ReactNode }) => (
   <div className="tw-row">
     {label ? <div className="tw-label">{label}</div> : null}
@@ -1264,6 +1315,7 @@ export function ModelViewerControls() {
                 )}
                 <dt>In the game</dt>
                 <dd>{entry.where}</dd>
+                <UsedIn id={entry.asset} />
                 <dt>Credit</dt>
                 <dd>
                   {entry.credit}, {entry.licence}
@@ -1273,6 +1325,18 @@ export function ModelViewerControls() {
                       · <a href={entry.source} target="_blank" rel="noreferrer">source</a>
                     </>
                   )}
+                  {entry.entry.source.site !== "own" && siteName(entry.entry.source.site) ? <div className="mv-dim">from {siteName(entry.entry.source.site)}{entry.entry.source.authorUrl ? <> · <a href={entry.entry.source.authorUrl} target="_blank" rel="noreferrer">author</a></> : null}</div> : null}
+                </dd>
+                {entry.entry.changes && entry.entry.source.site !== "own" ? (
+                  <>
+                    <dt>Changes</dt>
+                    <dd>{entry.entry.changes}</dd>
+                  </>
+                ) : null}
+                <dt>Asset</dt>
+                <dd>
+                  <code className="mv-id">{entry.asset}</code>
+                  <div className="mv-dim">{entry.entry.source.licence} · assets/registry.json</div>
                 </dd>
               </dl>
             )}
@@ -1323,6 +1387,7 @@ const CSS = `
 .mv-info dd{margin:0;overflow-wrap:anywhere}
 .mv-info a{color:var(--mv-text)}
 .mv-dim{color:var(--mv-dim)}
+.mv-id{font:12px/18px var(--tw-mono,"JetBrains Mono",ui-monospace,monospace);color:var(--mv-text)}
 .mv-tex{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .mv-swatch{flex:none;width:32px;height:32px;border-radius:6px;overflow:hidden;background:#121212;border:1px solid var(--mv-line)}
 .mv-swatch canvas{width:100%;height:100%;display:block}

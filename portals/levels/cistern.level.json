@@ -3,6 +3,7 @@
   "version": 1,
   "id": "cistern",
   "label": "Cistern",
+  "style": "cistern",
   "note": "The cistern hall, dumped from world.ts (cisternFromCode) by tools/levelDump.ts, then factored into kit pieces (walls with bays, pilasters, the pierced roof, the gallery, the arcades…) by tools/levelKits.ts: each expands to exactly the boxes it was built from. Its props (the jars, the columns' drums, the fallen stones) are prop pieces, from the code's list by tools/levelProps.ts. The game builds it from this file (world.ts CISTERN_ROOM). Metres, y up, +z south, yaw 0 facing -z.",
   "grid": { "snap": 0.05, "major": 0.5, "coarse": 1 },
   "room": {

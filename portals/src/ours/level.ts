@@ -13,6 +13,12 @@ import type { Box, Kind, Opening, Room, RoomName } from "../29-portal/world";
 import { expandKit, isKit, isKitName, type KitPiece } from "./kits";
 
 export const LEVEL_FORMAT = "portals-level";
+// The studio: the styles a level can be drawn in (`style` in its file). The look is code (room.tsx and the rest go by
+// world.ts styleOf); a style here is the name it goes by, and what the page's blockout tools build its rooms from
+// (src/levels/blockout.ts STYLE_KIT). One so far: the cistern's dark wet ashlar, its sunlit holes, dust, drips and echo.
+export const STYLES: Record<string, { label: string; about: string }> = {
+  cistern: { label: "Cistern", about: "Dark weathered ashlar, a wet flagged floor with standing water, sun through holes in the roof, dust in the shafts, drips and a long dark echo." }
+};
 export const LEVEL_VERSION = 1;
 
 export type V3 = [number, number, number];
@@ -41,7 +47,7 @@ export type LevelOpening = Opening & { id: string; note?: string };
 export type LevelLamp = Room["lamps"][number] & { id: string; note?: string };
 // The Room's settings, as world.ts's Room has them, but plain JSON: vectors as arrays, the sun's `dir` as written (it
 // is normalised when built), openings and lamps with ids.
-export type LevelRoom = Omit<Room, "name" | "label" | "boxes" | "inside" | "openings" | "sun" | "lamps"> & {
+export type LevelRoom = Omit<Room, "name" | "label" | "style" | "boxes" | "inside" | "openings" | "sun" | "lamps"> & {
   name: RoomName;
   inside: { min: V3; max: V3 };
   openings: LevelOpening[];
@@ -54,6 +60,12 @@ export type LevelFile = {
   version: number;
   id: string;
   label: string;
+  // The studio: the look it is drawn in (STYLES below): its stone, light, air, water and sound. Left out: the room's
+  // name (the cistern's file before styles).
+  style?: string;
+  // The studio: how far along it is (Plan, Blockout, Played, Look, Light, Sound, Polish, Ready; LEVELS.md "Stages").
+  // Optional; levels/index.json carries it too.
+  stage?: string;
   note?: string;
   grid: { snap: number; major: number; coarse: number };
   room: LevelRoom;
@@ -132,6 +144,7 @@ export function roomFromLevel(level: LevelFile, specials: Specials): Room {
   const room: Room = {
     name: r.name,
     label: level.label,
+    style: level.style ?? r.name,
     boxes,
     inside: { min: v3(r.inside.min), max: v3(r.inside.max) },
     openings: r.openings.map((o) => ({ axis: o.axis, at: o.at, u: [o.u[0], o.u[1]], v: [o.v[0], o.v[1]] })),
@@ -157,7 +170,7 @@ export function roomFromLevel(level: LevelFile, specials: Specials): Room {
 
 // Fixed key orders (anything else follows in the order it has).
 const ORDER: Record<string, string[]> = {
-  top: ["format", "version", "id", "label", "note", "grid", "room", "spots", "views", "links", "triggers", "pieces"],
+  top: ["format", "version", "id", "label", "style", "stage", "note", "grid", "room", "spots", "views", "links", "triggers", "pieces"],
   piece: ["id", "group", "kit", "kind", "min", "max", "refuse", "faces", "floorAt", "seeThrough", "tag", "params", "dress", "on", "note"],
   room: ["name", "inside", "start", "sun", "fill", "bounce", "lamps", "sconces", "sky", "shafts", "air", "wind", "exposure", "shadowReach", "beds", "trees", "openings"]
 };
@@ -215,6 +228,7 @@ export function levelProblem(x: unknown): string | null {
   if (l.format !== LEVEL_FORMAT) return `Not a level file (format "${String(l.format)}")`;
   if (l.version !== LEVEL_VERSION) return `Version ${String(l.version)}: this page reads ${LEVEL_VERSION}`;
   if (typeof l.id !== "string" || !Array.isArray(l.pieces) || !l.room) return "Not a level file (no id, room or pieces)";
+  if (l.style !== undefined && !Object.prototype.hasOwnProperty.call(STYLES, l.style)) return `No style called "${String(l.style)}" (there is: ${Object.keys(STYLES).join(", ")})`;
   const ids = new Set<string>();
   for (const p of l.pieces) {
     if (!p || typeof p.id !== "string" || typeof p.kit !== "string") return "A piece without an id or kit";

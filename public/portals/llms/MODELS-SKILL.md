@@ -44,7 +44,7 @@ Rules of thumb:
   - Add contact darkening where it meets the floor.
   - Add dust on its upward faces.
   - Give it a little wear. In TSL, multiply by an ambient-occlusion term and lerp toward the floor's colour near the ground.
-- **Credit it** in `credits.md` the moment it lands: title, author, link, licence and the changes made.
+- **Credit it** the moment it lands: its entry in the asset registry (`assets/registry.json`, ASSETS.md) with title, author, link, SPDX licence, the date retrieved and the changes made; `node tools/credits.mjs` then writes `credits.md` (never edit it by hand).
 
 ## 3. Route B: generate (Nano Banana → image to 3D)
 
@@ -183,8 +183,8 @@ What we learned building first-person hands with the user, over many rounds.
   - the model, as `.gltf.json` with its buffers embedded, in `out/` or `ws/` under `models/` or `assets/<room>/`;
   - the builder script, if any;
   - the material code in `src/ours/`;
-  - a `CREDITS.txt` beside the model, plus its entry in `credits.md`.
-- **The workshop:** add an entry to the Models page's list (`MODELS` in `src/ours/modelViewer.tsx`; the page is `src/models/index.tsx`, built to `ws/models/models.js`, linked as `#model=<id>`) with its label, group, file, scale note, credit, licence, source and where it is used.
+  - a `CREDITS.txt` beside the model, plus its entry in the asset registry (credits.md is generated from it: ASSETS.md).
+- **The workshop:** give its registry entry a `viewer` block (group, kind, scale, scale note, `rot`, `view`; ASSETS.md): the Models page's list (`MODELS` in `src/ours/modelViewer.tsx`) is made from those entries, and the page (`src/models/index.tsx`, built to `ws/models/models.js`, linked as `#model=<id>`, the id without `model:`) shows its credit, licence, changes and where it is used (refs.json).
 - **Checks:**
   - the game, workshop and Models page builds green;
   - `tools/bslot.sh node tools/regress.js` passing;

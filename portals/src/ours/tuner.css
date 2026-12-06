@@ -596,3 +596,55 @@ body.tw-open #credits {
     right: 12px;
   }
 }
+
+/* Studio 1b: where Save goes (the repo folder, or a change list), the old "Copy settings", and what Save did
+   (shared/data/saveUi.tsx; the Animations page uses them too) */
+.tw-save-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: -4px;
+}
+.tw-save-where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-width: 0;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--tw-text-3);
+}
+.tw-link {
+  flex: none;
+  padding: 0;
+  font: inherit;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--tw-text-2);
+  text-decoration: underline;
+  text-decoration-color: var(--tw-line);
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.tw-link:hover {
+  color: var(--tw-text);
+  text-decoration-color: currentColor;
+}
+.tw-save-err {
+  flex-basis: 100%;
+  color: var(--tw-accent);
+}
+.tw-save-shown {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.tw-save-shown .tw-copied {
+  align-self: stretch;
+}

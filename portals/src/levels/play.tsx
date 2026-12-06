@@ -13,6 +13,7 @@ import { doorLoop } from "../ours/doorLoop";
 import type { LevelFile } from "../ours/level";
 import * as L from "./store";
 import { setTool, subscribeTools, T, toolsEmit, toolsVersion } from "./tools";
+import { runEnd } from "./hooks";
 
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 export const usePlaying = () => useSyncExternalStore(subscribeTools, () => T.playing);
@@ -33,6 +34,7 @@ const lock = () => {
 // the power already yours (no lure to find).
 export function startPlay(power = false) {
   if (T.playing) return;
+  runEnd.power = power; // (the recorded run says so: hooks.ts)
   L.syncRoom(); // (the game's room is the page's working copy, every box as the level says)
   applySpots(L.S.level);
   applyLink(L.S.level);
