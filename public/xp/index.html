@@ -1955,7 +1955,7 @@ const OPEN={
   [()=>true,()=>['helloooo','u there? :)']]]};
 /* the contact's display name, era style: it changes with his weather and time once that is known */
 const NICK=c=>!c||c.weather==='pending'?'Koen':NIGHT(c)&&AT('late')(c)?'koen | zzz (S)':IS('rain','thunderstorm')(c)?'koen ~ its pouring in amsterdam :(':IS('drizzle')(c)?'koen ~ drizzle again (st)':HOT(c)?'koen ~ way 2 hot (H)':SUNNY(c)?'koen ~ sun in amsterdam!! (#)':IS('snow')(c)?'koen ~ SNOW (*) (*)':COLD(c)?'koen ~ freezing (C)':IS('fog')(c)?'koen ~ cant see a thing lol':IS('cloudy')(c)?'koen ~ sooo grey :|':AT('early','morning')(c)?'koen ~ need (C)':'Koen';
-const MAX_REPLIES=5,HELLO_AFTER=9000,QUIET_AFTER=80000;
+const MAX_REPLIES=5,HELLO_AFTER=9000,QUIET_AFTER=80000,AWAY_GAP=[11000,16000];
 
 window.KVMSN=X=>{
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -2048,11 +2048,11 @@ function koenOn(){if(st!=='on'||koen!=='off')return;const g=gen;koenContext().th
  toast(`${ic('m-on',16)}<span class="msntc">${nickLine(nick)} <span class="msntm">has just signed in.</span></span>`,()=>openConv(),`${spoken(nick)} has just signed in.`,'signin');
  /* a few seconds after he signs in, Koen starts the conversation himself if you haven't: a "says:" toast and a flashing taskbar button.
     The first time he opens with his greeting; after a sign out / in, with a "psst" */
- if(!conv.nudged)later(()=>{if(st==='on'&&koen==='on'&&!conv.started&&!conv.nudged&&!WINS.has(CID)){conv.nudged=true;conv.started=true;const again=conv.met;conv.met=true;say(c=>again?pick('hello',c):[...pick('greet',c),...SCRIPT.intro])}},API.cfg.helloAfter)})}
+ if(!conv.nudged)later(()=>{if(st==='on'&&koen==='on'&&!conv.started&&!conv.nudged&&!WINS.has(CID)){conv.nudged=true;conv.started=true;const again=conv.met;conv.met=true;if(!again)conv.intro=true;say(c=>again?pick('hello',c):pick('greet',c))}},API.cfg.helloAfter)})}
 /* signing out drops whatever he was still typing; signed in again, he says hello again (a "psst") if you don't talk first */
 function signOut(){clearAll();st='off';koen='off';unread=false;conv.started=false;conv.nudged=false;dropToasts(1);const c=WINS.get('msnc-koen');if(c)closeWin(c);resetConv();setTray();renderMain()}
 /* everything in flight: the typing queue and its timer (busy too, or he never types again), a burst he was reading, the "u there?" check */
-const resetConv=()=>{gen++;clearTimeout(conv.tq);clearTimeout(quietT);if(conv.burst){const b=conv.burst;conv.burst=null;clearTimeout(b.t);b.r(null)}conv.queue=[];conv.busy=false;conv.typing=false;conv.pending='';conv.last='';says=null;inb={run:-1,at:-1e9}};
+const resetConv=()=>{gen++;clearTimeout(conv.tq);clearTimeout(quietT);if(conv.burst){const b=conv.burst;conv.burst=null;clearTimeout(b.t);b.r(null)}conv.queue=[];conv.busy=false;conv.typing=false;conv.waitAway=false;conv.afterGap=false;conv.intro=false;conv.pending='';conv.last='';says=null;inb={run:-1,at:-1e9}};
 
 /* ---- the main window ---- */
 function open(){const w=WINS.get('msn');if(w){const r=openWin({id:'msn'});toastsDone('signin');return r}
@@ -2126,14 +2126,14 @@ function openConv(bg){if(st!=='on'||koen==='off')return null;let w=WINS.get(CID)
    /* typing while the history has focus goes to the input box */
    if(e.target===hist&&e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey)inp.focus({preventScroll:true})});
   /* the unread state ends as soon as the window is the active one again */
-  new MutationObserver(()=>{if(isActive(w)){if(unread){unread=false;setTray()}toastsDone('says','signin')}}).observe(w,{attributes:true,attributeFilter:['class','hidden']});
+  new MutationObserver(()=>{if(isActive(w)){if(unread){unread=false;setTray()}toastsDone('says','signin');onFront()}}).observe(w,{attributes:true,attributeFilter:['class','hidden']});
   /* closing the window doesn't end the conversation: opening it again shows everything said so far, and what you were typing */
   /* one parse into one fragment, one append, one scroll: no layout per line */
   w._pinned=true;if(HIST.length){const tp=document.createElement('template');tp.innerHTML=HIST.map(msgHTML).join('');hist.append(tp.content)}hist.scrollTop=hist.scrollHeight;if(draft){inp.value=draft;sync()}
   w._lastFocus=inp;updConv();if(!bg&&!coarse())setTimeout(()=>inp.focus({preventScroll:true}),30)},
  onClose:w=>{unread=false;setTray();draft=w.querySelector('[data-in]').value;if(!w.classList.contains('max'))convRect={x:w.offsetLeft,y:w.offsetTop,w:w.offsetWidth,h:w.offsetHeight}}});
  if(bg){w.dataset.state='min';w.hidden=true;w.classList.add('inactive');if(prev&&WINS.get(prev._o.id)===prev&&prev.dataset.state==='open')focus(prev);else renderTasks()}
- else{unread=false;setTray();toastsDone('says','signin');if(!conv.started&&!conv.queue.length&&!conv.typing){conv.started=true;const again=conv.met;conv.met=true;later(()=>say(c=>again?pick('again',c):[...pick('greet',c),...SCRIPT.intro]),T(900))}}
+ else{unread=false;setTray();toastsDone('says','signin');onFront();if(!conv.started&&!conv.queue.length&&!conv.typing){conv.started=true;const again=conv.met;conv.met=true;later(()=>say(c=>again?pick('again',c):[...pick('greet',c),...SCRIPT.intro]),T(900))}}
  return w}
 const isActive=w=>!!w&&X.act()===w&&w.dataset.state==='open'&&!w.hidden;
 /* the title bar and the taskbar are plain text: the nickname as he typed it, emoticon codes and all */
@@ -2148,8 +2148,9 @@ function emoPick(w,b,kb){const old=w.querySelector('.msnpick');if(old){closePick
 const closePick=w=>{const p=w.querySelector('.msnpick');if(p){p.remove();const b=w.querySelector('[data-emo]');if(b)b.setAttribute('aria-expanded','false')}};
 function updConv(){const w=WINS.get(CID);if(!w)return;const s=w.querySelector('[data-tost]');if(s)s.textContent=koen==='away'?'(Away)':'';status(w)}
 function status(w){const s=w.querySelector('[data-st]');if(!s)return;const sb=s.parentNode;sb.classList.toggle('typing',conv.typing);
- if(conv.typing)s.innerHTML=`${ic('m-pen')}<span>${KOEN} is typing a message.</span>`;
- else if(koen==='away')s.textContent=`${KOEN} is Away and may not answer right now.`;
+ /* the status bar is plain text, like the title: his nickname with its emoticon codes as typed */
+ if(conv.typing)s.innerHTML=`${ic('m-pen')}<span>${esc(nick)} is typing a message.</span>`;
+ else if(koen==='away')s.textContent=`${nick} is Away and may not answer right now.`;
  else s.textContent=conv.last?`Last message received at ${conv.last}.`:''}
 /* his lines carry the nickname he had when he sent them, the way the 2001 client wrote them: "<nickname> says:" */
 const msgHTML=m=>`<div class="msnm${m.from===ME?' me':''}"><div class="who">${m.from===KOEN?emo(m.nick||KOEN):esc(m.from)} says:</div><div class="msnmt" dir="auto">${emo(m.text)}</div></div>`;
@@ -2172,9 +2173,10 @@ function receive(text,o={}){text=String(text==null?'':text).slice(0,2000);if(!te
  let w=WINS.get(CID);const fresh=!w;if(fresh){w=openConv(true);if(!w)return false}
  addMsg(w,m);remember(m);conv.started=true;conv.last=`${time()} on ${date01()}`;if(!conv.typing)status(w);
  const front=isActive(w)&&!document.hidden;
- if(!front){const n=performance.now(),same=!fresh&&(conv.busy&&inb.run===conv.run||n-inb.at<BURST_GAP);inb.run=conv.busy?conv.run:-1;inb.at=n;
+ let burst=false;
+ if(!front){const n=performance.now(),same=!fresh&&(conv.busy&&inb.run===conv.run&&!conv.afterGap||n-inb.at<BURST_GAP);burst=!same;inb.run=conv.busy?conv.run:-1;inb.at=n;
   if(!same)snd('msg');if(!isActive(w)){flash(w);unread=true;setTray()}}
- if(fresh){const who=from===KOEN?m.nick:from,cut=preview(text);says=toast(saysHTML(who,cut),()=>openConv(),`${spoken(who)} says: ${spoken(cut)}`,'says')}
+ if(fresh||burst&&!isActive(w)){const who=from===KOEN?m.nick:from,cut=preview(text);says=toast(saysHTML(who,cut),()=>openConv(),`${spoken(who)} says: ${spoken(cut)}`,'says')}
  return true}
 function typing(on){const was=conv.typing;conv.typing=!!on;const w=WINS.get(CID);if(w){status(w);const l=w.querySelector('[data-live]');if(l&&was!==conv.typing)l.textContent=conv.typing?`${KOEN} is typing a message.`:''}}
 /* type: show "typing" for about as long as the line takes, then receive it; lines queue up */
@@ -2183,7 +2185,14 @@ const split=l=>{l=String(l);if(l.length<=80)return[l];const out=[];let cur='';fo
 const typeMs=l=>Math.max(1400,Math.min(7000,700+l.length*70));
 function type(lines,done){conv.queue.push(...lines.flatMap(split).map(l=>[l,null]));if(done)conv.queue[conv.queue.length-1][1]=done;if(!conv.busy){conv.run++;next()}}
 function next(){const it=conv.queue.shift();if(!it||st!=='on'||koen==='off'){conv.busy=false;typing(false);return}conv.busy=true;
- conv.tq=later(()=>{typing(true);conv.tq=later(()=>{typing(false);receive(it[0]);if(it[1])it[1]();conv.tq=later(next,conv.queue.length?380:0)},typeMs(it[0]))},conv.queue.length||conv.replied?0:500)}
+ conv.afterGap=conv.waitAway;conv.waitAway=false;
+ conv.tq=later(()=>{typing(true);conv.tq=later(()=>{typing(false);receive(it[0]);if(it[1])it[1]();conv.tq=later(next,conv.queue.length?gapNext():0)},typeMs(it[0]))},conv.queue.length||conv.replied?0:500)}
+/* while the conversation isn't in front he sends a line, then waits 11-16 s for an answer before the next one, so each line arrives as its own
+   "says:" alert over time instead of all of them landing unseen. The moment you bring the conversation up he carries on at typing pace */
+const inFront=()=>{const w=WINS.get(CID);return isActive(w)&&!document.hidden};
+function gapNext(){if(inFront())return 380;const[a,b]=API.cfg.awayGap;conv.waitAway=true;return a+Math.random()*(b-a)}
+function onFront(){if(conv.waitAway&&conv.busy){conv.waitAway=false;clearTimeout(conv.tq);conv.tq=later(next,700)}
+ if(conv.intro&&st==='on'&&koen==='on'){conv.intro=false;later(()=>{if(st==='on'&&koen==='on')type(SCRIPT.intro)},T(conv.busy?0:700))}}
 /* the scripted 2001-Koen: the default onSend handler. A future model can replace it with Messenger.onSend(...) */
 /* going Away drops whatever he was still going to say: no "typing" after the Away clock */
 const hush=()=>{conv.queue.length=0;if(conv.burst){clearTimeout(conv.burst.t);conv.burst.r(null);conv.burst=null}};
@@ -2207,7 +2216,7 @@ function onSend(fn){const old=handler;handler=typeof fn==='function'?fn:script;r
 function logon(cb){if(st==='off'){onSigned=cb||null;later(()=>signIn(false),T(1200))}else if(cb)cb()}
 function end(){clearAll();dropToasts();st='off';koen='off';unread=false;resetConv();Object.assign(conv,{started:false,met:false,nudged:false,quieted:false,replies:0,replied:0,used:new Set()});HIST.length=0;draft='';mainRect=convRect=onSigned=null;setTray()}
 const API={open,openConv:()=>openConv(),receive,typing,type,onSend,context:koenContext,logon,end,signIn:()=>signIn(true),signOut,setStatus:s=>{if(st==='on'&&['on','away'].includes(s)){koen=s;if(s==='away')hush();renderMain();updConv()}},
- state:()=>({st,koen,nick,unread,typing:conv.typing,busy:conv.busy,replies:conv.replies||0,hist:HIST.length,toasts:$$('.msntw').length}),TOAST,cfg:{helloAfter:HELLO_AFTER,quietAfter:QUIET_AFTER},icons:{tray16,app32,EMO,TB}};
+ state:()=>({st,koen,nick,unread,typing:conv.typing,busy:conv.busy,replies:conv.replies||0,hist:HIST.length,toasts:$$('.msntw').length}),TOAST,cfg:{helloAfter:HELLO_AFTER,quietAfter:QUIET_AFTER,awayGap:AWAY_GAP},icons:{tray16,app32,EMO,TB}};
 window.Messenger=API;return API};
 })();
 
@@ -2457,6 +2466,17 @@ addEventListener('pointermove',iconMove);addEventListener('pointercancel',e=>{ic
 addEventListener('keydown',e=>{if(e.key==='Escape'&&idrag&&idrag.on){iconUp(e,1);body.classList.remove('dragging')}});
 const snapIn=w=>{const LW=layer.clientWidth,LH=layer.clientHeight;if(w.offsetWidth<=LW)w.style.left=Math.max(0,Math.min(w.offsetLeft,LW-w.offsetWidth))+'px';w.style.top=Math.max(0,Math.min(w.offsetTop,LH-Math.min(w.offsetHeight,LH)))+'px'};
 addEventListener('pointerup',e=>{if(drag&&drag.m==='move'&&e.pointerType==='touch')snapIn(drag.w);iconUp(e);if(drag&&drag.m==='size')body.style.cursor='';drag=null;body.classList.remove('dragging');if(mq){mq.el.remove();mq=null}});
+/* a drag or resize must never outlive the mouse button. Browsers sometimes never deliver the release (let go outside the window, switch apps,
+   the OS takes the gesture); the pages in windows would then stay switched off (body.dragging) and scrolling them would do nothing until the next
+   click. So: a move or wheel with no button held, a cancel, or the page losing focus ends it, and a wheel that arrives in that state still
+   scrolls the page under the pointer */
+function endDrag(){iconUp(null,1);if(drag&&drag.m==='size')body.style.cursor='';drag=null;body.classList.remove('dragging');if(mq){mq.el.remove();mq=null}}
+const stuck=()=>drag||mq||(idrag&&idrag.on)||body.classList.contains('dragging');
+addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!e.buttons&&stuck())endDrag()},true);
+addEventListener('pointercancel',()=>{if(stuck())endDrag()});
+addEventListener('blur',()=>{if(stuck())endDrag()});
+addEventListener('wheel',e=>{if(e.buttons||!stuck())return;endDrag();const f=document.elementFromPoint(e.clientX,e.clientY);
+ if(f&&f.tagName==='IFRAME')try{f.contentWindow.scrollBy({left:e.deltaX,top:e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?f.clientHeight:1)})}catch(_){}},{passive:true,capture:true});
 function fitWin(w){if(w.classList.contains('max')||w.hidden)return;const LW=layer.clientWidth,LH=layer.clientHeight;let ch=0;if(w.offsetWidth>LW){w.style.width=LW+'px';ch=1}if(w.offsetHeight>LH){w.style.height=LH+'px';w.classList.add('tall');ch=1}w.style.left=Math.max(0,Math.min(w.offsetLeft,LW-w.offsetWidth))+'px';w.style.top=Math.max(0,Math.min(w.offsetTop,LH-w.offsetHeight))+'px';if(ch&&w._o.onResize)w._o.onResize(w)}
 let rzT=0;addEventListener('resize',()=>{layoutIcons();WINS.forEach(fitWin);cancelAnimationFrame(rzT);rzT=requestAnimationFrame(()=>{layoutIcons();WINS.forEach(fitWin)})});
 
