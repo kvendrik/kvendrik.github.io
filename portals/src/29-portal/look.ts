@@ -462,16 +462,20 @@ export function portalMaterial(row: number, u: PortalUniforms, rimTex: THREE.Tex
     })();
   material.colorNode = make(null);
   let current = view;
-  const setView = (target: THREE.RenderTarget) => {
+  // (`colour`: the view's picture from elsewhere than the target drawn into, its depth still the target's: the door's
+  // view through the frame's depth of field, ours/doorDof.ts)
+  let currentColour: THREE.Texture | null = null;
+  const setView = (target: THREE.RenderTarget, colour: THREE.Texture | null = null) => {
     current = target;
-    for (const read of reads) read.value = target.texture;
+    currentColour = colour;
+    for (const read of reads) read.value = colour ?? target.texture;
     for (const read of depthReads) read.value = target.depthTexture;
   };
   const occlude = (sceneZ: any) => {
     reads.length = 0;
     depthReads.length = 0;
     material.colorNode = make(sceneZ);
-    if (current) setView(current);
+    if (current) setView(current, currentColour);
     material.needsUpdate = true;
   };
   return { material, setView, occlude };

@@ -5,6 +5,7 @@
 import { _roots } from "@react-three/fiber";
 import { handsCtl } from "../ours/handsRig";
 import { intro, introWalk } from "../ours/intro";
+import * as THREE from "three/webgpu";
 
 const W = window as unknown as Record<string, any>;
 export type Saver = { id: string; save(): unknown; load(s: any): void };
@@ -53,6 +54,59 @@ export const r3f = () => {
   return root ? root.store.getState() : null;
 };
 
+// ---- the hands (hands.js): their springs and poses, the playing gestures, the camera offsets they ask for
+function loadHands(H: any, s: any) {
+  const S = H?._state;
+  if (H) H._tune.hands.forEach((h: any, i: number) => s.hands[i] && restore(h, s.hands[i], 2, false));
+  if (S && s.st) restore(S.st, s.st, 2, false);
+  if (S && s.slots) S.slots.forEach((slot: any, i: number) => { const x = s.slots[i]; Object.assign(slot, { ...x, from: x.from ? x.from.map((a: Float32Array) => a.slice()) : x.from }); });
+  if (H && s.seq) Object.assign(H, s.seq);
+  Object.assign(handsCtl.input, s.ctl.input);
+  handsCtl.marvelUntil = s.ctl.marvelUntil;
+  handsCtl.momentToken = s.ctl.momentToken;
+  if (H?._knife && s.knife) {
+    const kn = H._knife.kn, A = H._knife.ARMS;
+    for (const k of KN_PLAIN) kn[k] = Array.isArray(s.knife.kn[k]) ? s.knife.kn[k].slice() : s.knife.kn[k];
+    kn.floorPos.copy(s.knife.kn.floorPos);
+    kn.look.copy(s.knife.kn.look);
+    kn.floor.copy(s.knife.kn.floor);
+    for (const k of Object.keys(s.knife.arms)) A[k] = s.knife.arms[k].slice();
+  }
+}
+// The knife (only where the page loads it): where it lies, whether he has it, its dust, the reach's step and wrists,
+// and its arm placements (ARMS k…: the reach is solved each frame from the last); the hands' group (the camera, as the
+// frame left it) and the group as the last update started (see the load).
+const KN_PLAIN = ["held", "stowed", "found", "stepK", "grabW", "supW", "floorOn", "grabFor", "yaw", "restY"];
+const knifeHook = { update: null as null | ((dt: number, ctx: unknown) => void), ctx: null as unknown, start: new THREE.Matrix4(), on: null as unknown };
+function watchUpdate(H: any) {
+  if (knifeHook.on === H) return;
+  knifeHook.on = H;
+  H.group.updateMatrixWorld();
+  knifeHook.start.copy(H.group.matrixWorld); // (first saved at a clip's start: the player still, the group where it was)
+  const update = H.update;
+  knifeHook.update = update;
+  H.update = function (dt: number, ctx: unknown) {
+    knifeHook.start.copy(H.group.matrixWorld);
+    knifeHook.ctx = ctx;
+    return update.call(H, dt, ctx);
+  };
+}
+function saveKnife(H: any) {
+  watchUpdate(H);
+  const kn = H._knife.kn, A = H._knife.ARMS;
+  H.group.updateMatrixWorld();
+  return {
+    kn: { ...Object.fromEntries(KN_PLAIN.map((k) => [k, Array.isArray(kn[k]) ? kn[k].slice() : kn[k]])), floorPos: kn.floorPos.clone(), look: kn.look.clone(), floor: kn.floor.clone() },
+    arms: Object.fromEntries(Object.keys(A).filter((k) => /^k[A-Z]/.test(k)).map((k) => [k, A[k].slice()])),
+    start: knifeHook.start.clone(),
+    end: H.group.matrixWorld.clone()
+  };
+}
+function putGroup(H: any, m: THREE.Matrix4) {
+  m.decompose(H.group.position, H.group.quaternion, H.group.scale);
+  H.group.updateMatrixWorld(true);
+}
+
 export const SAVERS: Saver[] = [
   {
     id: "portals",
@@ -73,18 +127,23 @@ export const SAVERS: Saver[] = [
         st: S ? cap(S.st, 2) : null,
         slots: S ? S.slots.map((s: any) => ({ ...s, from: s.from ? s.from.map((a: Float32Array) => a.slice()) : s.from })) : null,
         seq: H ? { cameraPitchOffset: H.cameraPitchOffset, cameraRollOffset: H.cameraRollOffset, cameraHeightOffset: H.cameraHeightOffset, cameraForwardOffset: H.cameraForwardOffset, busy: H.busy } : null,
-        ctl: { input: { ...handsCtl.input }, marvelUntil: handsCtl.marvelUntil, momentToken: handsCtl.momentToken }
+        ctl: { input: { ...handsCtl.input }, marvelUntil: handsCtl.marvelUntil, momentToken: handsCtl.momentToken },
+        knife: H?._knife ? saveKnife(H) : null
       };
     },
     load: (s) => {
-      const H = handsCtl.hands as any, S = H?._state;
-      if (H) H._tune.hands.forEach((h: any, i: number) => s.hands[i] && restore(h, s.hands[i], 2, false));
-      if (S && s.st) restore(S.st, s.st, 2, false);
-      if (S && s.slots) S.slots.forEach((slot: any, i: number) => { const x = s.slots[i]; Object.assign(slot, { ...x, from: x.from ? x.from.map((a: Float32Array) => a.slice()) : x.from }); });
-      if (H && s.seq) Object.assign(H, s.seq);
-      Object.assign(handsCtl.input, s.ctl.input);
-      handsCtl.marvelUntil = s.ctl.marvelUntil;
-      handsCtl.momentToken = s.ctl.momentToken;
+      const H = handsCtl.hands as any;
+      loadHands(H, s);
+      if (H?._knife && s.knife) {
+        // The knife's reach is solved, each update, against the group's inverse as the last update left it (worked out
+        // from the group as that update started). Put the group where that update started, run an update of no time to
+        // work it out again, then everything back (the update's other effects included) and the group as the frame left it.
+        putGroup(H, s.knife.start);
+        try { knifeHook.update?.call(H, 0, knifeHook.ctx ?? {}); } catch { /* */ }
+        loadHands(H, s);
+        putGroup(H, s.knife.end);
+        knifeHook.start.copy(s.knife.start);
+      }
     }
   },
   {

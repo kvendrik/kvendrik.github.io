@@ -1,0 +1,63 @@
+<title>Portal Workshop</title>
+<meta name="color-scheme" content="dark">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Play the portal game from the start and tune it as you go: sound, music, body feel, story choices; copy what you changed.">
+<link rel="stylesheet" href="workshop.css">
+<style>
+/* The workshop: the game's own page (out/index.html), with the tuning sidebar on the right (src/ours/tuner.css, built
+   into workshop.css). Its fonts, self-hosted: Inter and JetBrains Mono, SIL Open Font License 1.1. */
+@font-face{font-family:"Inter";src:url("assets/fonts/inter-latin-wght.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url("assets/fonts/jetbrains-mono-latin-wght.woff2") format("woff2");font-weight:100 800;font-style:normal;font-display:swap}
+</style>
+<style>
+/* VOICE occasion, hushed
+   IDEA the original Codevember portal rooms, running on their own with nothing on top
+   PICTURE the full-screen WebGPU scene
+   COLOUR warm umber ground #120c07, pale ink #efe2cf
+   TYPE system sans, one small size for the loading line
+   LAYOUT canvas full bleed; the loader is a centred bar with one small label */
+:root{color-scheme:dark;--bg:#000;--ink:#efe2cf;--dim:rgba(239,226,207,.55);--track:rgba(239,226,207,.14)}
+:root[data-theme=light]{--bg:#000}
+html,body{height:100%;margin:0;background:var(--bg);overflow:hidden}
+body{color:var(--ink);font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+#root{position:fixed;inset:0}
+#root canvas{display:block;touch-action:none;outline:none}
+/* The opening: black from the first paint (the color-scheme meta darkens the page before any CSS), and the canvas is
+   never seen before the scene has drawn: it shows only once the loader is ready, its warm-up frames drawn behind it */
+#root,#root canvas{background:#000}
+#root{visibility:hidden}
+body:has(#load.ready) #root,body:has(#load.done) #root{visibility:visible}
+#load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#000;transition:opacity 2.8s ease;z-index:2}
+#load.done{opacity:0;pointer-events:none}
+#bar,#label{transition:opacity 1.2s ease}
+#load.ready{cursor:pointer}
+#load.ready #bar,#load.ready #label{opacity:0}
+#play{position:absolute;inset:0;display:grid;place-content:center;font:400 13px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.04em;color:#fff;opacity:0;transition:opacity 1.6s ease;pointer-events:none;user-select:none}
+#play span:first-child{opacity:.28}
+#play span:last-child{opacity:.95}
+#load.ready #play{opacity:1;transition-delay:.9s}
+#load.done #play{opacity:0;transition-delay:0s;transition-duration:.8s} /* QA: the text goes in .8 s as the black starts to lift (.ready kept it at 1, so it hung over the room for the whole 2.8 s) */
+#bars i{position:fixed;left:0;right:0;height:11.5vh;background:#000;z-index:2;pointer-events:none;transition:transform 1.3s cubic-bezier(.45,0,.2,1)}
+#bars i:first-child{top:0;transform:translateY(-101%)}
+#bars i:last-child{bottom:0;transform:translateY(101%)}
+#bars.on i{transform:none}
+#bar{width:min(220px,50vw);height:2px;background:var(--track);overflow:hidden;border-radius:2px}
+#bar i{display:block;height:100%;background:var(--ink);transform-origin:left;transform:scaleX(0);transition:transform .35s ease}
+#label{color:var(--dim)}
+#credits{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));z-index:3;font:10px/1 system-ui,-apple-system,"Segoe UI",sans-serif;color:rgba(255,255,255,.5);text-decoration:none;letter-spacing:.02em}
+#credits:hover{color:rgba(255,255,255,.8)}
+#credits{transition:opacity 1.2s ease}
+#bars.on~#credits,#load:not(.done)~#credits{opacity:0;pointer-events:none}
+#hint{position:fixed;bottom:max(34px,calc(env(safe-area-inset-bottom,0px) + 18px));left:50%;transform:translate(-50%,8px);color:rgba(239,226,207,.8);font:13px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.01em;opacity:0;transition:opacity 1.4s ease,transform 1.4s ease;pointer-events:none;z-index:3;text-shadow:0 1px 10px rgba(0,0,0,.55);display:flex;align-items:center;white-space:nowrap}
+#hint.on{opacity:1;transform:translate(-50%,0)}
+#hint kbd{display:inline-grid;place-items:center;box-sizing:border-box;width:22px;height:22px;margin:0 5px;padding:0;border:1px solid rgba(239,226,207,.42);border-radius:5px;font:600 12px/1 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:rgba(18,12,7,.35)}
+#info{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));color:var(--dim);font-size:13px;z-index:3;pointer-events:none}
+</style>
+<div id="root"></div>
+<div id="bars"><i></i><i></i></div>
+<div id="load"><div id="bar"><i></i></div><div id="label">Starting the renderer</div><div id="play"><p style="margin:0"><span>Click to</span> <span>play</span></p></div></div>
+<div id="info" hidden></div>
+<a id="credits" href="credits.md" target="_blank" rel="noopener">credits</a>
+<div id="hint" aria-live="polite"></div>
+<!-- Codevember Day 29 "Portal" © 2026 Adam Chernick, MIT License (LICENSE-codevember.txt). Scans: Poly Haven and ambientCG, CC0. Stand-in sounds: Freesound, CC0. -->
+<script type="module" src="workshop.js"></script>

@@ -1,0 +1,323 @@
+/* The review loop (review.tsx): the bar's Pin, Proposals and Copy for Claude, the panel under the inspector, the
+   ghosts and pins on the plan and over the 3D view. The page's tokens (levels.css, ours/tuner.css). */
+:root {
+  --lv-pin: #8fc3ff;
+}
+
+/* ---- the bar */
+.lv-review-bar {
+  align-items: center;
+}
+.lv-menu-wrap {
+  position: relative;
+}
+.lv-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 6;
+  width: min(340px, calc(100vw - 32px));
+  max-height: 60vh;
+  overflow: auto;
+  background: #0f0f0f;
+  border: 1px solid var(--tw-line);
+  border-radius: 8px;
+  padding: 6px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+}
+.lv-app .lv-menu-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 6px 8px;
+}
+.lv-menu-title {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+  align-items: baseline;
+}
+.lv-menu .lv-note {
+  padding: 4px 8px;
+}
+.lv-menu-foot {
+  border-top: 1px solid var(--tw-line);
+  margin-top: 4px !important;
+}
+
+/* ---- the right column: the inspector over the review */
+.lv-right {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-left: 1px solid var(--tw-line);
+}
+.lv-right > .lv-inspector {
+  border-left: 0;
+  flex: 1 1 auto;
+  min-height: 72px;
+}
+.lv-right > .lv-review {
+  flex: 0 1 auto;
+  max-height: 62%;
+  border-top: 1px solid var(--tw-line);
+}
+/* a proposal open: the review takes the room, the inspector keeps a third */
+.lv-right > .lv-review.lv-review-open {
+  flex: 1 1 auto;
+  max-height: none;
+}
+.lv-right:has(.lv-review-open) > .lv-inspector {
+  flex: 0 1 auto;
+  max-height: 34%;
+}
+.lv-rv-actions {
+  position: sticky;
+  bottom: -24px;
+  margin: 12px -14px -24px;
+  padding: 10px 14px 12px;
+  background: var(--tw-bg, #000);
+  border-top: 1px solid var(--tw-line);
+}
+.lv-rv-title {
+  margin: 0 0 6px;
+  color: var(--tw-text);
+  font-weight: 600;
+}
+.lv-rv-views {
+  align-items: center;
+  margin-top: 8px;
+}
+.lv-rv-variants {
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.lv-chs,
+.lv-pins {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lv-ch,
+.lv-pin {
+  border: 1px solid var(--tw-line);
+  border-radius: 6px;
+  padding: 6px 8px;
+  background: #0d0d0d;
+}
+.lv-ch-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.lv-app .lv-ch-what {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--tw-text);
+  overflow-wrap: anywhere;
+}
+.lv-ch-id {
+  font: 400 11px/16px var(--tw-mono);
+  color: var(--tw-text-3);
+}
+.lv-ch-act {
+  display: inline-flex;
+  gap: 4px;
+  flex: none;
+  margin-left: auto;
+}
+.lv-app .lv-yes {
+  color: var(--lv-add);
+}
+.lv-app .lv-no {
+  color: var(--lv-remove);
+}
+.lv-ch-tag {
+  font-size: 11px;
+  color: var(--tw-text-3);
+  white-space: nowrap;
+}
+.lv-ch-accepted {
+  border-color: rgba(127, 207, 143, 0.45);
+}
+.lv-ch-accepted .lv-ch-tag {
+  color: var(--lv-add);
+}
+.lv-ch-rejected,
+.lv-ch-variant {
+  opacity: 0.55;
+}
+.lv-ch-rejected .lv-ch-what {
+  text-decoration: line-through;
+}
+.lv-ch-conflict {
+  border-color: rgba(224, 118, 106, 0.6);
+}
+p.lv-ch-conflict {
+  border: 0;
+  color: var(--lv-remove);
+  font-size: 12px;
+  line-height: 17px;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.lv-ch-why {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--tw-text-3);
+}
+.lv-rv-pins {
+  display: flex;
+  align-items: center;
+}
+.lv-rv-hint {
+  color: var(--lv-pin);
+}
+.lv-pin-no {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--lv-pin);
+  color: #000;
+  font: 600 11px/1 var(--tw-font);
+}
+.lv-pin-done {
+  opacity: 0.5;
+}
+.lv-pin-say,
+.lv-pin-reply {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--tw-text-2);
+  white-space: pre-wrap;
+}
+.lv-pin-reply {
+  padding-left: 10px;
+  border-left: 2px solid var(--tw-line);
+}
+.lv-pin-text {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 6px;
+  background: var(--lv-raise-2);
+  border: 1px solid var(--tw-line);
+  border-radius: 5px;
+  padding: 4px 6px;
+  font-size: 12px;
+}
+
+/* ---- on the plan (SVG, in metres; --px is a screen pixel in metres) */
+.lv-gh-add,
+.lv-gh-remove,
+.lv-gh-change {
+  fill-opacity: 0.18;
+  stroke-width: 2;
+  stroke-dasharray: 5 3;
+  pointer-events: none;
+}
+.lv-gh-add {
+  fill: var(--lv-add);
+  stroke: var(--lv-add);
+}
+.lv-gh-remove {
+  fill: var(--lv-remove);
+  stroke: var(--lv-remove);
+}
+.lv-gh-change {
+  fill: var(--tw-accent);
+  stroke: var(--tw-accent);
+}
+.lv-gh-line {
+  stroke: var(--tw-accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 2;
+  pointer-events: none;
+}
+.lv-gh-label {
+  font: 600 calc(var(--px) * 22px) / 1 var(--tw-font);
+  text-anchor: middle;
+  dominant-baseline: central;
+  paint-order: stroke;
+  stroke: #000;
+  stroke-width: 3;
+  pointer-events: none;
+}
+.lv-gh-label-add {
+  fill: var(--lv-add);
+}
+.lv-gh-label-remove {
+  fill: var(--lv-remove);
+}
+.lv-gh-label-change {
+  fill: var(--tw-accent);
+}
+.lv-pin-dot circle {
+  r: calc(var(--px) * 15px);
+  fill: var(--lv-pin);
+  stroke: #000;
+  stroke-width: 1;
+}
+.lv-pin-dot text {
+  font: 700 calc(var(--px) * 19px) / 1 var(--tw-font);
+  fill: #000;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+.lv-pin-cover {
+  fill: transparent;
+  cursor: crosshair;
+}
+
+/* ---- over the 3D view */
+.lv-pins3d {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+}
+.lv-pin3d {
+  position: absolute;
+  left: 0;
+  top: -22px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50% 50% 50% 0;
+  background: var(--lv-pin);
+  color: #000;
+  display: grid;
+  place-items: center;
+  font: 700 12px/1 var(--tw-font);
+  box-shadow: 0 0 0 1.5px #000;
+}
+
+@media (max-width: 900px) {
+  .lv-right {
+    border-left: 0;
+  }
+  .lv-right > .lv-review {
+    max-height: none;
+  }
+}

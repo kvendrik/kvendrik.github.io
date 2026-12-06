@@ -9,7 +9,7 @@ import { changeWord, copyLines, same } from "../targets";
 export const editable = (d: LayerDef) => !d.readOnly && d.kind !== "ticks" && !(d.kind === "span" && d.derive);
 
 export function rowHeight(d: LayerDef) {
-  if (!editable(d)) return d.kind === "ticks" ? 20 : 24;
+  if (!editable(d)) return d.kind === "ticks" ? 20 : d.kind === "span" && d.graph ? 40 : 24;
   switch (d.kind) {
     case "marker": return 26;
     case "audio": return 32;
@@ -43,8 +43,8 @@ export function keyName(d: LayerDef, i: number, n: number) {
 const msW = (s: number) => `${Math.round(s * 1000)} ms`;
 export function spanOf(d: LayerDef, e: ClipEdit, ctx: ClipCtx): Span {
   if (d.kind === "ticks") {
-    const t = d.from(e);
-    return { start: t[0] ?? 0, end: Math.max(t[t.length - 1] ?? 0, (t[0] ?? 0) + 0.05), marks: t.map((x, i) => ({ t: x, label: `${d.label} ${i + 1}` })) };
+    const t = d.from(e), names = d.labels?.(e);
+    return { start: t[0] ?? 0, end: Math.max(t[t.length - 1] ?? 0, (t[0] ?? 0) + 0.05), marks: t.map((x, i) => ({ t: x, label: names?.[i] ?? `${d.label} ${i + 1}` })) };
   }
   if (d.kind === "span" && d.derive) return d.derive(e, ctx);
   const l = e[d.id];

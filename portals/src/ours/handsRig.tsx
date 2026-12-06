@@ -243,8 +243,10 @@ if (typeof window !== "undefined") Object.assign(window, { __handsCtl: handsCtl,
 
 // `fromCamera`: read the look (yaw, pitch) off the camera instead of the game, and tilt the camera by the hands'
 // cameraPitchOffset itself (the workshop's orbit rig knows nothing of it).
-// `knife`: also load the found knife (workshop only, for now) and hand it to hands.js.
-export function Hands({ fromCamera = false, visible = true, knife = false }: { fromCamera?: boolean; visible?: boolean; knife?: boolean }) {
+// `knife`: also load the found knife (workshop only, for now) and hand it to hands.js. Its default is handsOptions.knife,
+// which the Animations page sets for its knife clips (the game's own <Hands /> then loads it; the game never sets it).
+export const handsOptions = { knife: false };
+export function Hands({ fromCamera = false, visible = true, knife = handsOptions.knife }: { fromCamera?: boolean; visible?: boolean; knife?: boolean }) {
   const camera = useThree((s) => s.camera);
   const applied = useRef(0);
   const euler = useMemo(() => new THREE.Euler(0, 0, 0, "YXZ"), []);
@@ -340,6 +342,15 @@ export function Hands({ fromCamera = false, visible = true, knife = false }: { f
       orbitPoint.current?.add(lifted);
       lifted.copy(lift);
       lastEye.copy(camera.position);
+      camera.updateMatrixWorld();
+    } else if (hands.knife) {
+      // The knife in the game's own view (the Animations page): the game sets the camera afresh every frame and tilts it
+      // by the pitch offset itself; the crouch (drop and lean) and the head's roll are added here, as the workshop did.
+      if (hands.cameraRollOffset) camera.quaternion.multiply(tilt.setFromAxisAngle(AXIS_Z, hands.cameraRollOffset));
+      const f = hands.cameraForwardOffset ?? 0;
+      camera.position.x -= Math.sin(i.yaw) * f;
+      camera.position.z -= Math.cos(i.yaw) * f;
+      camera.position.y += hands.cameraHeightOffset ?? 0;
       camera.updateMatrixWorld();
     }
     if (!last.current.init) last.current = { yaw: i.yaw, pitch: i.pitch, init: true };

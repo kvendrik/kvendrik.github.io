@@ -200,7 +200,7 @@
 .tl-readout .tl-f { color: var(--tw-text-2); }
 
 .tl-copy { position: relative; display: grid; gap: 8px; }
-.tl-copy-row { display: flex; align-items: center; gap: 8px; }
+.tl-copy-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } /* (Export and Import at every width: edits come in as files) */
 .tl-copy-row .tw-count { margin-right: 8px; }
 .tl-block {
   position: absolute;
@@ -225,8 +225,23 @@
   .tl-btn, .tl-seg button { transition: none; }
 }
 
+/* the panel's top edge: drag to resize (timeline.tsx), a grip on hover and focus */
+.tl-edge { position: absolute; left: 0; right: 0; top: -6px; height: 11px; z-index: 4; cursor: row-resize; touch-action: none; }
+.tl-panel .tl-edge:focus-visible { outline: none; } /* (its line and grip show focus) */
+.tl-edge::before { content: ""; position: absolute; left: 0; right: 0; top: 5px; height: 1px; background: transparent; transition: background 0.15s ease-out; }
+.tl-edge::after { content: ""; position: absolute; left: 50%; top: 3px; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: var(--tw-text-2); box-shadow: 0 0 0 1px #000; opacity: 0; transition: opacity 0.15s ease-out; }
+@media (hover: hover) and (pointer: fine) { .tl-edge:hover::before { background: var(--tw-text-3); } .tl-edge:hover::after { opacity: 1; } }
+.tl-edge:focus-visible::before, body.tl-dragging-panel .tl-edge::before { background: var(--tw-text-2); }
+.tl-edge:focus-visible::after, body.tl-dragging-panel .tl-edge::after { opacity: 1; background: var(--tw-text); }
+body.tl-dragging-panel, body.tl-dragging-panel * { cursor: row-resize !important; }
+@media (prefers-reduced-motion: reduce) { .tl-edge::before, .tl-edge::after { transition: none; } }
+/* under the bar and the ruler: the tracks and the inspector, scrolling when the panel is shorter than they are. The
+   ruler's row keeps the same gutter as the scrollbar, so its time axis lines up with the tracks'. */
+.tl-scroll { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: #3a3a3a transparent; }
+.tr-top { flex: none; overflow: hidden; scrollbar-gutter: stable; scrollbar-width: thin; }
+
 /* ---- the tracks ---- */
-.tr-body { flex: 1; min-height: 0; display: flex; padding: 0 24px 0 0; }
+.tr-body { display: flex; padding: 0 24px 0 0; }
 .tr-names { flex: none; border-right: 1px solid var(--tw-line); }
 .tr-names-head { height: 28px; display: flex; align-items: center; padding: 0 16px 0 24px; border-bottom: 1px solid var(--tw-line); }
 .tr-name { display: flex; align-items: center; gap: 8px; padding: 0 8px 0 24px; border-bottom: 1px solid var(--tw-line); cursor: default; }
@@ -243,6 +258,8 @@
 .tr-tick-label { position: absolute; top: 4px; transform: translateX(-50%); font-size: 11px; line-height: 12px; color: var(--tw-text-3); font-variant-numeric: tabular-nums; pointer-events: none; }
 .tr-tick-label:first-of-type { transform: none; }
 .tr-head-flag { position: absolute; top: 3px; left: 0; margin-left: -22px; width: 44px; height: 18px; display: grid; place-items: center; border-radius: 4px; background: var(--tw-text); color: #000; font-size: 11px; font-weight: 600; pointer-events: none; z-index: 2; }
+/* the playhead's line through the ruler, down to the tracks' own */
+.tr-head-flag::after { content: ""; position: absolute; left: 50%; top: 18px; width: 1px; height: 7px; background: var(--tw-text); }
 .tr-row { position: relative; border-bottom: 1px solid var(--tw-line); touch-action: none; }
 .tr-bar { position: absolute; top: 7px; bottom: 7px; border-radius: 4px; background: color-mix(in srgb, var(--c) 34%, #000); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 70%, transparent); cursor: grab; touch-action: none; }
 .tr-bar:active { cursor: grabbing; }

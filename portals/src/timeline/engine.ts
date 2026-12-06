@@ -372,9 +372,10 @@ export function setClip(id: string) {
   if (id === S.clip && S.status === "ready") return;
   const c = clips.find((x) => x.id === id);
   if (!c) return;
-  // a clip in another room (or one that needs the opening untouched) is a fresh page: the game can't go back to its
-  // loader, and changes room only by loading again (the edits are kept in this browser)
-  if (S.status !== "booting" && (roomOf(c) !== roomOf(current()) || c.keepOpening || current().keepOpening)) {
+  // a clip in another room (or one that needs the opening untouched, or the knife loaded) is a fresh page: the game
+  // can't go back to its loader, changes room only by loading again, and builds the hands once (the edits are kept in
+  // this browser)
+  if (S.status !== "booting" && (roomOf(c) !== roomOf(current()) || c.keepOpening || current().keepOpening || !!c.knife !== !!current().knife)) {
     S.status = "preparing";
     S.message = "Loading " + c.label;
     emit();

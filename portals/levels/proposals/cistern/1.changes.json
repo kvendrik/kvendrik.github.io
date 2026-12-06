@@ -1,0 +1,18 @@
+{
+  "format": "portals-level-changes",
+  "version": 1,
+  "level": "cistern",
+  "base": "0ad5e7",
+  "by": "agent",
+  "title": "A way up onto the block",
+  "why": "The block is built to almost let you climb it (its top 2.5 m over the floor, past a jump and a step up of 1.97 m). This makes it climbable: the top 25 cm lower, and a low drum beside it to jump onto first. From the drum's top the block's is 1.8 m up, inside a jump and a step. Its top stays far below the gallery's parapet, so it opens no way past the puzzle.",
+  "views": [
+    { "id": "p1-block", "label": "The block and the drum", "position": [-1.6, 2.3, -2.2], "target": [-5.2, 1.5, -6], "fov": 60 },
+    "c-whole"
+  ],
+  "changes": [
+    { "id": "ch1", "op": "set", "piece": "block", "path": "max.1", "from": 3.2, "to": 2.95, "why": "2.25 m over the floor: still out of reach from the floor (1.97 m), within reach from the drum." },
+    { "id": "ch2", "op": "add", "piece": { "id": "drum-1", "group": "floor", "kit": "box", "kind": "accent", "min": [-4.3, 0.7, -6.35], "max": [-3.7, 1.15, -5.75], "floorAt": 0.7, "note": "Agent, proposal 1: a step up to the block, 45 cm high (a jump gets you on, a step is 36 cm so you can't just walk up). A real drum or a fallen stone in the Look pass." }, "why": "0.6 m across, 45 cm high, against the block's east face." },
+    { "id": "ch3", "op": "comment", "on": "block", "at": [-5.34, 2.95, -6.04], "text": "Try it, then walk to the drum: jump onto it, then jump and step onto the block. Without the drum (ch2) the lowered block is still out of reach." }
+  ]
+}

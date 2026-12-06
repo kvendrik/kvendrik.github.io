@@ -4,7 +4,10 @@
 // The clips it offers are in clips/ (see TIMELINE.md).
 import "./clock"; // first: the game must be made on its clock
 import "../main";
+import { handsOptions } from "../ours/handsRig";
 import { mountTimeline } from "./app";
 import { CLIPS } from "./clips";
 
+// A knife clip's page builds the hands with the found knife (set before React's first render, which comes after this).
+handsOptions.knife = !!CLIPS.find((c) => c.id === new URLSearchParams(location.search).get("clip"))?.knife;
 mountTimeline(CLIPS);

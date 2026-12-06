@@ -151,8 +151,8 @@ export function CopyRow() {
       <div className="tl-copy-row">
         <span className={n ? "tw-count tw-count-on" : "tw-count"} aria-live="polite">{n ? `${n} changed` : "Nothing changed"}</span>
         <button className="tl-btn tl-quiet" disabled={!n} onClick={() => { E.resetAll(); setShown(null); }}>Reset all</button>
-        <button className="tl-btn tl-quiet tl-hide-narrow" onClick={exportFile} title="This animation's edits as a file">Export</button>
-        <button className="tl-btn tl-quiet tl-hide-narrow" onClick={() => file.current?.click()} title="Edits from a file exported here">Import</button>
+        <button className="tl-btn tl-quiet" onClick={exportFile} title="This animation's edits as a file">Export</button>
+        <button className="tl-btn tl-quiet" onClick={() => file.current?.click()} title="Edits from a file exported here">Import</button>
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => { importFile(e.target.files?.[0]); e.target.value = ""; }} />
         <button className="tw-primary tl-primary" onClick={copy}>{label}</button>
       </div>

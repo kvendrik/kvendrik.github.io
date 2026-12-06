@@ -25,17 +25,19 @@ import { cisternListener, cisternSound } from "../ours/cisternSound";
 import { intro, INTRO, introWalk, locked as introLocked, stepIntro } from "../ours/intro";
 import * as CisternLevel from "./world";
 import * as CisternBits from "./cistern";
-import { arrivedThroughDoor, canGoBack, DOOR_PAIR, doorShake, placeDoorPortals, resetDoorLoop, slabMesh, stepDoorLoop, wentBackThroughDoor, type Doorway } from "../ours/doorLoop";
+import { arrivedThroughDoor, canGoBack, DOOR_PAIR, doorShake, focusThroughDoor, placeDoorPortals, resetDoorLoop, slabMesh, stepDoorLoop, wentBackThroughDoor, type Doorway } from "../ours/doorLoop";
 import { CISTERN_AMBIENCE } from "./cistern";
 import { STAIRHALL_ROOM } from "./world";
 import { fadeThrough, resetStairDoor, stairDoor, STAIRHALL_AMBIENCE, stepStairDoor, throughDoor } from "./stairhall";
 import { breathFrame, breathJump, breathLand, breathStep, CROUCH, crouchStep, feelFootfall, feelFrame, feelJump, feelLand, makeFeel } from "../ours/bodyFeel";
 import { breathSound, clothSound, kneeSound, warmBody } from "../ours/bodySound";
 import { mixElement } from "../ours/mix";
+import { loopDoors, resetTriggers, stepTriggers } from "../ours/levelStory";
 
 // Port: what the level gives for the cistern's door loop (optional until it does).
 const cisternExtras = () => {
-  const C = CISTERN as unknown as { exit?: Doorway; entry?: Doorway };
+  // (Levels M9: the doorways from the level's door-loop link, ours/levelStory.ts: the shipped file's are CISTERN's own.)
+  const C = loopDoors();
   const L = CisternLevel as unknown as { setEntryDoor?: (open: number) => void };
   const B = CisternBits as unknown as { setEntryDoor?: (open: number) => void };
   return { exit: C.exit, entry: C.entry, setEntryDoor: L.setEntryDoor ?? B.setEntryDoor };
@@ -255,6 +257,7 @@ function Scene() {
     }
     if (current === CISTERN_ROOM) {
       resetDoorLoop({ setEntryDoor: cisternExtras().setEntryDoor, boxes: room.current.boxes });
+      resetTriggers();
       placeDoorPortals(portals, cisternExtras());
       // Port: the opening (ours/intro.ts), the first visit only: he starts with his back to the wall.
       if (intro.phase === "waiting") {
@@ -1060,6 +1063,7 @@ function Scene() {
     if (room.current === CISTERN_ROOM) {
       const x = cisternExtras();
       stepDoorLoop(state.feet, dt, camera, { exit: x.exit, entry: x.entry, setEntryDoor: x.setEntryDoor, boxes: room.current.boxes, closePortals: () => undefined });
+      stepTriggers(state.feet, camera, x.entry); // (Levels M9: the level's triggers, the weird line among them)
     }
     // Port: the stair hall's disc and door; out through the open door, to black, and the game begins again.
     if (room.current === STAIRHALL_ROOM) {
@@ -1229,7 +1233,8 @@ function Scene() {
       }
     }
     // Focus on what's in hand, else on what's looked at.
-    const want = inHand ? camera.position.distanceTo(inHand.pos) : (hit?.distance ?? 10);
+    // (Port: a look through the door focuses on the room it shows: ours/doorLoop.ts, ours/doorDof.ts)
+    const want = inHand ? camera.position.distanceTo(inHand.pos) : (focusThroughDoor(portals, camera.position, f, hit?.distance ?? Infinity, raycast) ?? hit?.distance ?? 10);
     focusDistance.value += (want - focusDistance.value) * (1 - Math.exp(-dt * 8));
 
     // A fired portal lands.

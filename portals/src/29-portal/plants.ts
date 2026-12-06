@@ -28,6 +28,7 @@ import { mulberry32 } from "../shared/engine/random";
 import type { QualityTier } from "../shared/engine/types";
 import type { Ground } from "./grime";
 import { CISTERN, flagJoint, inPool, inStairPool, STAIRHALL, type Room } from "./world";
+import { dressOf } from "../ours/levelLive";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- TSL's node types do not model every operator. */
 
@@ -630,6 +631,30 @@ class Garden {
       if (x > b.min.x - margin && x < b.max.x + margin && z > b.min.z - margin && z < b.max.z + margin) return false;
     }
     return true;
+  }
+  // Levels M7: a run of growth for pieces of the level (levelLive.ts dressOf): left as it grew for the shipped level; taken
+  // out again if one of its pieces is gone or bare (`dress: false`), the random numbers it drew staying drawn so all
+  // after it grows the same; moved with its first piece on `axes` if that has moved.
+  piece(ids: string[], axes: string, run: () => void) {
+    const d = dressOf(ids, axes);
+    if (d.on && !d.shift) return run();
+    const batches = [this.ivy, this.oval, this.fine, this.far, this.ferns, this.tufts, this.wallTufts];
+    const geos = [this.wood.parts, this.farWood.parts, this.pots, this.cords, this.rubble, this.frames, this.canvases];
+    const st = this.stems;
+    const nb = batches.map((b) => b.pos.length), ng = geos.map((g) => g.length), ns = [st.position.length, st.normal.length, st.sway.length, st.index.length];
+    run();
+    if (!d.on) {
+      batches.forEach((b, i) => (b.pos.length = b.quat.length = b.tint.length = nb[i]));
+      geos.forEach((g, i) => g.splice(ng[i]).forEach((x) => x.dispose()));
+      [st.position, st.normal, st.sway, st.index].forEach((a, i) => (a.length = ns[i]));
+      return;
+    }
+    const [dx, dy, dz] = d.shift!;
+    batches.forEach((b, i) => {
+      for (let k = nb[i]; k < b.pos.length; k += 4) (b.pos[k] += dx), (b.pos[k + 1] += dy), (b.pos[k + 2] += dz);
+    });
+    geos.forEach((g, i) => g.slice(ng[i]).forEach((x) => x.translate(dx, dy, dz)));
+    for (let k = ns[0]; k < st.position.length; k += 3) (st.position[k] += dx), (st.position[k + 1] += dy), (st.position[k + 2] += dz);
   }
   pick(list: THREE.Color[], vary = 0.18) {
     const r = this.rand;
@@ -1534,10 +1559,12 @@ function cistern(g: Garden) {
   const [ox0, ox1, oz0, oz1] = C.oculus;
   const [cx0, cx1, cz0, cz1] = C.collapse;
   const dry = (x: number, z: number) => (inPool(x, z, 0.05) ? 0 : 1);
+  // (Levels M7: each run of growth names the level's pieces it is for, Garden.piece: bare or gone, it is left out; moved,
+  // it goes along, on the axis named, the walls' across their face; where it reads a spot the level says, it follows.)
   // A fig on the roof beside the collapse, its crown over the gap (the light comes down through its leaves), its roots
   // down through it; trees beyond the walls, seen through the gallery's doorway.
-  g.tree(cx1 + 0.5, C.roof + 0.6, (cz0 + cz1) / 2 + 0.5, 1.1, { leaves: 1.35 });
-  g.roots([cx0, cx1], [cz0, cz1], C.roof, 18, [0.8, 7.2]);
+  g.piece(["roof"], "", () => g.tree(cx1 + 0.5, C.roof + 0.6, (cz0 + cz1) / 2 + 0.5, 1.1, { leaves: 1.35 }));
+  g.piece(["roof"], "", () => g.roots([cx0, cx1], [cz0, cz1], C.roof, 18, [0.8, 7.2]));
   // (Port: beyond the doorway, off to the east of the north wall.)
   {
     const [dx, , dz] = C.exit.pos;
@@ -1548,56 +1575,60 @@ function cistern(g: Garden) {
     g.cypress(dx + 3.6, dz - 9.0, 12);
   }
   // Ivy in long tails down from the oculus's rim, hanging in the shaft, and trailing creeper down from the collapse.
-  g.spill(v3(ox0, C.roof - 0.01, oz0), v3(ox1, C.roof - 0.01, oz0), v3(0, 0, 1), 14, [0.8, 5.2]);
-  g.spill(v3(ox0, C.roof - 0.01, oz1), v3(ox1, C.roof - 0.01, oz1), v3(0, 0, -1), 9, [0.5, 3.0]);
-  g.spill(v3(ox0, C.roof - 0.01, oz0), v3(ox0, C.roof - 0.01, oz1), v3(1, 0, 0), 10, [0.6, 4.0]);
-  g.spill(v3(ox1, C.roof - 0.01, oz0), v3(ox1, C.roof - 0.01, oz1), v3(-1, 0, 0), 7, [0.5, 2.4]);
-  g.spill(v3(cx0, C.roof - 0.01, cz0), v3(cx0, C.roof - 0.01, cz1), v3(1, 0, 0), 12, [1.0, 5.6], undefined, 0, true);
-  g.spill(v3(cx1, C.roof - 0.01, cz0), v3(cx1, C.roof - 0.01, cz1), v3(-1, 0, 0), 9, [0.8, 3.8]);
+  g.piece(["roof"], "", () => g.spill(v3(ox0, C.roof - 0.01, oz0), v3(ox1, C.roof - 0.01, oz0), v3(0, 0, 1), 14, [0.8, 5.2]));
+  g.piece(["roof"], "", () => g.spill(v3(ox0, C.roof - 0.01, oz1), v3(ox1, C.roof - 0.01, oz1), v3(0, 0, -1), 9, [0.5, 3.0]));
+  g.piece(["roof"], "", () => g.spill(v3(ox0, C.roof - 0.01, oz0), v3(ox0, C.roof - 0.01, oz1), v3(1, 0, 0), 10, [0.6, 4.0]));
+  g.piece(["roof"], "", () => g.spill(v3(ox1, C.roof - 0.01, oz0), v3(ox1, C.roof - 0.01, oz1), v3(-1, 0, 0), 7, [0.5, 2.4]));
+  g.piece(["roof"], "", () => g.spill(v3(cx0, C.roof - 0.01, cz0), v3(cx0, C.roof - 0.01, cz1), v3(1, 0, 0), 12, [1.0, 5.6], undefined, 0, true));
+  g.piece(["roof"], "", () => g.spill(v3(cx1, C.roof - 0.01, cz0), v3(cx1, C.roof - 0.01, cz1), v3(-1, 0, 0), 9, [0.8, 3.8]));
   // Over the gallery's parapet and the lintels of the arcades, into the nave.
-  g.spill(v3(-X + 0.4, C.parapet + 0.01, G), v3(-4.9, C.parapet + 0.01, G), v3(0, 0, 1), 34, [0.5, 3.4], UP);
-  g.spill(v3(-0.88, C.parapet + 0.01, G), v3(1.75, C.parapet + 0.01, G), v3(0, 0, 1), 10, [0.4, 1.8], UP);
-  g.spill(v3(4.03, C.parapet + 0.01, G), v3(X - 0.4, C.parapet + 0.01, G), v3(0, 0, 1), 28, [0.5, 3.0], UP);
-  g.spill(v3(7.14, C.ledge + 0.01, C.ledgeFrom + 0.3), v3(7.14, C.ledge + 0.01, Z - 0.3), v3(-1, 0, 0), 28, [0.3, 2.4], UP);
+  g.piece(["gallery"], "", () => g.spill(v3(-X + 0.4, C.parapet + 0.01, G), v3(-4.9, C.parapet + 0.01, G), v3(0, 0, 1), 34, [0.5, 3.4], UP));
+  g.piece(["gallery"], "", () => g.spill(v3(-0.88, C.parapet + 0.01, G), v3(1.75, C.parapet + 0.01, G), v3(0, 0, 1), 10, [0.4, 1.8], UP));
+  g.piece(["gallery"], "", () => g.spill(v3(4.03, C.parapet + 0.01, G), v3(X - 0.4, C.parapet + 0.01, G), v3(0, 0, 1), 28, [0.5, 3.0], UP));
+  g.piece(["ledge-roof"], "", () => g.spill(v3(7.14, C.ledge + 0.01, C.ledgeFrom + 0.3), v3(7.14, C.ledge + 0.01, Z - 0.3), v3(-1, 0, 0), 28, [0.3, 2.4], UP));
   // Over the shrine's parapet, and down from the hole over it.
   const { top: st, x: sx, z: sz } = C.shrine;
-  g.spill(v3(sx[1] + 0.01, st + 0.51, sz[0] + 0.3), v3(sx[1] + 0.01, st + 0.51, sz[1] - 0.3), v3(1, 0, 0), 18, [0.5, 2.8], UP);
-  g.spill(v3(C.shrineHole[0], C.roof - 0.01, C.shrineHole[2]), v3(C.shrineHole[1], C.roof - 0.01, C.shrineHole[2]), v3(0, 0, 1), 5, [0.3, 1.2], undefined, 0, true);
+  g.piece(["shrine"], "", () => g.spill(v3(sx[1] + 0.01, st + 0.51, sz[0] + 0.3), v3(sx[1] + 0.01, st + 0.51, sz[1] - 0.3), v3(1, 0, 0), 18, [0.5, 2.8], UP));
+  g.piece(["roof"], "", () => g.spill(v3(C.shrineHole[0], C.roof - 0.01, C.shrineHole[2]), v3(C.shrineHole[1], C.roof - 0.01, C.shrineHole[2]), v3(0, 0, 1), 5, [0.3, 1.2], undefined, 0, true));
   // Up the walls: old woody ivy in the aisles, more over the aisles' roofs, creeper either side of where you come in,
   // and round the doorway out of the gallery.
-  g.climb(wall(0, -X, 1, [G + 0.5, Z - 0.2], [W, C.roof - 0.1], [[sz[0] - 0.1, sz[1] + 0.1, st - 1.05, C.roof]]), 24, 6.6, undefined, { woody: true });
-  g.climb(wall(0, X, -1, [G + 0.5, Z - 0.2], [W, 4.4], [[C.side.arch.z[0] - 0.4, C.side.arch.z[1] + 0.4, W, C.side.arch.y[1] + 0.4]]), 16, 3.4, undefined, { woody: true });
-  g.climb(wall(0, X, -1, [C.ledgeFrom, Z - 0.2], [C.ledge, C.roof - 0.1]), 12, 3.6);
-  g.climb(wall(0, X, -1, [G + 0.5, C.ledgeFrom - 0.2], [4.4, C.roof - 0.1], [[C.side.arch.z[0] - 0.4, C.side.arch.z[1] + 0.4, W, C.side.arch.y[1] + 0.4]]), 8, 4.0, { a: [0.2, 7.2], b: 0 });
-  g.climb(wall(2, Z, -1, [-X + 0.1, -2.4], [W, C.roof - 0.1]), 10, 7.6, undefined, { kind: "creeper" });
-  g.climb(wall(2, Z, -1, [2.4, X - 1.4], [W, C.roof - 0.1]), 11, 6.4);
-  g.climb(
-    wall(2, -Z, 1, [-X + 0.1, X - 0.1], [C.gallery.top, C.roof - 0.1], [
-      [C.door.x[0], C.door.x[1], C.door.y[0], C.door.y[1]]
-    ]),
-    22,
-    3.8
+  g.piece(["wall-w"], "x", () => g.climb(wall(0, -X, 1, [G + 0.5, Z - 0.2], [W, C.roof - 0.1], [[sz[0] - 0.1, sz[1] + 0.1, st - 1.05, C.roof]]), 24, 6.6, undefined, { woody: true }));
+  g.piece(["wall-e-n", "wall-e-s"], "x", () => g.climb(wall(0, X, -1, [G + 0.5, Z - 0.2], [W, 4.4], [[C.side.arch.z[0] - 0.4, C.side.arch.z[1] + 0.4, W, C.side.arch.y[1] + 0.4]]), 16, 3.4, undefined, { woody: true }));
+  g.piece(["wall-e-s"], "x", () => g.climb(wall(0, X, -1, [C.ledgeFrom, Z - 0.2], [C.ledge, C.roof - 0.1]), 12, 3.6));
+  g.piece(["wall-e-n", "wall-e-s"], "x", () => g.climb(wall(0, X, -1, [G + 0.5, C.ledgeFrom - 0.2], [4.4, C.roof - 0.1], [[C.side.arch.z[0] - 0.4, C.side.arch.z[1] + 0.4, W, C.side.arch.y[1] + 0.4]]), 8, 4.0, { a: [0.2, 7.2], b: 0 }));
+  g.piece(["wall-s-w"], "z", () => g.climb(wall(2, Z, -1, [-X + 0.1, -2.4], [W, C.roof - 0.1]), 10, 7.6, undefined, { kind: "creeper" }));
+  g.piece(["wall-s-e"], "z", () => g.climb(wall(2, Z, -1, [2.4, X - 1.4], [W, C.roof - 0.1]), 11, 6.4));
+  g.piece(["wall-n-top", "wall-n-w", "wall-n-e"], "z", () =>
+    g.climb(
+      wall(2, -Z, 1, [-X + 0.1, X - 0.1], [C.gallery.top, C.roof - 0.1], [
+        [C.door.x[0], C.door.x[1], C.door.y[0], C.door.y[1]]
+      ]),
+      22,
+      3.8
+    )
   );
   // (Port: up the north wall under the gallery, open floor), and up a few of the piers.
-  g.climb(wall(2, -Z, 1, [-X + 0.1, -2.6], [W, C.gallery.deck - 0.1]), 11, 3.0, undefined, { woody: true });
-  g.climb(wall(2, -Z, 1, [2.6, X - 0.1], [W, C.gallery.deck - 0.1]), 8, 2.8);
+  g.piece(["wall-n-foot"], "z", () => g.climb(wall(2, -Z, 1, [-X + 0.1, -2.6], [W, C.gallery.deck - 0.1]), 11, 3.0, undefined, { woody: true }));
+  g.piece(["wall-n-foot"], "z", () => g.climb(wall(2, -Z, 1, [2.6, X - 0.1], [W, C.gallery.deck - 0.1]), 8, 2.8));
   for (const [px, pz] of [
     [-7.61, C.piers[0]],
     [7.61, C.piers[2]],
     [-7.61, C.piers[3]]
   ]) {
     const s = Math.sign(px);
-    g.climb(wall(0, px - s * 0.45, -s as 1 | -1, [pz - 0.42, pz + 0.42], [W + 0.38, 3.85]), 3, 3.4);
-    g.climb(wall(2, pz + 0.45, 1, [px - 0.42, px + 0.42], [W + 0.38, 3.85]), 2, 3.4);
+    g.piece([s < 0 ? "arcade-w" : "arcade-e"], "x", () => {
+      g.climb(wall(0, px - s * 0.45, -s as 1 | -1, [pz - 0.42, pz + 0.42], [W + 0.38, 3.85]), 3, 3.4);
+      g.climb(wall(2, pz + 0.45, 1, [px - 0.42, px + 0.42], [W + 0.38, 3.85]), 2, 3.4);
+    });
   }
   // Along the walls' feet, round the gallery's face and the piers' bases.
-  g.foot(v3(-X + 0.05, W, G + 0.5), v3(-X + 0.05, W, Z - 0.1), v3(1, 0, 0), 110, 6);
-  g.foot(v3(X - 0.05, W, G + 0.5), v3(X - 0.05, W, Z - 0.1), v3(-1, 0, 0), 95, 5);
-  g.foot(v3(-X + 0.1, W, Z - 0.05), v3(X - 0.1, W, Z - 0.05), v3(0, 0, -1), 85, 4);
+  g.piece(["wall-w"], "x", () => g.foot(v3(-X + 0.05, W, G + 0.5), v3(-X + 0.05, W, Z - 0.1), v3(1, 0, 0), 110, 6));
+  g.piece(["wall-e-n", "wall-e-s"], "x", () => g.foot(v3(X - 0.05, W, G + 0.5), v3(X - 0.05, W, Z - 0.1), v3(-1, 0, 0), 95, 5));
+  g.piece(["wall-s-w", "wall-s-e"], "z", () => g.foot(v3(-X + 0.1, W, Z - 0.05), v3(X - 0.1, W, Z - 0.05), v3(0, 0, -1), 85, 4));
   // (Port: along the north wall's foot under the gallery.)
-  g.foot(v3(-X + 0.1, W, -Z + 0.05), v3(X - 0.1, W, -Z + 0.05), v3(0, 0, 1), 56, 4);
+  g.piece(["wall-n-foot"], "z", () => g.foot(v3(-X + 0.1, W, -Z + 0.05), v3(X - 0.1, W, -Z + 0.05), v3(0, 0, 1), 56, 4));
   // Ferns at the piers' feet and in the corners of the aisles.
-  for (const [x, z] of [
+  [
     [-7.0, C.piers[0] + 0.7],
     [-7.0, C.piers[2] - 0.7],
     [7.0, C.piers[1] + 0.7],
@@ -1608,49 +1639,60 @@ function cistern(g: Garden) {
     [5.25, G + 0.6],
     [-10.41, -1.05],
     [10.41, 4.9]
-  ])
-    g.fern(x, W, z, 0.45 + ((x * 7.1 + z) % 1 + 1) % 1 * 0.3, false);
+  ].forEach(([x, z], i) => {
+    const fern = () => g.fern(x, W, z, 0.45 + ((x * 7.1 + z) % 1 + 1) % 1 * 0.3, false);
+    if (i < 4) g.piece([x < 0 ? "arcade-w" : "arcade-e"], "x", fern);
+    else fern();
+  });
   const edge = (x: number, z: number) => Math.max(0, 1 - Math.min(X - Math.abs(x), Z - z, z - G) / 3.4) * dry(x, z);
-  g.cracks([-X + 0.2, X - 0.2], [G, Z - 0.2], W, 620, (x, z) => edge(x, z) * 0.9);
+  g.piece(["floor"], "", () => g.cracks([-X + 0.2, X - 0.2], [G, Z - 0.2], W, 620, (x, z) => edge(x, z) * 0.9));
   g.corners(14000, dry);
   // The fallen roof under the collapse, broken stone in the corners and on the gallery.
-  g.stones((cx0 + cx1) / 2 - 2.2, (cz0 + cz1) / 2 - 3.4, 1.3, 18, 0.16, W);
+  g.piece(["roof"], "", () => g.stones((cx0 + cx1) / 2 - 2.2, (cz0 + cz1) / 2 - 3.4, 1.3, 18, 0.16, W));
   g.stones(-X + 0.8, Z - 0.9, 0.7, 14, 0.11, W);
   g.stones(X - 0.8, G + 0.8, 0.6, 12, 0.1, W);
-  g.stones(2.45, -8.84, 0.8, 16, 0.12, C.gallery.top);
+  g.piece(["gallery"], "", () => g.stones(2.45, -8.84, 0.8, 16, 0.12, C.gallery.top));
   g.stones(-X + 1.4, 1.93, 0.5, 8, 0.09, W);
   g.stones(-3.15, 5.43, 0.6, 8, 0.1, W);
   // A rope tied off on the east ledge, down over its edge and frayed short, out of reach of the floor below; its coil.
-  g.coil(9.45, C.ledge, 5.6, 6, 0.22);
-  g.rope([v3(9.19, C.ledge + 0.04, 6.3), v3(7.96, C.ledge + 0.03, 6.48), v3(7.17, C.ledge + 0.02, 6.52), v3(7.1, C.ledge - 0.2, 6.54), v3(7.09, 3.6, 6.56), v3(7.07, 2.55, 6.58)], 0.02);
+  g.piece(["ledge-roof"], "", () => g.coil(9.45, C.ledge, 5.6, 6, 0.22));
+  g.piece(["ledge-roof"], "", () => g.rope([v3(9.19, C.ledge + 0.04, 6.3), v3(7.96, C.ledge + 0.03, 6.48), v3(7.17, C.ledge + 0.02, 6.52), v3(7.1, C.ledge - 0.2, 6.54), v3(7.09, 3.6, 6.56), v3(7.07, 2.55, 6.58)], 0.02));
   // The side chamber: ivy in a few long tails down from its oculus into the shaft, roots down one side (round 3).
   {
     const [o0, o1, o2, o3] = C.side.oculus;
     const y = C.side.crown + 0.44;
-    g.spill(v3(o0 + 0.15, y, o2 + 0.15), v3(o1 - 0.15, y, o2 + 0.15), v3(0, 0, 1), 7, [0.6, 2.8]);
-    g.spill(v3(o0 + 0.15, y, o2 + 0.15), v3(o0 + 0.15, y, o3 - 0.15), v3(1, 0, 0), 5, [0.4, 1.8]);
-    g.roots([o0 + 0.2, o1 - 0.2], [o2 + 0.2, o3 - 0.2], y, 5, [0.8, 3.2]);
+    g.piece(["side-chamber"], "", () => {
+      g.spill(v3(o0 + 0.15, y, o2 + 0.15), v3(o1 - 0.15, y, o2 + 0.15), v3(0, 0, 1), 7, [0.6, 2.8]);
+      g.spill(v3(o0 + 0.15, y, o2 + 0.15), v3(o0 + 0.15, y, o3 - 0.15), v3(1, 0, 0), 5, [0.4, 1.8]);
+      g.roots([o0 + 0.2, o1 - 0.2], [o2 + 0.2, o3 - 0.2], y, 5, [0.8, 3.2]);
+    });
   }
   // Through the third hole in the roof (round 3: more light): ivy in tails down into its shaft, roots down one side; and
   // broken stone round the foot of the fallen block before the gallery.
   {
     const [hx0, hx1, hz0, hz1] = C.lightHole;
-    g.spill(v3(hx0, C.roof - 0.01, hz0), v3(hx1, C.roof - 0.01, hz0), v3(0, 0, 1), 8, [0.6, 3.2]);
-    g.spill(v3(hx0, C.roof - 0.01, hz0), v3(hx0, C.roof - 0.01, hz1), v3(1, 0, 0), 6, [0.5, 2.4], undefined, 0, true);
-    g.roots([hx0, hx1], [hz0, hz1], C.roof, 6, [0.6, 3.6]);
+    g.piece(["roof"], "", () => {
+      g.spill(v3(hx0, C.roof - 0.01, hz0), v3(hx1, C.roof - 0.01, hz0), v3(0, 0, 1), 8, [0.6, 3.2]);
+      g.spill(v3(hx0, C.roof - 0.01, hz0), v3(hx0, C.roof - 0.01, hz1), v3(1, 0, 0), 6, [0.5, 2.4], undefined, 0, true);
+      g.roots([hx0, hx1], [hz0, hz1], C.roof, 6, [0.6, 3.6]);
+    });
     const B = C.block;
-    g.stones((B.x[0] + B.x[1]) / 2, B.z[1] + 0.4, 1.0, 12, 0.13, W);
-    g.stones(B.x[0] - 0.3, (B.z[0] + B.z[1]) / 2, 0.6, 8, 0.1, W);
+    g.piece(["block"], "", () => {
+      g.stones((B.x[0] + B.x[1]) / 2, B.z[1] + 0.4, 1.0, 12, 0.13, W);
+      g.stones(B.x[0] - 0.3, (B.z[0] + B.z[1]) / 2, 0.6, 8, 0.1, W);
+    });
   }
   // Dappled sun (env idea 1): the fig's crown over each hole, seen through it (the gobo in room.tsx prints its shadow).
-  g.canopy(C.oculus, C.roof, 520);
-  g.canopy(C.collapse, C.roof, 380);
-  g.canopy(C.lightHole, C.roof, 300);
-  g.canopy(C.galleryHole, C.roof, 260);
+  g.piece(["roof"], "", () => {
+    g.canopy(C.oculus, C.roof, 520);
+    g.canopy(C.collapse, C.roof, 380);
+    g.canopy(C.lightHole, C.roof, 300);
+    g.canopy(C.galleryHole, C.roof, 260);
+  });
   // Outside both doorways alike (the way out and the way in, which the game loops into each other): ivy hanging off the
   // outer lintel, ferns and scrub at the head of the stair (world.ts's OUTSIDE), against the sky; and the way in's own near
   // trees, as the way out's (above), mirrored.
-  for (const d of [C.exit, C.entry]) {
+  for (const d of [C.exit, C.entry]) g.piece([d === C.exit ? "exit-stair" : "entry-stair"], "", () => {
     const [cx, y0, face] = d.pos;
     const out = d.normal[2];
     const half = d.width / 2;
@@ -1677,7 +1719,7 @@ function cistern(g: Garden) {
       g.cypress(...at(-0.6, 3.6), 11);
       g.cypress(...at(3.6, 9.0), 12);
     }
-  }
+  });
 }
 
 // The Stair Hall: ivy down from the oculus's rim into the shaft over the disc; a fig on the roof over the collapse, its

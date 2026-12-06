@@ -1,0 +1,21 @@
+<title>Model Viewer</title>
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Every model in the portal game alone in a grey studio, at the size the game shows it: orbit, light and shade it, and read its numbers.">
+<base href="../">
+<link rel="stylesheet" href="models/models.css">
+<style>
+/* The workshop's model viewer: its own page, one folder deeper than the workshop (<base> reaches the shared assets, as
+   the published workshop's does); the viewer and the sidebar are src/models (built into models/models.css). This
+   folder is also the workshop's models (the files beside this page); the release copies only those to the assets.
+   Its fonts, self-hosted: Inter and JetBrains Mono, SIL Open Font License 1.1. */
+@font-face{font-family:"Inter";src:url("assets/fonts/inter-latin-wght.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url("assets/fonts/jetbrains-mono-latin-wght.woff2") format("woff2");font-weight:100 800;font-style:normal;font-display:swap}
+</style>
+<style>
+:root{color-scheme:dark}
+html,body{height:100%;margin:0;background:#000;overflow:hidden}
+body{color:#ededed;font:13px/20px "Inter",system-ui,-apple-system,"Segoe UI",sans-serif}
+</style>
+<div id="root"></div>
+<!-- Built on the port of Codevember Day 29 "Portal" by Adam Chernick (MIT, LICENSE-codevember.txt). Every model's source and licence: the game's credits (credits.md). -->
+<script type="module" src="models/models.js"></script>

@@ -1,6 +1,7 @@
 import * as THREE from "three/webgpu";
 import { loadGltfJson } from "./gltfLoad";
 import { CISTERN } from "../29-portal/world";
+import { dressRun } from "./levelLive";
 
 // Port (user, round 4: "the space could also use more moss", "try to use Sketchfab for things like this"): scanned moss
 // clumps and ferns, set where moss would grow in a dry cistern open to the sky in places: thick along the foot of every
@@ -81,16 +82,19 @@ function spots() {
       if (light > 0.45 && r() < 0.16) fern.push({ x: x + inX * 0.15, y, z: z + inZ * 0.15, s: 0.55 + r() * 0.5, tone: light });
     }
   };
+  // (Levels M7: each run names the level's pieces it grows on, levelLive.ts dressRun: bare or gone, it is left out, the
+  // random numbers it drew staying drawn; a wall moved across its face, it goes along; spots the level says, it follows.)
+  const on = (ids: string[], axes: string, run: () => void) => dressRun(ids, axes, [moss, fern, field], run);
   // The four walls' feet (the side chamber's arch and the doorways left open).
-  foot(-X, -Z, -X, Z, W, 1, 0);
-  foot(X, -Z, X, SIDE_ARCH[0] - 0.3, W, -1, 0);
-  foot(X, SIDE_ARCH[1] + 0.3, X, Z, W, -1, 0);
-  foot(-X, Z, C.entry.pos[0] - C.entry.width / 2 - 0.3, Z, W, 0, -1);
-  foot(C.entry.pos[0] + C.entry.width / 2 + 0.3, Z, X, Z, W, 0, -1);
+  on(["wall-w"], "x", () => foot(-X, -Z, -X, Z, W, 1, 0));
+  on(["wall-e-n"], "x", () => foot(X, -Z, X, SIDE_ARCH[0] - 0.3, W, -1, 0));
+  on(["wall-e-s"], "x", () => foot(X, SIDE_ARCH[1] + 0.3, X, Z, W, -1, 0));
+  on(["wall-s-w"], "z", () => foot(-X, Z, C.entry.pos[0] - C.entry.width / 2 - 0.3, Z, W, 0, -1));
+  on(["wall-s-e"], "z", () => foot(C.entry.pos[0] + C.entry.width / 2 + 0.3, Z, X, Z, W, 0, -1));
   // Under the gallery (dark and damp: a little), and on its deck along the wall and the parapet.
-  foot(-X, -Z, X, -Z, W, 0, 1, 0.9, 0.3);
-  foot(-X, -Z, C.door.x[0] - 0.3, -Z, C.gallery.top, 0, 1, 0.8, 0.35);
-  foot(C.door.x[1] + 0.3, -Z, X, -Z, C.gallery.top, 0, 1, 0.8, 0.35);
+  on(["wall-n-foot"], "z", () => foot(-X, -Z, X, -Z, W, 0, 1, 0.9, 0.3));
+  on(["gallery"], "", () => foot(-X, -Z, C.door.x[0] - 0.3, -Z, C.gallery.top, 0, 1, 0.8, 0.35));
+  on(["gallery"], "", () => foot(C.door.x[1] + 0.3, -Z, X, -Z, C.gallery.top, 0, 1, 0.8, 0.35));
   // The piers of the arcades and the gallery: round each foot.
   const ring = (cx: number, cz: number, hx: number, hz: number, y: number) => {
     foot(cx - hx, cz - hz, cx + hx, cz - hz, y, 0, -1, 0.5, 0.35);
@@ -98,19 +102,21 @@ function spots() {
     foot(cx - hx, cz - hz, cx - hx, cz + hz, y, -1, 0, 0.5, 0.35);
     foot(cx + hx, cz - hz, cx + hx, cz + hz, y, 1, 0, 0.5, 0.35);
   };
-  for (const s of [-1, 1]) for (const c of C.piers) ring(s * 7.61, c, 0.45, 0.45, W); // (the arcades: world.ts, x ±7.22–8.01)
-  for (const px of C.gallery.piers) ring(px, C.gallery.front - 0.35, 0.4, 0.4, W);
+  for (const s of [-1, 1]) for (const c of C.piers) on([s < 0 ? "arcade-w" : "arcade-e"], "x", () => ring(s * 7.61, c, 0.45, 0.45, W)); // (the arcades: world.ts, x ±7.22–8.01)
+  for (const px of C.gallery.piers) on(["gallery"], "", () => ring(px, C.gallery.front - 0.35, 0.4, 0.4, W));
   // The east aisle's ledge (its top), the shrine's balcony, the fallen block's top and foot.
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 9; i++) on(["ledge-roof"], "", () => {
     const z = C.ledgeFrom + 0.4 + r() * (Z - C.ledgeFrom - 0.8);
     clump({ x: X - 0.4 - r() * 2.4, y: C.ledge, z, s: 0.5 + r() * 0.5, flat: 0.6 + r() * 0.4, tone: nearLight(X - 1.5, C.ledge, z) });
-  }
-  for (let i = 0; i < 5; i++) clump({ x: C.shrine.x[0] + 0.3 + r() * 1.0, y: C.shrine.top, z: C.shrine.z[0] + 0.3 + r() * 4.6, s: 0.4 + r() * 0.4, flat: 0.7, tone: 0.8 });
+  });
+  for (let i = 0; i < 5; i++) on(["shrine"], "", () => clump({ x: C.shrine.x[0] + 0.3 + r() * 1.0, y: C.shrine.top, z: C.shrine.z[0] + 0.3 + r() * 4.6, s: 0.4 + r() * 0.4, flat: 0.7, tone: 0.8 }));
   const B = C.block;
-  for (let i = 0; i < 4; i++) clump({ x: B.x[0] + 0.3 + r() * (B.x[1] - B.x[0] - 0.6), y: B.top, z: B.z[0] + 0.3 + r() * (B.z[1] - B.z[0] - 0.6), s: 0.45 + r() * 0.3, flat: 0.6, tone: 0.5 });
-  ring((B.x[0] + B.x[1]) / 2, (B.z[0] + B.z[1]) / 2, (B.x[1] - B.x[0]) / 2, (B.z[1] - B.z[0]) / 2, W);
+  on(["block"], "", () => {
+    for (let i = 0; i < 4; i++) clump({ x: B.x[0] + 0.3 + r() * (B.x[1] - B.x[0] - 0.6), y: B.top, z: B.z[0] + 0.3 + r() * (B.z[1] - B.z[0] - 0.6), s: 0.45 + r() * 0.3, flat: 0.6, tone: 0.5 });
+    ring((B.x[0] + B.x[1]) / 2, (B.z[0] + B.z[1]) / 2, (B.x[1] - B.x[0]) / 2, (B.z[1] - B.z[0]) / 2, W);
+  });
   // Round each patch of floor the sun reaches (not in it: it dries there), lush, with ferns.
-  for (const [x0, x1, z0, z1] of [C.oculus, C.collapse, C.lightHole]) {
+  for (const [x0, x1, z0, z1] of [C.oculus, C.collapse, C.lightHole]) on(["floor"], "", () => {
     const d = C.roof - W;
     const cx = (x0 + x1) / 2 - 0.22 * d;
     const cz = (z0 + z1) / 2 - 0.34 * d;
@@ -124,7 +130,7 @@ function spots() {
       clump({ x, y: W, z, s: 0.8 + r() * 0.7, flat: 0.4 + r() * 0.35, tone: 0.9 });
       if (r() < 0.22) fern.push({ x, y: W, z, s: 0.6 + r() * 0.5, tone: 1 });
     }
-  }
+  });
   return { moss, fern, field };
 }
 const SIDE_ARCH: [number, number] = [-1.5, 0.5];
