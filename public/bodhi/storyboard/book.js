@@ -4,10 +4,19 @@ const next = document.getElementById('next');
 const count = document.getElementById('count');
 const contents = document.getElementById('contents');
 const sources = document.getElementById('sources');
+// Keep bookmarks to the earlier, longer edition useful.
+const formerPages = {
+  grass: 'leaf', reach: 'leaf', veins: 'leaf', turn: 'leaf', light: 'leaf',
+  'river-water': 'leaf', earth: 'leaf', svasti: 'leaf', hand: 'bowl',
+  sujata: 'bowl', return: 'next-leaf', 'back-to-the-river': 'next-leaf'
+};
 let index = 0;
 
 function showPage(moveFocus) {
-  const name = location.hash.slice(1);
+  const hash = location.hash.slice(1);
+  const name = Object.hasOwn(formerPages, hash) ? formerPages[hash] : hash;
+  const note = document.getElementById(name);
+  if (name !== hash) history.replaceState(null, '', '#' + name);
   const target = pages.findIndex(page => page.id === name);
   if (target >= 0 || !name) index = Math.max(0, target);
   pages.forEach((page, i) => { page.hidden = index !== i; });
@@ -17,10 +26,10 @@ function showPage(moveFocus) {
   next.href = '#' + pages[(index + 1) % pages.length].id;
   next.innerHTML = index === pages.length - 1 ? 'Read again <span aria-hidden="true">↺</span>' : 'Next <span aria-hidden="true">→</span>';
   count.textContent = index === 0 ? 'Cover' : index + ' of ' + (pages.length - 1);
-  if (name === 'sources') {
+  if (note && sources.contains(note)) {
     sources.open = true;
     sources.scrollIntoView({block: 'start'});
-    if (moveFocus) sources.querySelector('summary').focus({preventScroll: true});
+    if (moveFocus) (note === sources ? sources.querySelector('summary') : note).focus({preventScroll: true});
   } else {
     sources.open = false;
     if (moveFocus) pages[index].querySelector('h1,h2').focus({preventScroll: true});
