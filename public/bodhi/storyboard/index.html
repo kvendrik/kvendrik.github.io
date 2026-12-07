@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#092422">
-  <meta name="description" content="A three-page illustrated story of Siddhartha, a fallen peepal leaf, and the breath he shares with a tree.">
+  <meta name="description" content="An illustrated story of Siddhartha, a fallen peepal leaf, and the breath he shares with a tree.">
   <title>Before It Was a Leaf · Beneath the Tree</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="book.css">
-  <script defer src="book.js"></script>
+  <link rel="stylesheet" href="book.css?edition=riverside-1">
+  <script defer src="book.js?edition=riverside-1"></script>
 </head>
 <body>
   <div class="inner">
@@ -16,7 +16,7 @@
       <a class="brand" href="#cover">Beneath the Tree</a>
       <nav class="topnav" aria-label="Book tools">
         <a href="#sources">Sources</a>
-        <a href="Beneath-the-Tree.pdf" download>PDF</a>
+        <a href="Beneath-the-Tree.pdf?edition=riverside-1" download>PDF</a>
         <button type="button" id="contents-button" aria-haspopup="dialog"><span class="menu-icon" aria-hidden="true"></span>Contents</button>
       </nav>
     </header>
@@ -28,14 +28,27 @@
           <div class="section">An illustrated storybook</div>
           <h1 id="book-title" tabindex="-1">Before It<br><em>Was a Leaf</em></h1>
           <p>One quiet meal beneath the peepal tree.</p>
-          <a class="enter" href="#leaf">Open the book <span aria-hidden="true">→</span></a>
+          <a class="enter" href="#riverside">Open the book <span aria-hidden="true">→</span></a>
+        </div>
+      </section>
+
+      <section class="page spread" id="riverside" aria-labelledby="h-riverside">
+        <figure class="engraving">
+          <a href="art/interbeing-riverside.webp?edition=riverside-1" aria-label="Open full illustration of Siddhartha’s seat by the river">
+            <img src="art/interbeing-riverside.webp?edition=riverside-1" width="1600" height="900" alt="The view from the grass beneath a peepal tree. Its branches shade the seat beside a bend in the Nerañjarā River.">
+          </a>
+        </figure>
+        <div class="leaf-page">
+          <h2 id="h-riverside" tabindex="-1">By the river</h2>
+          <p class="prose">Before people called him the Buddha, Siddhartha had left home with a question. Everyone he loved would grow old. One day they would have to part. Was there a way to be free from suffering?</p>
+          <p class="prose">For a time he ate so little he could hardly stand. Hunger brought him no answer. He began to eat again. In the shade of a peepal tree beside the Nerañjarā River, he sat down, steadied his mind, and attended to his breath.</p>
         </div>
       </section>
 
       <section class="page spread" id="leaf" aria-labelledby="h-leaf">
         <figure class="engraving">
-          <a href="art/interbeing-leaf.webp" aria-label="Open full illustration of the leaf">
-            <img src="art/interbeing-leaf.webp" width="1600" height="900" alt="From his seat by the river, Siddhartha holds a fallen heart-shaped leaf up by its stalk. Sunlight picks out its branching veins.">
+          <a href="art/interbeing-leaf.webp?edition=riverside-1" aria-label="Open full illustration of the leaf">
+            <img src="art/interbeing-leaf.webp?edition=riverside-1" width="1600" height="900" alt="From his seat by the river, Siddhartha holds a fallen heart-shaped leaf up by its stalk. Sunlight picks out its branching veins.">
           </a>
         </figure>
         <div class="leaf-page">
@@ -47,8 +60,8 @@
 
       <section class="page spread" id="bowl" aria-labelledby="h-bowl">
         <figure class="engraving">
-          <a href="art/interbeing-bowl.webp" aria-label="Open full illustration of Sujata’s bowl">
-            <img src="art/interbeing-bowl.webp" width="1600" height="900" loading="lazy" decoding="async" alt="His hands cradle a warm clay bowl full of cooked rice. The fallen peepal leaf lies beside it on the grass.">
+          <a href="art/interbeing-bowl.webp?edition=riverside-1" aria-label="Open full illustration of Sujata’s bowl">
+            <img src="art/interbeing-bowl.webp?edition=riverside-1" width="1600" height="900" loading="lazy" decoding="async" alt="His hands cradle a warm clay bowl full of cooked rice. The fallen peepal leaf lies beside it on the grass.">
           </a>
         </figure>
         <div class="leaf-page">
@@ -60,8 +73,8 @@
 
       <section class="page spread" id="next-leaf" aria-labelledby="h-next-leaf">
         <figure class="engraving">
-          <a href="art/interbeing-next-leaf.webp" aria-label="Open full illustration of the new leaf">
-            <img src="art/interbeing-next-leaf.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Beyond the rim of the rice bowl a pale young peepal leaf uncurls on a low branch. A wisp of steam drifts to one side.">
+          <a href="art/interbeing-next-leaf.webp?edition=riverside-1" aria-label="Open full illustration of the new leaf">
+            <img src="art/interbeing-next-leaf.webp?edition=riverside-1" width="1600" height="900" loading="lazy" decoding="async" alt="Beyond the rim of the rice bowl a pale young peepal leaf uncurls on a low branch. A wisp of steam drifts to one side.">
           </a>
         </figure>
         <div class="leaf-page">
@@ -75,7 +88,7 @@
     <nav class="turnbar" aria-label="Turn the page">
       <a id="previous" href="#cover"><span aria-hidden="true">←</span> Previous</a>
       <div class="progress"><span></span><output id="count" class="page-count" aria-live="polite"></output><span></span></div>
-      <a id="next" class="next" href="#leaf">Next <span aria-hidden="true">→</span></a>
+      <a id="next" class="next" href="#riverside">Next <span aria-hidden="true">→</span></a>
     </nav>
 
     <details id="sources">
@@ -83,7 +96,7 @@
       <div class="notes">
         <h2>Beneath the peepal tree</h2>
         <p>In chapter 17 of Thích Nhất Hạnh’s <em>Old Path White Clouds</em>, Siddhartha looks up at a leaf still attached to its branch and sees how it depends on sunlight, cloud, and earth. He recognizes that his own life depends on them too. This story imagines him picking up a fallen leaf during a meal from Sujata. The meal and breath bring the idea of interbeing into a single moment before the awakening night. <a href="https://archive.org/details/ThichNhatHanhOldPathWhiteClouds"><em>Old Path White Clouds</em>, chapters 5 and 17</a></p>
-        <p>The riverbank setting draws on an early account of Siddhartha at Uruvelā, near a forest grove, a river, and villages. The illustrations imagine the view from his seat. <a href="https://www.accesstoinsight.org/tipitaka/mn/mn.026.than.html">MN 26</a></p>
+        <p>Early discourses describe Siddhartha seeking freedom from aging, illness, and death, finding a riverside grove at Uruvelā, and taking food again after severe fasting. The illustrations imagine the view from his seat. <a href="https://www.accesstoinsight.org/tipitaka/mn/mn.026.than.html">MN 26</a> · <a href="https://www.dhammatalks.org/suttas/MN/MN36.html">MN 36</a></p>
         <p class="credit">Illustrations generated with Google’s Nano Banana.</p>
         <p class="view-studies">Views from the seat &nbsp; <a id="left" href="art/left.webp">Left</a> · <a id="river" href="art/river.webp">Forward</a> · <a id="right" href="art/right.webp">Right</a></p>
       </div>
@@ -93,6 +106,7 @@
   <dialog id="contents" aria-labelledby="contents-title">
     <form method="dialog"><h2 id="contents-title">Contents</h2><button aria-label="Close contents">Close ×</button></form>
     <ol>
+      <li><a href="#riverside">By the river</a></li>
       <li><a href="#leaf">The leaf</a></li>
       <li><a href="#bowl">The bowl</a></li>
       <li><a href="#next-leaf">The next leaf</a></li>
