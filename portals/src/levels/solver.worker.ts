@@ -6,9 +6,11 @@ import { LEVEL_SPECIALS } from "../29-portal/world";
 import { levelProblem, roomFromLevel, type LevelFile } from "../ours/level";
 import { solve, type SolveResult } from "./solver";
 import { playRev, replayAll, type CheckResult } from "./checks";
+// (Studio M7: the plan's intent checks, evaluated on the same solve: intent.ts)
+import { evalIntent, intentProbes, type IntentResult } from "./intent";
 
 export type SolverRequest = { id: number; level: LevelFile };
-export type SolverReply = { id: number; rev: string; result: SolveResult | null; checks: CheckResult[]; error?: string; ms: number };
+export type SolverReply = { id: number; rev: string; result: SolveResult | null; checks: CheckResult[]; intent?: IntentResult[]; error?: string; ms: number };
 
 let pending: SolverRequest | null = null;
 let busy = false;
@@ -24,10 +26,11 @@ function work() {
     const bad = levelProblem(level);
     if (bad) throw new Error(bad);
     const room = roomFromLevel(level, LEVEL_SPECIALS);
-    const result = solve({ level, room });
+    const result = solve({ level, room, probes: intentProbes(level) });
     // (the traces stay here: the page draws the solver's route, not the replays')
     const checks = replayAll(level, room).map(({ trace, ...c }) => (void trace, c));
-    post({ id, rev: playRev(level), result, checks, ms: Math.round(performance.now() - t0) });
+    const intent = evalIntent(level, room, result);
+    post({ id, rev: playRev(level), result, checks, intent, ms: Math.round(performance.now() - t0) });
   } catch (e) {
     post({ id, rev: "", result: null, checks: [], error: String((e as Error)?.message ?? e), ms: Math.round(performance.now() - t0) });
   }

@@ -10,14 +10,19 @@ import { PlayUi, startPlay, stopPlay, usePlaying } from "./play";
 import { said } from "../ours/levelStory";
 import { addTrigger, lookFrom, pick, StoryIn3D, StoryOnPlan, StoryOutline, storyInspectorBody } from "./storyUi";
 export { StoryOutline, storyInspectorBody };
+// (Studio M5: the level's sounds, its style and the voice lines: soundUi.tsx; its two panels add themselves)
+import { addSound, SoundOutline, soundInspectorBody, SoundsIn3D, SoundsOnPlan } from "./soundUi";
+export { SoundOutline, soundInspectorBody };
 // (the studio: the levels, the blockout tools, Play from here, the overlays, the budget: studio.tsx)
 import { ArrangeRow, BudgetBar, GroupControls, HookPanels, LevelPicker, pieceMatches, planTool, playFromHere, StageLine, StudioInCanvas, StudioOnPlan, StudioStrip } from "./studio";
 export { ArrangeRow, GroupControls, HookPanels, LevelPicker, pieceMatches, planTool, StageLine };
 // (the solver, the recorded runs and the stage's gate: their panels hang on hooks.ts; checksUi.tsx)
 import { NotPlayedBanner, SolverPlan } from "./checksUi";
+// (Studio M3, models in levels: the asset drawer's panel adds itself; its drop and ghost need the canvas: assetDrawer.tsx)
+import { DrawerInCanvas } from "./assetDrawer";
 
 // Handles for scripts (tests and screenshots), beside index.tsx's __levels.
-Object.assign(window as unknown as Record<string, unknown>, { __levelsExtras: { T, setTool, paint, R, runRoutes, stopRoutes, showRoute, startPlay, stopPlay, pick, addTrigger, lookFrom, said, playFromHere } });
+Object.assign(window as unknown as Record<string, unknown>, { __levelsExtras: { T, setTool, paint, R, runRoutes, stopRoutes, showRoute, startPlay, stopPlay, pick, addTrigger, lookFrom, said, playFromHere, addSound } });
 
 // Over the 3D view (DOM): the tool strip; while playing, Play's own.
 export function ExtrasIn3D() {
@@ -35,7 +40,9 @@ export function ExtrasInCanvas() {
       <PaintAndGhost />
       <Route3D />
       <StoryIn3D />
+      <SoundsIn3D />
       <StudioInCanvas />
+      <DrawerInCanvas />
     </>
   );
 }
@@ -44,6 +51,7 @@ export function ExtrasOnPlan({ svg, span }: { svg: React.RefObject<SVGSVGElement
   return (
     <>
       <StoryOnPlan svg={svg} span={span} />
+      <SoundsOnPlan svg={svg} span={span} />
       <RoutePlan />
       <StudioOnPlan span={span} />
       <SolverPlan />

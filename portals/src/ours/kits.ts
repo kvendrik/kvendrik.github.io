@@ -11,6 +11,7 @@
 import * as THREE from "three/webgpu";
 import type { Box, Kind } from "../29-portal/world";
 import type { LevelFile, V3 } from "./level";
+import { propCollision } from "../shared/modelImport";
 
 export type KitName = "wall" | "pilasters" | "slab" | "cornice" | "stair" | "gallery" | "arcade" | "balcony" | "beams" | "pier" | "prop";
 // A kit piece: `kind`, `min` and `max` where the kit has a bounding box of its own (wall, slab, cornice: the page's
@@ -456,12 +457,21 @@ const pier: Kit = {
 };
 
 // ---- a prop (M7): a scanned thing standing in the room (a jar, a column's drum, a fallen stone), drawn by the room's
-// props code (cistern.ts), no boxes: nothing to walk into or throw a portal at. Its params are the props' own placing:
-// the model file (and which of its meshes), its size, where it stands, how it is turned, tipped and sunk, its wear.
+// props code (cistern.ts). Its params are the props' own placing: the model file (and which of its meshes), its size,
+// where it stands, how it is turned, tipped and sunk, its wear. Left without a `kind` (every prop before Studio M3, the
+// cistern's 22) it has no boxes: nothing to walk into or throw a portal at. M3: `kind` "static" or "portals" gives it one
+// hidden box (drawn by nothing, solid to walk into, as the game's other collision), from its model's import record
+// (src/shared/modelImport.ts propCollision); "portals" lets that box take portals.
 const prop: Kit = {
   label: "Prop",
-  about: "A scanned thing in the room (a jar, a drum, a fallen stone): dressing only, no collision.",
-  expand: () => [],
+  about: "A scanned thing in the room (a jar, a drum, a fallen stone): dressing unless its kind makes it solid.",
+  expand: (p) => {
+    const c = propCollision(p);
+    if (!c) return [];
+    const b = box(c.min[0], c.min[1], c.min[2], c.max[0], c.max[1], c.max[2], "hidden");
+    if (c.refuse) b.refuse = true;
+    return [b];
+  },
   fields: [
     { at: "at", label: "stands at", type: "v3", axis: "xyz" },
     { at: "file", label: "model", type: "text" },
@@ -484,7 +494,7 @@ export function expandKit(p: KitPiece, ctx: KitCtx): Box[] {
   const kit = KITS[p.kit];
   const list = kit.expand(p, ctx);
   for (const b of list) {
-    if (p.kit !== "stair" && ruleRefuse(b)) b.refuse = true;
+    if (p.kit !== "stair" && p.kit !== "prop" && ruleRefuse(b)) b.refuse = true; // (M3: a prop's box says its own)
     if (p.refuse === true) b.refuse = true;
     else if (p.refuse === false) delete b.refuse;
     if (p.seeThrough) b.seeThrough = true;

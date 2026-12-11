@@ -90,9 +90,37 @@ A field's `path` is in the layer's edit: `delay`, `dur`, `vals.<name>`, or for t
   have them too).
 - `setup()`: make what the targets write to before the defaults are read (a copy of a gesture).
 - `apply(e, ctx)`: anything beyond the bindings (rarely needed).
-- `room` ("cistern": its own page load) and `keepOpening` (the loader and the opening left alone, for the opening's own
+- `room` ("cistern": its own page load; Studio M4: an opening plays in the level that names it, and a clip with slots in
+  the level `?level=` names: "Clips in levels" above) and `keepOpening` (the loader and the opening left alone, for the opening's own
   clip). `knife`: the page builds the hands with the found knife (`handsOptions.knife`, ours/handsRig.tsx, set from
   `?clip=` before the game first draws them), so the knife's clips are a page of their own too.
+
+## Clips in levels: slots, events, the opening (Studio M4)
+
+A clip is an asset a level uses, the way a Level Sequence or a Valve scene is (research/studio/anim-models-sound.md §1).
+The declarations the game and the Levels page need live in `src/ours/clipBind.ts` (`CLIP_DEFS`), not in `clips/`: the
+game and the Levels page never import the timeline.
+
+- **Slots**: the things in a level a clip acts on, by name and kind (`doorway`, `prop`, `place`). The level fills them
+  with its own piece or spot ids where it uses the clip (`bind`). The knife's pick-up has `pickup` (a prop: the knife
+  lies at its `params.at`, turned by its `params.yaw`); the opening has `wall` (the doorway at his back, default the door
+  loop's way in) and `look` (where his look settles, default `lure`, the lure portal). Every other clip has none.
+- **Events**: named moments a level's trigger can wait on (`"after": "clip:<clip>:<event>"`, LEVELS.md). They are the
+  clip's marker layers and lines and the beats that matter, plus `end`, worked out from what plays (the edit on screen,
+  the live tables, the hands), so a retimed clip's events move with it. Each clip with events has a read-only **Events**
+  row (`ticks`) naming them as a trigger writes them. The list per clip is in LEVELS.md, "Clips in a level".
+- **Where a clip plays** (`engine.ts` `placeFor`): an opening in the level that names it (the cistern for `intro`, so a
+  hand-typed `?clip=intro` now goes there: QA finding 19); a clip with slots in the level the address names when
+  something there is bound to them (`?clip=knifeAll&level=<id>&bind=knife-1`: the Levels page's **Open in Animations**);
+  every other clip in its own `room` (the hall). A clip asked for in the wrong place loads the page again where it plays
+  (boot), and the switcher does the same. The bar says "in <level> at <piece>" when it is in a level.
+- **Bound on this page**: `engine.ts` reads `?bind=` against the level the game has (a bare piece id takes the level's
+  use of the clip that binds it; `slot:piece,…` names them); a piece only in the Levels page's working copy in this
+  browser (`portals-levels`) is found there. `boundPlace(slot)` is where a slot's piece is; the knife's clips lay the knife
+  there and stand him to it as in the hall, turned with it (unbound: the hall's spot, frame for frame as before). The
+  opening takes the level's own `opening` binds (what the game plays).
+- **Edits** go where they always went: the tables (`data/clips/*.json`, DATA.md) through Save and the live link. Opening
+  a clip in a level changes where it is previewed, not where its values live.
 
 ## How to add an animation
 
@@ -141,10 +169,10 @@ export const wave: Clip = {
 };
 ```
 
-The clips now: `close.ts` (50 lines), `cast.ts` (71), `closeOpen.ts` (108), `intro.ts` (127, the Opening: the black lift, the look with where he stands, the two lines, bars off and the
-hand-off; with its map and its view field; the walk and footsteps rows went with the walk-in on 5 Dec) and `knife.ts` (172, the Knife group's four clips: `knifeAll` "Whole sequence", `knifePickup` "Pick it up", `knifeInspect` "Look it over", `knifeStow` "Put it away"; read-only, so Copy edits never lists them: the beats (hands.js `PICKUP_BEATS`, `INSPECT_BEATS`, `STOW_BEATS`),
+The clips now: `close.ts` (50 lines), `cast.ts` (71), `closeOpen.ts` (108), `intro.ts` (143, the Opening: the black lift, the look with where he stands, the two lines, bars off and the
+hand-off; with its map and its view field; the walk and footsteps rows went with the walk-in on 5 Dec; its Events row) and `knife.ts` (191, the Knife group's four clips: `knifeAll` "Whole sequence", `knifePickup` "Pick it up", `knifeInspect` "Look it over", `knifeStow` "Put it away"; read-only, so Copy edits never lists them: the beats (hands.js `PICKUP_BEATS`, `INSPECT_BEATS`, `STOW_BEATS`),
 the sounds and the camera tracks, played through the hands' trigger with the KNIFE_SFX samples timed on the timeline's
-clock), with what the portals' clips share in `common.ts` (143, with `homePose()`, where each of them starts); the
+clock; its Events row; laid at the bound prop when opened in a level), with what the portals' clips share in `common.ts` (143, with `homePose()`, where each of them starts); the
 registry, `index.ts`, is 10.
 
 ## Edits as files

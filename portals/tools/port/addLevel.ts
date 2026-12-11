@@ -4,15 +4,18 @@
 // refuses, writing nothing, when the text isn't a level that builds, when it lacks where you start, the way in or the
 // way out, when its id is a room's name, or when a level of that id is there already (unless --replace).
 //   Build: npx esbuild tools/addLevel.ts --bundle --platform=node --format=cjs --alias:three/webgpu=three --outfile=tools/addLevel.cjs
-//   Run:   node tools/addLevel.cjs <level.json | pasted.txt> [--write] [--replace] [--shown]
+//   Run:   node tools/addLevel.cjs <level.json | pasted.txt | <n>.level-proposal.json --variant A> [--write] [--replace] [--shown]
 // From port/. Without --write it only checks and prints (a dry run). The file may be the pasted text with words round
 // the JSON. --shown leaves `hidden` out of its index line (only when the owner says it is ready to be reached).
+// (Studio M7) A whole-level proposal (levels/proposals/<id>/<n>.level-proposal.json, tools/proposeLevel.ts) the owner
+// accepted: --variant names the one they accepted (needed when it has more than one); its level is added as sent.
 import * as fs from "fs";
 import * as path from "path";
 import { LEVEL_SPECIALS } from "../src/29-portal/world";
 import { boxesOf, levelProblem, levelText, type LevelFile } from "../src/ours/level";
 import { entryFor, indexText, type LevelIndex } from "../src/ours/levels";
 import { idProblem, mandatoryProblem } from "../src/levels/templates";
+import { LEVEL_PROPOSAL_FORMAT, proposalProblem, variantOf, type LevelProposal } from "../src/levels/levelProposal";
 
 const args = process.argv.slice(2);
 const has = (k: string) => {
@@ -23,6 +26,8 @@ const has = (k: string) => {
 const write = has("--write");
 const replace = has("--replace");
 const shown = has("--shown");
+const vi = args.indexOf("--variant");
+const variant = vi >= 0 ? args.splice(vi, 2)[1] : undefined;
 const [file] = args;
 if (!file) {
   console.error("usage: node tools/addLevel.cjs <level.json | pasted.txt> [--write] [--replace] [--shown]");
@@ -57,6 +62,16 @@ try {
   fail(`not a level: ${(e as Error).message}`, 2);
 }
 l = l!;
+if ((l as unknown as { format?: string }).format === LEVEL_PROPOSAL_FORMAT) {
+  const prop = l as unknown as LevelProposal;
+  const bad = proposalProblem(prop);
+  if (bad) fail(bad);
+  if (!variant && prop.variants.length > 1) fail(`a proposal of ${prop.variants.length} variants (${prop.variants.map((v) => v.id).join(", ")}): say which with --variant`);
+  const v = variantOf(prop, variant);
+  if (!v) fail(`no variant "${variant}" (there is: ${prop.variants.map((x) => x.id).join(", ")})`);
+  console.log(`proposal ${prop.level}: "${prop.title}", variant ${v!.id} ("${v!.label}")`);
+  l = JSON.parse(JSON.stringify(v!.level)) as LevelFile;
+}
 const p = levelProblem(l);
 if (p) fail(p);
 const m = mandatoryProblem(l);

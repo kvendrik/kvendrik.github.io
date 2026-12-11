@@ -21,14 +21,19 @@ import {
   type Status
 } from "./changes";
 import * as L from "./store";
-import { entryFor } from "../ours/levels";
+import { bundledLevel, entryFor, startLevelId } from "../ours/levels";
+// (Studio M7: the agent's role, whole-level proposals, pins with their camera)
+import { LEVEL_PROPOSAL_FORMAT, proposalProblem, ROLES, variantOf, type LevelProposal, type Role } from "./levelProposal";
+import type { PinView } from "./changes";
 
 const KEEP = "portals-level-review";
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 
 // ---- state
 export type Source = { kind: "repo"; n: string } | { kind: "paste" } | { kind: "file"; name: string };
-export type Listed = { level: string; n: string; file: string; title?: string; why?: string; by?: string; views?: unknown[]; count?: number };
+export type Listed = { level: string; n: string; file: string; kind?: "level"; title?: string; why?: string; by?: string; views?: unknown[]; count?: number; brief?: string[]; variants?: { id: string; label: string; pairs: number | null }[] };
+// (Studio M7) a whole new level proposed by an agent, open on the page as the level itself (levelProposal.ts)
+export type OpenLevelProposal = { n: string; file: string; p: LevelProposal; variant: string; state: "open" | "accepted" | "rejected" };
 export const R = {
   open: null as null | { list: ChangeList; source: Source },
   rejected: new Set<string>(),
@@ -36,7 +41,12 @@ export const R = {
   pins: [] as Pin[],
   pinMode: false,
   editing: "" as string, // the pin whose text is being typed
-  repo: { state: "idle" as "idle" | "loading" | "ok" | "none", list: [] as Listed[] }
+  repo: { state: "idle" as "idle" | "loading" | "ok" | "none", list: [] as Listed[], levels: [] as Listed[] },
+  // (Studio M7) the whole-level proposal this level is, its variant and what the owner did with it; the role asked of an
+  // agent (kept in this browser); whether the proposal's recorded route is drawn on the plan
+  levelProp: null as OpenLevelProposal | null,
+  role: "propose" as Role,
+  showRoute: true
 };
 const say = (m: string) => {
   L.S.message = m;
@@ -48,7 +58,7 @@ function keep() {
   try {
     const all = JSON.parse(localStorage.getItem(KEEP) ?? "null");
     const levels = all?.version === 1 && all.levels && typeof all.levels === "object" ? all.levels : {};
-    levels[L.SHIPPED.id] = { open: R.open, rejected: [...R.rejected], variant: R.variant, pins: R.pins };
+    levels[L.SHIPPED.id] = { open: R.open, rejected: [...R.rejected], variant: R.variant, pins: R.pins, levelProp: R.levelProp };
     localStorage.setItem(KEEP, JSON.stringify({ version: 1, levels }));
   } catch {
     /* not kept */
@@ -60,6 +70,7 @@ function restore() {
     const k = all?.version === 1 ? all.levels?.[L.SHIPPED.id] : null;
     if (!k) return;
     if (Array.isArray(k.pins)) R.pins = k.pins.filter((p: Pin) => p && typeof p.id === "string" && Array.isArray(p.at));
+    if (k.levelProp && !proposalProblem(k.levelProp.p) && k.levelProp.p.level === L.SHIPPED.id) R.levelProp = k.levelProp;
     if (k.open && !changesProblem(k.open.list)) {
       R.open = k.open;
       R.rejected = new Set(Array.isArray(k.rejected) ? k.rejected : []);
@@ -202,8 +213,9 @@ export function pinAt(p: Pin, l = L.S.level): V3 {
   }
   return p.at;
 }
-export function dropPin(at: V3, on?: string) {
+export function dropPin(at: V3, on?: string, view?: PinView) {
   const p: KeptPin = { id: nextPin(), at: at.map(r3) as V3, text: "", by: "owner" };
+  if (view) p.view = { position: view.position.map(r3) as V3, target: view.target.map(r3) as V3, ...(view.fov ? { fov: Math.round(view.fov) } : {}) };
   if (on) {
     const c = cornerOf(on, L.working());
     if (c) {
@@ -240,6 +252,7 @@ function takeComment(ch: Extract<Change, { op: "comment" }>) {
   const at = ch.at ?? (ch.on ? cornerOf(ch.on, L.working()) : null);
   if (!at) return;
   const p: KeptPin = { id: nextPin(), at, text: ch.text, by: R.open?.list.by ?? "agent" };
+  if (ch.view) p.view = ch.view;
   if (ch.on) {
     const c = cornerOf(ch.on, L.working());
     if (c) (p.on = ch.on), (p.off = [r3(at[0] - c[0]), r3(at[1] - c[1]), r3(at[2] - c[2])]);
@@ -255,6 +268,7 @@ export function ownerChanges(): ChangeList {
   const pins = openPins().map((p) => {
     const o: Pin = { id: p.id, at: pinAt(p, L.working()), text: p.text };
     if (p.on) o.on = p.on;
+    if (p.view) o.view = p.view;
     if (p.replies?.length) o.replies = p.replies;
     return o;
   });
@@ -276,17 +290,60 @@ export function claudeText(c = ownerChanges()) {
   return (
     `Portals Levels page, level "${c.level}": my changes since rev ${c.base} (the shipped levels/${c.level}.level.json): ${what}.` +
     `${c.review ? ` Reviewed proposal ${c.review.proposal}: kept ${c.review.accepted.join(", ") || "none"}, dropped ${c.review.rejected.join(", ") || "none"}.` : ""}\n` +
+    roleText() +
     `A change list (LEVELS.md "Change lists"): apply it with port/tools/applyChanges.ts; answer pins with "comment" changes.\n` +
     changesText(c)
   );
 }
+
+// ---- (Studio M7) the role the owner asks the agent to take, and the level's brief, at the top of what Copy for Claude sends
+export const ROLE_INFO: Record<Role, { label: string; about: string; line: string }> = {
+  suggest: { label: "Suggest", about: "Comments only: pins and ideas, nothing changed", line: 'comments only: answer with "comment" changes (on pieces, with a camera view), change nothing in the level' },
+  propose: { label: "Propose", about: "A change list for me to review", line: "a change list for review (levels/proposals/<level>/<n>.changes.json, or pasted): nothing applied until I accept it" },
+  build: { label: "Build blockout", about: "A whole blockout as a level proposal", line: 'a whole blockout as a level proposal (tools/proposeLevel.ts): it passes the solver and the plan\'s intent checks, with its recorded route; variants A and B when the layout is a question. No plan yet: write it first (brief, beats, intended route, intent checks)' },
+  finish: { label: "Finish", about: "Dress, light and sound the approved blockout", line: "dress, light and sound the approved blockout (props, lamps, look, sounds) as a change list: the boxes, the route and the intent checks stay as they are" }
+};
+const ROLE_KEY = "portals-levels-role";
+try {
+  const r = typeof localStorage === "undefined" ? null : localStorage.getItem(ROLE_KEY);
+  if (r && (ROLES as readonly string[]).includes(r)) R.role = r as Role;
+} catch {
+  /* the default */
+}
+export function setRole(r: Role) {
+  R.role = r;
+  try {
+    localStorage.setItem(ROLE_KEY, r);
+  } catch {
+    /* not kept */
+  }
+  L.emit();
+}
+export const briefOf = (l = L.working()) => (l.plan?.brief ?? []).filter((s) => s.trim());
+export function roleText(l = L.working()) {
+  const b = briefOf(l);
+  return `What I want from you: ${ROLE_INFO[R.role].label}: ${ROLE_INFO[R.role].line}.\n` + (b.length ? `The brief (the level's plan.brief): ${b.join(" / ")}\n` : "") + rejectedText();
+}
 // (the studio) A level made on the page, not in the repo yet: Copy for Claude sends the whole level and how to add it
 // (port/tools/addLevel.ts writes the file and its hidden line in levels/index.json).
 export function newLevelText(l = L.working()) {
+  const lp = R.levelProp;
+  const v = lp ? variantOf(lp.p, lp.variant) : undefined;
+  const asSent = !!v && levelText(v.level) === levelText(l);
+  const accepted =
+    lp && lp.state === "accepted" && v
+      ? `I accepted proposal ${lp.p.level} #${lp.n}, variant ${v.id} ("${v.label}")${asSent ? `, as sent: add it with node tools/addLevel.cjs levels/proposals/${lp.p.level}/${lp.n}.level-proposal.json --variant ${v.id} --write` : `, with my edits: add the level below`}.\n`
+      : lp && lp.state === "open" && v
+        ? `This is proposal ${lp.p.level} #${lp.n}, variant ${v.id}, still under review${asSent ? "" : " (with my edits)"}.\n`
+        : "";
   return (
     `Portals Levels page: a new level "${l.id}" ("${l.label}", style ${l.style ?? l.room.name}), made here, not in the repo yet.\n` +
-    `Add it (LEVELS.md "New level"): save the level below as a file and run node tools/addLevel.cjs <file> --write from port/ ` +
-    `(it writes levels/${l.id}.level.json and its hidden line in levels/index.json: ${JSON.stringify(entryFor(l))}). It plays at ?level=${l.id}.\n` +
+    accepted +
+    roleText(l) +
+    (lp?.state === "accepted" && asSent
+      ? `(It writes levels/${l.id}.level.json and its hidden line in levels/index.json: ${JSON.stringify(entryFor(l))}. It plays at ?level=${l.id}.) The level as sent, for reference:\n`
+      : `Add it (LEVELS.md "New level"): save the level below as a file and run node tools/addLevel.cjs <file> --write from port/ ` +
+        `(it writes levels/${l.id}.level.json and its hidden line in levels/index.json: ${JSON.stringify(entryFor(l))}). It plays at ?level=${l.id}.\n`) +
     levelText(l)
   );
 }
@@ -304,6 +361,10 @@ export function readAny(text: string, source: Source): string | null {
   if (f === CHANGES_FORMAT) {
     const p = changesProblem(x);
     return p ?? openProposal(x as ChangeList, source);
+  }
+  if (f === LEVEL_PROPOSAL_FORMAT) {
+    const p = proposalProblem(x);
+    return p ?? (openLevelProposalFrom(x as LevelProposal, "0", source.kind === "file" ? source.name : "pasted"), null);
   }
   return L.readLevel(text.trim()[0] === "{" ? text : JSON.stringify(x));
 }
@@ -323,10 +384,12 @@ export async function loadRepo() {
     if (!r.ok) throw new Error(String(r.status));
     const idx = await r.json();
     const list = (Array.isArray(idx?.proposals) ? idx.proposals : []) as Listed[];
-    R.repo.list = list.filter((p) => p && p.level === L.SHIPPED.id && typeof p.file === "string");
+    R.repo.list = list.filter((p) => p && p.level === L.SHIPPED.id && typeof p.file === "string" && p.kind !== "level");
+    R.repo.levels = list.filter((p) => p && p.kind === "level" && typeof p.file === "string");
     R.repo.state = "ok";
   } catch {
     R.repo.list = [];
+    R.repo.levels = [];
     R.repo.state = "none";
   }
   L.emit();
@@ -347,10 +410,121 @@ export async function openRepo(n: string) {
 async function fromHash() {
   const h = new URLSearchParams(location.hash.slice(1));
   const n = h.get("proposal");
+  if (n && /^[a-z][a-z0-9-]*\/\d+$/.test(n)) {
+    const [lv, k] = n.split("/");
+    if (R.levelProp && R.levelProp.p.level === lv && R.levelProp.n === k) return;
+    return void openLevelProposal(lv, k);
+  }
   if (!n || (h.get("level") && h.get("level") !== L.SHIPPED.id)) return;
   if (R.open?.source.kind === "repo" && R.open.source.n === n) return;
   await openRepo(n);
 }
+
+// ---- (Studio M7) whole new levels proposed by an agent (levels/proposals/<level>/<n>.level-proposal.json). Opening one
+// puts its variant (A first) in this browser as a level made here, and the page opens on it: its plan, solver report,
+// recorded route and shortcuts in the review panel, Play as for any level. Another variant opens in its place. Accept
+// keeps it here as a hidden level and Copy for Claude says to add it (tools/addLevel.ts); Reject forgets it.
+const REJECTED = "portals-levels-rejected";
+const rejectedList = (): string[] => {
+  try {
+    const x = JSON.parse(localStorage.getItem(REJECTED) ?? "[]");
+    return Array.isArray(x) ? x.filter((s) => typeof s === "string") : [];
+  } catch {
+    return [];
+  }
+};
+export const isRejected = (level: string, n: string) => rejectedList().includes(`${level}/${n}`);
+function rejectedText() {
+  const r = rejectedList();
+  return r.length ? `Level proposals I rejected: ${r.map((s) => s.replace("/", " #")).join(", ")}.\n` : "";
+}
+// (leave for another level without writing this one back: the page starts again there)
+function reopen(id: string) {
+  try {
+    localStorage.setItem("portals-levels-open", id);
+  } catch {
+    /* the address says it */
+  }
+  if (typeof location !== "undefined") {
+    location.hash = `level=${id}`;
+    location.reload();
+  }
+}
+// Keep the proposal for its level (its own entry in this browser's review store), then open that level.
+function keepFor(id: string, lp: OpenLevelProposal) {
+  try {
+    const all = JSON.parse(localStorage.getItem(KEEP) ?? "null");
+    const levels = all?.version === 1 && all.levels && typeof all.levels === "object" ? all.levels : {};
+    levels[id] = { ...(levels[id] ?? {}), levelProp: lp };
+    localStorage.setItem(KEEP, JSON.stringify({ version: 1, levels }));
+  } catch {
+    /* not kept: the panel won't show it */
+  }
+}
+export async function openLevelProposal(level: string, n: string, variant?: string) {
+  const hit = R.repo.levels.find((p) => p.level === level && p.n === n);
+  const file = hit?.file ?? `levels/proposals/${level}/${n}.level-proposal.json`;
+  let p: LevelProposal;
+  try {
+    const r = await fetch(url(file));
+    if (!r.ok) throw new Error(`${r.status}`);
+    p = JSON.parse(await r.text());
+  } catch (e) {
+    return say(`Couldn't load level proposal ${level} #${n} (${(e as Error).message})`);
+  }
+  const bad = p?.format === LEVEL_PROPOSAL_FORMAT ? proposalProblem(p) : "Not a level proposal";
+  if (bad) return say(`Level proposal ${level} #${n}: ${bad}`);
+  openLevelProposalFrom(p, n, file, variant);
+}
+// (also for one pasted or imported: `file` is where it came from)
+export function openLevelProposalFrom(p: LevelProposal, n: string, file: string, variant?: string) {
+  const v = variantOf(p, variant) ?? p.variants[0];
+  const lp: OpenLevelProposal = { n, file, p, variant: v.id, state: "open" };
+  if (bundledLevel(p.level)) {
+    // added already: open the level as it is in the repo, the proposal beside it as the record
+    keepFor(p.level, { ...lp, state: "accepted" });
+    if (p.level === L.SHIPPED.id) return void ((R.levelProp = { ...lp, state: "accepted" }), changed());
+    return reopen(p.level);
+  }
+  L.keepLevel(v.level, `proposal ${p.level} #${n} ${v.id}`, true);
+  keepFor(p.level, lp);
+  reopen(p.level);
+}
+// Another variant in this one's place (edits made to this one go: the foot line says so before)
+export function openVariant(id: string) {
+  const lp = R.levelProp;
+  if (!lp || id === lp.variant) return;
+  openLevelProposalFrom(lp.p, lp.n, lp.file, id);
+}
+export function acceptLevel() {
+  const lp = R.levelProp;
+  if (!lp) return;
+  lp.state = "accepted";
+  changed();
+  say(`Accepted variant ${lp.variant}: "${L.S.level.label}" is a hidden level here now (the level menu has it). Copy for Claude asks an agent to add it to the game (tools/addLevel.ts).`);
+}
+export function rejectLevel() {
+  const lp = R.levelProp;
+  if (!lp) return;
+  try {
+    const r = rejectedList();
+    if (!r.includes(`${lp.p.level}/${lp.n}`)) localStorage.setItem(REJECTED, JSON.stringify([...r, `${lp.p.level}/${lp.n}`]));
+  } catch {
+    /* fine */
+  }
+  const id = lp.p.level;
+  R.levelProp = null;
+  keep();
+  if (bundledLevel(id)) return changed();
+  L.forgetLevel(id);
+  reopen(startLevelId());
+}
+export const levelPropVariant = () => (R.levelProp ? variantOf(R.levelProp.p, R.levelProp.variant) ?? null : null);
+// whether the working copy is the variant as it was sent
+export const levelPropEdited = () => {
+  const v = levelPropVariant();
+  return !!v && levelText(v.level) !== levelText(L.working());
+};
 
 // ---- checks an agent's list must pass before it is offered (also the apply tool's): it builds and is a level
 export function builds(l: LevelFile): string | null {

@@ -3,12 +3,13 @@
 //   - Played (and every stage after it) needs a clear run recorded in Play on the level's current play revision (a
 //     check `by: "play"`, kind run, saved with "Save as check"): the blockout has been played through to the exit as it
 //     stands. A box moved after makes a new revision and the run is old: play it again.
-//   - Ready (and being linked from another level, later) needs more: the solver finds the exit, and a recorded run on
+//   - Ready (and being linked from a shown level: linkProblem below) needs more: the solver finds the exit, and a recorded run on
 //     the current revision passes when it is replayed.
 // Going back down is always allowed. Pure: the page (checksUi.tsx), tools/solve.ts and tools/checks/40-levels.mjs use it.
 import { STAGES, type LevelStage } from "../ours/levels";
 import type { LevelFile } from "../ours/level";
 import { checksOf, playRev, type CheckResult, type CheckRun } from "./checks";
+import { linkFindings, type LinkOf, type LinkWorld } from "../ours/levelLinks";
 
 export const stageIndex = (s: string | undefined) => {
   const i = STAGES.indexOf((s ?? "Blockout") as LevelStage);
@@ -39,4 +40,19 @@ export function readyProblem(level: LevelFile, facts: GateFacts): string | null 
   if (!facts.results.some((r) => runs.has(r.id) && r.ok)) return "Ready needs a recorded run on this revision that passes when replayed";
   return null;
 }
-export const linkProblem = readyProblem;
+// Being linked to (LEVELS.md "Links between levels"): why a link can't stand, or null. Both doorways there and the same
+// (size and outside: ours/levelLinks.ts doorwayMismatch), and a level that isn't Ready can't be linked from a shown
+// level; hidden to hidden is allowed (testing), as is a link the game follows only under a flag (`?links=<flag>`).
+// `facts`: the target's solver answer and replayed checks, when known (then Ready's own gate must pass too).
+export function linkProblem(link: LinkOf, world: LinkWorld, facts?: (id: string) => GateFacts | null): string | null {
+  const ready = (id: string) => {
+    const l = world.level(id);
+    if (!l) return `no level "${id}"`;
+    const stage = l.stage ?? world.entry(id)?.stage ?? "Blockout";
+    if (stage !== "Ready") return `${id} is at ${stage}`;
+    const f = facts?.(id);
+    return f ? readyProblem(l, f) : null;
+  };
+  const bad = linkFindings(link, world, ready).find((f) => f.level === "error");
+  return bad ? bad.message : null;
+}

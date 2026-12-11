@@ -10,8 +10,7 @@
     "name": "cistern",
     "inside": { "min": [-11, 0, -9.8], "max": [22, 10.5, 9.8] },
     "start": { "feet": [0, 0.7, 8.8], "yaw": 0 },
-    "sun": { "dir": [0.22, 1, 0.34], "colour": "#ffcf96", "intensity": 10, "soft": 0.55 },
-    "fill": { "sky": "#8aa4b4", "ground": "#5a4a36", "intensity": 0.74 },
+    "sun": { "dir": [0.22, 1, 0.34] },
     "bounce": { "pos": [-0.17, 4.2, -2.1], "colour": "#efd9c2", "intensity": 57 },
     "lamps": [
       { "id": "lamp-collapse", "pos": [2.1, 3, 1.66], "colour": "#ffc890", "intensity": 12.8, "on": "collapse", "note": "A little warmth off the floor where the collapse's blade lands." },
@@ -22,11 +21,6 @@
       { "id": "lamp-pool", "pos": [18.3, 0.15, -1.9], "colour": "#86b6c2", "intensity": 2.5, "on": "side-chamber", "note": "Under the water's surface: it lights the walls round the pool, not the water." }
     ],
     "sconces": [],
-    "sky": { "low": "#ffd6a2", "high": "#88aedc", "glow": 2 },
-    "shafts": { "colour": "#ffd49a", "strength": 0.95 },
-    "air": { "tint": "#5f6a5c", "amount": 0.055 },
-    "wind": 0.03,
-    "exposure": 1.28,
     "shadowReach": 24,
     "beds": [],
     "trees": [],
@@ -99,11 +93,16 @@
     { "id": "c-ledge", "label": "Rope on the ledge", "note": "The east aisle's roof, a ledge out of reach: a rope tied off up there, hanging frayed and short.", "position": [1.93, 2.6, 2.98], "target": [7.61, 4, 6.65], "fov": 60 },
     { "id": "c-collapse", "label": "Under the collapse", "note": "A blade of light through the fallen roof, roots hanging down it, onto the floor.", "position": [-0.7, 1.5, 5.42], "target": [4.2, 6.4, 4.73], "fov": 65 }
   ],
+  "opening": { "clip": "clip:intro", "bind": { "wall": "entry", "look": "lure" } },
   "links": [
     { "id": "door-loop", "kind": "seamless-pair", "top": "exit", "bottom": "entry", "slab": "entry-slab", "note": "The way out (the exit, on the gallery) leads in through the entry; the slab shuts the entry behind you. The game reads it here (ours/levelStory.ts); wait and close (s) set the slab's timing, 3 and 3.8 when left out." }
   ],
   "triggers": [
     { "id": "t-weird", "label": "Huh. That's weird.", "after": "door-loop:closed", "within": 20, "look": { "toward": "entry", "dot": 0.6 }, "once": "loop", "do": [{ "say": "weird", "delay": 0.45, "gain": 0.6, "wet": 0.08, "duckFor": 3 }], "note": "Once the slab is shut behind you (within 20 s), turn round to where the doorway was: under his breath. Once each time round the loop." }
+  ],
+  "sounds": [
+    { "id": "bed", "kind": "zone", "label": "The hall: its bed and echo", "bed": "sound:cistern-ambience", "gain": 0.4, "group": "cisternBed", "reverb": "cistern", "wet": 1, "fade": 2, "priority": 0, "note": "Everywhere in the level (no box): the stereo bed under the placed sounds (wind through the doorway, birds far outside; no water) at 0.4, and the cistern's long dark echo. Was index.tsx's CisternEars." },
+    { "id": "drips", "kind": "emitter", "label": "Drops from the roof", "under": { "holes": ["collapse", "oculus"], "weights": [0.6, 0.4], "land": "floor" }, "files": ["sound:cistern-drips"], "play": "random", "interval": [0.7, 3.3], "first": 0.8, "again": { "chance": 0.2, "after": [0.12, 0.42] }, "gain": [0.16, 0.38], "pitch": [0.8, 1.25], "distance": { "ref": 1.2, "rolloff": 1.1, "max": 40 }, "wet": 0.75, "group": "drips", "fade": 2.5, "note": "One drop at a time, only under the holes (most under the collapse, some through the oculus), landing in the water or on the wet walk; now and then a second just after. Was ours/cisternSound.ts." }
   ],
   "pieces": [
     { "id": "floor", "group": "shell", "kit": "box", "kind": "floor", "min": [-11, -0.6, -9.8], "max": [11, 0.7, 9.8], "note": "Level throughout, cut deep, so a portal in it has depth to fall into." },

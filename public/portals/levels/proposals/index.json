@@ -29,6 +29,31 @@
     "c-whole"
    ],
    "count": 3
+  },
+  {
+   "level": "draft-ledge",
+   "n": "1",
+   "kind": "level",
+   "file": "levels/proposals/draft-ledge/1.level-proposal.json",
+   "title": "Draft: the ledge (a first new level, end to end)",
+   "why": "An agent's draft for the brief below, to prove the loop: a 12 x 10 m room of the cistern's kit, its way out 2.8 m up on a ledge (a running jump reaches 1.91 m), so the one way up is a portal pair: one on the wall over the ledge, one low on a wall, and walk in. A has the ledge right across the north wall; B a balcony in the north-east corner, which leaves more floor and makes you look for the right stretch of wall. Play both; accept the one you like (it becomes a hidden level) or reject it.",
+   "by": "agent",
+   "brief": [
+    "A small room with its way out up on a ledge, too high to climb.",
+    "One portal pair gets you up: see the wall over the ledge, and walk through."
+   ],
+   "variants": [
+    {
+     "id": "A",
+     "label": "A ledge across the north wall",
+     "pairs": 1
+    },
+    {
+     "id": "B",
+     "label": "A balcony in the north-east corner",
+     "pairs": 1
+    }
+   ]
   }
  ]
 }

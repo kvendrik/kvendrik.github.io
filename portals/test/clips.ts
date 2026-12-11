@@ -14,6 +14,9 @@ import { createHands, CAST_TIMING } from "../src/ours/hands.js";
 import { INTRO, introLook } from "../src/ours/intro";
 import { WHAT_IS } from "../src/ours/moments";
 import FRAMES from "./clips.frames";
+import { CISTERN } from "../src/29-portal/world";
+import { clipAfter, clipUses, knifeEvents, needsKnife, openingEvents, openingOf, parseBind, placeOf, playsClip, slotProblem, CLIP_DEFS, type KnifePart } from "../src/ours/clipBind";
+import type { LevelFile } from "../src/ours/level";
 
 let fails = 0;
 const check = (ok: boolean, what: string, detail = "") => {
@@ -114,5 +117,57 @@ for (const [id] of RUNS) {
   const at = b ? a.hashes.findIndex((x, i) => x !== b.hashes[i]) : 0;
   check(!!b && a.frames === b.frames && at < 0, `${id}: all ${a.frames} frames the same (every bone, the camera offsets)`, at >= 0 ? `first differs at frame ${at}` : "");
 }
+// ---- Studio M4, clips in levels (ours/clipBind.ts): the cistern's opening, bound, acts on what it acted on before;
+// a knife clip bound in the cistern acts on its piece
+{
+  const level = JSON.parse(fs.readFileSync(path.join(__dirname, "../levels/cistern.level.json"), "utf8")) as LevelFile;
+  const op = openingOf(level);
+  const link = (level.links ?? []).find((k) => k.kind === "seamless-pair") as { bottom?: string } | undefined;
+  // index.tsx: the opening plays where the level names one (the cistern: the start level, as before); he stands
+  // startFromWall in from its `wall` doorway, which levelStory.ts doorwayOf resolves as it does the door loop's `bottom`
+  // (the doorway index.tsx used before: cisternExtras().entry); his look settles on the lure portal (`look: "lure"`,
+  // index.tsx's own aim, unchanged)
+  check(!!op && op.clip === "intro" && op.bind.wall === link?.bottom && op.bind.wall === "entry" && op.bind.look === "lure", "the cistern opens with clip:intro, its wall the door loop's way in, its look the lure", JSON.stringify(op));
+  const C = CISTERN as unknown as { entry: { pos: number[]; normal: number[] } };
+  const spot = (level.spots as Record<string, { pos: number[]; normal: number[] }>).entry;
+  check(JSON.stringify(spot.pos) === JSON.stringify(C.entry.pos) && JSON.stringify(spot.normal) === JSON.stringify(C.entry.normal), "its wall is the same doorway as the game's CISTERN.entry", JSON.stringify(spot.pos));
+  const ev = openingEvents(INTRO);
+  check(ev.find((e) => e.name === "handoff")?.t === INTRO.length && ev.find((e) => e.name === "bars")?.t === INTRO.barsOff && ev.find((e) => e.name === "end")?.t === INTRO.sayThat + 1.8, "the opening's events are its own times", ev.map((e) => `${e.name} ${e.t}`).join(", "));
+  check(!needsKnife(level) && clipUses(level).length === 1 && !(level.triggers ?? []).some((t) => t.do.some(playsClip)), "the cistern plays no other clip: its hands are built as before (no knife), its triggers as before");
+  check(openingOf({ ...level, opening: undefined } as LevelFile) === null && openingOf({ ...level, opening: "clip:intro" } as LevelFile)?.bind.wall === "entry", "no opening: none plays (a new level starts in play); \"clip:intro\" alone binds the door loop's way in");
+
+  // a copy of the cistern with the found knife on the floor, picked up by a trigger: the clip acts on that piece
+  const knife = { id: "knife-1", group: "props", kit: "prop", params: { file: "knife", at: [1.2, 0.7, 3.4], yaw: 0.6 } };
+  const l2 = JSON.parse(JSON.stringify(level)) as LevelFile;
+  l2.pieces.push(knife as never);
+  l2.triggers = [...(l2.triggers ?? []), { id: "t-knife", min: [0.2, 0.7, 2.4], max: [2.2, 3, 4.4], once: true, do: [{ clip: "knifeAll", bind: { pickup: "knife-1" } }] }, { id: "t-after", after: "clip:knifeAll:stowed", within: 5, once: true, do: [{ say: "weird" }] }];
+  const uses = clipUses(l2);
+  const use = uses.find((u) => u.where !== "opening");
+  check(!!use && use.plays && use.clip === "knifeAll" && use.bind.pickup === "knife-1" && needsKnife(l2) && slotProblem(l2, CLIP_DEFS.knifeAll.slots.pickup, "knife-1") === null && slotProblem(l2, CLIP_DEFS.knifeAll.slots.pickup, "floor") !== null, "a trigger's knife clip, bound to the prop knife-1 (a box won't do)", JSON.stringify(use));
+  check(JSON.stringify(parseBind(l2, "knifeAll", "knife-1")) === JSON.stringify({ pickup: "knife-1" }) && JSON.stringify(parseBind(l2, "clip:knife", "pickup:knife-1")) === JSON.stringify({ pickup: "knife-1" }), "?bind=knife-1 (and pickup:knife-1) opens it at that piece");
+  const at = placeOf(l2, "knife-1")!;
+  seed(20261206);
+  const h = (createHands as any)(THREE, { knife: knifeGltf() });
+  for (let i = 0; i < 30; i++) h.update(1 / 60, {});
+  // levelClips.ts: the knife laid where the slot's piece is, then the clip's trigger
+  h.knife.reset();
+  h.knife.place(new THREE.Vector3(...at.at), at.yaw);
+  const lies = h.knife.floorPosition as THREE.Vector3;
+  check(lies.x === 1.2 && lies.y === 0.7 && lies.z === 3.4 && at.yaw === 0.6, "the knife lies at knife-1's place", `${lies.x}, ${lies.y}, ${lies.z}`);
+  h.trigger("knifeAll");
+  const events = knifeEvents("knifeAll", h.knifeParts as KnifePart[], h._tune.ACTIONS);
+  const stowedAt = events.find((e) => e.name === "stowed")!.t;
+  let held = -1, stowed = -1;
+  for (let f = 1; f <= Math.round(13.4 * 60); f++) {
+    h.update(1 / 60, {});
+    if (held < 0 && h.knife.held) held = f / 60;
+    if (stowed < 0 && h.knife.stowed) stowed = f / 60;
+  }
+  const grabbedAt = events.find((e) => e.name === "grabbed")!.t;
+  check(held > 0 && Math.abs(held - grabbedAt) < 0.1 && stowed > 0 && Math.abs(stowed - stowedAt) < 0.1, "picked up from there: in his hand at its grabbed event, pocketed at its stowed event", `held ${held.toFixed(2)} s (grabbed ${grabbedAt}), stowed ${stowed.toFixed(2)} s (stowed ${stowedAt})`);
+  check(JSON.stringify(events.map((e) => e.name)) === JSON.stringify(Object.keys(CLIP_DEFS.knifeAll.events)) && JSON.stringify(clipAfter("clip:knife:stowed")) === JSON.stringify({ clip: "knifeAll", event: "stowed" }), "its events in order, and after: \"clip:knife:stowed\" waits on knifeAll's", events.map((e) => `${e.name} ${e.t}`).join(", "));
+  h.dispose?.();
+}
+
 console.log(fails ? `\n${fails} FAILED` : "\nall passed");
 process.exit(fails ? 1 : 0);

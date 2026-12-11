@@ -1,0 +1,112 @@
+{
+  "format": "portals-data",
+  "table": "voice",
+  "version": 1,
+  "rev": "de253d8d",
+  "note": "Every voice line, by the id a level trigger's say names: its file, caption, length, word times, level, echo, music duck and queue rules (LEVELS.md \"Voice lines\").",
+  "data": {
+    "lines": {
+      "weird": {
+        "file": "voice:weird",
+        "transcript": "Huh. … That's weird.",
+        "duration": 2.586,
+        "words": [["Huh,", 0, 0.54], ["that's", 1.18, 1.88], ["weird.", 1.88, 2.16]],
+        "gain": 0.6,
+        "wet": 0.08,
+        "duckFor": 3,
+        "queue": true,
+        "queueTimeout": 4,
+        "skipIfBusy": false,
+        "note": "The cistern's trigger t-weird, when the doorway behind him is gone."
+      },
+      "place": {
+        "file": "voice:place",
+        "transcript": "What is this place?",
+        "duration": 1.881,
+        "words": [["What", 0, 0.5], ["is", 0.5, 0.72], ["this", 0.72, 0.98], ["place?", 0.98, 1.3]],
+        "gain": 1,
+        "wet": 0.14,
+        "duckFor": 3,
+        "queue": true,
+        "queueTimeout": 4,
+        "skipIfBusy": false,
+        "note": "The opening, 5.5 s in (intro.ts: at INTRO.placeGain)."
+      },
+      "that": {
+        "file": "voice:that",
+        "transcript": "…and what's that?",
+        "duration": 1.881,
+        "words": [["And", 0, 0.4], ["what's", 0.4, 1.08], ["that?", 1.08, 1.36]],
+        "gain": 1,
+        "wet": 0.12,
+        "duckFor": 3,
+        "queue": true,
+        "queueTimeout": 4,
+        "skipIfBusy": false,
+        "note": "The opening, as the controls come (intro.ts: at INTRO.thatGain)."
+      },
+      "discover": {
+        "file": "voice:discover",
+        "transcript": "Ugh… ugh… what was that?",
+        "duration": 7.001,
+        "words": [
+          ["Ugh,", 0, 1.04],
+          ["ugh,", 1.66, 2.76],
+          ["what", 2.78, 5.2],
+          ["was", 5.2, 6.2],
+          ["that?", 6.2, 6.62]
+        ],
+        "gain": 1,
+        "wet": 0.16,
+        "duckFor": 7,
+        "queue": true,
+        "queueTimeout": 4,
+        "skipIfBusy": false,
+        "note": "Finding the power, in slices (moments.ts DISCOVER)."
+      },
+      "marvel": {
+        "file": "voice:marvel",
+        "transcript": "Oh… oh.",
+        "duration": 2.351,
+        "words": [["Oh", 0, 0.76]],
+        "gain": 1.35,
+        "wet": 0.08,
+        "duckFor": 3.2,
+        "queue": true,
+        "queueTimeout": 4,
+        "skipIfBusy": false,
+        "note": "The first hold of a portal (handsRig.tsx: thinned under 150 Hz, lifted at 3 kHz)."
+      },
+      "whatis-a": {
+        "file": "voice:whatis-a",
+        "transcript": "What… is this…?",
+        "duration": 2.194,
+        "words": [["What", 0, 0.52], ["is", 0.52, 1.24], ["this?", 1.24, 1.6]],
+        "gain": 0.95,
+        "wet": 0.06,
+        "duckFor": 3,
+        "queue": true,
+        "queueTimeout": 4,
+        "skipIfBusy": false,
+        "note": "\"What is this?\" A, quiet wonder (data/clips/whatIs.json)."
+      },
+      "whatis-b": {
+        "file": "voice:whatis-b",
+        "transcript": "What is this?",
+        "duration": 2.273,
+        "words": [["Phew,", 0, 0.58], ["what", 1.02, 1.34], ["is", 1.34, 1.56], ["this?", 1.56, 1.86]],
+        "gain": 0.95,
+        "wet": 0.05,
+        "duckFor": 3,
+        "queue": true,
+        "queueTimeout": 4,
+        "skipIfBusy": false,
+        "note": "\"What is this?\" B, the pull (data/clips/whatIs.json)."
+      }
+    }
+  },
+  "notes": {
+    "words": "Word times by a speech recogniser run here (faster-whisper small.en), to the 20 ms: a start of 0 is often early, and a long pause can stretch a word; check by ear before timing anything to one.",
+    "lines": "The marvel's second \"oh\" was not heard by the recogniser."
+  }
+}

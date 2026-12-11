@@ -12,7 +12,7 @@ import { Inspector, inspectorHeight } from "./fields";
 import { ROWS } from "./layers";
 import { editable, rowHeight, spansOf, summary } from "./layers/model";
 import { moveKey, shift } from "./layers/ops";
-import { ClipSwitch, CopyRow, ms, Panel, Readout, ResetLayer, Transport, useTimeline, useTimelineKeys, Variants } from "./ui";
+import { ClipSwitch, CopyRow, ms, Panel, Readout, ResetLayer, Transport, useTimeline, useTimelineKeys, Variants, Where } from "./ui";
 import { WsNav } from "../ours/wsNav";
 
 const NAMES = 248;
@@ -209,6 +209,7 @@ export function Timeline() {
       <div className="tl-bar" ref={barRef}>
         <WsNav here="animations" className="tl-nav" />
         <ClipSwitch />
+        <Where />
         <Variants />
         <Transport />
         <Readout />

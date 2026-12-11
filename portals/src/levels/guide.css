@@ -1,0 +1,43 @@
+/* The first-room guide (guide.tsx): a small card by the control it points at, a ring round that control, and the
+   first visit's offer in a corner. The page's tokens (ours/tuner.css, extras.css). */
+.lv-guide-card,
+.lv-guide-offer {
+  position: fixed;
+  z-index: 30;
+  background: #121212;
+  color: var(--tw-text, #ededed);
+  border: 1px solid var(--lv-pin, #8fc3ff);
+  border-radius: 8px;
+  padding: 10px 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+  font: 400 12px/18px var(--tw-font, system-ui, sans-serif);
+}
+.lv-guide-card p {
+  margin: 0 0 6px;
+}
+.lv-guide-step {
+  color: var(--tw-text-2, #bdbdbd);
+}
+.lv-guide-card .lv-row {
+  gap: 6px;
+}
+.lv-guide-dim {
+  opacity: 0.75;
+}
+.lv-guide-ring {
+  position: fixed;
+  z-index: 29;
+  border: 2px solid var(--lv-pin, #8fc3ff);
+  border-radius: 8px;
+  box-shadow: 0 0 0 4px rgba(143, 195, 255, 0.18);
+  pointer-events: none;
+}
+.lv-guide-offer {
+  left: 12px;
+  bottom: 40px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 24px);
+  flex-wrap: wrap;
+}

@@ -156,11 +156,12 @@ export const setAudible = (on: boolean) => {
 Element.prototype.requestPointerLock = function () { return Promise.resolve(); } as typeof Element.prototype.requestPointerLock;
 
 // The timeline plays the hall (lighter than the cistern, and the room the timing checks use), its quality held still
-// (the frame-rate safety net would read a frozen clock as a stall). `?room=cistern` plays the cistern instead.
+// (the frame-rate safety net would read a frozen clock as a stall). `?room=cistern` plays the cistern instead, and
+// `?level=<id>` that level (Studio M4: a clip in the level that uses it; engine.ts boot sends a clip there).
 {
   const u = new URL(location.href);
   let changed = false;
-  if (u.searchParams.get("room") !== "cistern" && !u.searchParams.has("hall")) { u.searchParams.set("hall", ""); changed = true; }
+  if (u.searchParams.get("room") !== "cistern" && !u.searchParams.has("level") && !u.searchParams.has("hall")) { u.searchParams.set("hall", ""); changed = true; }
   if (!u.searchParams.has("noadapt")) { u.searchParams.set("noadapt", ""); changed = true; }
   // (as typed: `?hall&noadapt`, not URLSearchParams' `?hall=&noadapt=`; nothing else on the page rewrites the address)
   if (changed) history.replaceState(null, "", u.pathname + "?" + [...u.searchParams].map(([k, v]) => (v ? `${encodeURIComponent(k)}=${encodeURIComponent(v)}` : encodeURIComponent(k))).join("&") + u.hash);

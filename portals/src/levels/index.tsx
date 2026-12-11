@@ -12,6 +12,7 @@ import { Plan } from "./plan";
 import { Bar, Foot, Inspector, Outline, PasteBox, useStore } from "./ui";
 import { ReviewPanel } from "./review";
 import { ExtrasIn3D, ExtrasInStage, HookPanels } from "./extras";
+import "./graph"; // the level graph: levels, their links and budgets (a hook panel: LEVELS.md "Links between levels")
 import { playing } from "./tools";
 import { Stage, type View } from "./view";
 

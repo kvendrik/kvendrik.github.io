@@ -54,6 +54,15 @@ function control(table: string, path: string, f: Field, label?: string): ReactNo
       );
     case "object":
       return Object.entries(f.fields).map(([k, sub]) => control(table, join(path, k), sub));
+    case "string":
+      // (Studio M5) a colour (#rrggbb: a style's light) is a colour well; other text isn't on a panel
+      if (typeof now !== "string" || !/^#[0-9a-fA-F]{6}$/.test(now)) return null;
+      return (
+        <div className="tw-row tw-colour-row" key={path}>
+          <div className="tw-label">{name}{changed ? " •" : ""}</div>
+          <input type="color" className="tw-colour" aria-label={name} value={now} onChange={(e) => studio.set(table, path, e.target.value)} title={typeof base === "string" ? `The file: ${base}` : undefined} />
+        </div>
+      );
     default:
       return null; // lists and free JSON: not on a panel (the Animations page edits those)
   }

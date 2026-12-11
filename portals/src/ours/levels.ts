@@ -11,9 +11,9 @@ import { levelProblem } from "./level";
 
 export type LevelStage = "Plan" | "Blockout" | "Played" | "Look" | "Light" | "Sound" | "Polish" | "Ready";
 export const STAGES: LevelStage[] = ["Plan", "Blockout", "Played", "Look", "Light", "Sound", "Polish", "Ready"];
-// One level's line in the index. `links`: where its doorways lead (later; a chain first), `{ from, to }` each
-// ("cistern:exit" → "stair-hall:entry").
-export type LevelLinkRef = { from: string; to: string; oneWay?: boolean };
+// One level's line in the index. `links`: where its doorways lead, a chain first, `{ from, to, oneWay?, flag?, note? }`
+// each ("cistern:exit" → "stair-hall:entry"; ours/levelLinks.ts, LEVELS.md "Links between levels").
+export type LevelLinkRef = { from: string; to: string; oneWay?: boolean; flag?: string; note?: string };
 export type LevelEntry = { id: string; label: string; style: string; stage: LevelStage | string; hidden?: boolean; links: LevelLinkRef[]; note?: string };
 export type LevelIndex = { format: "portals-levels"; version: number; start: string; note?: string; levels: LevelEntry[] };
 
@@ -36,7 +36,7 @@ export function bundledLevel(id: string): LevelFile | null {
 }
 export const entryOf = (id: string) => LEVEL_INDEX.levels.find((l) => l.id === id);
 export const startLevelId = () => LEVEL_INDEX.start ?? "cistern";
-// The level the game opens in plays its opening; others start from their start, the opening skipped.
+// The level the game opens in. (Which level plays an opening is the level's own `opening` now: Studio M4, clipBind.ts.)
 export const isStartLevel = (l: LevelFile) => l.id === startLevelId();
 
 // The index's line for a level (what an agent adds to levels/index.json for a new one; the page's export writes it).

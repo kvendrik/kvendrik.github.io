@@ -17,9 +17,12 @@ and every open page of the site plays the same unsaved values live.
 | `data/clips/intro.json` | `intro` | the opening: start distance, look keys, settle, bars off, length, the two lines | Animations › Opening | `src/ours/intro.ts` (`INTRO`) |
 | `data/clips/whatIs.json` | `whatIs` | the two "What is this?" moments' timing and gains (the file names stay in `moments.ts`) | no page yet: a change list | `src/ours/moments.ts` (`WHAT_IS`) |
 | `data/clips/knife.json` | `knife` | the knife's three actions (keys and beats), read-only | Animations (the knife's clips, read-only) | `src/ours/hands.js` (`ACTIONS.knife*`) |
+| `data/styles/<style>.json` | `style-<style>` | a level style's whole look: its light, the water, shafts, dust, sky, and its echo and default sounds (LEVELS.md "Styles") | Levels › Style (colours as colour wells) | `src/ours/styles.data.ts` (`lookOf`, `levelLook`; level.ts `withLight`) |
+| `data/voice.json` | `voice` | every voice line a trigger can say: file, transcript, length, word times, level, echo, duck, queue rules (LEVELS.md "Voice lines") | Levels › Voice lines | `src/ours/voice.data.ts` (`voiceLines`; the queue in `voiceQueue.ts`, `moments.ts sayLine`) |
 
 Each table is defined next to the code that reads it, in a `*.data.ts` file (`src/ours/mix.data.ts`, `music.data.ts`,
-`bodyFeel.data.ts`, `choices.data.ts`, `cast.data.ts`, `intro.data.ts`, `whatIs.data.ts`, `knife.data.ts`), with its
+`bodyFeel.data.ts`, `choices.data.ts`, `cast.data.ts`, `intro.data.ts`, `whatIs.data.ts`, `knife.data.ts`,
+`styles.data.ts`, `voice.data.ts`), with its
 schema. `src/shared/data/registry.ts` lists them all (`ALL_TABLES`: what the tools and tests check).
 
 Still in code, so still sent as text ("Copy edits"): the hand gestures (`ACTIONS.summon`, `place`, `dismiss`… in
@@ -57,7 +60,8 @@ out of range, missing, unknown field).
 
 The panels are made from them (`src/shared/data/panel.tsx`): `<DataControls table="mix" />` is every field of a table
 in the schema's order, `<DataControl table="music" path="layers.bells" />` one field. A number is a DialKit slider (the
-hairline at what the file holds), true/false a toggle, a choice a segmented control. **Adding a field** to a table: add
+hairline at what the file holds), true/false a toggle, a choice a segmented control, a `#rrggbb` text a colour well (Studio
+M5: a style's light; other text and free JSON aren't on a panel). **Adding a field** to a table: add
 it to the schema and the file (`--rehash --write`), read it from `TABLE.live` in the code; the panel shows it.
 
 ## How the code reads a table
@@ -87,7 +91,8 @@ values at once, and:
 - counted as **"N unsaved"** until Save or Export.
 
 A page joins as the owner of its tables (`studio.join("workshop", { owns: ["mix", "music", "body", "choices"] })`;
-Animations owns the tables whose `page` is `"animations"` and gives its overrides from its clip edits). The game owns
+Animations owns the tables whose `page` is `"animations"` and gives its overrides from its clip edits; the Levels page
+owns the style tables and `voice`, `page: "levels"`, joined as `levels` in `src/levels/soundUi.tsx`). The game owns
 nothing (`src/ours/studioLink.ts`): it takes overrides only from an owner that is open, so the plain game never plays
 someone's unsaved tuning by itself (`?studio` in its address takes the stored ones too). The game also says what it is
 showing (`studio.announce({ level, room, clip })`; `peers` holds what every open page said) for later "open in" links.
@@ -98,7 +103,8 @@ comfort choices (`portal.bodyFeel`, `power-sound`) as before.
 
 ## Saving
 
-The **Save** button at the top of the Workshop's sidebar and the Animations page's bar (`src/shared/data/saveUi.tsx`):
+The **Save** button at the top of the Workshop's sidebar, the Animations page's bar and the Levels page's Style panel
+(`src/shared/data/saveUi.tsx`):
 
 1. **Into the repo folder** (Chrome and Edge: the File System Access API). "Connect repo folder" asks once for the
    checkout (the repository, `portals/`, or a working copy's `port/`: it finds the folder holding `data/mix.json`); the

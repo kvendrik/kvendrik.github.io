@@ -10,7 +10,7 @@ import { readAny } from "./proposals";
 import { ReviewButtons } from "./review";
 import { ExtrasInFoot } from "./extras";
 import { PlayButton } from "./play";
-import { StoryOutline, storyInspectorBody } from "./extras";
+import { SoundOutline, soundInspectorBody, StoryOutline, storyInspectorBody } from "./extras";
 import { ArrangeRow, GroupControls, LevelPicker, pieceMatches, StageLine } from "./extras";
 import { isKit, KITS } from "../ours/kits";
 import { DressRow, KitPalette, kitInspectorBody } from "./kitsUi";
@@ -186,6 +186,7 @@ export function Outline() {
         )}
       </div>
       <StoryOutline />
+      <SoundOutline />
       <h2>Kit</h2>
       <KitPalette />
     </aside>
@@ -337,6 +338,7 @@ export function Inspector() {
   // (M4, M7, M8: a kit piece, the side chamber or a lamp: kitsUi.tsx)
   body = kitInspectorBody() ?? body;
   body = storyInspectorBody() ?? body; // (M6, M9: a spot, view, link or trigger: storyUi.tsx)
+  body = soundInspectorBody() ?? body; // (Studio M5: a placed sound: soundUi.tsx)
   void s;
   return (
     <aside className="lv-side lv-inspector" aria-label="Inspector">

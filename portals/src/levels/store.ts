@@ -4,7 +4,7 @@
 // plan's ghosts compare against. No React and no renderer here.
 import shippedCistern from "../../levels/cistern.level.json";
 import { CISTERN_ROOM, LEVEL_SPECIALS } from "../29-portal/world";
-import { boxesOf, isBox, levelProblem, levelText, type BoxPiece, type LevelFile, type Piece, type V3 } from "../ours/level";
+import { boxesOf, isBox, levelProblem, levelText, lookMigrated, type BoxPiece, type LevelFile, type Piece, type V3 } from "../ours/level";
 // M4/M7/M8: kit pieces move by their params; the side chamber, lamps and props follow the working copy (levelLive.ts).
 import { isKit, moveKit, type KitPiece } from "../ours/kits";
 import { fillRoom } from "../ours/levelLive";
@@ -105,7 +105,9 @@ function load(id = SHIPPED.id): LevelFile | null {
     const all = read<{ version: number; levels: Record<string, string> }>(LS);
     const t = all?.version === 1 ? all.levels?.[id] : null;
     if (typeof t !== "string") return null;
-    const l = JSON.parse(t);
+    // (Studio M5: a copy kept from before styles were data: its room light that is its style's own is left out)
+    const l = lookMigrated(JSON.parse(t));
+    if (l.id === SHIPPED.id && l.sounds === undefined && SHIPPED.sounds) l.sounds = clone(SHIPPED.sounds); // (and its sounds, now in its file)
     if (levelProblem(l)) return null;
     boxesOf(l, LEVEL_SPECIALS);
     // (the studio: a copy kept from before levels had a style takes the shipped one's, so it isn't a change)
@@ -399,7 +401,8 @@ export function levelList(): ListedLevel[] {
   return out;
 }
 // A level kept in this browser (its working copy; one not in the repo is remembered as made here, its text as it came).
-export function keepLevel(l: LevelFile, from = "imported") {
+// (Studio M7: `fresh` makes it anew, its text as it comes now: a proposed level's other variant, opened in its place)
+export function keepLevel(l: LevelFile, from = "imported", fresh = false) {
   try {
     const all = read<{ version: number; levels: Record<string, string> }>(LS);
     const levels = all?.version === 1 && all.levels ? all.levels : {};
@@ -407,7 +410,7 @@ export function keepLevel(l: LevelFile, from = "imported") {
     localStorage.setItem(LS, JSON.stringify({ version: 1, levels }));
     if (!bundledLevel(l.id)) {
       const made = madeHere();
-      made[l.id] ??= { base: levelText(l), from, at: Date.now() };
+      if (fresh || !made[l.id]) made[l.id] = { base: levelText(l), from, at: Date.now() };
       localStorage.setItem(LS_NEW, JSON.stringify(made));
     }
   } catch {

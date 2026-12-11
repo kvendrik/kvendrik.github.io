@@ -33,6 +33,7 @@ import { holdQuality } from "../shared/engine/quality";
 import { Section } from "./wsSection";
 import { DialButtons, DialSegmented, DialSlider, DialToggle } from "./dial";
 import { ASSETS, asset, type AssetEntry } from "../shared/assets";
+import { importLines } from "../shared/modelImport"; // (M3: the import record, in words)
 
 // ---------------------------------------------------------------------------------------------------- the models
 // Every model the workshop can show, at the size the game shows it (or a real-world size where the game doesn't place it):
@@ -58,7 +59,7 @@ export type ModelEntry = {
   where: string;
   entry: AssetEntry;
 };
-const GROUPS = ["Statues and carvings", "Props", "In the hand", "Hands"];
+const GROUPS = ["Statues and carvings", "Props", "Dressing", "In the hand", "Hands"]; // (M3: Dressing, the scanned plants, moss and debris)
 // The licence as people write it (the registry keeps the SPDX id).
 export const licenceName = (spdx: string) =>
   ({ "CC0-1.0": "CC0", "CC-BY-4.0": "CC BY 4.0", "CC-BY-SA-4.0": "CC BY-SA 4.0", MIT: "MIT", "OFL-1.1": "SIL OFL 1.1", UNKNOWN: "licence not recorded" })[spdx] ?? spdx.replace(/^LicenseRef-/, "");
@@ -76,6 +77,8 @@ export const MODELS: ModelEntry[] = ASSETS.filter((e) => e.kind === "model" && e
   const m: ModelEntry = { id: e.id.slice("model:".length), asset: e.id, label: e.label, group: v.group, kind: v.kind, credit: creditOf(e), licence: licenceName(e.source.licence), where: e.note ?? "", entry: e };
   if (e.files.length) m.file = asset(e.id);
   for (const k of ["scale", "scaleNote", "rot", "view", "float", "aim"] as const) if (v[k] !== undefined) (m as Record<string, unknown>)[k] = v[k];
+  // scale and rot live in the model's import record now (M3: ASSETS.md "Import records"); the viewer block's, if any, still count
+  for (const k of ["scale", "scaleNote", "rot"] as const) if (e.import?.[k] !== undefined) (m as Record<string, unknown>)[k] = e.import[k];
   if (e.source.url ?? e.source.authorUrl) m.source = e.source.url ?? e.source.authorUrl;
   return m;
 });
@@ -1315,6 +1318,16 @@ export function ModelViewerControls() {
                 )}
                 <dt>In the game</dt>
                 <dd>{entry.where}</dd>
+                {entry.entry.import && (
+                  <>
+                    <dt>Import</dt>
+                    <dd>
+                      {importLines(entry.entry.import).map((s, i) => (
+                        <div key={i} className={i ? "mv-dim" : undefined}>{s}</div>
+                      ))}
+                    </dd>
+                  </>
+                )}
                 <UsedIn id={entry.asset} />
                 <dt>Credit</dt>
                 <dd>

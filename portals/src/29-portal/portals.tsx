@@ -28,7 +28,7 @@ import { ENTRY_DOOR, entryGlowInView } from "./cistern";
 import { DETAIL_LAYER } from "./plants";
 import { addDoorAir } from "../ours/doorAir";
 import { doorDof } from "../ours/doorDof";
-import { canGoBack } from "../ours/doorLoop";
+import { canGoBack, doorLinkedAt } from "../ours/doorLoop";
 import { doorCopiesOn } from "../ours/doorCopies";
 import { CISTERN } from "./world";
 import { CARRY_SCALE, extent, HALF, isOpen, local, makePortal, MAX_PORTALS, partnerOf, REACH, stepPortal, through, type Portal } from "./portal";
@@ -594,8 +594,9 @@ export function Portals({ edge, tier }: { edge: number; tier: QualityTier }) {
       e.u.full.value = 0;
       if (!isOpen(p)) continue;
       // Port (door copies, owner: "Do C"): the room beyond the doorway is drawn into the frame itself (ours/doorCopies.ts),
-      // so the doorway shows no view of its own: what you walk into is what you saw.
-      if (doorCopiesOn()) {
+      // so the doorway shows no view of its own: what you walk into is what you saw. (Nor does one that leads into another
+      // level: ours/linkCrossing.ts; with the copies off, what is outside it shows.)
+      if (doorCopiesOn() || doorLinkedAt(p.index)) {
         e.mainMesh.visible = false;
         continue;
       }

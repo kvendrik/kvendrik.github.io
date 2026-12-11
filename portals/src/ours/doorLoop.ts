@@ -28,13 +28,17 @@ type Opts = {
 
 export const VOICE_WEIRD = asset("voice:weird"); // "Huh. … That's weird." (2.6 s)
 export const DOOR_PAIR = [2, 3] as const; // [in the top doorway, in the bottom one]
+// Whether a doorway of the pair (0 the top, 1 the bottom) leads into another level now (links between levels: ours/
+// linkCrossing.ts sets this when the game follows a link; kept here so the door's code needs nothing of the swap's).
+export const doorLinks = { linked: (_k: 0 | 1): boolean => false };
+export const doorLinkedAt = (i: number) => (i === DOOR_PAIR[0] ? doorLinks.linked(0) : i === DOOR_PAIR[1] ? doorLinks.linked(1) : false);
 // ("back": you went back out through the bottom doorway, onto the gallery; the slab stands open, waiting for you.)
 export const doorLoop = { phase: "idle" as "idle" | "arrived" | "back" | "closing" | "closed", t: 0, loops: 0, backs: 0, said: false, open: 0 };
 (globalThis as unknown as { __doorLoop: unknown }).__doorLoop = doorLoop;
 
 const flat = (v: [number, number, number]) => new THREE.Vector3(v[0], 0, v[2]).normalize();
 // How far beyond the threshold each portal hangs: behind the slab at the bottom, so a shut slab hides it.
-const BEYOND = 0.6;
+export const BEYOND = 0.6;
 
 // Each doorway's half width and height, [top, bottom], as placed.
 const doorHalves = [new THREE.Vector2(), new THREE.Vector2()];
@@ -148,6 +152,7 @@ const ray = { at: new THREE.Vector3(), dir: new THREE.Vector3(), map: new THREE.
 export function focusThroughDoor(portals: Portal[], origin: THREE.Vector3, dir: THREE.Vector3, near: number, cast: (o: THREE.Vector3, d: THREE.Vector3) => { distance: number } | null) {
   for (let k = 0; k < 2; k++) {
     if (k === 1 && !canGoBack()) continue;
+    if (doorLinks.linked(k as 0 | 1)) continue; // (a doorway into another level shows its dark vestibule: ours/linkCrossing.ts)
     const p = portals[DOOR_PAIR[k]];
     const other = portals[DOOR_PAIR[1 - k]];
     if (p.state !== "locked" || other.state !== "locked" || !p.seamless) continue;

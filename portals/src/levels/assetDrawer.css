@@ -1,0 +1,27 @@
+/* The Levels page's asset drawer and a prop's model in the inspector (assetDrawer.tsx). The workshop's tokens. */
+.ad-drawer { display: flex; flex-direction: column; gap: 8px; }
+.ad-search {
+  width: 100%; box-sizing: border-box; height: 28px; padding: 0 8px; border-radius: 6px;
+  border: 1px solid var(--tw-line); background: var(--tw-raise); color: var(--tw-text); font: inherit; font-size: 12px;
+}
+.ad-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; max-height: 340px; overflow: auto; }
+.ad-tile {
+  display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 4px; margin: 0;
+  border: 1px solid var(--tw-line); border-radius: 6px; background: var(--tw-raise); color: var(--tw-text-2);
+  cursor: grab; font: inherit; font-size: 11px; line-height: 14px; text-align: left;
+}
+.ad-tile:hover, .ad-tile:focus-visible { border-color: #3a3a3a; color: var(--tw-text); }
+.ad-tile-drag { border-color: var(--tw-accent); }
+.ad-tile img, .ad-none { width: 100%; aspect-ratio: 1; border-radius: 4px; object-fit: cover; display: block; background: #6f6f6f; }
+.ad-none { display: grid; place-content: center; color: #2a2a2a; font-size: 10px; }
+.ad-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ad-prop { margin: 8px 0; padding-top: 8px; border-top: 1px solid var(--tw-line); }
+.ad-prop-head { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 4px; }
+.ad-prop-head img { border-radius: 4px; flex: none; background: #6f6f6f; }
+.ad-open { color: var(--tw-accent); font-size: 12px; text-decoration: none; }
+.ad-open:hover { text-decoration: underline; }
+.ad-record { color: var(--tw-text-3); font-size: 12px; line-height: 18px; }
+.ad-record summary { cursor: pointer; color: var(--tw-text-2); }
+.ad-record ul { margin: 4px 0 0; padding-left: 16px; }
+/* the drawer's panel keeps room for its thumbnails in the right column (the other panels shrink round it) */
+.lv-right > .lv-hook-panel:has(> .ad-drawer) { flex: 0 0 auto; max-height: 46%; }

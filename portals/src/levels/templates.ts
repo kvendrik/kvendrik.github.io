@@ -5,7 +5,8 @@
 // (`mandatoryProblem`, `keptIds`: the store refuses an edit that loses one). Pure data: the page, the tests and the tools
 // use it.
 import shippedCistern from "../../levels/cistern.level.json";
-import { STYLES, type LevelFile, type Piece, type V3 } from "../ours/level";
+import { STYLES, type LevelFile, type LevelSound, type Piece, type V3 } from "../ours/level";
+import { styleTable } from "../ours/styles.data";
 import { ID_RE, RESERVED } from "../ours/levels";
 import { STYLE_KIT, roomPieces } from "./blockout";
 
@@ -17,6 +18,8 @@ export const TEMPLATES: { id: Template; label: string; about: string }[] = [
 ];
 
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
+// (Studio M5) a new level's sounds: its style's (the cistern's drips under its holes, its bed), to change or take out
+const styleSounds = (style: string) => clone((styleTable(style)?.live.sound.sounds ?? []) as LevelSound[]);
 const CISTERN = shippedCistern as unknown as LevelFile;
 export type Doorway = { pos: V3; normal: V3; width: number; height: number };
 
@@ -40,21 +43,17 @@ export const idFrom = (label: string) =>
 // or openings of its own yet.
 function baseRoom(id: string, style: string, inside: { min: V3; max: V3 }, start: { feet: V3; yaw: number }) {
   const r = clone(CISTERN.room);
-  void style; // (one style so far: its light is the cistern's)
+  void style;
+  // (Studio M5: its light, the sun's colour and strength, the sky's fill, the sky in the holes, the shafts, the air, the
+  // wind, comes from its style, data/styles/<style>.json; the level keeps the sun's direction and the rest)
   return {
     name: id,
     inside,
     start,
-    sun: r.sun,
-    fill: r.fill,
+    sun: { dir: r.sun.dir },
     bounce: { pos: [0, 3, 0] as V3, colour: r.bounce.colour, intensity: 20 },
     lamps: [],
     sconces: [],
-    sky: r.sky,
-    shafts: r.shafts,
-    air: r.air,
-    wind: r.wind,
-    exposure: r.exposure,
     shadowReach: 20,
     beds: [],
     trees: [],
@@ -102,6 +101,7 @@ export function blankLevel(id: string, label: string, style = "cistern"): LevelF
     views: views(start, [0, 1.5, -8], 20),
     links: [],
     triggers: [],
+    sounds: styleSounds(style),
     pieces
   } as LevelFile;
 }
@@ -123,6 +123,7 @@ export function roomLevel(id: string, label: string, style = "cistern"): LevelFi
     views: views(start, [0, 1.5, -z], 14),
     links: [],
     triggers: [],
+    sounds: styleSounds(style),
     pieces: [...made, stairOut("entry-stair", entry), stairOut("exit-stair", exit)]
   } as LevelFile;
   level.room.openings.push(

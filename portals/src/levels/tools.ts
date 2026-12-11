@@ -3,7 +3,7 @@
 // so each can change without the other. No React and no renderer here.
 import * as L from "./store";
 
-export type Pick = { kind: "start" | "lure" | "view" | "trigger" | "link"; id: string } | null;
+export type Pick = { kind: "start" | "lure" | "view" | "trigger" | "link" | "sound"; id: string } | null; // (Studio M5: "sound", a placed sound: soundUi.tsx)
 export const T = {
   // select: click picks a piece; paint: click paints it (takes or refuses a portal), the whole piece or one face
   // (the studio's blockout tools, studio.tsx: draw a room on the plan, push or pull a face in the 3D view, cut a doorway

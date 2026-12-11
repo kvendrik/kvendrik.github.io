@@ -21,7 +21,8 @@
  },
  "clip:intro": {
   "usedBy": [
-   "code:src/timeline/clips/index.ts"
+   "code:src/timeline/clips/index.ts",
+   "level:cistern"
   ],
   "uses": []
  },
@@ -125,6 +126,12 @@
    "model:rigged-hand"
   ]
  },
+ "code:src/levels/assetDrawer.tsx": {
+  "usedBy": [],
+  "uses": [
+   "image:model-thumbs"
+  ]
+ },
  "code:src/ours/bodySound.ts": {
   "usedBy": [],
   "uses": [
@@ -151,12 +158,6 @@
   "uses": [
    "model:beech-fern",
    "model:ground-moss"
-  ]
- },
- "code:src/ours/cisternSound.ts": {
-  "usedBy": [],
-  "uses": [
-   "sound:cistern-drips"
   ]
  },
  "code:src/ours/doorLoop.ts": {
@@ -266,6 +267,25 @@
    "clip:knifeStow"
   ]
  },
+ "data:data/styles/cistern.json": {
+  "usedBy": [],
+  "uses": [
+   "sound:cistern-ambience",
+   "sound:cistern-drips"
+  ]
+ },
+ "data:data/voice.json": {
+  "usedBy": [],
+  "uses": [
+   "voice:discover",
+   "voice:marvel",
+   "voice:place",
+   "voice:that",
+   "voice:weird",
+   "voice:whatis-a",
+   "voice:whatis-b"
+  ]
+ },
  "font:inter": {
   "usedBy": [
    "page:ws/animations/index.html",
@@ -296,6 +316,12 @@
    "page:ws/models/index.html"
   ]
  },
+ "image:model-thumbs": {
+  "usedBy": [
+   "code:src/levels/assetDrawer.tsx"
+  ],
+  "uses": []
+ },
  "image:phone-postcard": {
   "usedBy": [
    "page:out/index.html"
@@ -308,9 +334,12 @@
  "level:cistern": {
   "usedBy": [],
   "uses": [
+   "clip:intro",
    "model:columns",
    "model:fallen-stone",
    "model:vase",
+   "sound:cistern-ambience",
+   "sound:cistern-drips",
    "voice:weird"
   ]
  },
@@ -597,13 +626,16 @@
  },
  "sound:cistern-ambience": {
   "usedBy": [
-   "code:src/29-portal/cistern.ts"
+   "code:src/29-portal/cistern.ts",
+   "data:data/styles/cistern.json",
+   "level:cistern#bed"
   ],
   "uses": []
  },
  "sound:cistern-drips": {
   "usedBy": [
-   "code:src/ours/cisternSound.ts"
+   "data:data/styles/cistern.json",
+   "level:cistern#drips"
   ],
   "uses": []
  },
@@ -808,25 +840,29 @@
  },
  "voice:discover": {
   "usedBy": [
-   "code:src/ours/moments.ts"
+   "code:src/ours/moments.ts",
+   "data:data/voice.json"
   ],
   "uses": []
  },
  "voice:marvel": {
   "usedBy": [
-   "code:src/ours/moments.ts"
+   "code:src/ours/moments.ts",
+   "data:data/voice.json"
   ],
   "uses": []
  },
  "voice:place": {
   "usedBy": [
-   "code:src/ours/intro.ts"
+   "code:src/ours/intro.ts",
+   "data:data/voice.json"
   ],
   "uses": []
  },
  "voice:that": {
   "usedBy": [
-   "code:src/ours/intro.ts"
+   "code:src/ours/intro.ts",
+   "data:data/voice.json"
   ],
   "uses": []
  },
@@ -834,13 +870,15 @@
   "usedBy": [
    "code:src/ours/doorLoop.ts",
    "code:src/ours/moments.ts",
+   "data:data/voice.json",
    "level:cistern#t-weird"
   ],
   "uses": []
  },
  "voice:whatis-a": {
   "usedBy": [
-   "code:src/ours/moments.ts"
+   "code:src/ours/moments.ts",
+   "data:data/voice.json"
   ],
   "uses": [],
   "byName": [
@@ -849,7 +887,8 @@
  },
  "voice:whatis-b": {
   "usedBy": [
-   "code:src/ours/moments.ts"
+   "code:src/ours/moments.ts",
+   "data:data/voice.json"
   ],
   "uses": [],
   "byName": [

@@ -184,8 +184,9 @@ What we learned building first-person hands with the user, over many rounds.
   - the builder script, if any;
   - the material code in `src/ours/`;
   - a `CREDITS.txt` beside the model, plus its entry in the asset registry (credits.md is generated from it: ASSETS.md).
-- **The workshop:** give its registry entry a `viewer` block (group, kind, scale, scale note, `rot`, `view`; ASSETS.md): the Models page's list (`MODELS` in `src/ours/modelViewer.tsx`) is made from those entries, and the page (`src/models/index.tsx`, built to `ws/models/models.js`, linked as `#model=<id>`, the id without `model:`) shows its credit, licence, changes and where it is used (refs.json).
+- **The workshop:** give its registry entry a `viewer` block (group, kind, `view`; ASSETS.md) and an import record (scale, scale note, `rot`, collision, budget: §10; `node tools/modelRecords.mjs --write` measures it, `tools/thumbs.js` makes its thumbnail): the Models page's list (`MODELS` in `src/ours/modelViewer.tsx`) is made from those entries, and the page (`src/models/index.tsx`, built to `ws/models/models.js`, linked as `#model=<id>`, the id without `model:`) shows its credit, licence, changes and where it is used (refs.json).
 - **Checks:**
+  - `node tools/check.mjs` with no errors (the model check: validator, budget, origin, size; §10);
   - the game, workshop and Models page builds green;
   - `tools/bslot.sh node tools/regress.js` passing;
   - screenshots: studio, room at three distances, before and after;
@@ -215,3 +216,62 @@ These were read in full in December 2026:
 - **scenario-3d** (scenario-labs, MIT): input advice; a glossy subject keeps the scene's reflections even with the background removed. https://github.com/scenario-labs/skills
 - **nano-banana** (jakubcurik, MIT) and **banana** (AgriciDaniel, MIT): consistency, by passing the chosen image back as the reference on every later call. https://github.com/jakubcurik/nano-banana · https://github.com/AgriciDaniel/banana-claude
 - **Google's Nano Banana prompting guide:** https://cloud.google.com/blog/products/ai-machine-learning/ultimate-prompting-guide-for-nano-banana
+
+## 10. Import records, the model check, thumbnails and adding a model from a link
+
+Every model's registry entry (ASSETS.md) carries an **import record**, `import`: how the model is placed and what it
+measures, filled from the file itself. Placing reads it; nothing guesses a model's size again.
+
+```jsonc
+"import": { "scale": 1.36, "scaleNote": "0.60 m, like the game's jars",  // the Models page's scale (was in `viewer`)
+            "rot": [0, 0, 1.5708],          // only when the file lies wrong: applied in the Models page and the cistern's prop loader
+            "set": true,                    // a file of several separate things (the dressing): each part is placed on its own
+            "collision": "box",             // "box" (from the bounds), "none" (dressing, things in the hand) or a hand box {min, max} in the model's own metres
+            "portals": false,               // portals may land on it (a prop of kind "portals")
+            "class": "room",                // background | room | hero: its budget (§2)
+            "budget": { "tris": 20000, "tex": 1024, "bytes": 5000000 },
+            "accept": { "budget-tris": "why" },   // the owner's waiver: that problem is a warning, not an error
+            "height": 0.5978, "size": [x, y, z], "pivot": [x, y, z], "origin": 0,   // real metres after scale and rot; pivot = the bottom centre in the file's frame
+            "parts": [[x, y, z], …],        // a set: each part's size, tallest first
+            "stats": { "tris", "verts", "meshes", "tex", "bytes" },
+            "thumb": "assets/thumbs/vase.png" }
+```
+
+- `node tools/modelRecords.mjs` prints every record against its file; `--write` refreshes the measured numbers
+  (height, size, pivot, origin, parts, stats, thumb), keeps the choices (scale, rot, set, collision, portals, class,
+  budget, accept, note), `--only <id,…>`.
+- **The check** (`tools/checks/50-models.mjs`, part of `node tools/check.mjs`) measures each file with glTF Transform and
+  runs the Khronos glTF validator. Errors: no record; validator errors; over budget (triangles, the largest texture, the
+  file); a bad origin (more than 10 × the model's size or 20 m from it; sets are exempt); a wild size (under 1 cm or over
+  40 m: wrong units); a bad collision box; a level prop whose model isn't in the catalogue, or whose `kind` the game
+  doesn't have (static, portals, pickup, hands; LEVELS.md "Prop kinds"). Warnings: an accepted problem, a record out of step with its file, no thumbnail.
+- **Packages** (devDependencies in `port/package.json`, exact): `@gltf-transform/core`, `/extensions` and `/functions`
+  4.5.1, `gltf-validator` 2.0.0-dev.3.10 (the Khronos validator), `meshoptimizer` 1.0.1 (simplify), `sharp` 0.35.6
+  (textures and thumbnails). `tools/modellib.mjs` loads them from `port/node_modules`.
+- **Thumbnails**: `tools/bslot.sh node tools/thumbs.js [id,…]` renders each placeable model with the Models page's own
+  renderer (its grey studio, the first view, the grid and bounds off) to `out/assets/thumbs/<id>.png`, 256 px, about a
+  minute each; then sets each record's `thumb` and the files of `image:model-thumbs`. They ship with the assets. Run it
+  after adding or changing a model, then `node tools/check.mjs`. `--registry-only` just rewrites the registry.
+- **Adding a model from a link** (an agent's tool): `node tools/importModel.mjs <sketchfab or polyhaven url>
+  [--id] [--label] [--height <m>] [--class] [--collision box|none] [--portals] [--group] [--res 1k|2k] [--dry]`.
+  It takes the licence, title, author and link from the source's API at download (Sketchfab NC, ND, Standard and
+  Editorial are refused; share-alike only with `--allow-sa` after the owner agrees; Poly Haven is CC0), downloads into
+  an empty folder of its own, converts (dedup, prune, weld; simplified with meshoptimizer when over its class's
+  triangles; textures to its class's size, never over 2k), validates and measures, then writes
+  `out/assets/props/<id>.gltf.json`, the registry entry with its record and `retrieved` date, the Models page, the
+  thumbnail, credits.md and refs.json. `--dry` stops before anything in the project changes. A file you already have:
+  `--file <path> --id --title --author --url --licence <SPDX>`. The Sketchfab token is put on requests to
+  `api.sketchfab.com` by the network proxy: the tool sends no token and never prints or stores one. Paid generation
+  services are never called without the owner's OK.
+- Tried on Poly Haven's `food_apple_01` (CC0) in a scratch copy: 7,012 → 4,750 triangles, 1k textures, 0.56 MB,
+  8.5 cm tall, validator clean; not added to the game.
+
+**A generated model (image to 3D, §3), before it goes in:**
+1. **Real size**: it comes out in a unit cube. Measure the real object and pass `--height <m>` (or set `scale`); the
+   check flags anything under 1 cm or over 40 m.
+2. **Pivot at the bottom**: the bottom centre at the origin, or at the grip for a held thing. The record's `pivot` and
+   `origin` show where it is; the check stops an origin far from the model.
+3. **Decimate** to its class (§2): background 5k, room 20k, hero 40k triangles. The tool simplifies past that.
+4. **Textures 1–2k**: 1k for background and room, 2k only for a hero. Never the generator's 4k.
+5. **Source "generated"**: `source.site` `"generated"`, with the generator and its licence in `source.note`, and the
+   reference image's credit; a `changes` note for the clean-up.

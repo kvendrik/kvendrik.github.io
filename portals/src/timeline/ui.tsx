@@ -94,6 +94,19 @@ export function ClipSwitch() {
   );
 }
 
+// Where the clip plays when it is in a level (Studio M4): the level, and the pieces its slots are bound to.
+export function Where() {
+  const S = useTimeline();
+  const w = E.where;
+  if (!w.level || S.status === "booting") return null;
+  const b = Object.entries(w.bind);
+  return (
+    <span className="tl-where" title={`Played in the level "${w.level}"${b.length ? ", " + b.map(([k, v]) => `${k} bound to ${v}`).join(", ") : ""} (Studio M4: the level's own pieces)`}>
+      in {w.level}{b.length ? " at " + b.map(([, v]) => v).join(", ") : ""}
+    </span>
+  );
+}
+
 // The clip's variants (one portal or two, still or walking), if it has any: each a small segmented switch.
 export function Variants() {
   const S = useTimeline();

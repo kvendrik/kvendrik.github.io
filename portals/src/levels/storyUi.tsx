@@ -14,6 +14,8 @@ import * as L from "./store";
 import { pickItem, subscribeTools, T, toolsVersion, setTool, type Pick } from "./tools";
 import { pickLamp } from "./kitsUi";
 import { setView as setViewMenu, startPlay } from "./play";
+import { animationsLink, clipId, CLIP_DEFS, clipUses, playsClip, TRIGGER_CLIPS } from "../ours/clipBind";
+import { BindRow } from "./clipsUi"; // (Studio M4: clips in the level, their slots and events; its panel hangs on hooks.ts)
 
 type V3 = [number, number, number];
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
@@ -179,11 +181,26 @@ const AFTER_LABEL: Record<string, string> = {
   "story:free": "the power is yours"
 };
 
+// Studio M4: a trigger may wait on an event of a clip the level plays ("clip:<clip>:<event>", ours/clipBind.ts).
+function clipAfters(now?: string) {
+  const out: { value: string; label: string }[] = [];
+  const seen = new Set<string>();
+  for (const u of clipUses(L.S.level)) {
+    if (!u.plays || seen.has(u.clip)) continue;
+    seen.add(u.clip);
+    for (const [ev, what] of Object.entries(CLIP_DEFS[u.clip]?.events ?? {})) out.push({ value: `clip:${u.clip}:${ev}`, label: `${CLIP_DEFS[u.clip].label}: ${what}` });
+  }
+  if (now && !AFTER.includes(now) && !out.some((o) => o.value === now)) out.push({ value: now, label: now });
+  return out;
+}
+
 function ActionRow({ t, a, i }: { t: LevelTrigger; a: TriggerAction; i: number }) {
   const g = useMemo(() => L.newGroup("story-act"), []); // eslint-disable-line react-hooks/exhaustive-deps
   const set = (fn: (x: TriggerAction) => void) => setTrigger(t.id, (q) => fn(q.do[i]), g);
-  const kind = a.moment !== undefined ? "moment" : "say";
+  const kind = a.moment !== undefined ? "moment" : a.say === undefined && a.clip !== undefined ? "clip" : "say";
   const clip = a.clip ?? (a.moment ? MOMENTS[a.moment]?.clip : undefined);
+  // (Studio M4: a clip it plays opens in this level at its bound pieces; a moment's clip, where the page plays it)
+  const link = clip && (kind === "clip" ? animationsLink(clip, L.S.level.id, playsClip(a) ? a.bind ?? {} : undefined) : animationsLink(clip));
   return (
     <div className="lv-act">
       <div className="lv-row">
@@ -194,9 +211,17 @@ function ActionRow({ t, a, i }: { t: LevelTrigger; a: TriggerAction; i: number }
             set((x) => {
               if (e.target.value === "say") {
                 delete x.moment;
+                delete x.clip;
+                delete x.bind;
                 x.say = "weird";
+              } else if (e.target.value === "clip") {
+                delete x.say;
+                delete x.moment;
+                x.clip = TRIGGER_CLIPS[0];
+                x.bind = {};
               } else {
                 delete x.say;
+                delete x.bind;
                 x.moment = "marvel";
               }
             })
@@ -204,8 +229,13 @@ function ActionRow({ t, a, i }: { t: LevelTrigger; a: TriggerAction; i: number }
         >
           <option value="say">Say a line</option>
           <option value="moment">Play a moment</option>
+          <option value="clip">Play a clip (on pieces)</option>
         </select>
-        {kind === "say" ? (
+        {kind === "clip" ? (
+          <select className="lv-wide" value={clipId(a.clip)} aria-label="The clip" onChange={(e) => set((x) => void ((x.clip = e.target.value), (x.bind = {})))}>
+            {TRIGGER_CLIPS.map((id) => <option key={id} value={id}>{CLIP_DEFS[id].label}</option>)}
+          </select>
+        ) : kind === "say" ? (
           <select className="lv-wide" value={a.say} aria-label="The line" onChange={(e) => set((x) => void (x.say = e.target.value))}>
             {Object.entries(SAY).map(([id, s]) => <option key={id} value={id}>{s.label}</option>)}
           </select>
@@ -215,21 +245,24 @@ function ActionRow({ t, a, i }: { t: LevelTrigger; a: TriggerAction; i: number }
           </select>
         )}
       </div>
+      {kind === "clip" && <BindRow clip={clipId(a.clip)} bind={a.bind ?? {}} onSet={(slot, v) => set((x) => void (v ? ((x.bind ??= {})[slot] = v) : delete x.bind?.[slot]))} />}
       <div className="lv-row">
         <N label="after (s)" value={a.delay ?? 0} step={0.05} min={0} onSet={(v) => set((x) => void (v ? (x.delay = v) : delete x.delay))} />
         {kind === "say" && <N label="gain" value={a.gain ?? 1} step={0.05} min={0} max={2} onSet={(v) => set((x) => void (x.gain = v))} />}
       </div>
       <div className="lv-row">
         <button onClick={() => playAction(a)} title="Play it now, here">Try</button>
-        {clip && (
-          <a className="lv-btnlink" href={`animations/?clip=${encodeURIComponent(clip)}&room=cistern&noadapt`} target="_blank" rel="noopener" title={`The clip "${clip}" on the Animations page`}>
+        {link && (
+          <a className="lv-btnlink" href={link} target="_blank" rel="noopener" title={kind === "clip" ? `The clip "${clip}" on the Animations page, in this level at its pieces (a piece not in the repo yet is found in this browser's working copy)` : `The clip "${clip}" on the Animations page`}>
             Open in Animations
           </a>
         )}
-        <select value={clip ?? ""} aria-label="Its clip on the Animations page" onChange={(e) => set((x) => void (e.target.value ? (x.clip = e.target.value) : delete x.clip))} title="The clip it goes with on the Animations page (for Open in Animations)">
-          <option value="">no clip</option>
-          {CLIPS.map((c) => <option key={c} value={c}>{c}</option>)}
-        </select>
+        {kind !== "clip" && (
+          <select value={clip ?? ""} aria-label="Its clip on the Animations page" onChange={(e) => set((x) => void (e.target.value ? (x.clip = e.target.value) : delete x.clip))} title="The clip it goes with on the Animations page (for Open in Animations)">
+            <option value="">no clip</option>
+            {CLIPS.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+        )}
         <button onClick={() => setTrigger(t.id, (q) => void q.do.splice(i, 1))} disabled={t.do.length < 2} title="Take this action out">Remove</button>
       </div>
     </div>
@@ -272,19 +305,33 @@ function TriggerBody({ t }: { t: LevelTrigger }) {
         <span>When</span>
         <select className="lv-wide" value={t.after ?? ""} onChange={(e) => set((x) => void (e.target.value ? (x.after = e.target.value) : delete x.after))}>
           {AFTER.map((a) => <option key={a} value={a}>{AFTER_LABEL[a]}</option>)}
+          {clipAfters(t.after).map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
         </select>
       </label>
       {t.after && <N label="for at most (s)" value={t.within} step={1} min={0} onSet={(v) => set((x) => void (v > 0 ? (x.within = v) : delete x.within))} />}
       <label className="lv-field">
         <span>Looking</span>
-        <select className="lv-wide" value={t.look?.toward ?? ""} onChange={(e) => set((x) => void (e.target.value ? (x.look = { toward: e.target.value, dot: x.look?.dot ?? 0.6 }) : delete x.look))}>
+        <select className="lv-wide" value={t.look?.toward ?? ""} onChange={(e) => set((x) => void (e.target.value ? (x.look = { ...x.look, toward: e.target.value, dot: x.look?.dot ?? 0.6 }) : delete x.look))}>
           <option value="">anywhere</option>
           <option value="entry">out through the bottom doorway (the entry)</option>
           <option value="exit">out through the top doorway (the exit)</option>
           <option value="lure">at the lure</option>
         </select>
       </label>
-      {t.look && <N label="how squarely (0–1)" value={t.look.dot ?? 0.6} step={0.05} min={-1} max={1} onSet={(v) => set((x) => void (x.look = { toward: x.look!.toward, dot: v }))} />}
+      {t.look && <N label="how squarely (0–1)" value={t.look.dot ?? 0.6} step={0.05} min={-1} max={1} onSet={(v) => set((x) => void (x.look = { ...x.look!, dot: v }))} />}
+      {t.look && (
+        // (Studio M5) for a player who never looks: after this long of the rest holding, the fallback instead
+        <N label="never looks: give up after (s)" value={t.look.timeout} step={1} min={0} onSet={(v) => set((x) => void (v > 0 ? (x.look!.timeout = v) : (delete x.look!.timeout, delete x.look!.fallback)))} />
+      )}
+      {t.look?.timeout !== undefined && (
+        <label className="lv-field">
+          <span>then say</span>
+          <select className="lv-wide" value={t.look.fallback?.[0]?.say ?? ""} onChange={(e) => set((x) => void (e.target.value ? (x.look!.fallback = [{ say: e.target.value }]) : delete x.look!.fallback))}>
+            <option value="">nothing (it just doesn't play)</option>
+            {Object.entries(SAY).map(([id, s]) => <option key={id} value={id}>{s.label}</option>)}
+          </select>
+        </label>
+      )}
       <label className="lv-field">
         <span>How often</span>
         <select className="lv-wide" value={t.once === "loop" ? "loop" : t.once ? "once" : "every"} onChange={(e) => set((x) => void (e.target.value === "every" ? delete x.once : (x.once = e.target.value === "loop" ? "loop" : true)))}>

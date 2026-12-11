@@ -44,6 +44,7 @@ import { clock, edgeColours } from "./look";
 import { edgePoint, extent, isOpen } from "./portal";
 import { portals } from "./portals";
 import { CISTERN, roomsBuilt, styleOf, type Opening, type Room } from "./world";
+import { lookOf } from "../ours/styles.data"; // Studio M5: the style as data (its light, water, dust, sky)
 import { copyMotes, copyShafts } from "../ours/doorCopies";
 
 // The air of the hall: the low sun pouring through the four slits as shafts of lit dust, motes drifting through them,
@@ -143,11 +144,11 @@ function shaftsFor(room: Room, sceneZ: any, shift?: any) {
         { f0: at(o, ua).add(backAt(o).mul(sun.getComponent(ua))), fd: at(d, ua).add(backD.mul(sun.getComponent(ua))), lo: op.u[0], hi: op.u[1] },
         { f0: at(o, va).add(backAt(o).mul(sun.getComponent(va))), fd: at(d, va).add(backD.mul(sun.getComponent(va))), lo: op.v[0], hi: op.v[1] },
         // (Port, env: in the cistern a beam ends on what it lands on, so no lit haze hangs under the gallery's deck.)
-        { f0: o.y, fd: d.y, lo: styleOf(room) === "cistern" ? Math.max(room.inside.min.y, landing(op)) : room.inside.min.y, hi: Math.min(room.inside.max.y, 30) }
+        { f0: o.y, fd: d.y, lo: lookOf(room)?.shafts.endOnLanding ? Math.max(room.inside.min.y, landing(op)) : room.inside.min.y, hi: Math.min(room.inside.max.y, 30) }
       ];
       // Port: in the cistern the dust within a couple of metres of the lens is not counted: standing in the oculus's shaft
       // (on the platform) it lay as an even veil over every view, like fog, its side a hard line down the frame.
-      let enter: any = float(styleOf(room) === "cistern" ? 2.2 : 0);
+      let enter: any = float(lookOf(room)?.shafts.clearNear ?? 0); // (Studio M5: the style's, data/styles)
       let leave: any = tScene;
       // (Fix, user: "what is that weird black line in the light?". Where a measure hardly changed along the ray (the ray
       // seen along the sun, so every pixel on one straight line through the sun's vanishing point) it was divided by
@@ -166,7 +167,7 @@ function shaftsFor(room: Room, sceneZ: any, shift?: any) {
       const mid = o.add(d.mul(middle)) as any;
       // Softened toward the beam's sides, and dimmer the further it has come.
       // (Port: the cistern's shafts soft at their sides, not a hard line down the view.)
-      const edge = sunlit(mid, op, sun, float(styleOf(room) === "cistern" ? 0.45 : 0.12)) as any;
+      const edge = sunlit(mid, op, sun, float(lookOf(room)?.shafts.softSides ?? 0.12)) as any;
       const lit = span.mul(edge).mul(exp(backAt(mid).mul(-0.05))) as any;
       light = light.add(lit);
       weighted = weighted.add(lit.mul(middle));
@@ -266,13 +267,13 @@ function motesFor(room: Room, count: number, quad: THREE.BufferGeometry) {
   mesh.frustumCulled = false;
   mesh.layers.set(OVERLAY_LAYER);
   mesh.visible = false;
-  const dust = styleOf(room) === "cistern";
+  const dust = !!lookOf(room)?.dust.beamsOnly; // (Studio M5: the style's, data/styles)
   const build = (sceneZ: any) => {
     const place = () => {
       const s = attribute("aSeed", "vec4") as any;
       const t = (dust ? (clock as any).mul(0.45) : clock) as any; // (fix: slower drift)
       // Port: fewer, fainter discs at the lens in the cistern (they read as a blob on the view).
-      const lens = step(s.w, styleOf(room) === "cistern" ? 0.0 : 0.05) as any; // Port: no lens discs in the cistern
+      const lens = step(s.w, lookOf(room)?.dust.lensDiscs ?? 0.05) as any; // Port: no lens discs in the cistern
       const box = mix(float(9), float(1.4), lens) as any;
       const drift = vec3(sin(t.mul(0.07).add(s.w.mul(40))).mul(0.4), t.mul(s.w.mul(0.02).add(0.008)), sin(t.mul(0.05).add(s.x.mul(30))).mul(0.4)) as any;
       // Port (door copies): in the cistern the lattice moves with each crossing of the door loop (`copyMotes.anchor`)
@@ -303,14 +304,14 @@ function motesFor(room: Room, count: number, quad: THREE.BufferGeometry) {
     // "weird specks in the air"); elsewhere as before.
     const lit = inSun(b.centre, room)
       .mul(1.4)
-      .add(room.name === "night" ? 0.012 : styleOf(room) === "cistern" ? 0 : 0.025) as any;
+      .add(room.name === "night" ? 0.012 : lookOf(room)?.dust.inShade ?? 0.025) as any;
     const flash = sin(clock.mul(b.s.x.mul(2.5).add(0.7)).add(b.s.y.mul(60)))
       .max(0)
       .pow(40)
       .mul(step(b.s.z, 0.06))
-      .mul(styleOf(room) === "cistern" ? 0 : 8) as any; // Port (polish): no glints in the cistern (they read as glitter)
+      .mul(lookOf(room)?.dust.glints ?? 8) as any; // Port (polish): no glints in the cistern (they read as glitter)
     // The discs near the lens: faint where they hang in shade, glowing where the light catches them.
-    const amount = mix(b.s.x.mul(0.8).add(0.2).add(flash), b.s.x.mul(0.08).add(0.05).mul(lit.mul(0.6).add(0.4)).mul(styleOf(room) === "cistern" ? 0.4 : 1), b.lens) as any;
+    const amount = mix(b.s.x.mul(0.8).add(0.2).add(flash), b.s.x.mul(0.08).add(0.05).mul(lit.mul(0.6).add(0.4)).mul(lookOf(room)?.dust.lensDim ?? 1), b.lens) as any;
     const tint = new THREE.Color(room.shafts.strength > 0 ? room.shafts.colour : "#fff4e0");
     const colour = varying(vec3(tint.r, tint.g, tint.b).mul(lit).mul(amount)).mul(thin) as any;
     const r = uv().sub(0.5).length() as any;

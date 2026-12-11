@@ -9,6 +9,8 @@ import { CAST } from "../../ours/cast.data";
 import { INTRO_TABLE } from "../../ours/intro.data";
 import { WHAT_IS_TABLE } from "../../ours/whatIs.data";
 import { KNIFE } from "../../ours/knife.data";
+import { STYLE_TABLES } from "../../ours/styles.data";
+import { VOICE_TABLE } from "../../ours/voice.data";
 import type { Table } from "./table";
 
-export const ALL_TABLES: Table[] = [MIX, MUSIC, BODY, CHOICES, CAST, INTRO_TABLE, WHAT_IS_TABLE, KNIFE] as Table[];
+export const ALL_TABLES: Table[] = [MIX, MUSIC, BODY, CHOICES, CAST, INTRO_TABLE, WHAT_IS_TABLE, KNIFE, ...Object.values(STYLE_TABLES), VOICE_TABLE] as Table[];

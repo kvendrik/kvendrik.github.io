@@ -13,6 +13,9 @@ import { R } from "./proposals";
 import * as L from "./store";
 import { useStore } from "./ui";
 import "./review.css";
+// (Studio M7: the role menu, whole-level proposals, pins with their camera, the first-room guide)
+import { camView, LevelProposalItems, LevelProposalPlan, LevelProposalSection, pinShot, RoleMenu } from "./reviewLevel";
+import { GuideButton } from "./guide";
 
 const say = (m: string) => ((L.S.message = m), L.emit());
 function download(name: string, text: string) {
@@ -50,7 +53,7 @@ export function ReviewButtons() {
       return say("No clipboard here: use File → Export instead");
     }
     const c = Rv.ownerChanges();
-    if (!c.changes.length && !c.pins?.length) return say("Nothing to send yet: no changes since the shipped level and no open pins");
+    if (!c.changes.length && !c.pins?.length && !Rv.briefOf().length) return say("Nothing to send yet: no changes since the shipped level, no open pins and no brief (the Plan panel)");
     const t = Rv.claudeText(c);
     if (t.length > Rv.BIG) {
       const name = Rv.fileName(c);
@@ -64,7 +67,7 @@ export function ReviewButtons() {
     if (navigator.clipboard?.writeText) navigator.clipboard.writeText(t).then(done, () => say("The browser kept the clipboard closed: use Export changes instead"));
     else say("No clipboard here: use Export changes instead");
   };
-  const n = R.repo.list.length;
+  const n = R.repo.list.length + R.repo.levels.length;
   const here = R.open?.source.kind === "repo" ? R.open.source.n : "";
   return (
     <div className="lv-seg lv-review-bar">
@@ -79,7 +82,7 @@ export function ReviewButtons() {
           <div className="lv-menu" role="menu">
             {R.repo.state === "loading" && <p className="lv-note">Looking…</p>}
             {R.repo.state === "none" && <p className="lv-note">None published here.</p>}
-            {R.repo.state === "ok" && !n && <p className="lv-note">None yet.</p>}
+            {R.repo.state === "ok" && !n && !R.repo.levels.length && <p className="lv-note">None yet.</p>}
             {R.repo.list.map((p) => (
               <button key={p.n} role="menuitem" className={"lv-menu-item" + (here === p.n ? " lv-item-sel" : "")} onClick={() => (setMenu(false), Rv.openRepo(p.n))}>
                 <span className="lv-menu-title">
@@ -88,16 +91,19 @@ export function ReviewButtons() {
                 {p.why && <span className="lv-note">{p.why}</span>}
               </button>
             ))}
+            <LevelProposalItems close={() => setMenu(false)} />
             <p className="lv-note lv-menu-foot">One sent in chat: Paste it, or Import its file.</p>
           </div>
         )}
       </div>
-      <button className="lv-primary" onClick={copy} title="Your changes since the shipped level and your open pins, as a short change list to paste into the chat (a file when it is big)">
+      <RoleMenu />
+      <button className="lv-primary" onClick={copy} title="Your changes since the shipped level and your open pins, as a short change list to paste into the chat (a file when it is big), with what you ask the agent to do and the level's brief">
         {copied ? "Copied" : "Copy for Claude"}
       </button>
       <button className="lv-small" onClick={() => { const c = Rv.ownerChanges(); download(Rv.fileName(c), changesText(c)); }} title="The same as a file (.changes.json)" aria-label="Export changes">
         ⤓
       </button>
+      <GuideButton />
     </div>
   );
 }
@@ -151,7 +157,8 @@ export function ReviewPanel({ onView }: { onView: (v: ViewRef) => void }) {
   const conflicts = rs.filter((r) => !r.out && r.st.state === "conflict").length;
   const label = (v: ViewRef) => (typeof v === "string" ? CISTERN_VIEWS.find((x) => x.id === v)?.label ?? v : v.label);
   return (
-    <section className={"lv-side lv-review" + (open ? " lv-review-open" : "")} aria-label="Review">
+    <section className={"lv-side lv-review" + (open || R.levelProp ? " lv-review-open" : "")} aria-label="Review">
+      <LevelProposalSection onView={onView} />
       {open ? (
         <>
           <h2>
@@ -185,7 +192,7 @@ export function ReviewPanel({ onView }: { onView: (v: ViewRef) => void }) {
           </div>
           {conflicts > 0 && <p className="lv-note">{conflicts} conflict{conflicts === 1 ? "" : "s"}: never applied by Accept all. Ask the agent for a fresh list, or make the change by hand.</p>}
         </>
-      ) : (
+      ) : R.levelProp ? null : (
         <>
           <h2>Review</h2>
           <p className="lv-note">
@@ -194,11 +201,11 @@ export function ReviewPanel({ onView }: { onView: (v: ViewRef) => void }) {
           </p>
         </>
       )}
-      <Pins />
+      <Pins onView={onView} />
     </section>
   );
 }
-function Pins() {
+function Pins({ onView }: { onView: (v: ViewRef) => void }) {
   const pins = R.pins;
   return (
     <>
@@ -215,6 +222,7 @@ function Pins() {
               {p.on ? <button className="lv-ch-what lv-mono" onClick={() => L.piece(p.on!) && L.select(p.on!)}>{p.on}</button> : <span className="lv-mono">{p.at.map(show).join(", ")}</span>}
               {p.by && p.by !== "owner" && <span className="lv-dim">by {p.by}</span>}
               <span className="lv-ch-act">
+                {p.view && <button className="lv-small" onClick={() => onView(pinShot(p.id, p.view!))} title="Look from where the pin was dropped">Look</button>}
                 <button className="lv-small" onClick={() => Rv.setPin(p.id, (q) => void (q.resolved = !q.resolved || undefined))}>{p.resolved ? "Reopen" : "Resolve"}</button>
                 <button className="lv-small" onClick={() => Rv.removePin(p.id)} aria-label={`Delete pin ${pinNo(p.id)}`}>×</button>
               </span>
@@ -283,12 +291,14 @@ export function PlanReview() {
       if (a < area) (area = a), (best = i);
     });
     const b = CISTERN_ROOM.boxes[best];
-    Rv.dropPin([p.x, b ? b.max.y : CISTERN.walk, p.y], best >= 0 ? L.ownerOf(best) : undefined);
+    const at: V3 = [p.x, b ? b.max.y : CISTERN.walk, p.y];
+    Rv.dropPin(at, best >= 0 ? L.ownerOf(best) : undefined, camView(at));
   };
   const rect = (p: BoxPiece, cls: string, key: string) => <rect key={key} className={cls} x={p.min[0]} y={p.min[2]} width={p.max[0] - p.min[0]} height={p.max[2] - p.min[2]} />;
   const mid = (p: BoxPiece): [number, number] => [(p.min[0] + p.max[0]) / 2, (p.min[2] + p.max[2]) / 2];
   return (
     <g className="lv-rv-plan">
+      <LevelProposalPlan />
       {gs.map((g) => {
         const at = g.now ?? g.was;
         if (!at) return null;
@@ -404,7 +414,7 @@ export function ViewReview() {
       const r = dom.getBoundingClientRect();
       ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
       const hit = raycast(ray.ray.origin, ray.ray.direction, 200);
-      if (hit) Rv.dropPin([hit.point.x, hit.point.y, hit.point.z], L.ownerOf(hit.box));
+      if (hit) Rv.dropPin([hit.point.x, hit.point.y, hit.point.z], L.ownerOf(hit.box), camView());
     };
     dom.addEventListener("pointerdown", onDown);
     dom.addEventListener("pointerup", onUp);

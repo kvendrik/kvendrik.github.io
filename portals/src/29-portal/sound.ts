@@ -67,7 +67,7 @@ function* buildHall(c: AudioContext, master: AudioNode): Generator<void, Hall> {
     convolver.buffer = buffer;
     yield;
     const g = c.createGain();
-    g.gain.value = name === roomNow ? SPACES[name].level : 0;
+    g.gain.value = name === roomNow ? SPACES[name].level * wetNow : 0;
     send.connect(g).connect(convolver).connect(tone);
     rooms[name] = g;
   }
@@ -111,14 +111,17 @@ function hallSoon(c: AudioContext, master: AudioNode) {
   return false;
 }
 // Which room's echo every sound goes into (the game sets it as it enters a room); crossfaded over a second.
-export function reverbRoom(name: string) {
+// Studio M5: `wet`, a factor on that echo's level (a level's sound zone says it; 1 as designed).
+let wetNow = 1;
+export function reverbRoom(name: string, wet = 1) {
   const want = name === "cistern" ? "cistern" : "hall";
-  if (want === roomNow) return;
+  if (want === roomNow && wet === wetNow) return;
   roomNow = want;
+  wetNow = wet;
   sound.custom((c) => {
     const h = halls.get(c);
     if (!h) return;
-    for (const [k, g] of Object.entries(h.rooms)) g.gain.setTargetAtTime(k === want ? SPACES[k as keyof typeof SPACES].level : 0, c.currentTime, 0.3);
+    for (const [k, g] of Object.entries(h.rooms)) g.gain.setTargetAtTime(k === want ? SPACES[k as keyof typeof SPACES].level * wet : 0, c.currentTime, 0.3);
   });
 }
 

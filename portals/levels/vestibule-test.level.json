@@ -1,0 +1,67 @@
+{
+  "format": "portals-level",
+  "version": 1,
+  "id": "vestibule-test",
+  "label": "Vestibule test",
+  "style": "cistern",
+  "stage": "Blockout",
+  "note": "A hidden test level for links between levels (LEVELS.md \"Links between levels\"): the Room template with a door loop and a slab at its way in. With ?links=test in the game's address the cistern's way out leads in through its way in, and its way out leads back into the cistern; without it nothing leads here (play it with ?level=vestibule-test).",
+  "budget": { "tris": 200000, "textureMB": 360, "draws": 45, "downloadMB": 45, "note": "A small room: its own budget, lower than the default (src/levels/budget.ts), to show the field." },
+  "grid": { "snap": 0.05, "major": 0.5, "coarse": 1 },
+  "room": {
+    "name": "vestibule-test",
+    "inside": { "min": [-6, -0.5, -5], "max": [6, 5, 5] },
+    "start": { "feet": [0, 0, 3.8], "yaw": 0 },
+    "sun": { "dir": [0.22, 1, 0.34], "colour": "#ffcf96", "intensity": 10, "soft": 0.55 },
+    "fill": { "sky": "#8aa4b4", "ground": "#5a4a36", "intensity": 0.74 },
+    "bounce": { "pos": [0, 2.5, 0], "colour": "#efd9c2", "intensity": 20 },
+    "lamps": [
+      { "id": "lamp-sky-1", "pos": [-1.2, 1.2, -0.2], "colour": "#ffc890", "intensity": 8, "on": "sky-1", "note": "A little warmth off the floor where the sun lands." }
+    ],
+    "sconces": [],
+    "sky": { "low": "#ffd6a2", "high": "#88aedc", "glow": 2 },
+    "shafts": { "colour": "#ffd49a", "strength": 0.95 },
+    "air": { "tint": "#5f6a5c", "amount": 0.055 },
+    "wind": 0.03,
+    "exposure": 1.28,
+    "shadowReach": 20,
+    "beds": [],
+    "trees": [],
+    "openings": [
+      { "id": "sky-1", "axis": 1, "at": 5, "u": [-2.5, -0.5], "v": [-1.5, 0.5], "note": "The hole in the roof: the sun comes down through it." },
+      { "id": "exit", "axis": 2, "at": -5, "u": [-1.3, 1.3], "v": [0, 3.6], "note": "The way out." },
+      { "id": "entry", "axis": 2, "at": 5, "u": [-1.3, 1.3], "v": [0, 3.6], "note": "The way in." }
+    ],
+    "puddles": [
+      [-1.5, -0.5, 1.2]
+    ]
+  },
+  "spots": {
+    "walk": 0,
+    "entry": { "pos": [0, 0, 5], "normal": [0, 0, 1], "width": 2.6, "height": 3.6 },
+    "exit": { "pos": [0, 0, -5], "normal": [0, 0, -1], "width": 2.6, "height": 3.6 }
+  },
+  "views": [
+    { "id": "v-start", "label": "Where you start", "position": [0, 1.62, 3.8], "target": [0, 1.5, -5], "fov": 70 },
+    { "id": "v-over", "label": "From high up", "position": [7.700000000000001, 10.5, 11.9], "target": [0, 0, 0], "fov": 60 }
+  ],
+  "links": [
+    { "id": "door-loop", "kind": "seamless-pair", "top": "exit", "bottom": "entry", "slab": "entry-slab", "note": "Its own loop (its way out leads in through its way in) when no link from the registry is followed; the slab shuts the way in behind you." }
+  ],
+  "triggers": [],
+  "pieces": [
+    { "id": "room-1-floor", "group": "room-1", "kit": "box", "kind": "floor", "min": [-6.6, -0.6, -5.6], "max": [6.6, 0, 5.6] },
+    { "id": "room-1-wall-n-a", "group": "room-1", "kit": "wall", "kind": "wall", "min": [-6.6, 0, -5.6], "max": [-1.3, 5, -5], "floorAt": 0, "params": { "band": 0 } },
+    { "id": "room-1-wall-n-b", "group": "room-1", "kit": "wall", "kind": "wall", "min": [1.3, 0, -5.6], "max": [6.6, 5, -5], "floorAt": 0, "params": { "band": 0 } },
+    { "id": "room-1-wall-n-over", "group": "room-1", "kit": "wall", "kind": "wall", "min": [-1.3, 3.6, -5.6], "max": [1.3, 5, -5], "params": { "band": 0 } },
+    { "id": "room-1-wall-s-a", "group": "room-1", "kit": "wall", "kind": "wall", "min": [-6.6, 0, 5], "max": [-1.3, 5, 5.6], "floorAt": 0, "params": { "band": 0 } },
+    { "id": "room-1-wall-s-b", "group": "room-1", "kit": "wall", "kind": "wall", "min": [1.3, 0, 5], "max": [6.6, 5, 5.6], "floorAt": 0, "params": { "band": 0 } },
+    { "id": "room-1-wall-s-over", "group": "room-1", "kit": "wall", "kind": "wall", "min": [-1.3, 3.6, 5], "max": [1.3, 5, 5.6], "params": { "band": 0 } },
+    { "id": "room-1-wall-w", "group": "room-1", "kit": "wall", "kind": "wall", "min": [-6.6, 0, -5], "max": [-6, 5, 5], "floorAt": 0, "params": { "band": 0 } },
+    { "id": "room-1-wall-e", "group": "room-1", "kit": "wall", "kind": "wall", "min": [6, 0, -5], "max": [6.6, 5, 5], "floorAt": 0, "params": { "band": 0 } },
+    { "id": "room-1-roof", "group": "room-1", "kit": "slab", "kind": "wall", "min": [-6.6, 5, -5.6], "max": [6.6, 5.6, 5.6], "params": { "holes": ["sky-1"] } },
+    { "id": "entry-stair", "group": "doorways", "kit": "stair", "params": { "pos": [0, 0, 5], "normal": [0, 0, 1], "width": 2.6, "height": 3.6, "wall": 0.6, "sill": 1.3, "run": 4.1, "rise": 2.4, "steps": 12, "ground": 16 } },
+    { "id": "exit-stair", "group": "doorways", "kit": "stair", "params": { "pos": [0, 0, -5], "normal": [0, 0, -1], "width": 2.6, "height": 3.6, "wall": 0.6, "sill": 1.3, "run": 4.1, "rise": 2.4, "steps": 12, "ground": 16 } },
+    { "id": "entry-slab", "group": "doorways", "kit": "box", "kind": "hidden", "min": [-1.3, 0, 5.01], "max": [1.3, 3.6, 5.56], "tag": "entryDoor", "note": "The slab that shuts the way in (drawn and moved by cistern.ts, as the cistern's)." }
+  ]
+}

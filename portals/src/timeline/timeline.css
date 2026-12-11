@@ -360,6 +360,8 @@ body.tl-dragging-end, body.tl-dragging-end *, body.tl-dragging-start, body.tl-dr
 .tl-clip { display: inline-flex; }
 .tl-select { height: 32px; max-width: 220px; padding: 0 28px 0 12px; border: 0; border-radius: 8px; background: #1a1a1a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23a6a6a6' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat right 10px center; color: var(--tw-text); font: 500 13px/32px var(--tw-font); appearance: none; -webkit-appearance: none; cursor: pointer; }
 .tl-select:disabled { opacity: 0.5; cursor: default; }
+/* where the clip plays, when in a level (Studio M4) */
+.tl-where { font: 500 12px/32px var(--tw-font); color: #a6a6a6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
 .tl-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* narrower windows: the short names, tighter rows */

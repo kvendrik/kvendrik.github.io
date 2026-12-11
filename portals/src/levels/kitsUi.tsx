@@ -12,6 +12,8 @@ import { moveAttached, moveOpening, nextKitId, refreshSideSpots } from "./kitOps
 import * as L from "./store";
 import { pickItem, subscribeTools, T as Tools } from "./tools";
 import "./kits.css";
+import { levelLook } from "../ours/styles.data";
+import { PropModel } from "./assetDrawer"; // (Studio M3: a prop's model, kind and import record)
 
 const r6 = (v: number) => Math.round(v * 1e6) / 1e6;
 const fmt = (v: number) => String(Math.round(v * 1000) / 1000);
@@ -108,7 +110,7 @@ export function addLamp(at: V3 = L.S.cursor) {
     let n = 1;
     while (ids.has(`lamp-${n}`)) n++;
     id = `lamp-${n}`;
-    l.room.lamps.push({ id, pos: [L.snapTo(at[0]), r6(L.snapTo(at[1]) + 2.5), L.snapTo(at[2])], colour: "#ffc890", intensity: 8 } as Lamp);
+    l.room.lamps.push({ id, pos: [L.snapTo(at[0]), r6(L.snapTo(at[1]) + 2.5), L.snapTo(at[2])], colour: levelLook(l)?.light.lamp.colour ?? "#ffc890", intensity: levelLook(l)?.light.lamp.intensity ?? 8 } as Lamp); // (Studio M5: the style's new lamp)
   });
   pickLamp(id);
 }
@@ -323,7 +325,7 @@ function KitBody({ p }: { p: KitPiece }) {
       <div className="lv-title"><b>{p.id}</b> <span className="lv-dim">{kit.label.toLowerCase()} · {n} box{n === 1 ? "" : "es"}</span></div>
       <p className="lv-note">{kit.about}</p>
       {kit.fields.map((f) => <FieldRow key={f.at} p={p} f={f} level={L.S.level} />)}
-      {p.kit !== "prop" ? <PortalAndDress p={p} /> : <PropOn p={p} />}
+      {p.kit !== "prop" ? <PortalAndDress p={p} /> : (<><PropOn p={p} /><PropModel p={p} /></>)}
       {p.note && <p className="lv-why">{p.note}</p>}
       {c === "added" && <p className="lv-was lv-was-add">Added: not in the shipped level.</p>}
       {c && c !== "added" && <p className="lv-was">Changed from the shipped level (its old place dashed on the plan).</p>}

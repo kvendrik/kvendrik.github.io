@@ -76,6 +76,14 @@
   flex: 0 1 auto;
   max-height: 34%;
 }
+/* … and the models drawer makes way, so the review keeps at least two fifths */
+.lv-right > .lv-review.lv-review-open {
+  min-height: 40%;
+}
+.lv-right:has(.lv-review-open) > .lv-hook-panel:has(> .ad-drawer) {
+  flex: 0 1 auto;
+  max-height: 15%;
+}
 .lv-rv-actions {
   position: sticky;
   bottom: -24px;
@@ -320,4 +328,104 @@ p.lv-ch-conflict {
   .lv-right > .lv-review {
     max-height: none;
   }
+}
+
+/* ---- Studio M7: the role menu, a whole-level proposal, its route on the plan */
+.lv-role {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.lv-role select {
+  max-width: 128px;
+}
+.lv-menu-head {
+  margin: 8px 8px 2px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.lv-lp h3,
+.lv-plan h3 {
+  margin: 10px 0 4px;
+  font: 600 11px/16px var(--tw-font);
+  color: var(--tw-text-2);
+}
+.lv-lp-brief {
+  margin: 6px 0;
+  padding: 4px 10px;
+  border-left: 2px solid var(--lv-pin);
+  color: var(--tw-text);
+}
+.lv-lp-brief p {
+  margin: 0;
+}
+.lv-lp-intent,
+.lv-lp-short,
+.lv-plan-intent {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.lv-lp-intent li,
+.lv-lp-short li,
+.lv-plan-intent li {
+  padding: 2px 0;
+}
+.lv-lp .lv-good,
+.lv-plan .lv-good {
+  color: var(--lv-good);
+}
+.lv-lp .lv-bad,
+.lv-plan .lv-bad {
+  color: var(--lv-bad);
+}
+.lv-lp-tick {
+  display: inline-block;
+  width: 1.2em;
+  font-weight: 700;
+}
+.lv-lp-show {
+  margin-left: 6px;
+  white-space: nowrap;
+}
+.lv-plan-field {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0;
+}
+.lv-plan-field span {
+  color: var(--tw-text-2);
+  font-size: 11px;
+}
+.lv-plan-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  font: 400 12px/18px var(--tw-font);
+  background: #0f0f0f;
+  color: var(--tw-text);
+  border: 1px solid var(--tw-line);
+  border-radius: 6px;
+  padding: 4px 6px;
+}
+.lv-plan-intent .lv-small {
+  margin-left: 4px;
+}
+/* on the plan, in metres */
+.lv-lp-route {
+  fill: none;
+  stroke: var(--lv-pin);
+  stroke-width: 0.1;
+  stroke-dasharray: 0.3 0.18;
+  stroke-linejoin: round;
+}
+.lv-lp-aim {
+  stroke: var(--lv-pin);
+  stroke-opacity: 0.5;
+  stroke-width: 0.05;
+}
+.lv-lp-shot {
+  fill: none;
+  stroke: var(--lv-pin);
+  stroke-width: 0.1;
 }

@@ -7,7 +7,8 @@
 // changes nothing; `LIVE.level` is the level the props and dressing read (the shipped file, or the page's copy).
 import cisternLevel from "../../levels/cistern.level.json";
 import { CISTERN, CISTERN_ROOM, LEVEL_SPECIALS } from "../29-portal/world";
-import { boxesOf, roomFromLevel, type LevelFile, type SpecialPiece } from "./level";
+import { boxesOf, lookOwn, roomFromLevel, type LevelFile, type SpecialPiece } from "./level";
+import { setRoomLook } from "./styles.data";
 import type { KitPiece } from "./kits";
 import { sideLayout, sideParams, sunSlope } from "./sideChamberKit";
 
@@ -100,6 +101,7 @@ export function fillRoom(level: LevelFile) {
   to.name = r.name;
   to.label = r.label;
   to.style = r.style;
+  setRoomLook(to, level.style, lookOwn(level)); // Studio M5: its style's look, with its own over it (styles.data.ts)
   to.boxes.splice(0, to.boxes.length, ...r.boxes);
   to.sun.dir.copy(r.sun.dir);
   Object.assign(to.sun, { colour: r.sun.colour, intensity: r.sun.intensity, soft: r.sun.soft });

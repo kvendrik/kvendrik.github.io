@@ -30,6 +30,39 @@
       "viewer": {
         "group": "Statues and carvings",
         "kind": "gltf"
+      },
+      "import": {
+        "collision": "box",
+        "portals": false,
+        "class": "hero",
+        "budget": {
+          "tris": 40000,
+          "tex": 2048,
+          "bytes": 5000000
+        },
+        "accept": {
+          "bad-origin": "exported about 42 m from its origin; not placed in the game (an earlier cistern's), kept for the Models page; the viewer and the props stand a model by its computed pivot"
+        },
+        "height": 2.0899,
+        "size": [
+          1.3689,
+          2.0899,
+          1.05
+        ],
+        "pivot": [
+          0.1009,
+          -29.7583,
+          30.517
+        ],
+        "origin": 42.625,
+        "stats": {
+          "tris": 30010,
+          "verts": 22950,
+          "meshes": 1,
+          "tex": 1024,
+          "bytes": 2979695
+        },
+        "thumb": "assets/thumbs/apollo.png"
       }
     },
     {
@@ -57,9 +90,42 @@
       "note": "Earlier versions of the cistern (not placed now).",
       "viewer": {
         "group": "Statues and carvings",
-        "kind": "gltf",
+        "kind": "gltf"
+      },
+      "import": {
         "scale": 0.25,
-        "scaleNote": "about life size"
+        "scaleNote": "about life size",
+        "collision": "box",
+        "portals": false,
+        "class": "hero",
+        "budget": {
+          "tris": 40000,
+          "tex": 2048,
+          "bytes": 5000000
+        },
+        "accept": {
+          "budget-tris": "not placed in the game (an earlier cistern's), kept for the Models page"
+        },
+        "height": 1.0527,
+        "size": [
+          0.8035,
+          1.0527,
+          0.4339
+        ],
+        "pivot": [
+          0.3636,
+          -5.8263,
+          -1.4018
+        ],
+        "origin": 1.501,
+        "stats": {
+          "tris": 44626,
+          "verts": 24895,
+          "meshes": 1,
+          "tex": 1024,
+          "bytes": 1658894
+        },
+        "thumb": "assets/thumbs/torso.png"
       }
     },
     {
@@ -87,12 +153,42 @@
       "viewer": {
         "group": "Statues and carvings",
         "kind": "gltf",
-        "scale": 0.5,
-        "scaleNote": "about 3 m, as in the stair hall",
         "view": [
           -60,
           12
         ]
+      },
+      "import": {
+        "scale": 0.5,
+        "scaleNote": "about 3 m, as in the stair hall",
+        "collision": "box",
+        "portals": false,
+        "class": "hero",
+        "budget": {
+          "tris": 40000,
+          "tex": 2048,
+          "bytes": 5000000
+        },
+        "height": 2.9663,
+        "size": [
+          1.5416,
+          2.9663,
+          2.9996
+        ],
+        "pivot": [
+          -0.0004,
+          -2.9666,
+          0.0001
+        ],
+        "origin": 1.483,
+        "stats": {
+          "tris": 34747,
+          "verts": 29524,
+          "meshes": 2,
+          "tex": 1024,
+          "bytes": 1329810
+        },
+        "thumb": "assets/thumbs/olmec.png"
       }
     },
     {
@@ -119,9 +215,39 @@
       "note": "Tried as the cistern's fountain heads (not placed now).",
       "viewer": {
         "group": "Statues and carvings",
-        "kind": "gltf",
+        "kind": "gltf"
+      },
+      "import": {
         "scale": 0.001,
-        "scaleNote": "file in millimetres"
+        "scaleNote": "file in millimetres",
+        "collision": "box",
+        "portals": false,
+        "class": "room",
+        "budget": {
+          "tris": 20000,
+          "tex": 1024,
+          "bytes": 5000000
+        },
+        "height": 0.7658,
+        "size": [
+          0.6692,
+          0.7658,
+          0.3339
+        ],
+        "pivot": [
+          0.0478,
+          -382.7567,
+          -73.2117
+        ],
+        "origin": 0.39,
+        "stats": {
+          "tris": 18014,
+          "verts": 17608,
+          "meshes": 1,
+          "tex": 512,
+          "bytes": 1861788
+        },
+        "thumb": "assets/thumbs/tlaloc.png"
       }
     },
     {
@@ -149,6 +275,36 @@
       "viewer": {
         "group": "Statues and carvings",
         "kind": "gltf"
+      },
+      "import": {
+        "collision": "box",
+        "portals": false,
+        "class": "room",
+        "budget": {
+          "tris": 20000,
+          "tex": 1024,
+          "bytes": 5000000
+        },
+        "height": 0.4364,
+        "size": [
+          0.3208,
+          0.4364,
+          0.2066
+        ],
+        "pivot": [
+          -0.0018,
+          0,
+          0
+        ],
+        "origin": 0.002,
+        "stats": {
+          "tris": 18884,
+          "verts": 10597,
+          "meshes": 1,
+          "tex": 512,
+          "bytes": 869672
+        },
+        "thumb": "assets/thumbs/lion.png"
       }
     },
     {
@@ -175,9 +331,39 @@
       "note": "Cistern and stair hall: the jars in the aisles, on the gallery and the shrine, 0.40 to 0.66 m tall (aged and broken in the game).",
       "viewer": {
         "group": "Props",
-        "kind": "gltf",
+        "kind": "gltf"
+      },
+      "import": {
         "scale": 1.36,
-        "scaleNote": "0.60 m, like the game's jars"
+        "scaleNote": "0.60 m, like the game's jars",
+        "collision": "box",
+        "portals": false,
+        "class": "room",
+        "budget": {
+          "tris": 20000,
+          "tex": 1024,
+          "bytes": 5000000
+        },
+        "height": 0.5978,
+        "size": [
+          0.3468,
+          0.5978,
+          0.3468
+        ],
+        "pivot": [
+          0,
+          -0.0001,
+          0
+        ],
+        "origin": 0,
+        "stats": {
+          "tris": 9408,
+          "verts": 5024,
+          "meshes": 1,
+          "tex": 512,
+          "bytes": 424012
+        },
+        "thumb": "assets/thumbs/vase.png"
       }
     },
     {
@@ -206,12 +392,65 @@
       "viewer": {
         "group": "Props",
         "kind": "gltf",
-        "scale": 0.159,
-        "scaleNote": "the tallest 2.1 m, as in the cistern",
         "view": [
           20,
           14
         ]
+      },
+      "import": {
+        "scale": 0.159,
+        "scaleNote": "the tallest 2.1 m, as in the cistern",
+        "set": true,
+        "collision": "box",
+        "portals": false,
+        "class": "room",
+        "budget": {
+          "tris": 20000,
+          "tex": 1024,
+          "bytes": 5000000
+        },
+        "height": 2.0888,
+        "size": [
+          3.3208,
+          2.0963,
+          0.4074
+        ],
+        "pivot": [
+          -9.1687,
+          -0.2379,
+          -0.0074
+        ],
+        "origin": 1.458,
+        "parts": [
+          [
+            0.3763,
+            2.0888,
+            0.3664
+          ],
+          [
+            0.3747,
+            2.0799,
+            0.3845
+          ],
+          [
+            0.4054,
+            1.6834,
+            0.4041
+          ],
+          [
+            0.3443,
+            1.2585,
+            0.3391
+          ]
+        ],
+        "stats": {
+          "tris": 4664,
+          "verts": 2624,
+          "meshes": 4,
+          "tex": 512,
+          "bytes": 862311
+        },
+        "thumb": "assets/thumbs/columns.png"
       }
     },
     {
@@ -239,9 +478,39 @@
       "note": "Earlier versions of the cistern (not placed now).",
       "viewer": {
         "group": "Props",
-        "kind": "gltf",
+        "kind": "gltf"
+      },
+      "import": {
         "scale": 0.01,
-        "scaleNote": "file in centimetres"
+        "scaleNote": "file in centimetres",
+        "collision": "box",
+        "portals": false,
+        "class": "room",
+        "budget": {
+          "tris": 20000,
+          "tex": 1024,
+          "bytes": 5000000
+        },
+        "height": 0.9071,
+        "size": [
+          1.0579,
+          0.9071,
+          1.0242
+        ],
+        "pivot": [
+          0.0071,
+          0.3884,
+          0.0322
+        ],
+        "origin": 0.004,
+        "stats": {
+          "tris": 1180,
+          "verts": 1325,
+          "meshes": 1,
+          "tex": 512,
+          "bytes": 417767
+        },
+        "thumb": "assets/thumbs/brazier.png"
       }
     },
     {
@@ -269,16 +538,49 @@
       "viewer": {
         "group": "In the hand",
         "kind": "knife",
-        "rot": [
-          0,
-          0,
-          1.5707963267948966
-        ],
         "view": [
           30,
           34
         ],
         "aim": 0.12
+      },
+      "import": {
+        "rot": [
+          0,
+          0,
+          1.5707963267948966
+        ],
+        "collision": "none",
+        "portals": false,
+        "class": "hero",
+        "budget": {
+          "tris": 40000,
+          "tex": 2048,
+          "bytes": 5000000
+        },
+        "accept": {
+          "validator": "196 zero-length normals at degenerate vertices, from knifestyle/build.py (the knife's look is knifeStyle.ts's); normalise or drop them in the builder when it is next run",
+          "budget-tris": "the hero in the hand, built in code to be seen at 20-40 cm (MODELS-SKILL.md §4)"
+        },
+        "height": 0.0234,
+        "size": [
+          0.2955,
+          0.0234,
+          0.0432
+        ],
+        "pivot": [
+          -0.0783,
+          -0.0117,
+          0.0034
+        ],
+        "origin": 0.079,
+        "stats": {
+          "tris": 67808,
+          "verts": 36432,
+          "meshes": 1,
+          "tex": 1024,
+          "bytes": 4420674
+        }
       }
     },
     {
@@ -306,6 +608,13 @@
       "viewer": {
         "group": "In the hand",
         "kind": "gltf",
+        "view": [
+          30,
+          34
+        ],
+        "aim": 0.12
+      },
+      "import": {
         "scale": 0.2165,
         "scaleNote": "0.30 m, the game's knife",
         "rot": [
@@ -313,11 +622,34 @@
           0,
           1.5707963267948966
         ],
-        "view": [
-          30,
-          34
+        "collision": "none",
+        "portals": false,
+        "class": "hero",
+        "budget": {
+          "tris": 40000,
+          "tex": 2048,
+          "bytes": 5000000
+        },
+        "height": 0.0346,
+        "size": [
+          0.3001,
+          0.0346,
+          0.0869
         ],
-        "aim": 0.12
+        "pivot": [
+          -0.5644,
+          -0.08,
+          -0.0186
+        ],
+        "origin": 0.123,
+        "stats": {
+          "tris": 3010,
+          "verts": 3202,
+          "meshes": 1,
+          "tex": 1024,
+          "bytes": 2843653
+        },
+        "thumb": "assets/thumbs/knife-scan.png"
       }
     },
     {
@@ -344,16 +676,46 @@
       "viewer": {
         "group": "In the hand",
         "kind": "gltf",
-        "rot": [
-          -1.5707963267948966,
-          0,
-          0
-        ],
         "view": [
           30,
           34
         ],
         "aim": 0.12
+      },
+      "import": {
+        "rot": [
+          -1.5707963267948966,
+          0,
+          0
+        ],
+        "collision": "none",
+        "portals": false,
+        "class": "hero",
+        "budget": {
+          "tris": 40000,
+          "tex": 2048,
+          "bytes": 5000000
+        },
+        "height": 0.025,
+        "size": [
+          0.1201,
+          0.025,
+          0.3489
+        ],
+        "pivot": [
+          0.0199,
+          -0.0125,
+          -0.0958
+        ],
+        "origin": 0.099,
+        "stats": {
+          "tris": 6290,
+          "verts": 3887,
+          "meshes": 2,
+          "tex": 512,
+          "bytes": 473662
+        },
+        "thumb": "assets/thumbs/dagger.png"
       }
     },
     {
@@ -382,6 +744,11 @@
           18,
           24
         ]
+      },
+      "import": {
+        "collision": "none",
+        "portals": false,
+        "note": "made in code (src/ours/hands.js): nothing to measure"
       }
     },
     {
@@ -405,7 +772,41 @@
         "dressing"
       ],
       "credits": "models",
-      "note": "The moss along the walls' and piers' feet, on the ledges, the deck and the block, and round the sunlit patches (cisternMoss.ts)."
+      "note": "The moss along the walls' and piers' feet, on the ledges, the deck and the block, and round the sunlit patches (cisternMoss.ts).",
+      "viewer": {
+        "group": "Dressing",
+        "kind": "gltf"
+      },
+      "import": {
+        "collision": "none",
+        "portals": false,
+        "class": "background",
+        "budget": {
+          "tris": 5000,
+          "tex": 1024,
+          "bytes": 5000000
+        },
+        "height": 0.1768,
+        "size": [
+          0.9588,
+          0.1768,
+          0.9588
+        ],
+        "pivot": [
+          0.0309,
+          -0.028,
+          0.0045
+        ],
+        "origin": 0.042,
+        "stats": {
+          "tris": 1459,
+          "verts": 1093,
+          "meshes": 1,
+          "tex": 1024,
+          "bytes": 1681270
+        },
+        "thumb": "assets/thumbs/ground-moss.png"
+      }
     },
     {
       "id": "model:fallen-stone",
@@ -428,7 +829,43 @@
         "prop"
       ],
       "credits": "models",
-      "note": "Stones fallen from the roof, scaled up (the level's stone props)."
+      "note": "Stones fallen from the roof, scaled up (the level's stone props).",
+      "viewer": {
+        "group": "Props",
+        "kind": "gltf"
+      },
+      "import": {
+        "scale": 5,
+        "scaleNote": "about 0.6 m across; the cistern places it 0.3-1.05 m across",
+        "collision": "box",
+        "portals": false,
+        "class": "room",
+        "budget": {
+          "tris": 20000,
+          "tex": 1024,
+          "bytes": 5000000
+        },
+        "height": 0.6502,
+        "size": [
+          0.6053,
+          0.6502,
+          0.7175
+        ],
+        "pivot": [
+          0,
+          -0.065,
+          0
+        ],
+        "origin": 0.325,
+        "stats": {
+          "tris": 5000,
+          "verts": 2642,
+          "meshes": 1,
+          "tex": 512,
+          "bytes": 334313
+        },
+        "thumb": "assets/thumbs/fallen-stone.png"
+      }
     },
     {
       "id": "model:beech-fern",
@@ -451,7 +888,41 @@
         "dressing"
       ],
       "credits": "models",
-      "note": "Ferns near the light (cisternMoss.ts)."
+      "note": "Ferns near the light (cisternMoss.ts).",
+      "viewer": {
+        "group": "Dressing",
+        "kind": "gltf"
+      },
+      "import": {
+        "collision": "none",
+        "portals": false,
+        "class": "background",
+        "budget": {
+          "tris": 5000,
+          "tex": 1024,
+          "bytes": 5000000
+        },
+        "height": 0.5222,
+        "size": [
+          0.9786,
+          0.5222,
+          0.8895
+        ],
+        "pivot": [
+          -0.051,
+          -0.0283,
+          -0.0057
+        ],
+        "origin": 0.059,
+        "stats": {
+          "tris": 4013,
+          "verts": 2901,
+          "meshes": 1,
+          "tex": 1024,
+          "bytes": 1479755
+        },
+        "thumb": "assets/thumbs/beech-fern.png"
+      }
     },
     {
       "id": "model:dressing-fern",
@@ -474,7 +945,59 @@
         "dressing"
       ],
       "credits": "models",
-      "note": "Ferns round the sun patches. (envprops.ts)"
+      "note": "Ferns round the sun patches. (envprops.ts)",
+      "viewer": {
+        "group": "Dressing",
+        "kind": "gltf"
+      },
+      "import": {
+        "set": true,
+        "collision": "none",
+        "portals": false,
+        "class": "background",
+        "budget": {
+          "tris": 5000,
+          "tex": 1024,
+          "bytes": 5000000
+        },
+        "height": 0.3399,
+        "size": [
+          0.6321,
+          0.3409,
+          0.8237
+        ],
+        "pivot": [
+          -0.0482,
+          -0.0816,
+          0.2262
+        ],
+        "origin": 0.245,
+        "parts": [
+          [
+            0.6321,
+            0.3399,
+            0.7847
+          ],
+          [
+            0.5937,
+            0.326,
+            0.643
+          ],
+          [
+            0.132,
+            0.2236,
+            0.1133
+          ]
+        ],
+        "stats": {
+          "tris": 1248,
+          "verts": 1014,
+          "meshes": 3,
+          "tex": 512,
+          "bytes": 1300702
+        },
+        "thumb": "assets/thumbs/dressing-fern.png"
+      }
     },
     {
       "id": "model:dressing-ferngrass",
@@ -497,7 +1020,43 @@
         "dressing"
       ],
       "credits": "models",
-      "note": "Fern-grass clumps in the gardens. (envprops.ts)"
+      "note": "Fern-grass clumps in the gardens. (envprops.ts)",
+      "viewer": {
+        "group": "Dressing",
+        "kind": "gltf"
+      },
+      "import": {
+        "scale": 4,
+        "scaleNote": "about 0.35 m across; the dressing places it 0.25-0.6 m across",
+        "collision": "none",
+        "portals": false,
+        "class": "background",
+        "budget": {
+          "tris": 5000,
+          "tex": 1024,
+          "bytes": 5000000
+        },
+        "height": 0.1114,
+        "size": [
+          0.318,
+          0.1114,
+          0.3422
+        ],
+        "pivot": [
+          0.0193,
+          -0.0089,
+          -0.0112
+        ],
+        "origin": 0.096,
+        "stats": {
+          "tris": 2128,
+          "verts": 2108,
+          "meshes": 1,
+          "tex": 512,
+          "bytes": 438991
+        },
+        "thumb": "assets/thumbs/dressing-ferngrass.png"
+      }
     },
     {
       "id": "model:dressing-groundmoss",
@@ -520,7 +1079,44 @@
         "dressing"
       ],
       "credits": "models",
-      "note": "Moss cushions in the gardens. (envprops.ts)"
+      "note": "Moss cushions in the gardens. (envprops.ts)",
+      "viewer": {
+        "group": "Dressing",
+        "kind": "gltf"
+      },
+      "import": {
+        "collision": "none",
+        "portals": false,
+        "class": "background",
+        "budget": {
+          "tris": 5000,
+          "tex": 1024,
+          "bytes": 5000000
+        },
+        "accept": {
+          "budget-tris": "scattered by the cistern's dressing code (envprops.ts); decimate when next touched"
+        },
+        "height": 0.1768,
+        "size": [
+          0.9588,
+          0.1768,
+          0.9588
+        ],
+        "pivot": [
+          0.0309,
+          -0.028,
+          0.0045
+        ],
+        "origin": 0.042,
+        "stats": {
+          "tris": 9770,
+          "verts": 5593,
+          "meshes": 1,
+          "tex": 512,
+          "bytes": 877628
+        },
+        "thumb": "assets/thumbs/dressing-groundmoss.png"
+      }
     },
     {
       "id": "model:dressing-ivy",
@@ -543,7 +1139,43 @@
         "dressing"
       ],
       "credits": "models",
-      "note": "Ivy hanging from the holes' rims. (envprops.ts)"
+      "note": "Ivy hanging from the holes' rims. (envprops.ts)",
+      "viewer": {
+        "group": "Dressing",
+        "kind": "gltf"
+      },
+      "import": {
+        "scale": 0.01,
+        "scaleNote": "file in centimetres",
+        "collision": "none",
+        "portals": false,
+        "class": "background",
+        "budget": {
+          "tris": 5000,
+          "tex": 1024,
+          "bytes": 5000000
+        },
+        "height": 2.3545,
+        "size": [
+          2,
+          2.3545,
+          0.6787
+        ],
+        "pivot": [
+          0,
+          -214.4747,
+          -3.4943
+        ],
+        "origin": 2.145,
+        "stats": {
+          "tris": 1044,
+          "verts": 1564,
+          "meshes": 2,
+          "tex": 512,
+          "bytes": 995969
+        },
+        "thumb": "assets/thumbs/dressing-ivy.png"
+      }
     },
     {
       "id": "model:dressing-mossrock",
@@ -566,7 +1198,46 @@
         "dressing"
       ],
       "credits": "models",
-      "note": "Mossy fallen blocks in the rubble. (envprops.ts)"
+      "note": "Mossy fallen blocks in the rubble. (envprops.ts)",
+      "viewer": {
+        "group": "Dressing",
+        "kind": "gltf"
+      },
+      "import": {
+        "scale": 0.2,
+        "scaleNote": "about 0.6 m across; the dressing places it 0.3-0.6 m across",
+        "collision": "box",
+        "portals": false,
+        "class": "background",
+        "budget": {
+          "tris": 5000,
+          "tex": 1024,
+          "bytes": 5000000
+        },
+        "accept": {
+          "budget-tris": "scattered by the cistern's dressing code (envprops.ts); decimate when next touched"
+        },
+        "height": 0.3524,
+        "size": [
+          0.575,
+          0.3524,
+          0.334
+        ],
+        "pivot": [
+          0.0463,
+          -0.8494,
+          -6.3375
+        ],
+        "origin": 1.279,
+        "stats": {
+          "tris": 7928,
+          "verts": 4189,
+          "meshes": 1,
+          "tex": 1024,
+          "bytes": 634353
+        },
+        "thumb": "assets/thumbs/dressing-mossrock.png"
+      }
     },
     {
       "id": "model:dressing-rocks",
@@ -589,7 +1260,106 @@
         "dressing"
       ],
       "credits": "models",
-      "note": "Rubble and chips (14 of its rocks). (envprops.ts)"
+      "note": "Rubble and chips (14 of its rocks). (envprops.ts)",
+      "viewer": {
+        "group": "Dressing",
+        "kind": "gltf"
+      },
+      "import": {
+        "scale": 0.003,
+        "scaleNote": "each rock about 0.3 m; the dressing places them 0.1-0.4 m across",
+        "set": true,
+        "collision": "box",
+        "portals": false,
+        "class": "background",
+        "budget": {
+          "tris": 5000,
+          "tex": 1024,
+          "bytes": 5000000
+        },
+        "height": 0.2966,
+        "size": [
+          4.1728,
+          0.3273,
+          0.5847
+        ],
+        "pivot": [
+          824.2741,
+          -54.5733,
+          746.3844
+        ],
+        "origin": 3.34,
+        "parts": [
+          [
+            0.2848,
+            0.2966,
+            0.2398
+          ],
+          [
+            0.2867,
+            0.2931,
+            0.2102
+          ],
+          [
+            0.2955,
+            0.2563,
+            0.2153
+          ],
+          [
+            0.2938,
+            0.2548,
+            0.2031
+          ],
+          [
+            0.297,
+            0.2473,
+            0.2165
+          ],
+          [
+            0.295,
+            0.2378,
+            0.1725
+          ],
+          [
+            0.2931,
+            0.2372,
+            0.221
+          ],
+          [
+            0.2984,
+            0.2039,
+            0.204
+          ],
+          [
+            0.2981,
+            0.2014,
+            0.2072
+          ],
+          [
+            0.2818,
+            0.1906,
+            0.1864
+          ],
+          [
+            0.2976,
+            0.1898,
+            0.155
+          ],
+          [
+            0.2924,
+            0.1875,
+            0.1797
+          ]
+        ],
+        "stats": {
+          "tris": 2100,
+          "verts": 1958,
+          "meshes": 14,
+          "tex": 256,
+          "bytes": 1640412
+        },
+        "thumb": "assets/thumbs/dressing-rocks.png"
+      }
     },
     {
       "id": "model:dressing-sticks",
@@ -612,7 +1382,86 @@
         "dressing"
       ],
       "credits": "models",
-      "note": "Twigs (8 of its sticks). (envprops.ts)"
+      "note": "Twigs (8 of its sticks). (envprops.ts)",
+      "viewer": {
+        "group": "Dressing",
+        "kind": "gltf"
+      },
+      "import": {
+        "scale": 0.2,
+        "scaleNote": "each stick about 0.25 m; the dressing places them 0.14-0.32 m across",
+        "set": true,
+        "collision": "none",
+        "portals": false,
+        "class": "background",
+        "budget": {
+          "tris": 5000,
+          "tex": 1024,
+          "bytes": 5000000
+        },
+        "height": 0.0346,
+        "size": [
+          0.666,
+          0.0365,
+          0.4953
+        ],
+        "pivot": [
+          -779.8851,
+          -0.0931,
+          121.021
+        ],
+        "origin": 157.844,
+        "parts": [
+          [
+            0.0755,
+            0.0346,
+            0.2486
+          ],
+          [
+            0.0377,
+            0.0335,
+            0.2528
+          ],
+          [
+            0.0332,
+            0.032,
+            0.2086
+          ],
+          [
+            0.025,
+            0.0299,
+            0.174
+          ],
+          [
+            0.0296,
+            0.0282,
+            0.1949
+          ],
+          [
+            0.0231,
+            0.0251,
+            0.1661
+          ],
+          [
+            0.0251,
+            0.0238,
+            0.2158
+          ],
+          [
+            0.0213,
+            0.0201,
+            0.1669
+          ]
+        ],
+        "stats": {
+          "tris": 1200,
+          "verts": 1226,
+          "meshes": 8,
+          "tex": 256,
+          "bytes": 618480
+        },
+        "thumb": "assets/thumbs/dressing-sticks.png"
+      }
     },
     {
       "id": "model:rigged-hand",
@@ -635,7 +1484,40 @@
         "not-placed"
       ],
       "credits": "none",
-      "note": "Not published (release/exclude.json): the procedural hands are the game's. Its Sketchfab address is not in the notes."
+      "note": "Not published (release/exclude.json): the procedural hands are the game's. Its Sketchfab address is not in the notes.",
+      "import": {
+        "collision": "none",
+        "portals": false,
+        "class": "hero",
+        "budget": {
+          "tris": 40000,
+          "tex": 2048,
+          "bytes": 5000000
+        },
+        "accept": {
+          "validator": "not shipped (release/exclude.json): the scanned rig from the hands trial, kept in the source only",
+          "budget-bytes": "not shipped (release/exclude.json)"
+        },
+        "height": 1.48,
+        "size": [
+          0.6051,
+          1.48,
+          2.1509
+        ],
+        "pivot": [
+          -0.0774,
+          -0.4064,
+          -1.213
+        ],
+        "origin": 1.282,
+        "stats": {
+          "tris": 28994,
+          "verts": 16330,
+          "meshes": 1,
+          "tex": 2048,
+          "bytes": 5065843
+        }
+      }
     },
     {
       "id": "tex:dirty-concrete",
@@ -949,6 +1831,44 @@
       ],
       "credits": "none",
       "note": "The picture on the phone notice (out/index.html #phone): a view of the cistern from the game. Its licence is not written down anywhere."
+    },
+    {
+      "id": "image:model-thumbs",
+      "kind": "image",
+      "label": "Model thumbnails",
+      "files": [
+        "assets/thumbs/apollo.png",
+        "assets/thumbs/beech-fern.png",
+        "assets/thumbs/brazier.png",
+        "assets/thumbs/columns.png",
+        "assets/thumbs/dagger.png",
+        "assets/thumbs/dressing-fern.png",
+        "assets/thumbs/dressing-ferngrass.png",
+        "assets/thumbs/dressing-groundmoss.png",
+        "assets/thumbs/dressing-ivy.png",
+        "assets/thumbs/dressing-mossrock.png",
+        "assets/thumbs/dressing-rocks.png",
+        "assets/thumbs/dressing-sticks.png",
+        "assets/thumbs/fallen-stone.png",
+        "assets/thumbs/ground-moss.png",
+        "assets/thumbs/knife-scan.png",
+        "assets/thumbs/lion.png",
+        "assets/thumbs/olmec.png",
+        "assets/thumbs/tlaloc.png",
+        "assets/thumbs/torso.png",
+        "assets/thumbs/vase.png"
+      ],
+      "source": {
+        "site": "own",
+        "licence": "LicenseRef-each-model",
+        "note": "Renders of the models, each under its own model's licence and credit (credits.md, Models)."
+      },
+      "tags": [
+        "thumbs",
+        "models"
+      ],
+      "credits": "none",
+      "note": "Each model in the Models page's grey studio, 256 px (tools/thumbs.js): the Levels page's asset drawer."
     },
     {
       "id": "font:inter",

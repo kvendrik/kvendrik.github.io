@@ -53,6 +53,8 @@ import { cisternMoss, mossField } from "../ours/cisternMoss";
 import { cisternProps, cisternTextures, doorway, ENTRY_DOOR, entryDoor, entryDustMesh, forgetCisternTextures, SHADOW_ONLY_LAYER, shadowBlockers, type CisternTextures } from "./cistern";
 import { levelHas, livePuddles } from "../ours/levelLive";
 import { CISTERN, FLAG_ROW, inPool, inStairPool, ROOMS, roomsBuilt, STAIRHALL, styleOf, type Box, type Kind, type Room, type RoomName } from "./world";
+import { lookOf } from "../ours/styles.data"; // Studio M5: the style as data (its light, water, dust, sky)
+import { onStyle } from "../ours/styleLive"; // Studio M5: a style tuned live sets the lights again
 import { asRoomShape, buildStairhall, stairDoor, stairhallProps } from "./stairhall";
 import { chamberCarvings, chamberGeometry } from "./sideChamber";
 import { wakeSlope } from "../ours/wakes";
@@ -354,10 +356,10 @@ function weathered(r: Room, tex: Textures, ground: Ground, colour: any, roughnes
       const at = (v: any, k: number) => (k === 0 ? v.x : k === 1 ? v.y : v.z) as any;
       // Port: the temples' holes in the roof are seen softened in their water, a bright sky disc fading at its edges
       // (rippled by the drops), not a hard white rectangle; the other rooms' are as they were.
-      const soft = styleOf(r) === "cistern" || r.name === "stairhall" ? 0.35 : 0;
+      const soft = lookOf(r)?.water.holeSoft ?? (r.name === "stairhall" ? 0.35 : 0); // (Studio M5: the style's, data/styles)
       const edge = (lo: number, x: any, hi: number) => (soft ? smoothstep(lo - soft * 0.2, lo + soft, x).mul(float(1).sub(smoothstep(hi - soft, hi + soft * 0.2, x))) : step(lo, x).mul(step(x, hi))) as any;
       // Port: and in the cistern a hole in the roof is a round bright disc of sky, soft-edged, not the hole's hard square.
-      const disc = styleOf(r) === "cistern" && o.axis === 1;
+      const disc = !!lookOf(r)?.water.holeDisc && o.axis === 1;
       const half = Math.min(o.u[1] - o.u[0], o.v[1] - o.v[0]) / 2;
       const round = disc ? (float(1).sub(smoothstep(0, half * 1.3, vec2(at(hit, ua).sub((o.u[0] + o.u[1]) / 2), at(hit, va).sub((o.v[0] + o.v[1]) / 2)).length())) as any) : null;
       const inside = (round ?? edge(o.u[0], at(hit, ua), o.u[1]).mul(edge(o.v[0], at(hit, va), o.v[1]))).mul(float(1).sub(smoothstep(0.03, 0.12, abs(at(hit, o.axis).sub(o.at))))) as any;
@@ -365,7 +367,8 @@ function weathered(r: Room, tex: Textures, ground: Ground, colour: any, roughnes
     }
     // (Port: the cistern's a warm, dimmer sky: bright in the dark water, not a white tile.)
     // (Playtest 8: still read as a glowing orb lying in a puddle, under the bloom. Dimmer: a pale smudge of sky.)
-    env = mix(env, styleOf(r) === "cistern" ? sky.mul(vec3(0.17, 0.165, 0.15)) : r.name === "stairhall" ? sky.mul(0.55) : sky, open.clamp(0, 1));
+    const holeSky = lookOf(r)?.water.holeSky; // (Studio M5: the style's; the cistern's 0.17, 0.165, 0.15)
+    env = mix(env, holeSky ? sky.mul(vec3(holeSky.r, holeSky.g, holeSky.b)) : r.name === "stairhall" ? sky.mul(0.55) : sky, open.clamp(0, 1));
     for (const l of pool.lamps) {
       const to = vec3(l.at.x, l.at.y, l.at.z).sub(p) as any;
       const ahead = dot(to, R).max(0) as any;
@@ -404,7 +407,7 @@ function weathered(r: Room, tex: Textures, ground: Ground, colour: any, roughnes
       .mul(float(1).sub(damp.mul(0.35)))
       .mul(float(1).sub(puddle.mul(0.45))) as any,
     // (Port, the opening: the cistern's puddles a little less sharp; see its floor in cisternMaterials.)
-    roughness: mix(mix(mix(rough, float(0.95), max(grime.mul(0.7), max(cover, earth))), float(0.3), damp), float(styleOf(r) === "cistern" ? 0.16 : 0.1), puddle) as any,
+    roughness: mix(mix(mix(rough, float(0.95), max(grime.mul(0.7), max(cover, earth))), float(0.3), damp), float(lookOf(r)?.water.puddleRoughness ?? 0.1), puddle) as any,
     // For a floor: the puddles' reflection (as emissive) and their flat, rippled normal (view space) where they are.
     shine,
     puddle,
@@ -1224,7 +1227,7 @@ export function Rooms({ name, extra }: { name: RoomName; extra?: Room[] }) {
             // (The cistern's lamps are no lamps to see in a puddle: they stand for light off the sunlit stone. Its brazier,
             // once the one flame in its water, is gone, and its reflection with it: playtest 8, a bright orb in a puddle
             // by the gallery with nothing above it to cast it.)
-            ...(r.name === "stairhall" ? r.lamps.slice(1) : styleOf(r) === "cistern" ? [] : r.lamps).map((l) => ({ at: new THREE.Vector3(...l.pos), colour: [7, 3.6, 1.5] as [number, number, number], size: 0.2 }))
+            ...(r.name === "stairhall" ? r.lamps.slice(1) : lookOf(r) && !lookOf(r)!.water.lampsInPuddles ? [] : r.lamps).map((l) => ({ at: new THREE.Vector3(...l.pos), colour: [7, 3.6, 1.5] as [number, number, number], size: 0.2 }))
           ],
           ripples: [...pipes.drips.map((d) => d.floor), ...(SPOUTS[r.name] ?? []).map(([x, z]) => new THREE.Vector3(x, 0, z))].slice(0, 10),
           rain:
@@ -1240,7 +1243,7 @@ export function Rooms({ name, extra }: { name: RoomName; extra?: Room[] }) {
                         return smoothstep(0.45, -0.1, out);
                       })
                       .reduce((a: any, b: any) => max(a, b))
-                      .mul(0.85)
+                      .mul(lookOf(r)?.water.ripples ?? 0.85)
                 : // The stair hall's: under its oculus and collapse too.
                   r.name === "stairhall"
                   ? (x: any, z: any) =>
@@ -1556,14 +1559,14 @@ export function Rooms({ name, extra }: { name: RoomName; extra?: Room[] }) {
     skyHigh.value.set(r.sky.high);
     skyGlow.value = r.sky.glow;
     skyStars.value = r.name === "night" ? 1 : 0;
-    skyClouds.value = r.name === "court" ? 1 : r.name === "gallery" ? 0.7 : r.name === "hall" || styleOf(r) === "cistern" || r.name === "stairhall" ? 0.5 : 0;
+    skyClouds.value = lookOf(r)?.sky.clouds ?? (r.name === "court" ? 1 : r.name === "gallery" ? 0.7 : r.name === "hall" || r.name === "stairhall" ? 0.5 : 0);
     skySun.value.copy(r.sun.dir);
     airTint.value.set(r.air.tint);
     airAmount.value = r.air.amount / 0.06;
     windAmount.value = r.wind;
     sunDirection.value.copy(r.sun.dir);
     sunColour.value.set(r.sun.colour);
-    throughLeaf.value = r.name === "court" ? 0.9 : r.name === "night" ? 0.25 : styleOf(r) === "cistern" || r.name === "stairhall" ? 0.8 : 0.55;
+    throughLeaf.value = lookOf(r)?.sky.throughLeaf ?? (r.name === "court" ? 0.9 : r.name === "night" ? 0.25 : r.name === "stairhall" ? 0.8 : 0.55);
   };
   useEffect(() => {
     for (const [key, group] of parts.groups) group.visible = key === name;
@@ -1571,6 +1574,8 @@ export function Rooms({ name, extra }: { name: RoomName; extra?: Room[] }) {
     redraw.frames = 0;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- aimSun reads the memoised parts.
   }, [name, parts, redraw]);
+  // Studio M5: a style tuned live (the Levels page's Style panel): its light at once (styleLive.ts has put it in the room)
+  useEffect(() => onStyle(() => light(list.find((x) => x.name === name) ?? ROOMS[0])), [name, parts]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The rooms arrive in their own Suspense, perhaps after the engine's warm-up has shown and drawn everything hidden.
   // So they warm themselves: for their first frames behind the loader every room is shown, and the sun's shadow drawn

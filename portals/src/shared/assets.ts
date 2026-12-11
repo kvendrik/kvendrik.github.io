@@ -36,6 +36,28 @@ export type AssetViewer = {
   float?: number;
   aim?: number;
 };
+// A model's import record (ASSETS.md "Import records", src/shared/modelImport.ts): the choices (scale and rot as the
+// Models page shows it, a set of parts, collision, whether portals land on it, its budget) and the numbers measured from
+// the file by tools/modelRecords.mjs (height, size in metres; pivot, the bottom-centre in file units; triangles…).
+export type AssetImport = {
+  scale?: number;
+  scaleNote?: string;
+  rot?: [number, number, number];
+  set?: boolean;
+  collision?: "box" | "none" | { min: [number, number, number]; max: [number, number, number] };
+  portals?: boolean;
+  class?: "background" | "room" | "hero";
+  budget?: { tris: number; tex: number; bytes: number };
+  accept?: Record<string, string>;
+  note?: string;
+  height?: number;
+  size?: [number, number, number];
+  pivot?: [number, number, number];
+  origin?: number;
+  parts?: [number, number, number][];
+  stats?: { tris: number; verts: number; meshes: number; tex: number; bytes: number };
+  thumb?: string;
+};
 export type AssetEntry = {
   id: string;
   kind: AssetKind;
@@ -51,6 +73,7 @@ export type AssetEntry = {
   licenceFile?: string;
   note?: string;
   viewer?: AssetViewer; // shown on the Models page
+  import?: AssetImport; // a model's import record
 };
 type Registry = { format: string; version: number; aliases: { from: string; to: string }[]; entries: AssetEntry[] };
 

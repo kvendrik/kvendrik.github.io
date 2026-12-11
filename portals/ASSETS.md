@@ -36,8 +36,10 @@ set or mix: `sound:steps` holds the 32 footstep files), 7 voice lines, 3 pieces 
   "credits": "models",                                       // its section in credits.md; "prose" (the template's words credit it) or "none"
   "licenceFile": "assets/fonts/LICENSE-inter.txt",           // a licence text that must ship with it
   "note": "The found knife: picked up, looked over and pocketed.",   // where it is used, for people
-  "viewer": { "group": "In the hand", "kind": "knife", "scale": 1, "scaleNote": "…", "rot": [0, 0, 1.5707963267948966],
-              "view": [30, 34], "float": 0, "aim": 0.12 } }  // on the Models page (MODELS in modelViewer.tsx comes from these)
+  "viewer": { "group": "In the hand", "kind": "knife", "view": [30, 34], "float": 0, "aim": 0.12 },
+                                                             // on the Models page (MODELS in modelViewer.tsx comes from these)
+  "import": { "rot": [0, 0, 1.5707963267948966], "collision": "none", "class": "hero", … } }
+                                                             // every model: its import record (below)
 ```
 
 - **Paths** are relative to the page, as the code always wrote them: `sounds/…` and `models/…` (in `out/` and `ws/`;
@@ -108,6 +110,8 @@ which mirrors release.mjs's selection: keep the two in step) and the reference s
 | `clips` | | the Animations page's clips and the `clip:` entries differ |
 | `licences` | no licence, or not SPDX / `LicenseRef-`; a published CC BY entry without title, author or url; a `licenceFile` not published | `UNKNOWN` licences; CC BY without `changes` |
 | `credits` | credits.md isn't what the registry and template make | |
+| `models` (`50-models.mjs`) | a model with no import record; Khronos validator errors; over its budget (triangles, largest texture, file size); a bad origin; a wild size (wrong units); a bad collision box; a level prop whose model isn't in the catalogue, or whose `kind` isn't static, portals, pickup or hands | an accepted problem (`accept`); a record out of step with its file; no thumbnail; a prop kind its model's record can't do |
+| `levels-links` (`60-links.mjs`) | a link to a missing level or doorway; linked doorways that differ in size or stair outside; a shown level linking to one not at Ready (unless a flagged test link); a level over its `budget` (triangles, texture memory, draw calls, download, summed from the assets refs.json gives it) without a note | a shown level linking into a hidden one (warning); a test link, an accepted budget exception, each level's numbers (notes). Writes `levels/budgets.json`. LEVELS.md "Budgets" |
 
 **Adding a check** (data schemas, model budgets, level budgets…): a new file in `tools/checks/`, e.g.
 `30-data.mjs`, exporting one check or a list:
@@ -134,3 +138,21 @@ Errors stop a release; warnings and notes are listed. Add the file to `release/t
 Each model shows **Used in** (refs.json, fetched from beside the page's script: levels with their pieces, clips, data,
 code), and its entry: credit and licence with links to the source and author, **Changes**, and the **Asset** id with
 its SPDX licence.
+
+Its info panel also shows the model's **Import** record (size, pivot, collision, budget and what the file measures).
+
+## Import records
+
+Every `model:` entry has an `import` block: its scale, `rot`, whether it is a `set`, its `collision` (`box` from the
+bounds, `none`, or a hand box), whether `portals` land on it, its budget `class`, and the numbers measured from the file
+(real `height`, `size`, the bottom-centre `pivot`, `origin`, `parts`, `stats`, `thumb`). The Models page and the
+cistern's prop loader read scale and `rot` from it (they were in `viewer` before; the values didn't change), a level
+prop's height and collision box come from it, and the check measures every file against it. MODELS-SKILL.md §10 has
+the fields, the tools (`tools/modelRecords.mjs`, `tools/thumbs.js`, `tools/importModel.mjs`) and the budgets.
+
+- `image:model-thumbs`: the thumbnails, `assets/thumbs/<model>.png` (256 px renders on the Models page's studio),
+  for the Levels page's asset drawer. Its licence is each model's own (`LicenseRef-each-model`, `credits: "none"`: the
+  models are credited).
+- Accepted problems today (`accept`, with why in the record): apollo's origin about 42 m from the statue; the torso's
+  44,626 triangles; the knife's 67,808 triangles and 196 zero-length normals; dressing-groundmoss 9,770 and
+  dressing-mossrock 7,928 triangles; the rigged hand's validator errors and 5.07 MB (not shipped).

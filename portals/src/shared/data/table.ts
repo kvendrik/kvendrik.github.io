@@ -27,7 +27,7 @@ export type TableDef = {
   version: number; // the schema version this code reads
   schema: Schema;
   readOnly?: boolean; // no page edits it (the knife's clips): changes come only by hand or a change list
-  page?: "workshop" | "animations"; // the page that edits it
+  page?: "workshop" | "animations" | "levels"; // the page that edits it (levels: the styles and the voice lines, Studio M5)
 };
 export type Table<T = Record<string, any>> = TableDef & {
   live: T;

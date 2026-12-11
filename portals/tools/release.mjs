@@ -201,7 +201,8 @@ if (fs.existsSync(path.join(S, "port/data"))) copy(path.join(S, "port/data"), pa
   const studio = input("research/studio", "portals/research/studio");
   if (studio) copy(studio, path.join(SRC, "research/studio"), (f) => f.endsWith(".md"));
 }
-// The agents' proposals (levels/proposals/<level>/<n>.changes.json, LEVELS.md "Change lists") are published too, with an
+// The agents' proposals (levels/proposals/<level>/<n>.changes.json, LEVELS.md "Change lists"; and whole new levels,
+// <n>.level-proposal.json, "Whole-level proposals") are published too, with an
 // index the Levels page reads (levels/proposals/index.json: same-origin, and v.js adds ?v=<hash> to every fetch). A file
 // that isn't a readable change list is left out, loudly.
 {
@@ -225,6 +226,22 @@ if (fs.existsSync(path.join(S, "port/data"))) copy(path.join(S, "port/data"), pa
         }
         copy(path.join(from, level, f), path.join(to, level, f));
         list.push({ level, n: String(parseInt(f)), file: `levels/proposals/${level}/${f}`, title: c.title, why: c.why, by: c.by, base: c.base, views: c.views, count: c.changes.length });
+      }
+      // (Studio M7) whole new levels proposed by an agent: <n>.level-proposal.json (tools/proposeLevel.ts), listed with kind "level"
+      for (const f of fs.readdirSync(path.join(from, level)).filter((f) => /^\d+\.level-proposal\.json$/.test(f)).sort((a, b) => parseInt(a) - parseInt(b))) {
+        let c;
+        try {
+          c = JSON.parse(fs.readFileSync(path.join(from, level, f), "utf8"));
+        } catch (e) {
+          console.warn(`proposal ${level}/${f} left out: ${e.message}`);
+          continue;
+        }
+        if (c?.format !== "portals-level-proposal" || c.level !== level || !Array.isArray(c.variants) || !c.variants.length) {
+          console.warn(`proposal ${level}/${f} left out: not a level proposal for "${level}"`);
+          continue;
+        }
+        copy(path.join(from, level, f), path.join(to, level, f));
+        list.push({ level, n: String(parseInt(f)), kind: "level", file: `levels/proposals/${level}/${f}`, title: c.title, why: c.why, by: c.by, brief: c.brief, variants: c.variants.map((v) => ({ id: v.id, label: v.label, pairs: v.solver?.pairs ?? null })) });
       }
     }
   mk(to);

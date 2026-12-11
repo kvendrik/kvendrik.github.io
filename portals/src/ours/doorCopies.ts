@@ -36,7 +36,7 @@ import { ENTRY_DOOR, entryGlowInView, SHADOW_ONLY_LAYER } from "../29-portal/cis
 import { isOpen, through } from "../29-portal/portal";
 import { portalLights, portals } from "../29-portal/portals";
 import { HANDS_LAYER } from "./handsRig";
-import { DOOR_PAIR } from "./doorLoop";
+import { DOOR_PAIR, doorLinks } from "./doorLoop";
 import { loopDoors } from "./levelStory";
 
 // `on`: the switch (`__doorCopies.on = false` in the console brings the doorway views back). `max`: copies each way, by
@@ -449,9 +449,19 @@ function planCopies(camera: THREE.PerspectiveCamera, tier: QualityTier) {
     const m = space[max * sign];
     if (m && rectOf(cornersOf(d, m), camera, v.spare) && intersect(v.spare, bound)) placeCard(d, m, 1);
   };
-  chain(doors.exit, 1);
+  // (Links between levels: a doorway that leads into another level shows no copy of this one but a dark vestibule, a
+  // card on the pair's plane, ours/linkCrossing.ts. The copies draw only the level in the slot.)
+  const shut = (d: Door) => {
+    if (v.a.copy(v.eye).sub(d.centre).dot(d.inward) <= 0) return;
+    if (rectOf(cornersOf(d, space[0]), camera, v.spare)) placeCard(d, space[0], 1);
+  };
+  if (doorLinks.linked(0)) shut(doors.exit);
+  else chain(doors.exit, 1);
   // back out: only while the slab is not shut (the doorway seen through, its gap while it moves)
-  if (ENTRY_DOOR.open > 0.0005 || !ENTRY_DOOR.mesh) chain(doors.entry, -1);
+  if (ENTRY_DOOR.open > 0.0005 || !ENTRY_DOOR.mesh) {
+    if (doorLinks.linked(1)) shut(doors.entry);
+    else chain(doors.entry, -1);
+  }
   return true;
 }
 
@@ -574,6 +584,9 @@ export function DoorCopies() {
       if (scenePassHook.after === (drawCopies as never)) scenePassHook.after = null;
       live = false;
       undoSplit();
+      // (the doorways' planes are the level's: another level, or this one edited, finds its own when it is built again)
+      planes.length = 0;
+      eyeKnown = false;
       for (const s of copyShafts) s.mesh.visible = false;
     };
   }, []);

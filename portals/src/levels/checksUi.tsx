@@ -21,6 +21,7 @@ import { AIR, checksOf, exitDoorOf, JUMPED, pastDoor, playRev, RAN, THROUGH, typ
 import { isPlayed, readyProblem, stageIndex, stageProblem } from "./gate";
 import type { SolveResult } from "./solver";
 import type { SolverReply } from "./solver.worker";
+import type { IntentResult } from "./intent";
 
 type V3 = [number, number, number];
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
@@ -36,7 +37,9 @@ const C = {
   overlay: true,
   route: true,
   run: null as Recorded | null,
-  note: ""
+  note: "",
+  // (Studio M7: the plan's intent checks on the same solve; planUi.tsx shows them)
+  intent: null as IntentResult[] | null
 };
 const subs = new Set<() => void>();
 let ver = 0;
@@ -45,6 +48,8 @@ const emit = () => {
   for (const f of subs) f();
 };
 const useC = () => (useSyncExternalStore((f) => (subs.add(f), () => subs.delete(f)), () => ver), C);
+// (Studio M7: the solver's state for the plan panel, planUi.tsx)
+export { C as solverState, useC as useSolver };
 const useLevel = () => (useSyncExternalStore(L.subscribe, L.version), L.S.level);
 
 // ---- the worker: the level a moment after it last changed (only what play depends on, and the checks)
@@ -62,6 +67,7 @@ function startWorker() {
       C.running = false;
       C.result = e.data.result;
       C.checks = e.data.checks;
+      C.intent = e.data.intent ?? null;
       C.rev = e.data.rev;
       C.error = e.data.error ?? "";
       C.ms = e.data.ms;
@@ -82,7 +88,7 @@ function solveSoon(now = false) {
     const l = L.S.level;
     let key = "";
     try {
-      key = playRev(l) + JSON.stringify(checksOf(l)) + JSON.stringify(exitDoorOf(l));
+      key = playRev(l) + JSON.stringify(checksOf(l)) + JSON.stringify(exitDoorOf(l)) + JSON.stringify(l.plan?.intent ?? null);
     } catch {
       key = String(Math.random());
     }

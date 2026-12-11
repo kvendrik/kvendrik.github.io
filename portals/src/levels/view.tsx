@@ -25,6 +25,7 @@ import { ExtrasInCanvas } from "./extras";
 import { PlayInCanvas, playDpr, usePlaying } from "./play";
 import { faceColours } from "./paint";
 import { groupPickable, groupShown, T as Tools } from "./tools";
+import { onStyle, styleRev } from "../ours/styleLive"; // (Studio M5: a style tuned on the page builds the room again)
 
 extend(THREE as never);
 room.current = CISTERN_ROOM;
@@ -247,13 +248,17 @@ function Picker() {
 }
 
 // The room as the game draws it, built again a moment after you stop editing (not mid-drag).
+let builtStyle = 0;
 function LookRebuild() {
   useStore();
+  const [sr, setSr] = useState(styleRev.n);
+  useEffect(() => onStyle(() => setSr(styleRev.n)), []);
   useEffect(() => {
-    if (!L.S.built || levelText(L.S.built) === L.text()) return;
+    if (!L.S.built || (levelText(L.S.built) === L.text() && builtStyle === styleRev.n)) return;
     const t = window.setTimeout(function tick() {
       if (dragging.current || L.S.building) return void (t2 = window.setTimeout(tick, 400));
       L.S.built = JSON.parse(JSON.stringify(L.S.level)) as LevelFile;
+      builtStyle = styleRev.n;
       L.S.building = true;
       L.S.buildN++;
       L.emit();
@@ -263,7 +268,7 @@ function LookRebuild() {
       window.clearTimeout(t);
       window.clearTimeout(t2);
     };
-  }, [L.version()]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [L.version(), sr]); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 }
 function Built() {

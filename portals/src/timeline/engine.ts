@@ -12,6 +12,10 @@ import { r3f, SAVERS } from "./gameState";
 import { applyOf, changedFrom, changesOf, changeWords, copyOf, defaultsOf, rangeOf } from "./layers/model";
 import { studio, type Overrides } from "../shared/data/studio";
 import { tables } from "../shared/data/table";
+import { LIVE } from "../ours/levelLive";
+import { bundledLevel, LEVEL_INDEX, startLevelId } from "../ours/levels";
+import { CLIP_DEFS, openingOf, parseBind, placeOf, type Place } from "../ours/clipBind";
+import type { LevelFile } from "../ours/level";
 
 const W = window as unknown as Record<string, any>;
 const FRAME = 1000 / FPS;
@@ -339,10 +343,12 @@ export function importEdits(f: unknown): string | null {
 
 // ---- getting to a clip's start: on the frozen clock, undrawn, so it is the same start on any machine
 const sleep = (ms: number) => new Promise<void>((r) => realSetTimeout(r, ms));
-const until = async (ok: () => boolean, ms = 30000) => {
+// (QA pass 3, finding 18: under load a wall-clock wait ran out and said only "timed out"; each names what it waited for,
+// and the waits on the game's first frames allow for a page drawing a frame every few seconds)
+const until = async (ok: () => boolean, ms: number, what: string) => {
   const end = Date.now() + ms;
   while (!ok()) {
-    if (Date.now() > end) throw new Error("timed out");
+    if (Date.now() > end) throw new Error(`timed out waiting for ${what} (${Math.round(ms / 1000)} s)`);
     await sleep(60);
   }
 };
@@ -368,7 +374,7 @@ async function prepare(c: Clip) {
   if (!clock.on) {
     freeze();
     await sleep(120); // the frame and the timers asked for before the freeze come in to wait for a step
-    await until(() => clock.q.length > 0, 5000);
+    await until(() => clock.q.length > 0, 60000, "the game's first frame on the frozen clock");
   }
   W.__portalState?.state.keys.clear(); // (no key left held by a clip before: a walk)
   calm();
@@ -396,6 +402,76 @@ export function setVariant(id: string, v: string) {
 }
 const fail = (e: unknown) => { S.status = "error"; S.message = String((e as Error)?.message ?? e); emit(); };
 const roomOf = (c: Clip) => c.room ?? "hall";
+
+// ---- where a clip plays (Studio M4): the hall, or a level. An opening plays in the level that names it (QA pass 3,
+// finding 19: `?clip=intro` alone played in the hall); a clip with slots stays in the level the address names, on the
+// pieces `?bind=` names (the Levels page's "Open in Animations": `?clip=knifeAll&level=<id>&bind=knife-1`); every
+// other clip in its own room (`room`: the cistern, else the hall). The page's own place is its address's: `level=<id>`,
+// or `room=cistern` (the level the game opens in), or the hall.
+const Q = new URLSearchParams(location.search);
+const pageLevel = (): string | null => Q.get("level") ?? (Q.get("room") === "cistern" ? startLevelId() : null);
+const levelFile = (id: string): LevelFile | null => (id === LIVE.level.id ? LIVE.level : bundledLevel(id));
+function openingLevel(id: string): string | null {
+  const ids = [pageLevel(), startLevelId(), ...LEVEL_INDEX.levels.map((l) => l.id)].filter((x): x is string => !!x);
+  for (const x of ids) {
+    const l = levelFile(x);
+    if (l && openingOf(l)?.clip === id) return x;
+  }
+  return null;
+}
+const hasSlots = (c: Clip) => Object.keys(CLIP_DEFS[c.id]?.slots ?? {}).length > 0;
+// (a clip with slots in the address's level only when something there is bound to them: `?bind=`, or the level's own
+// use of it; unbound, it plays where it always has)
+const boundIn = (c: Clip, id: string) => {
+  const l = levelFile(id) ?? workingCopy(id);
+  return !!l && Object.keys(parseBind(l, c.id, Q.get("bind"))).length > 0;
+};
+export function placeFor(c: Clip): string {
+  if (CLIP_DEFS[c.id]?.use === "opening") {
+    const l = openingLevel(c.id);
+    if (l) return l;
+  }
+  if (hasSlots(c) && Q.has("level") && boundIn(c, Q.get("level")!)) return Q.get("level")!;
+  return roomOf(c) === "cistern" ? startLevelId() : "hall";
+}
+const pagePlace = () => pageLevel() ?? "hall";
+// The page's address for a clip: its place, and the binds the page was opened with when it stays in that level.
+function addressFor(c: Clip): string {
+  const p = placeFor(c);
+  const q = ["clip=" + encodeURIComponent(c.id)];
+  const keep = p === pagePlace() && hasSlots(c) && Q.get("bind");
+  if (p !== "hall") q.push(Q.has("level") || keep || p !== startLevelId() ? "level=" + encodeURIComponent(p) : "room=cistern");
+  if (keep) q.push("bind=" + encodeURIComponent(Q.get("bind")!));
+  q.push("noadapt");
+  return location.pathname + "?" + q.join("&");
+}
+// What the page's clip acts on: its slots filled from `?bind=` against the page's level (the level as the game has it,
+// or, for a piece added on the Levels page and not yet in the repo, that page's working copy in this browser).
+export const where = { level: null as string | null, bind: {} as Record<string, string>, file: null as LevelFile | null };
+function workingCopy(id: string): LevelFile | null {
+  try {
+    const t = (JSON.parse(localStorage.getItem("portals-levels") ?? "null") as { levels?: Record<string, string> } | null)?.levels?.[id];
+    return t ? (JSON.parse(t) as LevelFile) : null;
+  } catch {
+    return null;
+  }
+}
+function placeTheClip(c: Clip) {
+  where.level = pagePlace() === "hall" ? null : pagePlace();
+  where.bind = {};
+  where.file = null;
+  if (!where.level || !hasSlots(c)) return;
+  const own = LIVE.level;
+  const bind = parseBind(own, c.id, Q.get("bind"));
+  const missing = Object.values(bind).some((v) => v !== "lure" && !placeOf(own, v) && !own.spots?.[v]);
+  const copy = missing ? workingCopy(own.id) : null;
+  where.file = copy ?? own;
+  where.bind = copy ? parseBind(copy, c.id, Q.get("bind")) : bind;
+}
+// Where a slot of the page's clip is (null: not bound here; the clip plays where it always has).
+export const boundPlace = (slot: string): Place | null => (where.file && where.bind[slot] ? placeOf(where.file, where.bind[slot]) : null);
+const announce = (c: Clip) => studio.announce({ clip: c.id, room: roomOf(c), ...(where.level ? { level: where.level } : {}), at: Date.now() });
+
 export function setClip(id: string) {
   if (id === S.clip && S.status === "ready") return;
   const c = clips.find((x) => x.id === id);
@@ -403,16 +479,16 @@ export function setClip(id: string) {
   // a clip in another room (or one that needs the opening untouched, or the knife loaded) is a fresh page: the game
   // can't go back to its loader, changes room only by loading again, and builds the hands once (the edits are kept in
   // this browser)
-  if (S.status !== "booting" && (roomOf(c) !== roomOf(current()) || c.keepOpening || current().keepOpening || !!c.knife !== !!current().knife)) {
+  if (S.status !== "booting" && (placeFor(c) !== pagePlace() || c.keepOpening || current().keepOpening || !!c.knife !== !!current().knife)) {
     S.status = "preparing";
     S.message = "Loading " + c.label;
     emit();
-    const q = ["clip=" + encodeURIComponent(id), ...(roomOf(c) === "cistern" ? ["room=cistern"] : []), "noadapt"];
-    location.assign(location.pathname + "?" + q.join("&"));
+    location.assign(addressFor(c));
     return;
   }
   S.clip = id;
-  studio.announce({ clip: id, room: roomOf(c), at: Date.now() });
+  placeTheClip(c);
+  announce(c);
   preparing = preparing.then(() => prepare(c)).catch(fail);
   emit();
 }
@@ -441,10 +517,20 @@ const readSaved = (): Record<string, ClipEdit> => {
 export async function boot(list: Clip[]) {
   clips = list;
   S.clip = list[0].id;
+  // a clip asked for in the wrong place (a hand-typed `?clip=intro`): the page again, where it plays
+  {
+    const asked = list.find((c) => c.id === Q.get("clip"));
+    if (asked && placeFor(asked) !== pagePlace()) {
+      S.message = "Loading " + asked.label + " where it plays";
+      emit();
+      location.replace(addressFor(asked));
+      return;
+    }
+  }
   try { S.variants = JSON.parse(localStorage.getItem(LS_VARIANTS) ?? "{}") ?? {}; } catch { /* none */ }
   emit();
   try {
-    await until(() => W.__portalReady === true && !!handsCtl.hands && !!W.__portalState, 240000);
+    await until(() => W.__portalReady === true && !!handsCtl.hands && !!W.__portalState, 240000, "the game to load");
     S.exact = !!(handsCtl.hands as any)._state;
     const saved = readSaved();
     for (const c of clips) {
@@ -454,30 +540,38 @@ export async function boot(list: Clip[]) {
     applyAll();
     const want = new URLSearchParams(location.search).get("clip");
     if (want && clips.some((c) => c.id === want)) S.clip = want;
+    placeTheClip(current());
     studio.publish();
-    studio.announce({ clip: S.clip, room: roomOf(current()), at: Date.now() });
+    announce(current());
     if (current().keepOpening) {
       // the opening's own clip: the loader up, waiting for its click, in the cistern
       S.message = "Waiting for the loader";
       emit();
-      await until(() => !!document.querySelector("#load.ready") && W.__intro?.phase === "waiting", 60000);
+      await until(() => !!document.querySelector("#load.ready") && W.__intro?.phase === "waiting", 240000, "the loader's “Click to play”");
       preparing = prepare(current()).catch(fail);
       return;
     }
     S.message = "Skipping the opening";
     emit();
-    await until(() => !!document.querySelector("#load.ready"), 20000).catch(() => undefined);
+    await until(() => !!document.querySelector("#load.ready"), 20000, "the loader").catch(() => undefined);
     (document.getElementById("load") as HTMLElement | null)?.click();
     if (document.pointerLockElement) document.exitPointerLock();
     await sleep(300);
     W.__skipIntro?.();
     W.__storyCtl?.skip?.();
     handsCtl.marveled = true; // no first-hold look: straight to the gesture
-    await until(() => W.__story?.phase === "free", 60000).catch(() => undefined);
+    await until(() => W.__story?.phase === "free", 60000, "the power").catch(() => undefined);
     const s = W.__portalState.state;
-    s.feet.set(0, 0, 3);
+    if (where.level) {
+      // (a level: where it starts; the hall's spot may be inside its floor)
+      const st = LIVE.level.room.start;
+      s.feet.set(st.feet[0], st.feet[1], st.feet[2]);
+      s.yaw = st.yaw;
+    } else {
+      s.feet.set(0, 0, 3);
+      s.yaw = 0;
+    }
     s.vel.set(0, 0, 0);
-    s.yaw = 0;
     s.pitch = -0.08;
     await sleep(1200);
     preparing = prepare(current()).catch(fail);

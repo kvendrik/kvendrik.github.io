@@ -31,18 +31,23 @@ Build: `npx esbuild src/levels/index.tsx --bundle --format=esm --outfile=ws/leve
 ```jsonc
 {
   "format": "portals-level", "version": 1, "id": "cistern", "label": "Cistern", "style": "cistern", "note": "…",
-  // style: its look ("Styles" below); stage (optional): Plan … Ready ("The level registry")
+  // style: its look ("Styles" below: data/styles/<style>.json); stage (optional): Plan … Ready ("The level registry")
+  "plan": { "brief": ["…", "…"], "beats": […], "intended": […], "intent": [ { "id": "needs-pair", "text": "…", "kind": "pairs", "min": 1 } ] },  // Studio M7, optional
+  "look": { "light": { "sun": { "intensity": 12 } } },        // Studio M5, optional: this level's own values over its style
   "grid": { "snap": 0.05, "major": 0.5, "coarse": 1 },        // the editor's snapping (5 cm, lines every 50 cm; 1 m)
-  "room": { "name": "cistern", "inside": {…}, "start": {…}, "sun": { "dir": [0.22, 1, 0.34], … }, "fill": {…},
+  "room": { "name": "cistern", "inside": {…}, "start": {…}, "sun": { "dir": [0.22, 1, 0.34] },   // the light: its style's
             "bounce": {…}, "lamps": [ { "id": "lamp-collapse", "pos": […], "colour": "#ffc890", "intensity": 12.8, "note": "…" }, … ],
-            "sky": {…}, "shafts": {…}, "air": {…}, "wind": 0.03, "exposure": 1.28, "shadowReach": 24, "beds": [], "trees": [],
+            "shadowReach": 24, "beds": [], "trees": [],
             "openings": [ { "id": "oculus", "axis": 1, "at": 10.5, "u": […], "v": […], "note": "…" }, … ] },
   "spots": { "walk": 0.7, "lure": […], "altar": […], "exit": {…}, "entry": {…}, … },  // CISTERN; the game reads lure, altar
   "views": [ { "id": "c-start", "label": "Coming in", "note": "…", "position": […], "target": […], "fov": 70 }, … ],  // M6
+  "opening": { "clip": "clip:intro", "bind": { "wall": "entry", "look": "lure" } },  // Studio M4: left out, play at once
   "links": [ { "id": "door-loop", "kind": "seamless-pair", "top": "exit", "bottom": "entry", "slab": "entry-slab" } ],
   "triggers": [ { "id": "t-weird", "label": "Huh. That's weird.", "after": "door-loop:closed", "within": 20,       // M9
                   "look": { "toward": "entry", "dot": 0.6 }, "once": "loop",
                   "do": [ { "say": "weird", "delay": 0.45, "gain": 0.6, "wet": 0.08, "duckFor": 3 } ] } ],
+  "sounds": [ { "id": "bed", "kind": "zone", "bed": "sound:cistern-ambience", "gain": 0.4, "group": "cisternBed", … },   // Studio M5
+              { "id": "drips", "kind": "emitter", "under": { "holes": ["collapse", "oculus"], … }, "files": ["sound:cistern-drips"], … } ],
   "pieces": [
     { "id": "floor", "group": "shell", "kit": "box", "kind": "floor", "min": [-11, -0.6, -9.8], "max": [11, 0.7, 9.8], "note": "…" },
     { "id": "block", "group": "floor", "kit": "box", "kind": "accent", "min": [-6.29, 0.7, -6.74], "max": [-4.39, 3.2, -5.34], "floorAt": 0.7, "note": "User: …" },
@@ -88,14 +93,17 @@ Build: `npx esbuild src/levels/index.tsx --bundle --format=esm --outfile=ws/leve
 - **`triggers`** (M9, optional): the story's moments, each played when all it says holds, checked every frame in the
   cistern straight after the door loop's step (`ours/levelStory.ts` `stepTriggers`):
   - `min`, `max`: a volume your feet are in (left out: anywhere);
-  - `after`: `"door-loop:<phase>"` (arrived, back, closing, closed) or `"story:<phase>"` (seek, discover, free), with
+  - `after`: `"door-loop:<phase>"` (arrived, back, closing, closed) or `"story:<phase>"` (seek, discover, free), or
+    (Studio M4) `"clip:<clip>:<event>"`, an event of a clip that played in this visit ("Clips in a level" below), with
     `within` its seconds at most;
   - `look`: `{ toward, dot }`, looking (flat) out through a doorway (`"entry"`, `"exit"`: the link's) or toward a spot
     (`"lure"`), the look against it over `dot` (0.6 when left out);
   - `once`: `true` (once a visit), `"loop"` (once each time round the door loop), left out (every frame it holds);
   - `do`: actions, each `say` (a voice line by id: weird, place, that, discover, marvel) with `delay` (s), `gain`, `wet`,
     `duckFor`, or `moment` (the hands: marvel, what-is-a, what-is-b, knife, knife-pickup, knife-inspect, knife-stow,
-    power), and optionally `clip` (its clip on the Animations page; the page links to it). `label`, `note`: for people.
+    power), and optionally `clip` (its clip on the Animations page; the page links to it), or (Studio M4) a `clip` alone,
+    which plays that clip with its slots filled by `bind` (`{ "clip": "knifeAll", "bind": { "pickup": "knife-1" } }`:
+    below). `label`, `note`: for people.
   The shipped cistern has one, `t-weird`: the line that was in doorLoop.ts's code, the same test in the same frame
   (`test/level.ts` checks the numbers; the equivalence check frame by frame, old code against the trigger, is in
   "Checks").
@@ -112,6 +120,44 @@ Build: `npx esbuild src/levels/index.tsx --bundle --format=esm --outfile=ws/leve
   belong to (they move with it on the page).
 - Not in the file (still code, and why: "What stays in code" below): the materials and styles (by `kind`), how the
   plants, moss and debris grow (but per piece, and they follow it: below), sounds, the side chamber's look.
+
+## Clips in a level: slots, events and the opening (Studio M4)
+
+A clip is an asset the level uses (research/studio/anim-models-sound.md §1, "What Portals should take" 2–3). Declared in
+`src/ours/clipBind.ts` (`CLIP_DEFS`: slots, events, how a level may use it); played in the game by
+`src/ours/levelClips.ts` (from `levelStory.ts`); shown on the Animations page (TIMELINE.md, "Clips in levels").
+
+- **`opening`**: the clip the level opens with, `"clip:intro"` or `{ "clip": "clip:intro", "bind": { … } }`; its slots
+  default where left out. The game plays it on the first visit of a page load, wherever the level is (`?level=<id>`
+  too); a level without one starts in play (New level's Blank and Room have none; Copy of… keeps its source's). The
+  cistern's is written out in full and plays exactly what it played before (test/clips.ts: the 895-frame look, and that
+  its `wall` is the doorway the code used, the door loop's `bottom`, and its `look` the lure portal).
+- **A trigger plays a clip**: an action with `clip` and no `say` or `moment`, its slots in `bind` (slot → piece or spot
+  id). With a `moment` beside it, `clip` is only that moment's link, as before.
+- **Waiting on one**: `"after": "clip:<clip>:<event>"` holds from that event on (for `within` s), in this visit.
+  `clip:knife:…` is `knifeAll`'s (the aliases: knife, knife-pickup, knife-inspect, knife-stow, opening).
+- **The knife in a level**: a level whose triggers play a knife clip gets the found knife in its hands (the cistern plays
+  none: its hands are as before). It lies at the bound prop from the start of the visit (its `at`, turned by its `yaw`)
+  and is picked up from there when the trigger plays: give the trigger a small volume round it, so he is standing over
+  it. The hands draw the knife: give the prop piece `"kind": "hands"` and `"file": "model:knife"` (Studio M3), and the
+  props code (cistern.ts) doesn't load a mesh for it (no warning, nothing drawn twice, no box); the check warns on a
+  `hands` prop no clip in its level binds.
+
+| Clip | Use | Slots (kind: what) | Events (`clip:<clip>:<event>`) |
+| --- | --- | --- | --- |
+| `intro` | opening | `wall` (doorway: the one at his back; default the door loop's `bottom`), `look` (place: where his look settles; default `lure`) | `place` "What is this place?" starts (sayPlace), `bars` the bars go (barsOff), `handoff` the controls are his (length), `that` "…and what's that?" starts (sayThat), `end` that line is over (sayThat + 1.8 s) |
+| `knifeAll` | trigger | `pickup` (prop: where the knife lies) | `grabbed` his fingers close on it (1.76 s), `up` standing with it, the look-over starts (3.0), `looked` the put-away starts (10.3), `stowed` pushed home (11.6), `end` hands at rest (13.0) |
+| `knifePickup` | trigger | `pickup` (prop) | `grabbed` (1.76), `end` (3.6) |
+| `knifeInspect` | trigger | none (in his hand) | `end` (7.6) |
+| `knifeStow` | trigger | none | `stowed` (1.3), `end` (2.7) |
+| `cast`, `close`, `closeOpen` | the player's | none | `end` (not played by a level) |
+
+Times are as the tables hold them today and move with them. **On the page**: the trigger inspector's actions have
+"Play a clip (on pieces)" with a picker per slot (a red note when what it names doesn't fit), and "When" lists the
+events of the clips the level plays; the **Clips in this level** panel (right-hand column, hooks.ts) has the opening
+(which clip, its slots), each trigger's clip with its binds and events, and, for the picked piece, the clips bound to
+it. Each has **Open in Animations**: `animations/?clip=<clip>&level=<id>&bind=<piece>`, the clip in this level at this
+piece, tuned where it plays; its edits go back through the data files and the live link as any (DATA.md).
 
 ## The page (`src/levels/`)
 
@@ -145,6 +191,11 @@ Build: `npx esbuild src/levels/index.tsx --bundle --format=esm --outfile=ws/leve
 | `checksUi.tsx`, `checks.css` | on the page: the Solver and Checks-and-stage panels (hook panels), the overlays and route on the plan, recording Play, Save as check, the "not played yet" banner; `window.__levelsSolver` |
 | `metrics.ts` | (the studio) the movement overlays from the game's walking (`arcFrom`, `flingSpeed`, `JUMP_UP`, `flatJumps`), the ruler's words, the budget (`BUDGET`, `budgetOf`) |
 | `hooks.ts` | (the studio) the hook points for parts built apart: the panel slot, Play's recorded path, the stage ("Hook points" below) |
+| `intent.ts` | (Studio M7) the plan's intent checks evaluated on a solve (`evalIntent`, `intentProbes`, `withoutPortals`), the solver's route as a run that replays (`routeRun`, `recordedRoute`), the moves off it (`shortcutsOf`). Pure |
+| `levelProposal.ts` | (Studio M7) whole-level proposals: the format (`portals-level-proposal`), the roles, `packageProposal` (refuses what doesn't pass), `proposalText`. Pure |
+| `planUi.tsx` | (Studio M7) the Plan panel (a hook panel): brief, beats, intended route, the intent checks passing or not |
+| `reviewLevel.tsx` | (Studio M7) the role menu beside Copy for Claude, a whole-level proposal in the review panel and its route on the plan, the camera a pin keeps |
+| `guide.tsx`, `guide.css` | (Studio M7) the first-room guide: six small cards on the real controls, skippable, remembered in this browser |
 
 - **Look** draws the room as the game does. It is built again about a second after you stop editing (never mid-drag);
   until then the pieces changed since it was drawn show as grey stand-ins, and removed ones as red lines. On this
@@ -191,9 +242,12 @@ Build: `npx esbuild src/levels/index.tsx --bundle --format=esm --outfile=ws/leve
   inspector), **The lure** (drag the ring), **Views** (drag a camera dot, its target when picked; "Look from it", "Set
   from the camera", "+ View from here"), **The door loop** (its doorways, slab and timing), **Triggers** ("+ Trigger";
   drag the volume on the plan, its corner to size it; in the inspector its height, when, looking where, how often, and
-  its actions: a line or a moment, with Try to hear it now and "Open in Animations" for a clip). "Place in view" puts
+  its actions: a line, a moment, or (Studio M4) a clip played on the level's pieces, with Try to hear it now and "Open in
+  Animations" for a clip, in this level at its pieces: "Clips in a level" above). "Place in view" puts
   the picked spot or trigger on the next floor you click in the 3D view.
 - **The studio**: the level picker, New level, the blockout tools, Play from here, Metrics, the budget: "The studio" below.
+- **Agents and onboarding (Studio M7)**: the Plan panel, the role menu, whole-level proposals, pins with their camera,
+  the first-room guide: "Agents and onboarding" below.
 - Not yet: Before/after on a held key (Try it does the job);
   a pin's text in the 3D view (its number shows there, the text in the panel).
 
@@ -209,9 +263,8 @@ Build: `npx esbuild src/levels/index.tsx --bundle --format=esm --outfile=ws/leve
     { "id": "stair-hall", "label": "The stair hall", "style": "cistern", "stage": "Blockout", "hidden": true, "links": [] } ] }
 ```
 
-- **A level is 1 to 3 rooms in one file**; a longer journey is several levels, linked (later: `links`, a chain first,
-  `{ from: "cistern:exit", to: "stair-hall:entry" }`; nothing reads them yet, and nothing in the studio stands in their
-  way).
+- **A level is 1 to 3 rooms in one file**; a longer journey is several levels, linked: a chain first (a hub later), each
+  level's line naming where its doorways lead (`links`, below: "Links between levels").
 - **The game bundles every level file** (`bundledLevel(id)`: esbuild takes `levels/*.level.json` by a pattern), so a new
   level is one file and one line, no fetch, no CSP change. It opens in `start` (the cistern), which plays exactly as
   before. **Any level plays by its id in the address: `?level=<id>`** (main.tsx: `levelFromAddress`, then
@@ -227,14 +280,122 @@ Build: `npx esbuild src/levels/index.tsx --bundle --format=esm --outfile=ws/leve
 - `stage`: Plan → Blockout → Played → Look → Light → Sound → Polish → Ready (`STAGES`), in the file and in its index
   line; the inspector's empty state sets it. The Ready gate (the solver's) reads it.
 
+## Links between levels (Studio M6)
+
+The owner: levels join in a chain first (a hub later), one to three rooms a file; a level not finished ships hidden; with
+no link, the cistern's door loop and its door copies look and behave exactly as before.
+
+**In the registry.** Each level's line in `levels/index.json` lists the links out of its doorways:
+
+```jsonc
+{ "id": "cistern", …, "links": [{ "from": "cistern:exit", "to": "vestibule-test:entry", "oneWay": true,
+                                  "flag": "test", "note": "The proof of links: only with ?links=test; …" }] }
+```
+
+- `from`, `to`: `"<level>:<doorway>"`, a doorway being a spot with `pos`, `normal`, `width` and `height` (the door loop's
+  `exit` and `entry`). `oneWay`: the game treats every link as one way for now (`false` is read the same); the way back is
+  the doorway you came in by, while its slab stands open (below). `note`: free text.
+- `flag`: the game follows the link only with `?links=<flag>` in the address (several: `?links=a,b`). The shipped game
+  has none, so it follows no link. The proof is flagged `test`.
+- `src/ours/levelLinks.ts` reads them (pure: the registry, the flags, the doorways, the match, the landmark, the gate's
+  findings); `src/ours/linkCrossing.ts` crosses them in the game.
+
+**Crossing (the game, `linkCrossing.ts`).** The game holds one level at a time (`levelSlot.ts`); a link swaps it:
+
+- Through a linked doorway you see a dark vestibule: the door copies shut it with a dark card where the room beyond would
+  be, the doorway draws no view of its own, and the lens doesn't focus through it. (Drawing the next level in the copies
+  needs two levels' meshes, lights and shadows held at once: not done.)
+- Within 10 m (`LINKS.prepare`) the next level is made ready: its file is bundled (no fetch) and its boxes are built.
+- Walking in, the view goes dark over the last metre (a DOM veil, `#link-veil`, from 0.6 m inside the threshold to just
+  short of the crossing plane).
+- Over the plane where the door loop's portal hangs (0.6 m out), the swap: your place, look and speed are carried through
+  the two doorways as through the door loop's pair (the landmark: the same place relative to the doorway), the next level
+  is put in the slot and the scene built again for it (`index.tsx SceneSlot`, by a key). Its first frames are held, its
+  shaders compiled behind the dark (`compileAsync`, at most 6 s), then the dark lifts over 0.6 s and the keys you hold and
+  your speed come back.
+- Arrived, the slab behind you waits and shuts as in the door loop; until it moves, walking back out through it takes you
+  back to the doorway you came from.
+- `window.__links`: the state, the log (prepared, through, back, warm in ms, clear) and the level in the slot.
+- Only in the game (`main.tsx enableLinks`), never in the Levels page's Play. With no link followed, nothing in
+  `linkCrossing.ts` runs.
+
+**Doorways must match.** Both ends exactly the same size (width and height) with the same outside: the stair kit
+piece standing at the doorway (`wall`, `sill`, `run`, `rise`, `steps`, `ground`, and its width and height). The crossing is
+seamless only where the two vestibules are the same. On the Levels page's graph, **Copy X's vestibule here** copies the
+other end's doorway size and stair onto the open level's doorway, leaving it where it stands (`copyVestibule`).
+
+**Who may link to whom** (`gate.ts linkProblem`, `levelLinks.ts linkFindings`): both levels and doorways must exist, the
+doorways match, a level can't link to itself (its own loop is its `door-loop` link), and a shown level may link only to a
+level at Ready (with the solver's facts, Ready's own gate must pass too). Hidden to hidden is allowed, for testing, and so
+is a flagged link (an info, not an error). The check (`levels-links`) runs the same.
+
+**The Level graph** (`src/levels/graph.tsx`): the **Level graph** panel on the Levels page counts the levels and links, the broken ones in red, and **Show the level graph** opens it in a dialog: every level as a node (its plan: the boxes'
+footprints, its doorways marked; its stage, hidden, and its budget bars), in chain order from `start`, the links as
+edges in the gutter (a test link dashed amber; a broken one, or one to a level not at Ready, red). Click an edge: both
+doorways side by side (sketch and facts, the differences in red), the findings, and the copy-the-vestibule buttons when
+either end is the open level. **Open** on a node opens that level.
+
+**The proof, `vestibule-test`** (hidden, Blockout; a 12 × 10 m room from the New level template, the cistern's stair
+outside at both doorways, its own door loop). With `?links=test`: out through the cistern's exit into its entry, and out
+through its exit into the cistern's entry.
+
+## Budgets (Studio M6)
+
+Each level is held to what it may cost (`src/levels/budget.ts`): triangles, texture memory on the GPU, draw calls, and
+the download. Left out, the defaults, which are the cistern's own estimates with about a quarter more room:
+
+| Key | Default | Cistern now | Gym | vestibule-test (its own budget) |
+| --- | --- | --- | --- | --- |
+| `tris` | 400,000 | 308,374 | 131,888 | 131,396 / 200,000 |
+| `textureMB` | 520 | 418.3 (155 of it the side chamber's carvings) | 189.3 | 189.3 / 360 |
+| `draws` | 90 | 71 | 29 | 32 / 45 |
+| `downloadMB` | 62 | 48.2 | 27.3 | 27.3 / 45 |
+
+- A level sets its own in its file: `"budget": { "tris": 200000, "textureMB": 360, "draws": 45, "downloadMB": 45, "note": "…" }`
+  (after `look`). Going over one is accepted only with a note for that key: `"over": { "tris": "<why>" }`.
+- What a level uses: what its file names (refs.json's `level:<id>`: props, lines, clips), its style's code and textures,
+  what the game carries in every level (the hands, the sounds, the voice), what code places in that level by its id (the
+  cistern's dressing), and a special piece's code (the side chamber's carvings). A prop's model counts once per piece.
+- The numbers are estimates made the same way for every level: boxes at 12 triangles; models from their glTF accessors;
+  textures at the High tier's size (2k), 4 bytes a pixel plus a third for mips; draw calls as the studio's foot line
+  estimates them. In the browser the cistern measures about 620k triangles and 190 MB of textures (RESEARCH.md §20): use
+  them to compare levels, not as the GPU's own count.
+- The check (`levels-links`, `tools/checks/60-links.mjs`, which builds and runs `tools/links.ts` with the fresh refs) gives
+  each level's numbers (notes), an accepted exception as a note, and going over without one as an **error**, which stops
+  a release. It writes `levels/budgets.json` (don't edit), which the Levels page bundles: the graph's bars show the
+  numbers of the last check before the page was built. Rebuild the page after a check.
+- `node tools/links.cjs [--json]` (from `port/`, after `npx esbuild tools/links.ts --bundle --platform=node --format=cjs
+  --alias:three/webgpu=three --outfile=tools/links.cjs`) prints the links and the budgets.
+
 ## Styles
 
-A level's `style` (`"cistern"`, the one style so far; `STYLES` in `src/ours/level.ts`) is its **look**: the stone and
-its wear, the puddles' and pool's wetness and reflections, the sky in the holes, the clouds, the leaves, the light's
-softness, the doorway air, the wading, the cistern's sound (drips, its ears). Every place the game asked "is this the
-cistern room?" for a look now asks `styleOf(room) === "cistern"` (`world.ts`: `styleOf(r) = r.style ?? r.name`; files:
-room.tsx, fx.tsx, doorAir.ts, wading.ts, plants.ts, the sound's mounts in index.tsx). So a new level in the cistern style
-gets the cistern's look, light, air, water and sound.
+A level's `style` (`"cistern"`, the one style so far) is its **look**, and since Studio M5 the look is **data**: a style
+table, `data/styles/<style>.json` (table `style-<style>`, schema and reader in `src/ours/styles.data.ts`; DATA.md). It
+holds, by group:
+
+| Group | What | Read by |
+| --- | --- | --- |
+| `light` | the sun's colour, strength and softness; the sky's fill (above, below, strength); the sky seen in the holes (low, high, glow); the shafts' colour and strength; the air (tint, haze); the draught in the plants; the exposure; a new lamp's colour and strength | `roomFromLevel` (level.ts `withLight`) fills the level's room light from it; `+ Lamp` on the page |
+| `water` | puddle roughness, the holes' soft edge and disc in the water, the holes' sky in a puddle (r, g, b), the drops' ripples under the holes, lamps seen in the puddles | room.tsx |
+| `shafts` | a shaft ends on what it lands on, clear near the eye, soft sides | fx.tsx |
+| `dust` | real dust only in the beams, discs at the lens, their brightness, glints, glow in shade | fx.tsx |
+| `sky` | clouds, the sun through the leaves | room.tsx |
+| `sound` | the echo its sounds go into (`cistern`, `hall`), and the sounds of a level in the style that has none of its own | levelSound.ts |
+
+A level gets all of it by naming its style; its file keeps only what is its own (the sun's **direction**, where its
+holes are; the bounce, lamps, shadow reach and the rest). It may override a few values with **`look`**, the same paths as
+the style (`"look": { "water": { "ripples": 0.5 } }`), deep-merged over it; a path the style doesn't have is a problem
+(`levelProblem`, the check). A file from before (its room light written out, `fill`, `sky`, …) still works: those count
+as its own look. `tools/levelStyle.ts` moved the cistern's and the gym's (each identical to the style, so both files lost
+them; the light they build is the same, number for number) and the Levels page does the same to a copy kept in the
+browser (store.ts).
+
+The game asks `lookOf(room)` (styles.data.ts: the style's live values with the level's `look` over them; `null` for the
+game's own rooms, the hall, gallery, court, night and stair hall, whose looks stay in code). `styleOf(room)` still picks
+the code branches no table holds (the stone and its wear, the door copies, the doorway air in doorAir.ts, wading, the
+plants). Tuned live (the Levels page's Style panel, or an open page through the studio link), the light follows at once
+(`styleLive.ts`: the room's light again, room.tsx's lights set again); what is built into the shaders follows when the
+room is next built (the Levels page builds it again a second after; the game on its next room build).
 
 What is **content**, not look, follows what the level holds (`levelHas(level)` in `levelLive.ts`): the side chamber
 (a `special:side-chamber` piece), the door loop and its door copies (a seamless-pair link), the entry slab (an
@@ -242,8 +403,64 @@ What is **content**, not look, follows what the level holds (`levelHas(level)` i
 dressing by code (moss, the cistern's own plants and pipes, its env props) stays the cistern's by its id; a copy of the
 cistern keeps its pieces, lamps and props but not that code-placed dressing.
 
-A second style is: its entry in `STYLES`, its kit in `blockout.ts STYLE_KIT` (wall and slab thickness, a room's height,
-a doorway's size), and its branches where the look is chosen (search `styleOf(`).
+A second style is: its file (a copy of `data/styles/cistern.json`, its values changed), a line in `STYLE_TABLES`
+(styles.data.ts), its kit in `blockout.ts STYLE_KIT` (wall and slab thickness, a room's height, a doorway's size), and
+its branches where the look is still code (search `styleOf(`).
+
+## Sounds (Studio M5)
+
+A level's placed sounds are its file's **`sounds`**, a list of pieces with ids (`LevelSound` in level.ts), played by
+`src/ours/levelSound.ts` (its plans, pure and tested, in `soundPlan.ts`). Two kinds:
+
+- **emitter**: a sound in the room. `at` (a point) or `under` (`holes`: ids of roof holes, the cistern's `collapse`,
+  `oculus`, … or a level's own axis-1 openings; `weights`, a share each; each sound lands on the floor there or in the
+  pool's water); `files` (`sound:` ids; a set is each of its files, one picked each time); `play`: `"random"` (the
+  first after `first` s, then every `interval` [from, to] s; `again`: a `chance` of a second right after, `after`
+  [from, to] s) or `"loop"` (one file, from a random point in it); `gain` and `pitch` ranges (drawn each time);
+  `distance` (`ref` m at full level, `rolloff`, `max` m; an HRTF panner, inverse distance); `wet` (its send into the
+  echo); `group` (its mixer group: `MIX_GROUPS` in mix.data.ts, which stay as they are); `fade` (s, fading in as it
+  starts).
+- **zone**: a box (`min`, `max`; none: everywhere) and what it brings while your feet are in it: a `bed` (a `sound:` id,
+  looping, at `gain`, in its mixer `group`, fading over `fade` s as you come and go), the echo (`reverb`: `cistern` or
+  `hall`, `wet` a factor on its level), a `lowpass` (Hz: the bed through a filter, as from the next room). Where boxes
+  overlap the highest `priority` wins.
+
+The cistern's drips and its bed were code (ours/cisternSound.ts, index.tsx's CisternEars); they are its file's `bed`
+(a zone without a box) and `drips` (an emitter under the collapse and the oculus) now, and sound the same: `test/sound.ts`
+runs the old code and the new on one clock with the same random numbers into an audio graph that writes everything
+down, and every drop (time, file, place, pitch, level, panner, echo send, group), the fades, the echo and the bed come
+out equal. A level with no `sounds` of its own plays its style's (`sound.sounds` in the style file: the same two); New
+level copies them into the new file. A level that plays them: the game mounts them (index.tsx `LevelEars`) in the level's
+slot, on the first key or click, as before.
+
+On the Levels page (`src/levels/soundUi.tsx`): the outline's **Sounds** lists them (S solos one, M mutes it, heard at
+once while you Play), with **+ Emitter** and **+ Zone**; picked, the inspector has a control for each field
+(`SOUND_FIELDS` in soundPlan.ts: a field added there is a control); on the plan an emitter's point is a dot you drag
+(its full-level ring when picked), the holes it falls under are outlined, a zone's box drags and its corner sizes it; in
+the 3D view the zones' boxes and the emitters' points. **Play is the audition**: the game plays the working copy's
+sounds. A level showing its style's sounds makes them its own with its first edit.
+
+## Voice lines (Studio M5)
+
+Every line a trigger can say is in **`data/voice.json`** (table `voice`, `src/ours/voice.data.ts`; DATA.md), by the id
+its `say` names: `file` (a `voice:` id), `transcript` (the caption), `duration` (s), `words` ([word, from, to] s, from a
+local speech recogniser: check by ear before relying on them), the `gain`, `wet` and `duckFor` it is said with when the
+trigger doesn't say, and its queue rules, Portal 2's:
+
+- `queue` (true): over a line that is sounding it waits for it to end, at most `queueTimeout` s, then is dropped;
+- `skipIfBusy`: over another line it isn't said at all;
+- `interruptAfter` (s, optional): queued this long, it stops the sounding line and is said;
+- neither `queue` nor `skipIfBusy`: said over it.
+
+A trigger's `say` goes through the queue (`moments.ts` `sayLine`, `voiceQueue.ts`), so two lines never collide; the lines
+the game's own code says (the opening's two, the marvel, the finding) still play when that code says them, and the queue
+hears them (they count as sounding). The cistern's `t-weird` plays at the same moment with the same numbers
+(`test/sound.ts`). A look trigger may give up: `"look": { "toward": "entry", "dot": 0.6, "timeout": 12, "fallback": [ { "say":
+"weird" } ] }` plays its `fallback` instead after `timeout` s of everything else holding without the look (once, as
+`once` says). Captions: off unless asked for (`?captions` on the game's address): each line's transcript, low in the
+middle, while it sounds (`src/ours/captions.ts`). On the Levels page the **Voice lines** panel lists every line (Try says
+it through the queue; each line's level, echo, duck and queue rules from the table's schema), and Play shows what a
+trigger said (its transcript).
 
 ## The studio: New level, the blockout tools, Play from here
 
@@ -325,7 +542,7 @@ The kits and their parameters (each field's meaning is in `kits.ts`, and on the 
 | `balcony` | A balcony on corbels high on a wall, a low parapet round it, a plinth on it. | `x`, `z`, `top`, `corbels`, `plinth` | shrine |
 | `beams` | Beams side by side under a ceiling. | `at`, `axis`, `across`, `y`, `half` | nave-beams |
 | `pier` | One pier on a base, standing on the floor. | `at`, `size`, `y`, `base`, `kind` | (new ones) |
-| `prop` | A scanned thing (a jar, a drum, a fallen stone): no boxes, no collision. | `file`, `part`, `height`, `across`, `at`, `yaw`, `tip`, `sink`, `wet`, `flush`, `stone`, `aged`, `on` | jar-1 … stone-8 (22) |
+| `prop` | A scanned thing (a jar, a drum, a fallen stone). With no `kind`: no boxes, no collision (every cistern prop). With a `kind` (below): its model's box. | `file`, `part`, `height`, `across`, `at`, `yaw`, `tip`, `sink`, `wet`, `flush`, `stone`, `aged`, `on` | jar-1 … stone-8 (22) |
 
 A wall's `bays` may name a `pilasters` piece: move the pilasters and the wall is cut round them again. The roof's
 `holes` name openings: move a hole on the plan and the roof is cut round it again, its shaft and the lamps `on` it
@@ -354,6 +571,37 @@ lamps and its oculus (`on: "side-chamber"`), and the room's inside out to its fa
 (`levelLive.ts liveProps`). `on` names the piece one stands on (the gallery's jar, the shrine's, the ledge's two): it
 moves with it. A new model needs its `assets/cistern/<file>.gltf.json`. The code's list, frozen, is
 `src/ours/propsFromCode.ts`; `tools/levelProps.ts` wrote them in once and `test/level.ts` checks them number for number.
+
+**Prop kinds** (Studio M3). `file` is a cistern file's stem (`jar`, as before) or any catalogue model by id
+(`"model:vase"`: loaded from its registry file, `src/shared/modelImport.ts propUrl`). A prop piece's `kind` says what
+the game does with it; the behaviour is in the level, not the mesh:
+
+| `kind` | Collision | Portals |
+| --- | --- | --- |
+| (none) | none (all 22 cistern props: unchanged) | no |
+| `static` | one box: the model's bounds as placed (height or across, tip, yaw, sink, flush), or the hand box in its import record | refused |
+| `portals` | the same box | land on it (only for a model whose record says `portals: true`) |
+| `pickup` | none (the game has no general pickup yet: the knife's is a scripted moment; this marks it for one) | no |
+| `hands` | none, and not drawn by the props code: the hands draw it (the knife where it lies, at the prop a knife clip's `pickup` slot binds; `"file": "model:knife"`) | no |
+
+`drawnAsProp` (modelImport.ts) is the one test cistern.ts makes. There is no `physics`: the game's collision is boxes and it has no physics engine; the check refuses it. A model whose
+record says `collision: "none"` (dressing, things in the hand) gives no box whatever its kind. The box is one `hidden`
+box (it collides and takes portals by its flag, nothing draws it), made by the `prop` kit in `kits.ts` from
+`modelImport.ts propCollision`, so the game, the solver and the routes see it like any other box; the solver needed no
+change. `test/props.ts` proves the box is where the cistern draws the model (24 placings, under 1 µm), that the cistern
+still makes its 308 boxes, that the solver stands on a static prop and jumps up to it, and that a `portals` prop adds
+portal spots (259 → 261 in its test room).
+
+**The asset drawer** (`src/levels/assetDrawer.tsx`, a panel, "Models"): every placeable catalogue model (shipped,
+viewable, with an import record) with its thumbnail (`assets/thumbs/`, MODELS-SKILL.md §10) and real height; search by
+name or id. Drag one into the 3D view and it lands on the surface under the cursor (the game's own raycast: on a floor
+or a top it stands there and is `on` that piece; against a wall it stands out from it by half its size), as a prop
+piece with `kind: "static"` (or none for a model without collision), one edit (undo takes it back). A click places it at
+the plan cursor. The prop's inspector shows its thumbnail, kind, box, the import record and **Open in Models ↗**
+(`models/#model=<id>`). The Models page's **Used in** lists it once `node tools/refs.mjs` has run (the release runs it).
+Shared files it touches, each a small change: `extras.tsx` (mounts `DrawerInCanvas`), `kitsUi.tsx` (the prop inspector
+shows `PropModel`), `kits.ts` (the prop's box; props skip the kit's refuse rule), `cistern.ts` (loads `model:` files,
+applies a record's `rot`).
 
 **Lamps** (M8) are `room.lamps` (and `room.bounce`), as before, now with `on` (the hole whose light it is, or the side
 chamber). The game sets its lights from them every frame, so a lamp's edit shows at once; adding or removing one
@@ -405,8 +653,8 @@ auto bounce lamps (they would change the look).
 - **`add`**: a whole piece, at the end of the pieces, or right after `after` (a box's index matters to the game, so add
   at the end unless the order means something).
 - **`remove`**: by id, with `was`, the piece as it was.
-- **`comment`**: changes nothing in the level: a `reply` to a pin, or a note `on` a piece / `at` a spot. Accepted, it
-  goes into the page's pins.
+- **`comment`**: changes nothing in the level: a `reply` to a pin, or a note `on` a piece / `at` a spot, optionally with
+  the camera to see it from (`view`, Studio M7). Accepted, it goes into the page's pins.
 - **Conflicts.** Every change says what it expects (`from`, `was`, no piece of that id for an `add`). Where the level
   holds something else, the change is a **conflict**: shown with both values, never applied by ✓, Accept all or the
   apply tool. A change already true reads as "already so". Changes are checked in order, so a `set` on a piece an
@@ -459,6 +707,147 @@ delete it in the panel. Pins live in this browser with the open proposal (`porta
 - **Try it**: the level shown with the open changes applied (Look rebuilds it; Blockout at once), not kept and not
   undone; any edit, undo or redo ends it. **Accept all**: every open change, one undo step; conflicts stay.
 - **Close** leaves what was accepted in the working copy. Copy for Claude then sends it, with what was kept.
+
+## Agents and onboarding (Studio M7)
+
+The research behind it: research/studio/levels-workflow.md §7 ("A designer and an AI on one level") and §8 P4 (items
+15–17), and its "A first new level, end to end". The owner owns the brief, the beats and the puzzle; an agent takes the
+role the owner gives it.
+
+### The plan and intent checks (`plan` in the level file; `src/levels/intent.ts`)
+
+```jsonc
+"plan": {
+  "brief": ["A small room with its way out up on a ledge, too high to climb.", "One portal pair gets you up: see the wall over the ledge, and walk through."],
+  "beats": ["Come in from the south: the doorway out is ahead, 2.8 m up, out of reach.", "…"],
+  "intended": ["Shoot a portal on the north wall over the ledge (from the floor).", "Shoot the other on a wall at floor height.", "…"],
+  "intent": [
+    { "id": "needs-pair", "text": "The way out needs a portal pair: no climbing up to it", "kind": "pairs", "min": 1 },
+    { "id": "one-pair", "text": "One pair is enough", "kind": "pairs", "max": 1 },
+    { "id": "ledge-portal", "text": "The ledge is reached only through a portal", "kind": "portalOnly", "at": [0, 2.8, -3.5] },
+    { "id": "no-softlock", "text": "Nowhere to get stuck", "kind": "noSoftlock" }
+  ]
+}
+```
+
+- After `note` in the file (`ORDER.top`), one key a line (`levelText`); optional (the cistern, the gym and the
+  vestibule have none, and write back byte for byte). `levelProblem` checks its shape (`planProblem` in level.ts).
+- **`brief`**: the owner's two lines. **`beats`**: what happens, in order. **`intended`**: the intended solution as steps
+  and portal shots, in words. **`intent`**: what the level means to ask, each `{ id, text, kind, … }`:
+
+| `kind` | Passes when | Fields |
+| --- | --- | --- |
+| `pairs` | the exit's fewest portal pairs is within `min`..`max` | `min`, `max` (either) |
+| `portalOnly` | the place at `at` is reached, and not without a portal (a second solve with every face refusing one: `withoutPortals`) | `at` [x, y, z]: a standing place |
+| `reach` | the place at `at` is reached (`expect` true, the default) or never (false) | `at`, `expect` |
+| `noSoftlock` | no place you can get to and then not on to the exit | |
+| `route` | the solver's shortest route goes into a portal by `by` (words of its way in: `walk`, `run`, `step`, `fall`, `jump`, `wall portal`, `floor portal`) | `by` |
+
+- **The solver evaluates them**: the page's worker solves with the places they name as probes (`intentProbes`) and posts
+  `intent` beside the solve (`solver.worker.ts`, kept in checksUi's state); `tools/proposeLevel.ts` and `test/intent.ts`
+  do the same. A place is "reached" when the solver has a cell there that isn't among the unreachable ones.
+- **On the page**: the **Plan** panel (right-hand column) has the brief, the beats and the intended route as a line each
+  (edits like any other: undone, kept, in the change lists: `diffLevels` sends them as `set` changes on `plan…` paths), and each intent check
+  with ✓ or ✗ and why, on the level as it stands, a moment after each change (× takes a check out).
+
+### Roles: what the owner asks of an agent
+
+A small select beside **Copy for Claude**, "ask to": **Suggest** (comments only: `comment` changes, pins with a camera,
+nothing changed), **Propose** (a change list for review), **Build blockout** (a whole blockout as a level proposal, below;
+the plan first when there is none), **Finish** (dress, light and sound the approved blockout as a change list; the boxes,
+the route and the intent checks stay). Kept in this browser (`portals-levels-role`). Copy for Claude writes it under its
+first line, `What I want from you: <role>: <what that means>.`, then `The brief (the level's plan.brief): …` and, when the
+owner rejected a level proposal here, which. With a brief written, Copy for Claude sends even with no changes (a request
+about the plan). **An agent reads that line and goes no further than the role**: Suggest never edits the level; Propose
+never applies; Build sends a proposal, never writes `levels/<id>.level.json`; Finish leaves the boxes alone.
+
+### Whole-level proposals (`src/levels/levelProposal.ts`, `tools/proposeLevel.ts`)
+
+An agent sends a whole new level for review as `levels/proposals/<id>/<n>.level-proposal.json` (format
+`portals-level-proposal`, version 1): `level` (the id it gets), `by`, `role` ("build"), `title`, `why`, `brief`, and
+`variants`, one or more on the same brief (A, B…), each `{ id, label, why?, solver, intent, route, shortcuts, found, level }`:
+
+- `level`: the whole level file (its `plan` in it; `stage` Blockout; the recorded route in its `checks`);
+- `solver`: its report (version, play rev, reachable, pairs, shots, zero-portal, unreachable and soft-lock counts, the
+  route's legs, warnings);
+- `intent`: each intent check's result;
+- `route`: the recorded route, `{ check, detail }`: the id of a check in the level's `checks` (`route-solver`, `by:
+  "agent"`) made by replaying the solver's shortest route in the game's walking (`intent.ts routeRun`: walks, the run-up
+  and take-off of a jump, each portal pair's two shots from where the solver saw them, into the way in square on, out,
+  and on to where it lands; tried walking, then running), and how its replay went. A real check: the page's worker,
+  `tools/solve` and `check.mjs` replay it like a played run. It is an agent's run: it never counts for Played;
+- `shortcuts`: the portal moves off the shortest route the agent keeps, `{ move, why }`; `found`: every one the solver
+  found off that route (a found one not kept is a warning: change the level or keep it with a why).
+
+**The tool.** `node tools/proposeLevel.cjs <level.json | input.json> [--write] [--out <file>]` from `port/` (build:
+`npx esbuild tools/proposeLevel.ts --bundle --platform=node --format=cjs --alias:three/webgpu=three --outfile=tools/proposeLevel.cjs`).
+A level file alone is one variant, A. An input names its variants: `{ "title", "why", "variants": [ { "id": "A", "label",
+"file": "a.level.json", "keep": [ { "move": "<part of a move's words, as the dry run prints them>", "why": "…" } ] } ] }`.
+It **refuses, writing nothing**, when a variant doesn't read or build, lacks its start, way in or way out, has no brief or
+no intent checks, answers another brief than the first, has an id already in `levels/index.json`, when the solver can't
+find or reach the exit, when an intent check fails, when the solver's route doesn't replay, or when a kept shortcut is none
+the solver found. `--write` writes the next free `<n>` in the level's folder (the file through `proposalText`: each
+variant's level as the level writer writes it). The release publishes it with the change lists (`release.mjs`: an
+index line with `kind: "level"`, the brief and the variants), and the page opens it at
+`/portals/workshop/levels/#proposal=<id>/<n>`.
+
+**The owner reviews it** (`reviewLevel.tsx`): **Proposals** in the bar lists it under **New levels** (rejected or added
+ones say so). Opening one puts its variant A in this browser as a level made here (`store.keepLevel(…, fresh)`) and the
+page starts again on it (`#level=<id>`): the review panel has the brief, the why, the variants (**B** opens B in A's
+place; edits to A go, after a confirm), **Play A** (the page's Play, from the level's start), its views, the solver's
+report as sent, the recorded route (drawn on the plan in the pin colour with each shot's aim; "on the plan" turns it off),
+the intent checks twice (✓/✗ as sent, then as solved here on the level as it stands), and the shortcuts kept with their
+whys. The live solver, the Plan panel and Checks and stage work as on any level. **Accept A** keeps it here as a hidden
+level (the level menu lists it, "made here") and Copy for Claude then says `I accepted proposal <id> #<n>, variant A, as
+sent: add it with node tools/addLevel.cjs levels/proposals/<id>/<n>.level-proposal.json --variant A --write` (or, edited
+since, sends the level as it stands, to add as any new level). **Reject** forgets it in this browser and goes back to the
+start level; the next Copy for Claude says it was rejected. A proposal opened while its level is already in the repo
+opens that level with the proposal beside it as the record.
+
+**Adding the accepted one**: `node tools/addLevel.cjs levels/proposals/<id>/<n>.level-proposal.json --variant A --write`
+(`--variant` is needed when there are several): the variant's level as sent, hidden, stage Blockout. Then build the game
+and the Levels page, `test/studio.ts`, `test/level.ts`, `test/intent.ts`, the routes. Keep the proposal file: it is the
+record (or delete it by name in the same change).
+
+### Pins with camera views
+
+A pin keeps the camera it was dropped from (`view: { position, target, fov }` on the pin): dropped in the 3D view, the
+view's camera as it is; dropped on the plan, the 3D view's camera turned to look at the pin. **Look** beside a pin in the
+review panel opens that exact shot. Pins travel in Copy for Claude with their `view`, and an agent's `comment` change may
+carry one (`{ "op": "comment", "on": "ledge", "at": […], "view": { "position": […], "target": […], "fov": 60 }, "text": "…" }`),
+which becomes the pin's.
+
+### The first-room guide (`src/levels/guide.tsx`)
+
+**Guide** in the bar: six small cards, each beside the real control with a ring round it, moving on by itself when the
+step is done (Next and Back too; **Skip the guide** ends it): **New level** (the level menu: done when a level made here is
+open; the page restarts on it and the guide goes on), **Draw a room** (Draw room: done when a new `room-N` appears),
+**Cut a doorway** (Doorway: done when a wall is cut), **Play from here** (Play here: done when that play ends), **Save it
+as a check** (Play from the start through the way out, then Save as check), **Stage: Played** (the stage in Checks and
+stage; Done ends it). The first visit offers it once, in a corner, covering nothing. Where it got to and that it is done
+are kept in this browser (`portals-levels-guide`; localStorage may refuse: then it starts afresh). No video, nothing new
+loaded. `window.__levelsGuide` for scripts.
+
+### How an agent drafts and proposes a whole level, step by step
+
+1. **Read the request.** Copy for Claude says the role (`Build blockout`) and the brief. No brief: ask the owner for two
+   lines; don't invent one.
+2. **Write the plan** in a new level file: `plan.brief` (the owner's lines as given), `beats`, `intended` (steps and
+   shots), and `intent` checks that say the puzzle in the solver's terms (`pairs` with `min`, a place `portalOnly`,
+   `noSoftlock`). With a question of layout, two variants answer the same brief.
+3. **Block it out from the kit**: start from `templates.ts` (`roomLevel`, `blankLevel`) and the blockout operations
+   (`roomPieces`, `drawRoom`, `cutDoorway`, `pushFace`, `blockout.ts`), in a scratch script, not by hand-placing boxes. An
+   id starting `draft-` while it is a draft; `stage` Blockout; `room.start`, `spots.entry`, `spots.exit` and each
+   doorway's stair kept. Small: one to three rooms.
+4. **Solve it**: `node tools/solve.cjs <file> --moves`. The exit reachable in the pairs the plan means; read every move
+   against the plan: a move nobody meant is a shortcut. Change the level, or keep it with a why.
+5. **Package it**: `node tools/proposeLevel.cjs <input.json>` (dry run). It prints each intent check and the route's replay;
+   fix what it refuses (never loosen an intent check to make it pass). Then `--write`.
+6. **Test**: `test/intent.ts` (every published level proposal still solves, passes its intent checks and replays its
+   route), `test/changes.ts`, `node ../tools/check.mjs`.
+7. **Offer it**: the link `…/workshop/levels/#proposal=<id>/<n>` (live after the next release), with the brief, what A and
+   B differ in, the solver's answer and the shortcuts kept, in a few lines. The owner plays each and accepts one or
+   rejects; then step "Adding the accepted one" above.
 
 ## The solver, recorded checks, stages and the gate
 
@@ -548,8 +937,8 @@ saved. A Play run that ends short of the exit is kept until the next Play but ca
 
 - **Played** is reached by saving a clear run recorded in Play on the current revision (Save as check sets it). Every
   stage from Played on is refused without one.
-- **Ready** (and, later, being linked from another level: `linkProblem`) is refused unless the solver finds the exit
-  **and** a run recorded in Play on the current revision passes when replayed.
+- **Ready** is refused unless the solver finds the exit **and** a run recorded in Play on the current revision passes
+  when replayed. A shown level may link only to a level at Ready (`linkProblem`, "Links between levels").
 - Going back down is always allowed. The page asks the gate through `hooks.ts setStage` (the inspector's stage line and
   the panel's both); a refusal says why in the foot line.
 - In Look mode, a level not played on its current revision shows the banner **"Blockout not played yet"** over the view.
@@ -588,8 +977,12 @@ a limit can go either way.
 | The studio: the registry and the index's form, the style, each New level template (loads, has its start and ways in and out, builds, plays: stands at its start and walks out of its exit doorway), the blockout tools, the store's guard, the movement overlays, the budget; the cistern unchanged after another level was in the slot | `npx esbuild test/studio.ts --bundle --platform=node --format=cjs --alias:three/webgpu=three --outfile=test/studio.cjs && node test/studio.cjs` |
 | Change lists: the round trip, conflicts, the review loop on the store, every proposal applies and builds, the apply tool | `npx esbuild test/changes.ts --bundle --platform=node --format=cjs --alias:three/webgpu=three --outfile=test/changes.cjs && node test/changes.cjs` |
 | The solver against the cistern's known routes (each route found as a move, every "out of reach" agreed), the moves the routes don't have listed, the play revision | `npx esbuild test/solver.ts --bundle --platform=node --format=cjs --alias:three/webgpu=three --outfile=test/solver.cjs && node test/solver.cjs` |
+| Links and budgets: the registry's links write back, the flags (none followed without one), the doorway match and copying the vestibule, the gate's `linkProblem`, the landmark against the door loop's map, the budgets and their exceptions | `npx esbuild test/links.ts --bundle --platform=node --format=cjs --alias:three/webgpu=three --outfile=test/links.cjs && node test/links.cjs` |
 | The Gym: every limit's pair replayed, the solver agreeing | `npx esbuild test/gym.ts --bundle --platform=node --format=cjs --alias:three/webgpu=three --outfile=test/gym.cjs && node test/gym.cjs` |
+| Sounds and voice lines (Studio M5): the cistern's drips and bed against the code they replaced (every drop, fade, echo and the bed, three seeds), the style's sounds, every voice line against the code's numbers, `t-weird` at the same moment, the queue's rules | `npx esbuild test/sound.ts --bundle --platform=node --format=cjs --alias:three/webgpu=three --outfile=test/sound.cjs && node test/sound.cjs` |
+| Every sound and voice line a level names exists (files are `sound:` ids, groups the mixer's, a `say` a line of `data/voice.json`, each line's file a `voice:` id), its `look` paths are its style's | `node ../tools/check.mjs --only level-sound` (`tools/checks/45-level-sound.mjs`) |
 | Every level solves and its recorded checks pass; the Ready gate | `node tools/solve.cjs levels/<id>.level.json` (one level), `node ../tools/check.mjs --only levels-play` (all) |
+| (Studio M7) The plan and intent checks (each kind passing and failing), the recorded route, whole-level proposals (every published one still reads, solves, passes its intent checks, replays its route; what packaging refuses), `proposeLevel` and `addLevel --variant`, the role and brief in Copy for Claude, a pin's camera | `npx esbuild test/intent.ts --bundle --platform=node --format=cjs --alias:three/webgpu=three --outfile=test/intent.cjs && node test/intent.cjs` |
 
 `tools/levelDump.ts` made the file from `cisternFromCode()` once; `tools/levelKits.ts` (M4), `tools/levelProps.ts` and
 `tools/levelPuddles.ts` (M7) changed it once each. They are kept as the record of where the ids came from; each refuses

@@ -138,7 +138,7 @@ export function scanRefs(P = paths(), R = loadRegistry(P)) {
 
   // 2. levels: levels/*.level.json. Today's fields name assets by their own words (a prop's file, a trigger's say and
   // clip); any typed id anywhere in the file counts too, so a level that names "model:…" needs no change here.
-  const FIELD = { file: "model", say: "voice", clip: "clip" };
+  const FIELD = { file: "model", say: "voice", clip: "clip", bed: "sound" }; // (Studio M5: a sound zone's bed; an emitter's files are typed ids in a list)
   const modelByStem = (s) => R.entries.find((e) => e.kind === "model" && e.files.some((f) => stem(f) === s))?.id ?? null;
   for (const f of walk(path.join(P.PORT, "levels")).filter((f) => /\.level\.json$/.test(f) && !f.includes(`${path.sep}proposals${path.sep}`))) {
     let L;
@@ -158,6 +158,8 @@ export function scanRefs(P = paths(), R = loadRegistry(P)) {
         else if (typeof v === "string" && FIELD[k] && !v.includes(":")) {
           const id = FIELD[k] === "model" ? modelByStem(v) ?? `model:?${v}` : `${FIELD[k]}:${v}`;
           refs.push({ id, by, via: "level", field: k, expect: FIELD[k] });
+        } else if (Array.isArray(v) && v.some((x) => typeof x === "string" && ID_RE.test(x))) {
+          for (const x of v) if (typeof x === "string" && ID_RE.test(x)) refs.push({ id: x, by, via: "level", field: k });
         } else if (v && typeof v === "object") visit(v, here);
       }
     };

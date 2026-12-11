@@ -2,9 +2,10 @@
   "format": "portals-levels",
   "version": 1,
   "start": "cistern",
-  "note": "Every level of the game: its file is levels/<id>.level.json. `start` is the level the game opens in. A hidden level ships but is never reached from the game: play it with ?level=<id> in the address. `links` (later: where its doorways lead, as a chain) and `stage` (Plan, Blockout, Played, Look, Light, Sound, Polish, Ready) per level. LEVELS.md \"The level registry\".",
+  "note": "Every level of the game: its file is levels/<id>.level.json. `start` is the level the game opens in. A hidden level ships but is never reached from the game: play it with ?level=<id> in the address. `links`: where its doorways lead, a chain first (`from` and `to` are \"<level>:<doorway>\"; `flag`: followed only with ?links=<flag> in the address; LEVELS.md \"Links between levels\") and `stage` (Plan, Blockout, Played, Look, Light, Sound, Polish, Ready) per level. LEVELS.md \"The level registry\".",
   "levels": [
-    { "id": "cistern", "label": "Cistern", "style": "cistern", "stage": "Polish", "hidden": false, "links": [] },
-    { "id": "gym", "label": "Gym", "style": "cistern", "stage": "Blockout", "hidden": true, "links": [] }
+    { "id": "cistern", "label": "Cistern", "style": "cistern", "stage": "Polish", "hidden": false, "links": [{ "from": "cistern:exit", "to": "vestibule-test:entry", "oneWay": true, "flag": "test", "note": "The proof of links: only with ?links=test; the shipped game keeps its door loop." }] },
+    { "id": "gym", "label": "Gym", "style": "cistern", "stage": "Blockout", "hidden": true, "links": [] },
+    { "id": "vestibule-test", "label": "Vestibule test", "style": "cistern", "stage": "Blockout", "hidden": true, "links": [{ "from": "vestibule-test:exit", "to": "cistern:entry", "oneWay": true, "flag": "test", "note": "Back round into the cistern, for the proof." }] }
   ]
 }

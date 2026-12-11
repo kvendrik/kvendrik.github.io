@@ -5,6 +5,10 @@ import { play, tone, hiss } from "../29-portal/sound";
 import type { MixGroup } from "./mix";
 import { asset } from "../shared/assets";
 import { WHAT_IS_TABLE } from "./whatIs.data";
+// Studio M5: the voice lines' table and queue (voice.data.ts, voiceQueue.ts): a level trigger's `say` goes through sayLine
+import { assetFiles } from "../shared/assets";
+import { voiceLines } from "./voice.data";
+import { VoiceQueue, type SayOpts } from "./voiceQueue";
 
 // The voice lines' files come from the asset catalogue (src/shared/assets.ts, assets/registry.json: id voice:<name>).
 export const VOICE = {
@@ -152,6 +156,7 @@ export function stopMoments() {
   }
   live.clear();
   duck.set(1, 0);
+  voiceQueue.clear(); // (Studio M5: and nothing is sounding or waiting)
 }
 
 // The host ducks its music with this: down to `level` of itself, held for `seconds`, then back.
@@ -197,7 +202,9 @@ export function warmVoices() {
 // Port (body): `presence` (dB) lets a line sit over a low sound (the portal's hum) without that sound stepping back: the
 // voice's low end, where the hum lives, thinned (high-pass 150 Hz), and its presence, where the hum is all but silent
 // (the hum is low-passed at 2.5 kHz), lifted by that much (a wide peak at 3 kHz).
-export function voiceLine(url: string, onStart: () => void, { wet = 0.16, gain = 1, pan = 0, duckFor = 0, presence = 0 } = {}) {
+// Studio M5: `queued` (sayLine's own call): the queue already counts it as sounding; any other line is `heard` by the
+// queue as it starts, so a trigger's line waits for it.
+export function voiceLine(url: string, onStart: () => void, { wet = 0.16, gain = 1, pan = 0, duckFor = 0, presence = 0, queued = false, started: told }: { wet?: number; gain?: number; pan?: number; duckFor?: number; presence?: number; queued?: boolean; started?: (stop: () => void) => void } = {}) {
   let started = false;
   const go = () => {
     if (started) return;
@@ -230,6 +237,13 @@ export function voiceLine(url: string, onStart: () => void, { wet = 0.16, gain =
           } else src.connect(g).connect(x.out);
           src.start(x.at);
           if (duckFor) duck.set(0.4, duckFor);
+          const stop = () => {
+            try {
+              src.stop();
+            } catch {}
+          };
+          if (!queued) heardVoice(url, buffer.duration, stop);
+          told?.(stop);
           go();
         },
         pan,
@@ -243,7 +257,7 @@ export function voiceLine(url: string, onStart: () => void, { wet = 0.16, gain =
     go();
     // Port (sound): audio was not running as the line came due (the browser still holding it, the tab just back): it is
     // said once audio runs, if that is within 3 s, rather than never.
-    sound.whenRunning(() => voiceLine(url, () => undefined, { wet, gain, pan, duckFor, presence }), 3000);
+    sound.whenRunning(() => voiceLine(url, () => undefined, { wet, gain, pan, duckFor, presence, queued, started: told }), 3000);
   }
 }
 
@@ -279,6 +293,8 @@ export function voiceSlices(url: string, slices: { at: number; from: number; to:
             src.start(t, s.from, len);
             if (i === 0) {
               if (duckFor) duck.set(0.4, duckFor);
+              // (Studio M5: the whole paced line counts as sounding, to its last slice's end)
+              heardVoice(url, Math.max(...slices.map((q) => 0.004 + q.at + Math.min(q.to, buffer.duration) - q.from)), () => undefined);
               go();
             }
           },
@@ -470,4 +486,42 @@ export function knifeStepSound(side: number) {
   if (Math.random() > 0.14) return;
   const s = KNIFE_SFX.carry[Math.floor(Math.random() * KNIFE_SFX.carry.length)];
   sampleAt(s.url, s.at, { ...s, gain: s.gain * (0.7 + Math.random() * 0.6), pan: 0.15 + side * 0.03, group: "knife" });
+}
+
+// ---- Studio M5: the voice lines' table and queue (LEVELS.md "Voice lines")
+// A line by its id in the voice table (data/voice.json): said now, after the sounding one, or not, by its queue rules;
+// `over` is a trigger's own level, echo and duck (else the line's). The queue's clock is the page's.
+export const voiceQueue = new VoiceQueue(
+  { now: () => performance.now() / 1000, after: (sec, f) => setTimeout(f, sec * 1000) },
+  voiceLines,
+  (_id, line, o) => {
+    const h: { stop?: () => void } = {};
+    const url = assetFiles(line.file)[0];
+    if (url) voiceLine(url, () => undefined, { gain: o.gain, wet: o.wet, duckFor: o.duckFor, queued: true, started: (stop) => (h.stop = stop) });
+    return h;
+  }
+);
+export const sayLine = (id: string, over: SayOpts = {}) => voiceQueue.say(id, over);
+// A trigger's `say` (levelStory.ts playAction): its own level, echo and duck where it gives them, else the line's.
+export function sayAction(a: { say?: string; gain?: number; wet?: number; duckFor?: number }) {
+  if (!a.say) return "unknown";
+  const o: SayOpts = {};
+  if (a.gain !== undefined) o.gain = a.gain;
+  if (a.wet !== undefined) o.wet = a.wet;
+  if (a.duckFor !== undefined) o.duckFor = a.duckFor;
+  return sayLine(a.say, o);
+}
+// A line said by the game's own code (voiceLine, voiceSlices): the queue hears it (and its caption shows).
+let byFile: Map<string, string> | null = null;
+function heardVoice(url: string, duration: number, stop: () => void) {
+  if (!byFile) {
+    byFile = new Map();
+    for (const [id, l] of Object.entries(voiceLines()))
+      try {
+        byFile.set(assetFiles(l.file)[0], id);
+      } catch {
+        /* an unknown file: the check says so */
+      }
+  }
+  voiceQueue.heard(byFile.get(url) ?? url, duration, stop);
 }

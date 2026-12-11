@@ -28,6 +28,7 @@ import { uploadGradually } from "./ours/upload";
 import { mountReadout, PerfProbe, quality as perfQuality, STEPS as QUALITY_STEPS } from "./ours/perf";
 import { levelFromAddress } from "./ours/levels";
 import { putLevel } from "./ours/levelSlot";
+import { enableLinks } from "./ours/linkCrossing";
 
 extend(THREE as never);
 
@@ -36,6 +37,7 @@ extend(THREE as never);
 {
   const asked = levelFromAddress();
   if (asked) putLevel(asked);
+  enableLinks(); // (links between levels the address lets the game follow, `?links=<flag>`: ours/linkCrossing.ts)
 }
 
 // ---- the loading bar
