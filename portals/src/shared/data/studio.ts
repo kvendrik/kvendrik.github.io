@@ -155,6 +155,7 @@ export const studio = {
   // The owner's overrides, kept and sent (after an edit; a page with `source` calls it after each of its own edits).
   publish() {
     const store = read();
+    const was = JSON.stringify(store);
     const out: Record<string, { set: Overrides }> = {};
     for (const id of owns) {
       const t = tableById(id);
@@ -168,7 +169,7 @@ export const studio = {
       else delete e.saved;
       if (!e.set && !e.saved) delete store.tables[id];
     }
-    write(store);
+    if (JSON.stringify(store) !== was) write(store); // nothing to keep (a page that owns nothing): no store made
     if (owns.length) post({ t: "state", from: me, page, owns, tables: out });
     emit();
   },

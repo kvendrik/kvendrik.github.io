@@ -8,6 +8,7 @@ import { WHAT_IS_TABLE } from "./whatIs.data";
 // Studio M5: the voice lines' table and queue (voice.data.ts, voiceQueue.ts): a level trigger's `say` goes through sayLine
 import { assetFiles } from "../shared/assets";
 import { voiceLines } from "./voice.data";
+import { onTable } from "../shared/data/table";
 import { VoiceQueue, type SayOpts } from "./voiceQueue";
 
 // The voice lines' files come from the asset catalogue (src/shared/assets.ts, assets/registry.json: id voice:<name>).
@@ -489,6 +490,20 @@ export function knifeStepSound(side: number) {
 }
 
 // ---- Studio M5: the voice lines' table and queue (LEVELS.md "Voice lines")
+// A line's file, or none: a file id the asset catalogue doesn't have (an edit on the Levels page, a table sent) skips the
+// line with a warning, once, instead of throwing in the frame loop (tools/checks/45-level-sound.mjs refuses it in a release).
+const warned = new Set<string>();
+export function voiceUrl(id: string, file: string): string | undefined {
+  try {
+    return assetFiles(file)[0];
+  } catch {
+    if (!warned.has(file)) {
+      warned.add(file);
+      console.warn(`voice line "${id}": no asset "${file}"; the line is skipped`);
+    }
+    return undefined;
+  }
+}
 // A line by its id in the voice table (data/voice.json): said now, after the sounding one, or not, by its queue rules;
 // `over` is a trigger's own level, echo and duck (else the line's). The queue's clock is the page's.
 export const voiceQueue = new VoiceQueue(
@@ -496,7 +511,7 @@ export const voiceQueue = new VoiceQueue(
   voiceLines,
   (_id, line, o) => {
     const h: { stop?: () => void } = {};
-    const url = assetFiles(line.file)[0];
+    const url = voiceUrl(_id, line.file);
     if (url) voiceLine(url, () => undefined, { gain: o.gain, wet: o.wet, duckFor: o.duckFor, queued: true, started: (stop) => (h.stop = stop) });
     return h;
   }
@@ -512,16 +527,16 @@ export function sayAction(a: { say?: string; gain?: number; wet?: number; duckFo
   return sayLine(a.say, o);
 }
 // A line said by the game's own code (voiceLine, voiceSlices): the queue hears it (and its caption shows).
+// (made again when the voice table changes: an edit on the Levels page, or one sent live from it)
 let byFile: Map<string, string> | null = null;
+onTable("voice", () => void (byFile = null));
 function heardVoice(url: string, duration: number, stop: () => void) {
   if (!byFile) {
     byFile = new Map();
-    for (const [id, l] of Object.entries(voiceLines()))
-      try {
-        byFile.set(assetFiles(l.file)[0], id);
-      } catch {
-        /* an unknown file: the check says so */
-      }
+    for (const [id, l] of Object.entries(voiceLines())) {
+      const u = voiceUrl(id, l.file);
+      if (u) byFile.set(u, id);
+    }
   }
   voiceQueue.heard(byFile.get(url) ?? url, duration, stop);
 }

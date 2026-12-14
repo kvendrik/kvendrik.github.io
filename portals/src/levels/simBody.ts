@@ -10,7 +10,7 @@
 import * as THREE from "three/webgpu";
 import { raycast as raycastGame, room, type Box } from "../29-portal/world";
 import { extent, HALF, landing, local, makePortal, partnerOf, through, within, type Portal } from "../29-portal/portal";
-import { EYE, GRAVITY, HEIGHT, JUMP, RADIUS, RUN, START_SIZE, STEP, WALK } from "../29-portal/movement";
+import { EYE, GRAVITY, HEIGHT, JUMP, clearAtExit, RADIUS, RUN, START_SIZE, STEP, WALK } from "../29-portal/movement";
 
 export { EYE, GRAVITY, HEIGHT, JUMP, RADIUS, RUN, START_SIZE, STEP, WALK };
 export type V3 = [number, number, number];
@@ -102,10 +102,11 @@ export function makeBody(o: { tracing?: boolean; near?: Near; count?: number } =
     if (Math.abs(p.normal.y) > 0.5) return Math.hypot(l.x / (hx + RADIUS), l.y / (hy + RADIUS)) < 1.1;
     return Math.abs(l.x) < hx * 1.05 + RADIUS && l.y > -hy - 0.7 && l.y < hy + 0.5;
   };
-  const passing = (box: number, standY = state.feet.y) => {
+  const passing = (box: number, standY = state.feet.y, flat = false) => {
     const b = room.current.boxes[box];
     for (const p of portals) {
       if (p.state !== "locked" || partner(p).state !== "locked") continue;
+      if (flat && Math.abs(p.normal.y) < 0.5) continue;
       body.copy(state.feet).y += HEIGHT / 2;
       local(p, body, inPortal);
       if (inPortal.z > 1.2 || inPortal.z < -0.6) continue;
@@ -115,7 +116,7 @@ export function makeBody(o: { tracing?: boolean; near?: Near; count?: number } =
     }
     return false;
   };
-  const collide = (i: number, b: Box, axis: 0 | 1 | 2, delta: number, standY: number, lo: number[], hi: number[]) => {
+  const collide = (i: number, b: Box, axis: 0 | 1 | 2, delta: number, standY: number, lo: number[], hi: number[], from: number) => {
     if (hi[0] <= b.min.x || lo[0] >= b.max.x || hi[1] <= b.min.y || lo[1] >= b.max.y || hi[2] <= b.min.z || lo[2] >= b.max.z) return;
     if (passing(i, standY)) return;
     const rise = b.max.y - state.feet.y;
@@ -124,6 +125,18 @@ export function makeBody(o: { tracing?: boolean; near?: Near; count?: number } =
       lo[1] = state.feet.y;
       hi[1] = state.feet.y + HEIGHT;
       return;
+    }
+    // (index.tsx: sunk into the floor beside a floor portal's opening, a step out of its reach is not taken)
+    if (axis !== 1 && rise > STEP) {
+      const to = state.feet.getComponent(axis);
+      state.feet.setComponent(axis, from);
+      if (passing(i, state.feet.y, true)) {
+        state.vel.setComponent(axis, 0);
+        lo[axis] = from - RADIUS;
+        hi[axis] = from + RADIUS;
+        return;
+      }
+      state.feet.setComponent(axis, to);
     }
     const below = axis === 1 ? 0 : RADIUS;
     const above = axis === 1 ? HEIGHT : RADIUS;
@@ -139,15 +152,16 @@ export function makeBody(o: { tracing?: boolean; near?: Near; count?: number } =
   const moveAxis = (axis: 0 | 1 | 2, delta: number) => {
     if (delta === 0) return;
     const standY = axis === 1 ? Math.max(state.feet.y, state.feet.y + delta) : state.feet.y;
-    state.feet.setComponent(axis, state.feet.getComponent(axis) + delta);
+    const from = state.feet.getComponent(axis);
+    state.feet.setComponent(axis, from + delta);
     const lo = [state.feet.x - RADIUS, state.feet.y, state.feet.z - RADIUS];
     const hi = [state.feet.x + RADIUS, state.feet.y + HEIGHT, state.feet.z + RADIUS];
     const boxes = room.current.boxes;
     if (B.near) {
       // (a step up moves the body's box: the broadphase is asked for the box as it was moved, plus the step's reach)
       const q = B.near(lo, [hi[0], hi[1] + STEP, hi[2]]);
-      for (let k = 0; k < q.length; k++) collide(q[k], boxes[q[k]], axis, delta, standY, lo, hi);
-    } else for (let i = 0; i < boxes.length; i++) collide(i, boxes[i], axis, delta, standY, lo, hi);
+      for (let k = 0; k < q.length; k++) collide(q[k], boxes[q[k]], axis, delta, standY, lo, hi, from);
+    } else for (let i = 0; i < boxes.length; i++) collide(i, boxes[i], axis, delta, standY, lo, hi, from);
   };
   const before = v3(0, 0, 0);
   const after = v3(0, 0, 0);
@@ -197,6 +211,7 @@ export function makeBody(o: { tracing?: boolean; near?: Near; count?: number } =
       if (Math.hypot(look.x, look.z) > 0.1) state.yaw = Math.atan2(-look.x, -look.z);
       state.feet.copy(middleOut).y -= HEIGHT / 2;
       if (state.feet.y < room.current.inside.min.y && Math.abs(other.normal.y) < 0.5) state.feet.y = room.current.inside.min.y;
+      if (!p.seamless && Math.abs(other.normal.y) < 0.5) state.feet.y = clearAtExit(state.feet, HEIGHT, other.pos, other.normal, HALF.y * extent(other), room.current.boxes);
       state.grounded = false;
       B.passes++;
       // (the walk jumps here: a new line from where it comes out)

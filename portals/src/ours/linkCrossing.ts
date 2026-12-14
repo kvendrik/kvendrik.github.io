@@ -179,6 +179,7 @@ export function linkCrossing(before: THREE.Vector3, after: THREE.Vector3, body: 
       power,
       phase: back ? "returned" : "arrived"
     };
+    watchKeys();
     const fromId = here().id;
     linkState.via = back ? null : { door: to.to.door, back: { level: fromId, door: name }, link: to.link };
     linkState.log.push({ at: performance.now(), what: back ? "back" : "through", from: `${fromId}:${name}`, to: `${to.to.level}:${to.to.door}` });
@@ -204,13 +205,39 @@ function swapTo(level: LevelFile) {
 }
 // The new scene's room effect takes the arrival (index.tsx): where you are and how you look. Your speed and the keys you
 // hold come back when the dark lifts (`resume`), so you don't walk on blind while it is built.
+// Only the keys still held then: one let go in the dark (watched from the crossing, `watchKeys`) doesn't come back stuck.
 let resume: (() => void) | null = null;
+const released = new Set<string>();
+let blurred = false;
+let unwatch: (() => void) | null = null;
+function watchKeys() {
+  released.clear();
+  blurred = false;
+  if (unwatch || typeof window === "undefined") return;
+  const up = (e: KeyboardEvent) => void released.add(e.code);
+  const down = (e: KeyboardEvent) => void released.delete(e.code);
+  const blur = () => void (blurred = true); // (the page let go: no keyup comes for what was held)
+  window.addEventListener("keyup", up, true);
+  window.addEventListener("keydown", down, true);
+  window.addEventListener("blur", blur);
+  unwatch = () => {
+    window.removeEventListener("keyup", up, true);
+    window.removeEventListener("keydown", down, true);
+    window.removeEventListener("blur", blur);
+    unwatch = null;
+  };
+}
 export function takeArrival(apply: (a: Arrival) => void, later: (a: Arrival) => void): Arrival | null {
   const a = linkState.arrival;
   if (!a) return null;
   linkState.arrival = null;
   apply(a);
-  resume = () => later(a);
+  const held = a.keys;
+  resume = () => {
+    unwatch?.();
+    later({ ...a, keys: blurred ? [] : held.filter((k) => !released.has(k)) });
+    released.clear();
+  };
   linkState.swap = "mounted";
   linkState.t = 0;
   return a;

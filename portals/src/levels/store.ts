@@ -71,6 +71,9 @@ export const S = {
   buildN: 0,
   building: false,
   message: "" as string,
+  // a message that stops being true by itself (Copy for Claude's "Nothing to send yet" once there is): `when` says so,
+  // for that text only, and the foot line drops it
+  messageGone: null as { text: string; when: () => boolean } | null,
   saved: true
 };
 export const snap = () => (S.coarse ? 1 : SHIPPED.grid.snap);

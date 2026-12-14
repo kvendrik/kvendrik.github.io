@@ -156,8 +156,8 @@ Times are as the tables hold them today and move with them. **On the page**: the
 "Play a clip (on pieces)" with a picker per slot (a red note when what it names doesn't fit), and "When" lists the
 events of the clips the level plays; the **Clips in this level** panel (right-hand column, hooks.ts) has the opening
 (which clip, its slots), each trigger's clip with its binds and events, and, for the picked piece, the clips bound to
-it. Each has **Open in Animations**: `animations/?clip=<clip>&level=<id>&bind=<piece>`, the clip in this level at this
-piece, tuned where it plays; its edits go back through the data files and the live link as any (DATA.md).
+it. Each has **Open in Animations**: `animations/?clip=<clip>&level=<id>&bind=<piece>` beside the Levels page (made
+from the page's own address, not its `<base>`: `animationsLink`), the clip in this level at this piece, tuned where it plays; its edits go back through the data files and the live link as any (DATA.md).
 
 ## The page (`src/levels/`)
 
@@ -229,6 +229,9 @@ piece, tuned where it plays; its edits go back through the data files and the li
   green fits, amber squeezed smaller, red refused (the face outlined); the label says which.
 - **Routes (M5)**: the foot's badge (`Routes 56/56`) opens the panel: every check of `test/routes.ts` on the level as
   edited, green or red, in its groups, run again a second after you stop editing (not mid-drag, not while playing).
+  They are the cistern's routes (`ROUTES_LEVEL`): on any other level they don't run and the badge says "No route
+  checks" (that level's own checks are its intent checks and recorded runs). Play stops a run under way (the last
+  results stay) and hides the badge; back from Play it runs again if the level changed.
   Click one: its walk, throws and portals on the plan and in 3D; its detail under the list. "red only", "auto", Run.
   On a real GPU a run takes seconds; under SwiftShader, minutes (it shares the CPU with the renderer).
 - **Play (M6)**: Play in the bar (⇧-click: with the power already yours). The game itself in the 3D view (the panels go):
@@ -278,7 +281,10 @@ piece, tuned where it plays; its edits go back through the data files and the li
   cistern's own content never shows up there), `levelStory.ts` the spots, door loop and triggers. The Levels page edits
   the level in the same slot. Switching levels on the page saves, sets `#level=<id>` and reloads (fresh module state).
 - `stage`: Plan → Blockout → Played → Look → Light → Sound → Polish → Ready (`STAGES`), in the file and in its index
-  line; the inspector's empty state sets it. The Ready gate (the solver's) reads it.
+  line; the inspector's empty state sets it. The Ready gate (the solver's) reads it. A file without one (the cistern's)
+  stands at its index line's stage (`stageFor`: the file's, else `levels/index.json`'s, else Blockout); past Played
+  with no run recorded on this revision, the page only says so, quietly ("No run recorded in Play on this revision
+  yet"), and Save as check never lowers the stage.
 
 ## Links between levels (Studio M6)
 
@@ -312,7 +318,8 @@ no link, the cistern's door loop and its door copies look and behave exactly as 
   the two doorways as through the door loop's pair (the landmark: the same place relative to the doorway), the next level
   is put in the slot and the scene built again for it (`index.tsx SceneSlot`, by a key). Its first frames are held, its
   shaders compiled behind the dark (`compileAsync`, at most 6 s), then the dark lifts over 0.6 s and the keys you hold and
-  your speed come back.
+  your speed come back: only the keys still held then (a keyup or the page losing focus in the dark is watched from the
+  crossing), so a key let go in the dark doesn't come back stuck.
 - Arrived, the slab behind you waits and shuts as in the door loop; until it moves, walking back out through it takes you
   back to the doorway you came from.
 - `window.__links`: the state, the log (prepared, through, back, warm in ms, clear) and the level in the slot.
@@ -457,7 +464,9 @@ the game's own code says (the opening's two, the marvel, the finding) still play
 hears them (they count as sounding). The cistern's `t-weird` plays at the same moment with the same numbers
 (`test/sound.ts`). A look trigger may give up: `"look": { "toward": "entry", "dot": 0.6, "timeout": 12, "fallback": [ { "say":
 "weird" } ] }` plays its `fallback` instead after `timeout` s of everything else holding without the look (once, as
-`once` says). Captions: off unless asked for (`?captions` on the game's address): each line's transcript, low in the
+`once` says). A line whose `file` the asset catalogue doesn't have (an edit, a table sent live) is skipped with one
+console warning when it is said, not thrown in the frame loop (`moments.ts voiceUrl`, `test/voiceFile.ts`); the trigger
+menu and the queue's lookup of the game's own lines are made again when the voice table changes. Captions: off unless asked for (`?captions` on the game's address): each line's transcript, low in the
 middle, while it sounds (`src/ours/captions.ts`). On the Levels page the **Voice lines** panel lists every line (Try says
 it through the queue; each line's level, echo, duck and queue rules from the table's schema), and Play shows what a
 trigger said (its transcript).
@@ -485,7 +494,9 @@ A level made here lives in this browser (`portals-levels-new` remembers it was m
 file. **To add it (an agent):** `node tools/addLevel.cjs <the file or the pasted text> --write` from `port/` (build:
 `npx esbuild tools/addLevel.ts --bundle --platform=node --format=cjs --alias:three/webgpu=three --outfile=tools/addLevel.cjs`).
 It checks the level (it builds, has its start and ways in and out, a free id), writes `levels/<id>.level.json` through
-the one writer and adds its line to `levels/index.json`, hidden; without `--write` it is a dry run. Then build the game
+the one writer and adds its line to `levels/index.json`, hidden; without `--write` it is a dry run. With `--replace`
+(a level already there) its index line keeps its `stage` (unless the file sets one), its `links` and whether it is
+hidden; `--shown` shows it (`test/intent.ts`: the cistern replaced stays Polish and shown). Then build the game
 and the Levels page and check it at `?level=<id>` and on the page. After that the owner's edits to it travel as change
 lists like the cistern's.
 
@@ -498,7 +509,7 @@ level file (one undo step, kept, exported, a change list).
 | Push/pull | U | drag a face in the 3D view along its normal (the face under the pointer is outlined): a drawn room's wall moves out or in and takes its room with it (the walls either side, the roof, the floor, and the stairs, openings and spots along that wall); any other box or wall/slab/cornice kit face sizes that piece |
 | Doorway | C | click a wall in the 3D view or on the plan: a doorway of the style's size cut in it (the wall split either side and over it; the first part keeps the wall's id); ⇧-click: a window (a sill 1 m up) |
 | Ruler | T | drag on the plan: the distance in metres, run-jumps and walk-jumps |
-| Play here | H | Play from the cursor (the last spot you pointed at, the cross on the floor), facing the way the camera faces, the power already yours. Esc comes back to editing **with the camera where it was**; a fall (under −8 m) drops back to editing with the cursor where you last stood |
+| Play here | H | Play from the cursor (the last spot you pointed at, the cross on the floor), facing the way the camera faces, the power already yours. Esc comes back to editing **with the camera where it was** (kept when Play starts, put back once the editor's room is built again: `viewBack` in play.tsx; the view menu shows it as "Where you were"); a fall (under −8 m) drops back to editing with the cursor where you last stood |
 | Metrics | M | at the cursor, facing the camera's way, by the game's own walking (`simBody.ts`, the numbers in `movement.ts`): the walk-jump and run-jump arcs (green, orange: where they land against the real boxes), the step-up (0.36 m) and jump-up (1.61 m) rings, the fling out of a wall portal from a drop of N m (violet; √(2gh), at least 2.2 m/s); on the plan, the two jumps' reach and the arcs. "A portal fits here" is the Fit ghost (F) |
 
 Esc goes back to Select. **In the inspector**, under the picked pieces: duplicate ×N (along x, z or up, each its own size
@@ -515,7 +526,11 @@ measures about 70; the estimate gives it 71), 8 lamps, 40 props); amber past 80 
 `src/levels/hooks.ts`; on the page `window.__levelsHooks`.
 
 - **A panel slot**: `addPanel({ id, label, render, open? })` puts a collapsible panel in the right-hand column under the
-  review, in the order added (`render` is React; it may use the store). Adding the same id again replaces it.
+  review, in the order added (`render` is React; it may use the store). Adding the same id again replaces it. Panels
+  start closed unless `open` says otherwise (`true`, or a function asked each time, such as Plan and Solver open when
+  the role is Build, Models when it is Finish); opening or closing one is remembered in this browser
+  (`portals-levels-panels`). The column scrolls rather than squeezing: the inspector keeps a readable height, an open
+  panel its own up to most of the window (then it scrolls inside).
 - **Play's recorded path**: every Play (Play, ⇧Play, Play from here) is recorded: `{ level, rev, from, path, t, ended,
   power }`, the feet every 0.1 s while the game is live, `ended` "stopped" or "fell". `onPlayEnded(f)` hears each run;
   `lastRun()` is the last.
@@ -802,7 +817,11 @@ level (the level menu lists it, "made here") and Copy for Claude then says `I ac
 sent: add it with node tools/addLevel.cjs levels/proposals/<id>/<n>.level-proposal.json --variant A --write` (or, edited
 since, sends the level as it stands, to add as any new level). **Reject** forgets it in this browser and goes back to the
 start level; the next Copy for Claude says it was rejected. A proposal opened while its level is already in the repo
-opens that level with the proposal beside it as the record.
+opens that level with the proposal beside it as the record. **Opened again** (the menu, a `#proposal=<id>/<n>` link)
+when this browser already keeps that level, it reopens as it was left: the owner's edits and Accept stay. Only another
+variant on the page (B in A's place) replaces it without asking; another proposal, or another version of the same one,
+for that level asks first and replaces it only on yes (`openLevelProposalFrom`, `test/intent.ts`). Accepted as sent,
+Copy for Claude is just that line (the proposal's file is in the repo already): short enough to paste, no file.
 
 **Adding the accepted one**: `node tools/addLevel.cjs levels/proposals/<id>/<n>.level-proposal.json --variant A --write`
 (`--variant` is needed when there are several): the variant's level as sent, hidden, stage Blockout. Then build the game
@@ -824,7 +843,9 @@ step is done (Next and Back too; **Skip the guide** ends it): **New level** (the
 open; the page restarts on it and the guide goes on), **Draw a room** (Draw room: done when a new `room-N` appears),
 **Cut a doorway** (Doorway: done when a wall is cut), **Play from here** (Play here: done when that play ends), **Save it
 as a check** (Play from the start through the way out, then Save as check), **Stage: Played** (the stage in Checks and
-stage; Done ends it). The first visit offers it once, in a corner, covering nothing. Where it got to and that it is done
+stage; Done ends it; while either of these two is on, the Checks and stage panel is opened for it and its control
+scrolled into view, and the ring is drawn only round what shows). The first visit offers it once, in the bar beside
+Guide, covering nothing; it is marked made as soon as it shows, so a reload doesn't bring it back. Where it got to and that it is done
 are kept in this browser (`portals-levels-guide`; localStorage may refuse: then it starts afresh). No video, nothing new
 loaded. `window.__levelsGuide` for scripts.
 
@@ -879,7 +900,9 @@ touches play. `tools/solve.ts` runs the same code on the command line.
   the funnel that steers you to a wall portal's middle, the door loop's seamless pair, and re-using a portal already
   placed (each move is a fresh pair). Corners of plinths under 0.25 m² of standing room are *specks*: counted, not
   claimed either way. A sim that teleports the body more than a metre in one frame is thrown out and reported as a
-  possible movement glitch (the warning names the place).
+  possible movement glitch (the warning names the place). The cistern had 18, from coming out of small pilaster
+  portals into the floor or roof and from sinking beside a floor portal; fixed in the game's movement on 13 Dec (none
+  since; RESEARCH §19), and test/solver.ts fails if one comes back.
 - **Speed:** about 0.7 s for the cistern on this machine with nothing else running (1.1-2 s with the other workers
   building: about 1 ms a simulation, 1.3k simulations); the Gym, which is open, about 1.5 s.
 
@@ -908,8 +931,11 @@ routes the level means to have; a move nobody meant is a possible unintended sol
 ### Recorded checks (`src/levels/checks.ts`)
 
 A level's `checks` are runs that must still play, stored in its file (after `pieces`), each against the level's **play
-revision**: `playRev(level)`, a hash of only what play depends on (the boxes, which faces take a portal, the start, the
-room's inside, the exit). A change of light, look or sound keeps it; a moved box makes a new revision.
+revision**: `playRev(level)`, a hash of only what play depends on (the boxes with their kind, which faces take a portal,
+the start, the room's inside, the exit). A change of light, look or sound keeps it; a moved box, or a box's `kind` or
+`refuse` changed, makes a new revision (a box's kind says where portals go and what is solid: a `hidden` box refuses
+them). The kind joined the hash on 13 Dec: the Gym's 15 checks and the draft-ledge proposal's routes were re-keyed to
+the new revisions, unchanged otherwise; a run saved in a browser before then shows as "older revision" until saved again.
 
 - `kind: "run"`: `start` { feet, yaw }; `path` flat [t, x, y, z, flags, …] with flags `JUMPED` 1 (pressed here),
   `THROUGH` 2 (the first point after a portal), `RAN` 4, `AIR` 8, `COAST` 16 (no keys on the way here: agents' flings);

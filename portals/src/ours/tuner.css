@@ -290,6 +290,8 @@ body.tw-open #credits {
 }
 .tw-section {
   border-bottom: 1px solid var(--tw-line);
+  /* a section scrolled to (a link, a script) keeps a little of the list above it in view, under the header */
+  scroll-margin-top: 12px;
 }
 .tw-section > summary {
   display: flex;

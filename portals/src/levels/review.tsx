@@ -53,7 +53,12 @@ export function ReviewButtons() {
       return say("No clipboard here: use File → Export instead");
     }
     const c = Rv.ownerChanges();
-    if (!c.changes.length && !c.pins?.length && !Rv.briefOf().length) return say("Nothing to send yet: no changes since the shipped level, no open pins and no brief (the Plan panel)");
+    if (!c.changes.length && !c.pins?.length && !Rv.briefOf().length) {
+      const text = "Nothing to send yet: no changes since the shipped level, no open pins and no brief (the Plan panel)";
+      const at = L.S.level;
+      L.S.messageGone = { text, when: () => R.pins.length > 0 || L.S.level !== at || Rv.briefOf().length > 0 };
+      return say(text);
+    }
     const t = Rv.claudeText(c);
     if (t.length > Rv.BIG) {
       const name = Rv.fileName(c);

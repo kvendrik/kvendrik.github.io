@@ -365,7 +365,7 @@ export function Foot() {
         <i className="lv-dot lv-dot-added" /> {added} added · <i className="lv-dot lv-dot-moved" /> {moved} moved · <i className="lv-dot lv-dot-changed" /> {changed} changed · <i className="lv-dot lv-dot-removed" /> {ch.removed.length} removed
       </span>
       <span className="lv-dim">{s.building ? "Drawing the room again…" : s.mode === "look" ? "Look: as the game draws it" : "Blockout: pale takes a portal, dark refuses"}</span>
-      {s.message && <span className="lv-msg" role="status" onClick={() => ((L.S.message = ""), L.emit())}>{s.message}</span>}
+      {s.message && !(s.messageGone?.text === s.message && s.messageGone.when()) && <span className="lv-msg" role="status" onClick={() => ((L.S.message = ""), L.emit())}>{s.message}</span>}
     </footer>
   );
 }

@@ -6,7 +6,7 @@
 //   - Ready (and being linked from a shown level: linkProblem below) needs more: the solver finds the exit, and a recorded run on
 //     the current revision passes when it is replayed.
 // Going back down is always allowed. Pure: the page (checksUi.tsx), tools/solve.ts and tools/checks/40-levels.mjs use it.
-import { STAGES, type LevelStage } from "../ours/levels";
+import { STAGES, stageFor, type LevelStage } from "../ours/levels";
 import type { LevelFile } from "../ours/level";
 import { checksOf, playRev, type CheckResult, type CheckRun } from "./checks";
 import { linkFindings, type LinkOf, type LinkWorld } from "../ours/levelLinks";
@@ -24,7 +24,7 @@ export type GateFacts = { exitFound: boolean | null; results: CheckResult[] | nu
 // Why the level can't be put at `to` (null: it can). `facts`: the solver's answer and the checks replayed (null while
 // they're still being worked out, which refuses Ready until they're in).
 export function stageProblem(level: LevelFile, to: LevelStage, facts: GateFacts): string | null {
-  const i = stageIndex(to), from = stageIndex(level.stage);
+  const i = stageIndex(to), from = stageIndex(stageFor(level));
   if (i <= from || i < stageIndex("Played")) return null;
   if (!isPlayed(level)) return `${to} needs the blockout played: play it through to the exit and "Save as check" (a run recorded on this revision)`;
   if (to !== "Ready") return null;

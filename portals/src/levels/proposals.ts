@@ -336,14 +336,20 @@ export function newLevelText(l = L.working()) {
       : lp && lp.state === "open" && v
         ? `This is proposal ${lp.p.level} #${lp.n}, variant ${v.id}, still under review${asSent ? "" : " (with my edits)"}.\n`
         : "";
+  // accepted as sent: the proposal's file is in the repo already, so the command is all there is to send (short enough
+  // to paste, not a file of the whole level)
+  if (lp?.state === "accepted" && asSent)
+    return (
+      `Portals Levels page: a new level "${l.id}" ("${l.label}", style ${l.style ?? l.room.name}), not in the game yet.\n` +
+      accepted +
+      `(It writes levels/${l.id}.level.json and its hidden line in levels/index.json: ${JSON.stringify(entryFor(l))}. It plays at ?level=${l.id}.)\n`
+    );
   return (
     `Portals Levels page: a new level "${l.id}" ("${l.label}", style ${l.style ?? l.room.name}), made here, not in the repo yet.\n` +
     accepted +
     roleText(l) +
-    (lp?.state === "accepted" && asSent
-      ? `(It writes levels/${l.id}.level.json and its hidden line in levels/index.json: ${JSON.stringify(entryFor(l))}. It plays at ?level=${l.id}.) The level as sent, for reference:\n`
-      : `Add it (LEVELS.md "New level"): save the level below as a file and run node tools/addLevel.cjs <file> --write from port/ ` +
-        `(it writes levels/${l.id}.level.json and its hidden line in levels/index.json: ${JSON.stringify(entryFor(l))}). It plays at ?level=${l.id}.\n`) +
+    `Add it (LEVELS.md "New level"): save the level below as a file and run node tools/addLevel.cjs <file> --write from port/ ` +
+    `(it writes levels/${l.id}.level.json and its hidden line in levels/index.json: ${JSON.stringify(entryFor(l))}). It plays at ?level=${l.id}.\n` +
     levelText(l)
   );
 }
@@ -476,8 +482,21 @@ export async function openLevelProposal(level: string, n: string, variant?: stri
   if (bad) return say(`Level proposal ${level} #${n}: ${bad}`);
   openLevelProposalFrom(p, n, file, variant);
 }
-// (also for one pasted or imported: `file` is where it came from)
-export function openLevelProposalFrom(p: LevelProposal, n: string, file: string, variant?: string) {
+// The proposal kept for a level in this browser, if any.
+function keptFor(id: string): OpenLevelProposal | null {
+  try {
+    const lp = JSON.parse(localStorage.getItem(KEEP) ?? "null")?.levels?.[id]?.levelProp;
+    return lp && !proposalProblem(lp.p) ? (lp as OpenLevelProposal) : null;
+  } catch {
+    return null;
+  }
+}
+// (asked before a working copy made here is replaced; a hook for the tests)
+export const ask = { confirm: (m: string) => typeof confirm === "function" && confirm(m) };
+// (also for one pasted or imported: `file` is where it came from). Opened again (the menu, a `#proposal=` link) it
+// reopens as it was left, its edits and Accept kept; it replaces the working copy only when `switching` (another variant,
+// asked on the page) or once the owner says yes (another proposal, or another version of it, for the same level).
+export function openLevelProposalFrom(p: LevelProposal, n: string, file: string, variant?: string, switching = false) {
   const v = variantOf(p, variant) ?? p.variants[0];
   const lp: OpenLevelProposal = { n, file, p, variant: v.id, state: "open" };
   if (bundledLevel(p.level)) {
@@ -485,6 +504,14 @@ export function openLevelProposalFrom(p: LevelProposal, n: string, file: string,
     keepFor(p.level, { ...lp, state: "accepted" });
     if (p.level === L.SHIPPED.id) return void ((R.levelProp = { ...lp, state: "accepted" }), changed());
     return reopen(p.level);
+  }
+  if (!switching && L.madeHere()[p.level]) {
+    const kp = keptFor(p.level);
+    const same = !!kp && kp.n === n && JSON.stringify(kp.p) === JSON.stringify(p);
+    if (same && (!variant || variant === kp!.variant)) return reopen(p.level);
+    const was = kp ? `${kp.p.level} #${kp.n} ${kp.variant}${kp.state === "accepted" ? ", accepted" : ""}` : `"${p.level}"`;
+    const now = same ? `variant ${v.id}` : `${p.level} #${n} ${v.id}${kp?.n === n ? " (another version of it)" : ""}`;
+    if (!ask.confirm(`The level ${was} is kept in this browser. Replace it with ${now}? Your edits to it${kp?.state === "accepted" ? " and your Accept" : ""} go.`)) return;
   }
   L.keepLevel(v.level, `proposal ${p.level} #${n} ${v.id}`, true);
   keepFor(p.level, lp);
@@ -494,7 +521,7 @@ export function openLevelProposalFrom(p: LevelProposal, n: string, file: string,
 export function openVariant(id: string) {
   const lp = R.levelProp;
   if (!lp || id === lp.variant) return;
-  openLevelProposalFrom(lp.p, lp.n, lp.file, id);
+  openLevelProposalFrom(lp.p, lp.n, lp.file, id, true);
 }
 export function acceptLevel() {
   const lp = R.levelProp;

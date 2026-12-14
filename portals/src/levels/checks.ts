@@ -70,13 +70,14 @@ export function pastDoor(d: Door, x: number, y: number, z: number, past = 0.15) 
   return along > past && along < 3 && Math.abs(-dx * uz + dz * ux) < d.width / 2 && Math.abs(y - d.pos[1]) < 0.6;
 }
 
-// ---- the play revision
+// ---- the play revision: what a run depends on. Each box's place, its kind (where portals go, what is solid: world.ts,
+// kits.ts) and its own refuse and faces; the start, the inside and the exit door. A lamp or a colour keeps it.
 export function playRev(level: LevelFile): string {
   let lines: string[] = [];
   try {
     lines = boxesOf(level, LEVEL_SPECIALS).boxes.map((b) => {
       const f = (b as { faces?: Record<string, string> }).faces;
-      return [b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z, b.refuse ? 1 : 0, f ? JSON.stringify(f) : "", b.floorAt ?? "", b.seeThrough ? 1 : 0, b.tag ?? ""].join(",");
+      return [b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z, b.refuse ? 1 : 0, f ? JSON.stringify(f) : "", b.floorAt ?? "", b.seeThrough ? 1 : 0, b.tag ?? "", b.kind].join(",");
     });
   } catch {
     lines = ["(does not build)"];

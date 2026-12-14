@@ -190,7 +190,7 @@ export function clipUses(l: LevelFile): ClipUse[] {
 // Does any clip the level plays need the found knife? (The game then builds the hands with it.)
 export const needsKnife = (l: LevelFile) => clipUses(l).some((u) => u.plays && /^knife/.test(u.clip));
 
-// ---- the Animations page's address for a clip in a level at a piece (relative to the workshop's pages: "animations/…")
+// ---- the Animations page's address for a clip in a level at a piece, from the Levels page (absolute, beside it)
 // `bind`: the piece the link is about (the page finds the use that binds it, and takes its other slots from there too),
 // or "slot:piece,slot:piece".
 export function animationsLink(clip: string, level?: string, bind?: Record<string, string> | string) {
@@ -199,6 +199,9 @@ export function animationsLink(clip: string, level?: string, bind?: Record<strin
   const b = typeof bind === "string" ? bind : bind ? Object.entries(bind).map(([k, v]) => `${k}:${v}`).join(",") : "";
   if (b) q.push("bind=" + encodeURIComponent(b));
   q.push("noadapt");
+  // (from the page's own address, not its <base>, which points a folder or two up at the shared assets when published:
+  // the Levels page is <workshop>/levels/, the Animations page <workshop>/animations/; as wsNav.tsx does)
+  if (typeof location !== "undefined" && location.href) return new URL("../animations/?" + q.join("&"), location.href).href;
   return "animations/?" + q.join("&");
 }
 // `?bind=` read back against a level: "knife-1" (the use of this clip that binds it, else the clip's first slot) or

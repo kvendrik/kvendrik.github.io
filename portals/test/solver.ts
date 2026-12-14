@@ -6,11 +6,12 @@
 // Build: npx esbuild test/solver.ts --bundle --platform=node --format=cjs --alias:three/webgpu=three --outfile=test/solver.cjs
 import * as THREE from "three/webgpu";
 import { readFileSync } from "node:fs";
-import { CISTERN, LEVEL_SPECIALS } from "../src/29-portal/world";
+import { CISTERN, LEVEL_SPECIALS, room as liveRoom } from "../src/29-portal/world";
 import { roomFromLevel, type LevelFile } from "../src/ours/level";
 import { solve, solveReport, type PortalMove } from "../src/levels/solver";
 import { playRev, type CheckRun } from "../src/levels/checks";
 import { stageProblem } from "../src/levels/gate";
+import { makeBody } from "../src/levels/simBody";
 
 let bad = 0;
 const ok = (name: string, pass: boolean, detail = "") => {
@@ -123,6 +124,14 @@ for (const m of extra) console.log(`  -> ${m.to}: exit on ${m.exitPiece} ${m.exi
   box.max[1] += 0.1;
   ok("Play revision: a lamp changed keeps it", playRev(lit) === a, a);
   ok("Play revision: a box moved changes it", playRev(moved) !== a);
+  const kinded = JSON.parse(JSON.stringify(level)) as LevelFile;
+  const k = kinded.pieces.find((p) => p.id === "block") as { kind: string };
+  k.kind = k.kind === "hidden" ? "wall" : "hidden";
+  const refused = JSON.parse(JSON.stringify(level)) as LevelFile;
+  const rb = refused.pieces.find((p) => p.id === "block") as { refuse?: boolean };
+  rb.refuse = !rb.refuse;
+  ok("Play revision: a box's kind changed changes it (where portals go)", playRev(kinded) !== a);
+  ok("Play revision: a box's refuse changed changes it", playRev(refused) !== a);
 }
 
 // the gate: without a run recorded in Play nothing past Blockout; with one, Played and on; Ready only with the solver's
@@ -144,6 +153,51 @@ for (const m of extra) console.log(`  -> ${m.to}: exit on ${m.exitPiece} ${m.exi
   ok("Gate: a run on an older revision doesn't count", !!stageProblem(l, "Look", facts));
   l.stage = "Polish";
   ok("Gate: going back down is allowed", !stageProblem(l, "Blockout", facts));
+}
+
+// The movement glitch the solver found (it was "18 time(s)"): coming out of a small wall portal low on a pilaster (its
+// middle less than half a body over the floor) the feet came out in the floor in front of it, and out of one high on a
+// pilaster the head came out in the roof; the opening let the body on into that floor or roof, and once out of the
+// opening's reach it was put out of it sideways and up onto a wall's top, metres in one frame. And a body sunk into the
+// floor beside a floor portal's opening (it lets you in all round its rim) was put out of the floor sideways when it drifted
+// out of the opening's reach. The game's walking (simBody, the same code as index.tsx's): drop into a floor portal, out of
+// a small portal on a pilaster, low and high.
+{
+  ok("The solver sees no movement glitch in the cistern", !r.stats.pushes && !r.warnings.some((w) => /glitch/.test(w)), r.warnings.find((w) => /glitch/.test(w)) ?? "");
+  liveRoom.current = room;
+  const floor = CISTERN.walk;
+  for (const c of [
+    { name: "low on the east pilaster", eye: [8.5, 1.4, -4.55], at: [10.7, 1.4, -4.55] },
+    { name: "high on a pilaster under the roof", eye: [5.2, 9.8, -4.55], at: [7.3, 9.8, -4.55] }
+  ]) {
+    const b = makeBody({ tracing: false });
+    const pil = b.throwPortal(1, new THREE.Vector3(...c.eye), new THREE.Vector3(...c.at));
+    const hole = b.throwPortal(0, new THREE.Vector3(0, 3, 4.5), new THREE.Vector3(0, 0.7, 4));
+    ok(`A small portal ${c.name}, and a floor portal`, pil.ok && hole.ok && (pil.size ?? 9) < 0.8, `${JSON.stringify(pil)} ${JSON.stringify(hole)}`);
+    // (stepping in, and dropping in from 0.5 m and 2 m: out at 2.2 m/s and faster)
+    const p0 = b.portals[0].pos.clone();
+    const roof = 10.5;
+    let worst = { out: -1, jump: 0, low: Infinity, high: -Infinity, at: "", grounded: true, y: 0 };
+    for (const drop of [0.02, 0.5, 2]) {
+      b.state.feet.set(p0.x, p0.y + drop, p0.z);
+      b.state.vel.set(0, 0, 0);
+      let out = -1, jump = 0, low = Infinity, high = -Infinity;
+      const was = new THREE.Vector3();
+      for (let t = 0; t < 3; t += 1 / 60) {
+        was.copy(b.state.feet);
+        const through = b.step(1 / 60, 0, 0, false);
+        if (through >= 0 && out < 0) out = t;
+        else if (out >= 0 || through >= 0) {
+          jump = Math.max(jump, through >= 0 ? 99 : was.distanceTo(b.state.feet));
+          low = Math.min(low, b.state.feet.y);
+          high = Math.max(high, b.state.feet.y + 1.75);
+        }
+      }
+      if (out < 0 || jump > worst.jump || low < worst.low || high > worst.high || !b.state.grounded) worst = { out, jump, low, high, at: `drop ${drop} m: ends at ${b.where().join(",")}`, grounded: b.state.grounded, y: b.state.feet.y };
+    }
+    const { out, jump, low, high, at } = worst;
+    ok(`Dropped into the floor portal, out of the one ${c.name}: never in the floor or the roof, never a jump in a frame, standing on the floor`, out >= 0 && jump < 0.5 && low > floor - 0.02 && high < roof + 0.01 && worst.grounded && Math.abs(worst.y - floor) < 0.01, `through at ${out.toFixed(2)} s, biggest frame ${jump.toFixed(2)} m, feet ${low.toFixed(2)} to head ${high.toFixed(2)}, ${at}`);
+  }
 }
 
 console.log(`\nsolver: ${r.ms} ms; ${bad ? bad + " failed" : "all passed"}`);

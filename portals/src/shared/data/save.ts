@@ -159,7 +159,8 @@ export async function saveToFolder(why?: Why): Promise<SaveResult> {
       continue;
     }
     let data: Record<string, unknown>;
-    if (!disk || disk.rev === studio.baseRev(id)) data = studio.wanted(id)!;
+    // the rev recomputed from what the file holds, not the one written in it: a hand edit leaves the written rev as it was
+    if (!disk || dataRev(disk.data) === studio.baseRev(id)) data = studio.wanted(id)!;
     else {
       // the file moved on since this page's build: only where each change's `from` still holds
       const r = applyToFile(t, disk, mine);

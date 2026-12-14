@@ -159,6 +159,7 @@
 .tl-on { color: var(--tw-text); background: #2a2a2a; }
 .tl-quiet { padding: 0 16px; }
 .tl-primary { height: 32px; min-width: 104px; }
+.tl-primary:disabled { opacity: 0.4; cursor: default; background: var(--tw-text); }
 .tl-reset { width: 24px; height: 24px; background: none; color: var(--tw-text-3); }
 .tl-reset:disabled { opacity: 0; }
 .tl-reset-gap { display: inline-block; width: 24px; }

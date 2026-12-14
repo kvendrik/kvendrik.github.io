@@ -15,6 +15,7 @@ import { ExtrasIn3D, ExtrasInStage, HookPanels } from "./extras";
 import "./graph"; // the level graph: levels, their links and budgets (a hook panel: LEVELS.md "Links between levels")
 import { playing } from "./tools";
 import { Stage, type View } from "./view";
+import { viewBack } from "./play";
 
 // The camera: the level's own views (cistern.ts CISTERN_VIEWS), and one over the whole room.
 // (Under the roof, high over the way in: the roof would hide the room from above.)
@@ -34,6 +35,7 @@ function Views({ view, setView }: { view: View; setView: (v: View) => void }) {
     <label className="lv-views">
       <span className="lv-dim">View</span>
       <select value={view.id} onChange={(e) => setView(VIEWS().find((v) => v.id === e.target.value) ?? VIEWS()[0])} aria-label="Camera view">
+        {!VIEWS().some((v) => v.id === view.id) && <option value={view.id}>{view.label}</option>}
         {VIEWS().map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
       </select>
     </label>
@@ -88,6 +90,7 @@ function App() {
   useKeys();
   useLoaderInView();
   const [view, setView] = useState<View>(VIEWS()[0]);
+  useEffect(() => ((viewBack.set = setView), () => void (viewBack.set = null)), []); // (back from Play: play.tsx)
   const [paste, setPaste] = useState(false);
   return (
     <div className="lv-app">

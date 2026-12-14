@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import type { LevelPlan } from "../ours/level";
 import * as L from "./store";
 import { addPanel } from "./hooks";
+import { R as Rv } from "./proposals";
 import { useStore } from "./ui";
 import { useSolver } from "./checksUi";
 
@@ -67,4 +68,5 @@ function PlanPanel() {
     </div>
   );
 }
-addPanel({ id: "plan", label: "Plan", render: () => <PlanPanel />, open: true });
+// (open by itself when the agent is asked to build: the brief and beats are what that answer starts from)
+addPanel({ id: "plan", label: "Plan", render: () => <PlanPanel />, open: () => Rv.role === "build" });

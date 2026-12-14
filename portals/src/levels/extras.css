@@ -92,6 +92,10 @@
 .lv-route-badge.lv-rb-wait {
   color: var(--tw-text-3);
 }
+.lv-route-badge.lv-rb-none {
+  color: var(--tw-text-3);
+  cursor: default;
+}
 .lv-routes {
   position: absolute;
   right: 12px;

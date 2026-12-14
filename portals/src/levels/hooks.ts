@@ -9,24 +9,57 @@
 // No renderer here; the page's React is only in the panel's render.
 import type { ReactNode } from "react";
 import type { V3 } from "../ours/level";
-import { STAGES, type LevelStage } from "../ours/levels";
+import { STAGES, stageFor, type LevelStage } from "../ours/levels";
 import * as L from "./store";
 import { subscribeTools, T } from "./tools";
 
 // ---- the panel slot
-export type HookPanel = { id: string; label: string; render: () => ReactNode; open?: boolean };
+// `open`: whether it starts open (default closed, so the column stays readable: the inspector and what you open); a
+// function is asked each time until you open or close the panel yourself, which is remembered (this browser).
+export type HookPanel = { id: string; label: string; render: () => ReactNode; open?: boolean | (() => boolean) };
 export const panels: HookPanel[] = [];
 const subs = new Set<() => void>();
 let ver = 0;
 export const panelsVersion = () => ver;
 export const subscribePanels = (f: () => void) => (subs.add(f), () => subs.delete(f));
+const bump = () => {
+  ver++;
+  for (const f of subs) f();
+};
 export function addPanel(p: HookPanel) {
   const i = panels.findIndex((x) => x.id === p.id);
   if (i >= 0) panels[i] = p;
   else panels.push(p);
-  ver++;
-  for (const f of subs) f();
+  bump();
 }
+const OPEN_KEY = "portals-levels-panels";
+const chosen: Record<string, boolean> = (() => {
+  try {
+    const o = JSON.parse((typeof localStorage !== "undefined" && localStorage.getItem(OPEN_KEY)) || "{}");
+    return o && typeof o === "object" ? o : {};
+  } catch {
+    return {};
+  }
+})();
+export function panelOpen(p: HookPanel): boolean {
+  if (typeof chosen[p.id] === "boolean") return chosen[p.id];
+  return typeof p.open === "function" ? p.open() : (p.open ?? false);
+}
+// `keep` false: opened for the moment (the guide), not remembered as your choice
+export function setPanelOpen(id: string, on: boolean, keep = true) {
+  if (keep) {
+    chosen[id] = on;
+    delete shown[id];
+    try {
+      localStorage.setItem(OPEN_KEY, JSON.stringify(chosen));
+    } catch {
+      /* not kept */
+    }
+  } else shown[id] = on;
+  bump();
+}
+const shown: Record<string, boolean> = {};
+export const panelShown = (p: HookPanel) => shown[p.id] ?? panelOpen(p);
 
 // ---- Play's recorded path
 export type PlayRun = {
@@ -77,7 +110,7 @@ subscribeTools(() => {
 });
 
 // ---- the level's stage
-export const stageOf = (): LevelStage | string => L.S.level.stage ?? "Blockout";
+export const stageOf = (): LevelStage | string => stageFor(L.S.level);
 // (the Ready gate, checksUi.tsx, may refuse a stage: it says why, and the stage stays)
 let stageGate: ((s: LevelStage) => string | null) | null = null;
 export const setStageGate = (f: (s: LevelStage) => string | null) => void (stageGate = f);

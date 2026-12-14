@@ -26,6 +26,7 @@ import { playCistern, playStairhall } from "../29-portal/index";
 import { CISTERN } from "../29-portal/world";
 import { WsNav } from "./wsNav";
 import { PerfMeter } from "./perfMeter";
+import { takeOldSettings, WORKSHOP_TABLES } from "./oldSettings";
 
 // ---- what is remembered (workshop only) ------------------------------------------------------------------------------
 const load = <T,>(key: string, fallback: T): T => {
@@ -45,37 +46,9 @@ const save = (key: string, v: unknown) => {
 };
 
 // The workshop's tables: its sections edit these (through the studio's override layer), and nothing else.
-const OWNS = ["mix", "music", "body", "choices"];
+const OWNS = WORKSHOP_TABLES;
 const useTuned = useStudio;
 const base = (table: string, path: string) => studio.baseAt(table, path);
-// Before the studio's store (6 Dec), each setting had its own key in this browser: taken over once, as unsaved changes.
-function takeOldSettings() {
-  try {
-    if (localStorage.getItem("portals-studio") !== null) return;
-    const old = (k: string) => {
-      const v = localStorage.getItem(k);
-      return v === null ? undefined : JSON.parse(v);
-    };
-    const sets: Record<string, Record<string, unknown>> = {};
-    const put = (t: string, path: string, v: unknown) => {
-      if (v !== undefined && JSON.stringify(v) !== JSON.stringify(base(t, path))) (sets[t] ??= {})[path] = v;
-    };
-    const m = old("portal-mix") as Record<string, number> | undefined;
-    for (const g of MIX_GROUPS) if (typeof m?.[g.id] === "number") put("mix", g.id, Math.max(0, Math.min(2, m[g.id])));
-    put("music", "piece", MUSIC_PIECES.some((p) => p.id === old("tw-piece")) ? old("tw-piece") : undefined);
-    const l = old("tw-layers") as Record<string, number> | undefined;
-    for (const k of MUSIC_LAYERS) if (typeof l?.[k] === "number") put("music", "layers." + k, l[k]);
-    const f = old("portal.bodyFeel") as { bob?: boolean; breath?: boolean; strength?: number } | undefined;
-    if (f) for (const k of ["bob", "breath", "strength"] as const) put("body", k, f[k]);
-    const ps = localStorage.getItem("power-sound");
-    put("choices", "powerSound", ps === "A" || ps === "B" ? ps : undefined);
-    const mo = old("tw-moment");
-    put("choices", "powerMoment", mo === "discover" || mo === "A" || mo === "B" ? mo : undefined);
-    if (Object.keys(sets).length) localStorage.setItem("portals-studio", JSON.stringify({ v: 1, tables: Object.fromEntries(Object.entries(sets).map(([t, set]) => [t, { set }])) }));
-  } catch {
-    /* nothing to take over */
-  }
-}
 
 // ---- the defaults, what changed, the block to copy ----------------------------------------------------------------
 const pct = (v: number) => `${Math.round(v * 100)}%`;

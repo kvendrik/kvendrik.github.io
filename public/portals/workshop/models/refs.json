@@ -221,6 +221,14 @@
    "music:shrine"
   ]
  },
+ "code:src/ours/oldSettings.ts": {
+  "usedBy": [],
+  "uses": [
+   "music:cistern",
+   "music:hall",
+   "music:shrine"
+  ]
+ },
  "code:src/ours/propsFromCode.ts": {
   "usedBy": [],
   "uses": [
@@ -557,21 +565,24 @@
  "music:cistern": {
   "usedBy": [
    "code:src/ours/music.data.ts",
-   "code:src/ours/music.ts"
+   "code:src/ours/music.ts",
+   "code:src/ours/oldSettings.ts"
   ],
   "uses": []
  },
  "music:hall": {
   "usedBy": [
    "code:src/ours/music.data.ts",
-   "code:src/ours/music.ts"
+   "code:src/ours/music.ts",
+   "code:src/ours/oldSettings.ts"
   ],
   "uses": []
  },
  "music:shrine": {
   "usedBy": [
    "code:src/ours/music.data.ts",
-   "code:src/ours/music.ts"
+   "code:src/ours/music.ts",
+   "code:src/ours/oldSettings.ts"
   ],
   "uses": []
  },

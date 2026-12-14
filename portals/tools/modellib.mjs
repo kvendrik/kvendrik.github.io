@@ -197,3 +197,57 @@ export { P as modelPaths };
 // A model the Levels page's drawer offers (as src/shared/modelImport.ts placeableModels: keep the two in step): shipped,
 // with a file, drawn as a plain model (not the styled knife, not the hands), measured.
 export const placeable = (e) => e.kind === "model" && e.files.length > 0 && e.shipped !== false && (e.viewer?.kind ?? "gltf") === "gltf" && !!e.import?.size;
+
+// Before a downloaded glTF is read (tools/importModel.mjs): the parts it names (buffers, images) must be files inside
+// the download's folder. glTF Transform resolves each `uri` against the file's folder as it stands, so a .gltf naming
+// "../../<anything>", an absolute path or another scheme, or a symbolic link in the archive, would read a local file
+// into the output. Returns what is wrong, or null.
+export function partsProblem(file, root) {
+  const realRoot = fs.realpathSync(root);
+  const inside = (p) => p === realRoot || p.startsWith(realRoot + path.sep);
+  const st = fs.lstatSync(file);
+  if (st.isSymbolicLink()) return `${path.basename(file)} is a symbolic link`;
+  if (!inside(fs.realpathSync(file))) return `${path.basename(file)} is outside the download's folder`;
+  const raw = fs.readFileSync(file);
+  let J;
+  try {
+    // a .glb: its JSON chunk (which can name outside parts too)
+    J = raw.length >= 20 && raw.readUInt32LE(0) === 0x46546c67 ? JSON.parse(raw.subarray(20, 20 + raw.readUInt32LE(12)).toString("utf8")) : JSON.parse(raw.toString("utf8"));
+  } catch {
+    return `${path.basename(file)} doesn't read as glTF`;
+  }
+  const base = path.dirname(file);
+  for (const part of [...(J.buffers ?? []), ...(J.images ?? [])]) {
+    const uri = part?.uri;
+    if (typeof uri !== "string" || uri.startsWith("data:")) continue;
+    if (/^[a-z][a-z0-9+.-]*:/i.test(uri) || path.isAbsolute(uri)) return `a part not in the download: ${uri}`;
+    let dec;
+    try {
+      dec = decodeURIComponent(uri);
+    } catch {
+      return `a part's uri doesn't read: ${uri}`;
+    }
+    for (const p of new Set([path.resolve(base, uri), path.resolve(base, dec)])) {
+      if (!inside(p)) return `a part outside the download's folder: ${uri}`;
+      let s;
+      try {
+        s = fs.lstatSync(p);
+      } catch {
+        continue; // (the other spelling, or missing: glTF Transform says so)
+      }
+      if (s.isSymbolicLink()) return `a part is a symbolic link: ${uri}`;
+      if (!inside(fs.realpathSync(p))) return `a part outside the download's folder: ${uri}`;
+    }
+  }
+  return null;
+}
+// Every symbolic link under a folder (an archive's), to refuse.
+export function linksIn(dir) {
+  const out = [];
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isSymbolicLink()) out.push(p);
+    else if (e.isDirectory()) out.push(...linksIn(p));
+  }
+  return out;
+}

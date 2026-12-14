@@ -10,10 +10,11 @@ import { CISTERN, CISTERN_ROOM } from "../29-portal/world";
 import type { LevelFile, LevelLink, LevelTrigger, TriggerAction } from "./level";
 import { LIVE } from "./levelLive";
 import { doorLoop, SLAB, type Doorway } from "./doorLoop";
-import { sayAction } from "./moments";
+import { sayAction, voiceUrl } from "./moments";
 import { voiceLines } from "./voice.data";
 import { handsCtl, storyCtl } from "./handsRig";
-import { assetFiles, assetIds } from "../shared/assets";
+import { assetIds } from "../shared/assets";
+import { onTable } from "../shared/data/table";
 import { clipAfter, clipId, CLIP_DEFS, openingOf, placeOf, playsClip } from "./clipBind";
 import { clipEventAgo, playClip, resetClips, stepClips } from "./levelClips";
 
@@ -69,9 +70,15 @@ export function applyLink(l: LevelFile = level()) {
 // (Studio M5: the lines are the voice table's, data/voice.json; a `say` goes through its queue, moments.ts sayLine, so
 // two lines never sound over each other)
 const sayLabel = (id: string) => (voiceLines()[id] ? `“${voiceLines()[id].transcript}”` : id);
-export const SAY: Record<string, { url: string; label: string }> = Object.fromEntries(
-  Object.entries(voiceLines()).map(([id, l]) => [id, { url: assetFiles(l.file)[0], get label() { return sayLabel(id); } }])
-);
+// (made again when the voice table changes; a line whose file the catalogue doesn't have keeps no url and is skipped when
+// said, with a warning: moments.ts voiceUrl)
+export const SAY: Record<string, { url: string | undefined; label: string }> = {};
+function makeSay() {
+  for (const id of Object.keys(SAY)) delete SAY[id];
+  for (const [id, l] of Object.entries(voiceLines())) SAY[id] = { url: voiceUrl(id, l.file), get label() { return sayLabel(id); } };
+}
+makeSay();
+onTable("voice", makeSay);
 export const MOMENTS: Record<string, { label: string; clip?: string; play: () => void }> = {
   marvel: { label: "Marvel (the hands, at a portal)", play: () => handsCtl.playMarvel() },
   "what-is-a": { label: "What is this? (A, quiet)", play: () => void handsCtl.playWhatIs("A") },
@@ -191,15 +198,22 @@ export function stepTriggers(feet: THREE.Vector3, camera: THREE.Camera, entry?: 
 // ---- the opening (Studio M4): the clip the level names (`opening`, ours/clipBind.ts openingOf), its slots filled:
 // `wall` the doorway at his back (the cistern: its entry, the door loop's way in, the same object the loop uses) and
 // `look` where his look settles ("lure": the lure portal where it lies, as index.tsx always aimed). None: play at once.
-export const openingNow = (l: LevelFile = level()) => openingOf(l);
+// (made once per level revision, LIVE.n: the game asks every frame while the opening plays)
+let opening: { l: LevelFile; n: number; o: ReturnType<typeof openingOf>; look: V3 | null } | null = null;
+function openingFor(l: LevelFile) {
+  if (opening?.l !== l || opening.n !== LIVE.n) {
+    const o = openingOf(l);
+    opening = { l, n: LIVE.n, o, look: !o?.bind.look || o.bind.look === "lure" ? null : placeOf(l, o.bind.look)?.at ?? null };
+  }
+  return opening;
+}
+export const openingNow = (l: LevelFile = level()) => openingFor(l).o;
 export function openingWall(l: LevelFile = level()): Doorway | undefined {
-  const o = openingOf(l);
+  const o = openingFor(l).o;
   return o ? doorwayOf(o.bind.wall, l) : undefined;
 }
 export function openingLook(l: LevelFile = level()): V3 | null {
-  const o = openingOf(l);
-  if (!o?.bind.look || o.bind.look === "lure") return null;
-  return placeOf(l, o.bind.look)?.at ?? null;
+  return openingFor(l).look;
 }
 
 // The shipped level's spots and link, read when the game loads (the same numbers as the code's: test/level.ts).

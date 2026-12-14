@@ -98,8 +98,13 @@ someone's unsaved tuning by itself (`?studio` in its address takes the stored on
 showing (`studio.announce({ level, room, clip })`; `peers` holds what every open page said) for later "open in" links.
 
 The Workshop's old keys (`portal-mix`, `tw-piece`, `tw-layers`, `portal.bodyFeel`, `power-sound`, `tw-moment`) are moved
-into `portals-studio` once, on the first load (`takeOldSettings()` in tuner.tsx). The game still keeps the player's own
-comfort choices (`portal.bodyFeel`, `power-sound`) as before.
+into `portals-studio` once per browser (`takeOldSettings()`, `src/ours/oldSettings.ts`, called by tuner.tsx before it
+joins; marked done in `portals-studio-old`, so Reset all doesn't bring them back). Whether to move them depends on
+whether the store already holds any of the Workshop's tables (mix, music, body, choices), not on the store existing:
+another page that opened first (the game, Levels, Animations) may have made it. What other tables the store holds is
+kept. A page publishes only when the store changes, so a page that owns nothing (the game) makes no store at all
+(`test/oldSettings.ts`). The game still keeps the player's own comfort choices (`portal.bodyFeel`, `power-sound`) as
+before.
 
 ## Saving
 
@@ -109,7 +114,9 @@ The **Save** button at the top of the Workshop's sidebar, the Animations page's 
 1. **Into the repo folder** (Chrome and Edge: the File System Access API). "Connect repo folder" asks once for the
    checkout (the repository, `portals/`, or a working copy's `port/`: it finds the folder holding `data/mix.json`); the
    handle is kept in IndexedDB and permission is asked again in each session. Save writes each changed table's file
-   through the writer. If the file on disk moved on since the page's build (someone saved, an agent applied a list),
+   through the writer. Whether the file on disk is the one the page knows is judged by the rev recomputed from the
+   file's data (`dataRev`), not the `rev` written in it, which a hand edit leaves as it was (`test/data.ts`). If the
+   file on disk moved on since the page's build (someone saved, an agent applied a list, an edit by hand),
    each change is applied onto it only where its `from` still holds; otherwise that table isn't written and the page
    says why. The owner then commits (or asks an agent to).
 2. **Anywhere else** (the live site in Safari or Firefox, or "Export"/"Change list" beside a connected folder): Save

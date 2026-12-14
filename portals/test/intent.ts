@@ -88,12 +88,13 @@ const A = clone(variantOf(draft, "A")!.level);
     { id: "nofloor", text: "the floor is never reached", kind: "reach", at: [0, 0, 2], expect: false },
     { id: "floor-only", text: "the floor only by portal", kind: "portalOnly", at: [0, 0, 2] },
     { id: "soft", text: "no soft-locks", kind: "noSoftlock" },
-    { id: "run", text: "the route runs into a wall portal", kind: "route", by: "wall portal" },
+    // (stepping in, out over the ledge: since the movement fix of 13 Dec the body comes out onto the ledge, not into it)
+    { id: "step", text: "the route steps onto a floor portal", kind: "route", by: "floor portal" },
     { id: "fling", text: "the route flings out of a floor portal", kind: "route", by: "fall" }
   ];
   const r = solve({ level: l, room, probes: intentProbes(l) });
   const res = new Map(evalIntent(l, room, r).map((x) => [x.id, x]));
-  const want: Record<string, boolean> = { p1: true, p0: false, only: true, floor: true, nofloor: false, "floor-only": false, soft: true, run: true, fling: false };
+  const want: Record<string, boolean> = { p1: true, p0: false, only: true, floor: true, nofloor: false, "floor-only": false, soft: true, step: true, fling: false };
   for (const [id, ok] of Object.entries(want)) check(res.get(id)?.ok === ok, `intent ${id}: ${ok ? "passes" : "fails"} as it should`, res.get(id)?.detail);
   const bare = withoutPortals(l);
   check(bare.pieces.every((p) => (p as { refuse?: boolean }).refuse === true), "without portals: every piece refuses one");
@@ -159,6 +160,9 @@ const A = clone(variantOf(draft, "A")!.level);
   check(a1.code === 1 && /--variant/.test(a1.out), "addLevel: a proposal of two variants needs --variant");
   const a2 = run("addLevel.cjs", rel, "--variant", "A");
   check(a2.code === 0 && /hidden/.test(a2.out) && /a dry run/.test(a2.out), "addLevel: --variant A adds it hidden (dry run)", a2.out.split("\n")[1]);
+  const a3 = run("addLevel.cjs", "levels/cistern.level.json", "--replace");
+  const line = JSON.parse((a3.out.match(/levels\/index\.json: (\{.*\})/) ?? [, "{}"])[1]);
+  check(a3.code === 0 && line.stage === "Polish" && line.hidden === false && line.links?.length === 1, "addLevel --replace of the start level keeps its stage, shown and links (dry run)", JSON.stringify(line));
 }
 
 // ---- Copy for Claude: the role and the brief; pins keep their camera
@@ -177,6 +181,38 @@ const A = clone(variantOf(draft, "A")!.level);
   check(!!pin?.view && pin.view.position[2] === 5 && pin.view.target[0] === 1, "a pin keeps the camera it was dropped from, and sends it", JSON.stringify(pin?.view));
   P.removePin(id);
   L.reset();
+}
+
+// ---- a level proposal opened again (the menu, a #proposal= link) keeps the owner's edits and Accept
+{
+  const mem = new Map<string, string>();
+  const g = globalThis as any;
+  const had = g.localStorage;
+  g.localStorage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, String(v)), removeItem: (k: string) => void mem.delete(k) };
+  const id = draft!.level;
+  const copy = () => JSON.parse(JSON.parse(mem.get("portals-levels")!).levels[id]) as LevelFile;
+  const kept = () => JSON.parse(mem.get("portals-level-review")!).levels[id].levelProp;
+  P.openLevelProposalFrom(draft!, "1", "f");
+  check(copy().label === A.label && kept().state === "open" && kept().variant === "A", "opened: variant A is the working copy, open");
+  L.keepLevel({ ...copy(), label: "Edited here" });
+  const st = JSON.parse(mem.get("portals-level-review")!);
+  st.levels[id].levelProp.state = "accepted";
+  mem.set("portals-level-review", JSON.stringify(st));
+  P.openLevelProposalFrom(draft!, "1", "f");
+  check(copy().label === "Edited here" && kept().state === "accepted", "opened again: the edits and the Accept stay", `${copy().label}, ${kept().state}`);
+  let asked = "";
+  P.ask.confirm = (m) => ((asked = m), false);
+  const v2 = clone(draft!);
+  v2.title = (v2.title ?? "") + " (v2)";
+  P.openLevelProposalFrom(v2, "1", "f");
+  check(!!asked && copy().label === "Edited here" && kept().state === "accepted", "another version: asked first; No keeps it", asked);
+  P.ask.confirm = () => true;
+  P.openLevelProposalFrom(v2, "1", "f");
+  check(copy().label === A.label && kept().state === "open" && kept().p.title === v2.title, "Yes replaces it");
+  P.openLevelProposalFrom(v2, "1", "f", "B", true);
+  check(kept().variant === "B", "another variant on the page replaces it without asking again");
+  L.forgetLevel(id);
+  g.localStorage = had;
 }
 
 console.log(fails ? `\n${fails} FAILED` : "\nall passed");

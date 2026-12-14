@@ -11,7 +11,8 @@
 //    The Sketchfab token is put on the request by the network proxy for api.sketchfab.com: this tool sends no token,
 //    and never prints, stores or writes one.
 // 2. Downloads the glTF (Sketchfab's archive, or Poly Haven's glTF and its files at --res, 1k by default) into a new
-//    empty folder of its own, and reads it with glTF Transform (data only; nothing in it is run).
+//    empty folder of its own (an archive with a symbolic link is refused), checks that every part the glTF names is a
+//    file inside that folder (modellib.mjs partsProblem), and reads it with glTF Transform (data only; nothing is run).
 // 3. Converts: dedup, prune, weld; simplified with meshoptimizer when over its class's triangle budget; textures resized
 //    to the class's limit (1k background and room, 2k hero; never over 2k) with sharp; one buffer; written as one
 //    .gltf.json with its buffer and images embedded (the game's loadGltfJson needs no fetch of its parts).
@@ -28,7 +29,7 @@ import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { loadRegistry, paths } from "./assetlib.mjs";
-import { BUDGETS, gltfModules, importFromPort, judge, measureModel, requireFromPort, validateModel } from "./modellib.mjs";
+import { BUDGETS, gltfModules, importFromPort, judge, linksIn, measureModel, partsProblem, requireFromPort, validateModel } from "./modellib.mjs";
 import { makeRecord } from "./modelRecords.mjs";
 
 const args = process.argv.slice(2);
@@ -67,11 +68,15 @@ async function fromSketchfab(url, dir) {
   if (!link) die("the download has no glTF archive");
   const zip = path.join(dir, "model.zip");
   curl(link, zip); // (a signed, short-lived link: not printed)
-  execFileSync("unzip", ["-q", "-o", zip, "-d", path.join(dir, "x")]);
+  // (Python's zipfile, not unzip: it never makes a symbolic link, nor writes outside the folder; isolated, from no folder)
+  execFileSync("python3", ["-I", "-c", "import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])", zip, path.join(dir, "x")], { cwd: os.tmpdir() });
+  const links = linksIn(path.join(dir, "x"));
+  if (links.length) die(`the archive holds a symbolic link (${path.relative(dir, links[0])}): refused`);
   const gltf = walk(path.join(dir, "x")).find((f) => /\.gltf$/i.test(f)) ?? walk(path.join(dir, "x")).find((f) => /\.glb$/i.test(f));
   if (!gltf) die("no .gltf or .glb in the archive");
   return {
     file: gltf,
+    root: path.join(dir, "x"),
     source: { site: "sketchfab", title: m.name, author: m.user?.displayName ?? m.user?.username, authorUrl: m.user?.profileUrl ?? (m.user?.username ? `https://sketchfab.com/${m.user.username}` : undefined), url: m.viewerUrl ?? `https://sketchfab.com/3d-models/${uid}`, licence, retrieved: today() },
     name: m.name,
     tags: (m.tags ?? []).map((t) => t.slug ?? t.name).filter(Boolean).slice(0, 6),
@@ -98,6 +103,7 @@ async function fromPolyHaven(url, dir) {
   const authors = Object.keys(info.authors ?? {});
   return {
     file: main,
+    root: dir,
     // Poly Haven publishes every asset under CC0 (polyhaven.com/license); the API lists the authors
     source: { site: "polyhaven", title: info.name, author: authors.join(", ") || undefined, url: `https://polyhaven.com/a/${id}`, licence: "CC0-1.0", retrieved: today() },
     name: info.name,
@@ -116,7 +122,9 @@ function walk(d) {
 }
 
 // ---- 3: convert
-async function convert(src, outFile, cls) {
+async function convert(src, outFile, cls, root) {
+  const bad = partsProblem(src, root);
+  if (bad) die(`${bad}: refused, nothing read`);
   const { core, ext, fn } = await gltfModules();
   const io = new core.NodeIO().registerExtensions(ext.ALL_EXTENSIONS);
   const doc = await io.read(src);
@@ -179,7 +187,7 @@ async function main() {
     const out = flag("--dry") ? path.join(dir, "out", rel) : path.join(P.OUT, rel);
     if (!flag("--dry") && fs.existsSync(out)) die(`${rel} exists already`);
     say(`${src.source.title} by ${src.source.author ?? "?"} (${src.source.licence}, ${src.source.site}): converting`);
-    const notes = await convert(src.file, out, cls);
+    const notes = await convert(src.file, out, cls, src.root ?? path.dirname(src.file));
     // the entry and its record
     const entry = {
       id: `model:${id}`,

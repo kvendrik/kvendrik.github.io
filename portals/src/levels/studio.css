@@ -12,6 +12,26 @@
 .lv-picker-btn:hover {
   border-color: var(--tw-line);
 }
+/* a long level name: cut with an ellipsis (its whole name in the menu), so the bar stays on its rows and the name never
+   runs under Look */
+.lv-level > .lv-picker {
+  flex: 0 1 auto;
+  min-width: 64px;
+}
+.lv-picker-btn {
+  max-width: 100%;
+  min-width: 0;
+}
+.lv-picker-btn b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lv-level > .lv-rev {
+  flex: 0 1000 auto;
+  min-width: 0;
+}
 .lv-picker .lv-levels-menu {
   left: 0;
   right: auto;

@@ -16,6 +16,7 @@ import { clone, dataRev, dataText, diffData, getAt, setAt, tableById, type DataF
 import { applyToFile, listText, makeList, readList } from "../src/shared/data/changes";
 import { validate } from "../src/shared/data/schema";
 import { studio } from "../src/shared/data/studio";
+import { folder, saveToFolder } from "../src/shared/data/save";
 import { MIX_GROUPS } from "../src/ours/mix.data";
 
 let fails = 0;
@@ -104,5 +105,33 @@ check(JSON.stringify(choices.bundled) === JSON.stringify({ powerSound: "A", powe
   check((mix.live as any).steps === 1 && studio.count() === 0 && !JSON.parse(mem.get("portals-studio")!).tables.mix, "and Reset all goes to the new file");
 }
 
-console.log(fails ? `\n${fails} FAILED` : "\nall passed");
-process.exit(fails ? 1 : 0);
+// ---- Save into a folder: a hand edit that left the file's written rev as it was is not overwritten
+(async () => {
+  const files = new Map<string, string>([["data/mix.json", read("data/mix.json")]]);
+  const dir = (pre: string): any => ({
+    getDirectoryHandle: async (n: string) => dir(pre + n + "/"),
+    getFileHandle: async (n: string, o?: { create?: boolean }) => {
+      const k = pre + n;
+      if (!files.has(k) && !o?.create) throw new Error("not there");
+      return {
+        getFile: async () => ({ text: async () => files.get(k)! }),
+        createWritable: async () => {
+          let buf = "";
+          return { write: async (t: string) => void (buf += t), close: async () => void files.set(k, buf) };
+        }
+      };
+    }
+  });
+  Object.assign(folder, { state: "ready", root: dir(""), where: "data", name: "repo" });
+  const other = Object.keys(mix.bundled).find((k) => k !== "steps")!;
+  const hand = JSON.parse(files.get("data/mix.json")!);
+  hand.data[other] = 0.6; // edited by hand; "rev" left as it was
+  files.set("data/mix.json", JSON.stringify(hand, null, 2) + "\n");
+  studio.set("mix", "steps", 0.8);
+  const r = await saveToFolder();
+  const after = JSON.parse(files.get("data/mix.json")!);
+  check(r.written.length === 1 && after.data.steps === 0.8 && after.data[other] === 0.6, "Save to folder keeps a hand edit the written rev doesn't show", JSON.stringify({ r, steps: after.data.steps, [other]: after.data[other] }));
+  check(after.rev === dataRev(after.data), "and writes the file's true rev");
+  console.log(fails ? `\n${fails} FAILED` : "\nall passed");
+  process.exit(fails ? 1 : 0);
+})();

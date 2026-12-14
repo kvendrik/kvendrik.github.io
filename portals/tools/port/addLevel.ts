@@ -6,7 +6,8 @@
 //   Build: npx esbuild tools/addLevel.ts --bundle --platform=node --format=cjs --alias:three/webgpu=three --outfile=tools/addLevel.cjs
 //   Run:   node tools/addLevel.cjs <level.json | pasted.txt | <n>.level-proposal.json --variant A> [--write] [--replace] [--shown]
 // From port/. Without --write it only checks and prints (a dry run). The file may be the pasted text with words round
-// the JSON. --shown leaves `hidden` out of its index line (only when the owner says it is ready to be reached).
+// the JSON. --shown leaves `hidden` out of its index line (only when the owner says it is ready to be reached). With
+// --replace the level's index line keeps its stage (unless the file sets one), links and hidden (unless --shown).
 // (Studio M7) A whole-level proposal (levels/proposals/<id>/<n>.level-proposal.json, tools/proposeLevel.ts) the owner
 // accepted: --variant names the one they accepted (needed when it has more than one); its level is added as sent.
 import * as fs from "fs";
@@ -89,12 +90,11 @@ const there = fs.existsSync(levelFile) || index.levels.some((e) => e.id === l.id
 const idErr = idProblem(l.id, replace ? [] : index.levels.map((e) => e.id));
 if (idErr) fail(idErr);
 if (there && !replace) fail(`levels/${l.id}.level.json is there already (--replace to write over it)`);
-const entry = entryFor(l, !shown);
-if (!shown) entry.hidden = true;
-const next: LevelIndex = { ...index, levels: [...index.levels.filter((e) => e.id !== l.id), entry] };
+// A replaced level keeps its line's stage (unless the file sets one), its links and whether it is hidden (--shown shows it)
 const kept = index.levels.find((e) => e.id === l.id);
-if (kept) next.levels = index.levels.map((e) => (e.id === l.id ? { ...entry, links: kept.links, hidden: shown ? kept.hidden : true } : e));
-console.log(`${l.id} ("${l.label}"): style ${l.style ?? l.room.name}, stage ${l.stage ?? "Blockout"}, ${l.pieces.length} pieces, ${boxesOf(l, LEVEL_SPECIALS).boxes.length} boxes`);
+const entry = kept ? { ...kept, ...entryFor(l, !shown), stage: l.stage ?? kept.stage, hidden: shown ? false : kept.hidden, links: kept.links } : entryFor(l, !shown);
+const next: LevelIndex = { ...index, levels: kept ? index.levels.map((e) => (e.id === l.id ? entry : e)) : [...index.levels, entry] };
+console.log(`${l.id} ("${l.label}"): style ${l.style ?? l.room.name}, stage ${entry.stage}, ${l.pieces.length} pieces, ${boxesOf(l, LEVEL_SPECIALS).boxes.length} boxes`);
 console.log(`  levels/${l.id}.level.json ${there ? "(replaced)" : "(new)"}`);
 console.log(`  levels/index.json: ${JSON.stringify(entry)}`);
 console.log(`  plays at ?level=${l.id}${entry.hidden ? " (hidden: never reached from the game itself)" : ""}`);

@@ -22,6 +22,7 @@ import { asset, assetEntry, type AssetEntry } from "../shared/assets";
 import { importLines, isPropKind, modelOfProp, modelPageLink, placeableModels, PROP_KIND_LABEL, propBounds, propParams, PROP_KINDS, type PropKind } from "../shared/modelImport";
 import { topAt } from "./blockout";
 import { addPanel } from "./hooks";
+import { R as Rv } from "./proposals";
 import { nextKitId } from "./kitOps";
 import * as L from "./store";
 import { T as Tools } from "./tools";
@@ -149,7 +150,7 @@ function Drawer() {
     </div>
   );
 }
-addPanel({ id: "models", label: "Models", render: () => <Drawer /> });
+addPanel({ id: "models", label: "Models", render: () => <Drawer />, open: () => Rv.role === "finish" });
 
 // ---- in the 3D view's canvas: the camera for the drop, and the ghost while dragging
 export function DrawerInCanvas() {

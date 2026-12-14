@@ -12,7 +12,7 @@ import { playHooks } from "../29-portal/index";
 import { orbitControls } from "../shared/engine/controls";
 import { STYLES, type LevelFile, type Piece, type V3 } from "../ours/level";
 import { isKit, KITS } from "../ours/kits";
-import { STAGES, type LevelStage } from "../ours/levels";
+import { STAGES, stageFor, type LevelStage } from "../ours/levels";
 import { JUMP, RUN, STEP, WALK } from "./simBody";
 import { arcFrom, BUDGET, budgetOf, flatJumps, flingSpeed, JUMP_UP, rulerText, type Arc } from "./metrics";
 import { align, cutDoorway, distribute, drawRoom, duplicateN, faceFromNormal, mirrorCopy, pushFace, snapLamp, snapProp, boundsIn, type FaceName } from "./blockout";
@@ -22,7 +22,7 @@ import { groupPickable, groupShown, setTool, subscribeTools, T, toolsVersion } f
 import { startPlay, stopPlay } from "./play";
 import { dragging } from "./view";
 import { LT, useLT } from "./kitsUi";
-import { addPanel, lastRun, onPlayEnded, panels, panelsVersion, runEnd, setStage, stageOf, subscribePanels } from "./hooks";
+import { addPanel, lastRun, onPlayEnded, panels, panelShown, panelsVersion, runEnd, setPanelOpen, setStage, stageOf, subscribePanels } from "./hooks";
 import "./studio.css";
 
 const clone = <X,>(x: X): X => JSON.parse(JSON.stringify(x)) as X;
@@ -78,7 +78,7 @@ export function LevelPicker() {
   return (
     <div className="lv-menu-wrap lv-picker" ref={box}>
       <button className="lv-picker-btn" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} title="The levels: open another, or make a new one">
-        <b>{s.level.label}</b> <span className="lv-dim">▾</span>
+        <b title={s.level.label}>{s.level.label}</b> <span className="lv-dim">▾</span>
       </button>
       {menu && (
         <div className="lv-menu lv-levels-menu" role="menu">
@@ -188,7 +188,7 @@ export function StageLine() {
   return (
     <label className="lv-field" title="Where the level is: Plan → Blockout → Played → Look → Light → Sound → Polish → Ready (its line in levels/index.json says it too)">
       <span>stage</span>
-      <select value={s.level.stage ?? "Blockout"} onChange={(e) => setStage(e.target.value as LevelStage)} aria-label="The level's stage">
+      <select value={stageFor(s.level)} onChange={(e) => setStage(e.target.value as LevelStage)} aria-label="The level's stage">
         {STAGES.map((x) => <option key={x} value={x}>{x}</option>)}
       </select>
     </label>
@@ -772,15 +772,15 @@ export function BudgetBar() {
 // the right-hand column under the review.
 export function HookPanels() {
   useSyncExternalStore(subscribePanels, panelsVersion);
-  const [open, setOpen] = useState<Record<string, boolean>>({});
+  useSyncExternalStore(L.subscribe, L.version); // (an `open` that asks the level or the role)
   if (!panels.length) return null;
   return (
     <>
       {panels.map((p) => {
-        const on = open[p.id] ?? p.open ?? true;
+        const on = panelShown(p);
         return (
-          <section key={p.id} className="lv-side lv-hook-panel" aria-label={p.label}>
-            <button className="lv-grp" aria-expanded={on} onClick={() => setOpen({ ...open, [p.id]: !on })}>
+          <section key={p.id} className={"lv-side lv-hook-panel" + (on ? " lv-hook-open" : "")} aria-label={p.label}>
+            <button className="lv-grp" aria-expanded={on} onClick={() => setPanelOpen(p.id, !on)}>
               <span className="lv-caret">{on ? "▾" : "▸"}</span> {p.label}
             </button>
             {on && p.render()}

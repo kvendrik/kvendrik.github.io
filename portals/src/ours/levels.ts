@@ -40,6 +40,9 @@ export const startLevelId = () => LEVEL_INDEX.start ?? "cistern";
 export const isStartLevel = (l: LevelFile) => l.id === startLevelId();
 
 // The index's line for a level (what an agent adds to levels/index.json for a new one; the page's export writes it).
+// A level's stage: its file's, else its line in levels/index.json (the shipped cistern's file says none: Polish), else
+// Blockout (a level made here).
+export const stageFor = (l: LevelFile): LevelStage | string => l.stage ?? entryOf(l.id)?.stage ?? "Blockout";
 export const entryFor = (l: LevelFile, hidden = true): LevelEntry => ({ id: l.id, label: l.label, style: l.style ?? l.room.name, stage: l.stage ?? "Blockout", hidden, links: [] });
 // The index's text: one level a line, so a diff shows the level that changed.
 export function indexText(x: LevelIndex) {

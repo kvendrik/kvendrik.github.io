@@ -172,7 +172,7 @@ export function CopyRow() {
         <button className="tl-btn tl-quiet" onClick={() => file.current?.click()} title="Edits from a file exported here">Import</button>
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => { importFile(e.target.files?.[0]); e.target.value = ""; }} />
         <button className="tl-btn tl-quiet" onClick={copy} title="Every change in words, the gestures' key times too">{label}</button>
-        <button className="tw-primary tl-primary" onClick={() => void saver.save()} title="Into the repo folder, or a change list to send">{saver.label ?? "Save"}</button>
+        <button className="tw-primary tl-primary" disabled={!saver.n} onClick={() => void saver.save()} title={saver.n ? "Into the repo folder, or a change list to send" : "Nothing unsaved"}>{saver.label ?? "Save"}</button>
       </div>
       <FolderLine onExport={saver.exportList} exportLabel="Change list" />
       {shown && <pre className="tw-copied tl-block" onClick={() => setShown(null)} title="Click to hide">{shown}</pre>}

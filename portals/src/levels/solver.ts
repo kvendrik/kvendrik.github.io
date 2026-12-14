@@ -26,6 +26,7 @@
 import * as THREE from "three/webgpu";
 import { LEVEL_SPECIALS, room, type Box, type Hit, type Room } from "../29-portal/world";
 import { HALF, landing, refusesFace } from "../29-portal/portal";
+import { clearAtExit } from "../29-portal/movement";
 import { boxesOf, type LevelFile } from "../ours/level";
 import { exitDoorOf, pastDoor } from "./checks";
 import { EYE, facing, GRAVITY, HEIGHT, JUMP, makeBody, RADIUS, RUN, START_SIZE, STEP, WALK, type Body, type V3 } from "./simBody";
@@ -758,6 +759,7 @@ function run(o: SolveOpts): SolveResult {
     S.feet.copy(s.pos).addScaledVector(s.n, 0.12);
     S.feet.y = feetOut(s, level);
     if (S.feet.y < inside.min.y && Math.abs(s.n.y) < 0.5) S.feet.y = inside.min.y;
+    if (Math.abs(s.n.y) < 0.5) S.feet.y = clearAtExit(S.feet, HEIGHT, s.pos, s.n, HALF.y * s.size, boxes);
     S.vel.copy(s.n).multiplyScalar(Math.max(speed, MIN_OUT));
     S.grounded = false;
     S.yaw = steer ? facing({ x: 0, z: 0 }, steer) : Math.abs(s.n.y) < 0.5 ? facing({ x: 0, z: 0 }, { x: s.n.x, z: s.n.z }) : 0;
@@ -794,6 +796,8 @@ function run(o: SolveOpts): SolveResult {
     const off = Math.abs(s.n.y) < 0.5 ? RADIUS + 0.02 : 0;
     let x = s.pos.x + s.n.x * off, z = s.pos.z + s.n.z * off;
     let y = feetOut(s, level);
+    // (on the floor or ledge in front of a wall portal, or under the roof, not in it: as comeOut, movement.ts)
+    if (Math.abs(s.n.y) < 0.5) y = clearAtExit({ x: s.pos.x + s.n.x * 0.12, y, z: s.pos.z + s.n.z * 0.12 }, HEIGHT, s.pos, s.n, HALF.y * s.size, boxes);
     const v = Math.max(speed, MIN_OUT);
     let vx = s.n.x * v, vz = s.n.z * v, vy = s.n.y * v;
     const dt = 1 / 30;

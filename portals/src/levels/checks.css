@@ -115,3 +115,9 @@
   pointer-events: none;
   z-index: 3;
 }
+/* a level whose stage is past Played (the shipped cistern) with no run recorded yet: a quieter note */
+.lv-notplayed.lv-notplayed-soft {
+  border-color: var(--tw-line);
+  color: var(--tw-text-2);
+  font-weight: 400;
+}

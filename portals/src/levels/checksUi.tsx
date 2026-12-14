@@ -10,13 +10,14 @@
 // tools/solve and the node tests replay it.
 import "./checks.css";
 import { useSyncExternalStore } from "react";
-import { STAGES, type LevelStage } from "../ours/levels";
+import { STAGES, stageFor, type LevelStage } from "../ours/levels";
 import { partnerOf } from "../29-portal/portal";
 import { EYE, JUMP } from "../29-portal/movement";
 import type { LevelFile } from "../ours/level";
 import * as L from "./store";
 import { subscribeTools, T } from "./tools";
 import { addPanel, setStage, setStageGate } from "./hooks";
+import { R as Rv } from "./proposals";
 import { AIR, checksOf, exitDoorOf, JUMPED, pastDoor, playRev, RAN, THROUGH, type CheckResult, type CheckRun, type LevelCheck, type RunShot } from "./checks";
 import { isPlayed, readyProblem, stageIndex, stageProblem } from "./gate";
 import type { SolveResult } from "./solver";
@@ -241,7 +242,7 @@ export function saveRun(name?: string): string | null {
   L.edit((l) => {
     const x = l as LevelFile & { checks?: LevelCheck[] };
     x.checks = [...(x.checks ?? []), c];
-    if (stageIndex(l.stage) < stageIndex("Played")) l.stage = "Played";
+    if (stageIndex(stageFor(l)) < stageIndex("Played")) l.stage = "Played"; // (a level past it, by its file or its index line, stays)
   });
   C.run = null;
   C.note = `Saved "${c.name}": the level is played on this revision`;
@@ -305,7 +306,7 @@ function ChecksPanel() {
   const rev = playRev(level);
   const list = checksOf(level);
   const res = new Map((c.rev === rev ? c.checks ?? [] : []).map((x) => [x.id, x]));
-  const stage = (level.stage ?? "Blockout") as LevelStage;
+  const stage = stageFor(level) as LevelStage;
   const played = isPlayed(level);
   const ready = readyProblem(level, facts());
   const run = c.run;
@@ -327,7 +328,7 @@ function ChecksPanel() {
             Last Play: {run.cleared ? `through the exit in ${run.secs.toFixed(0)} s` : `ended after ${run.secs.toFixed(0)} s, not through the exit`}, {run.shots.length} shot{run.shots.length === 1 ? "" : "s"}
           </span>
         ) : (
-          <span className="lv-dim">Play is recorded: a run through the exit can be saved as a check.</span>
+          <span className="lv-dim">No Play yet in this visit. Each Play is kept here for the moment; one from the start through the exit can be saved as a check.</span>
         )}
         <span className="lv-spacer" />
         <button className="lv-small lv-primary" disabled={!runOk} onClick={() => saveRun()} title={runOk ? "Add this run to the level's checks (replayed on every change)" : "Only a run from the start through the exit, on the level as it stands"}>Save as check</button>
@@ -352,7 +353,7 @@ function ChecksPanel() {
     </div>
   );
 }
-addPanel({ id: "solver", label: "Solver", render: () => <SolverPanel /> });
+addPanel({ id: "solver", label: "Solver", render: () => <SolverPanel />, open: () => Rv.role === "build" });
 addPanel({ id: "checks", label: "Checks and stage", render: () => <ChecksPanel /> });
 
 // ---- on the plan: unreachable (red) and soft-lock (amber) cells, the route
@@ -395,9 +396,11 @@ export function NotPlayedBanner() {
   const level = useLevel();
   useSyncExternalStore(subscribeTools, () => T.playing);
   if (T.playing || L.S.mode !== "look" || isPlayed(level)) return null;
+  // (a level past Played by its stage, as the shipped cistern is: only that no run is recorded on this revision yet)
+  const past = stageIndex(stageFor(level)) >= stageIndex("Played");
   return (
-    <div className="lv-notplayed" role="status">
-      Blockout not played yet: play it through to the exit and Save as check before the look goes on it.
+    <div className={"lv-notplayed" + (past ? " lv-notplayed-soft" : "")} role="status">
+      {past ? "No run recorded in Play on this revision yet: play it to the exit and Save as check when you can." : "Blockout not played yet: play it through to the exit and Save as check before the look goes on it."}
     </div>
   );
 }

@@ -31,6 +31,8 @@ function show(c: Caption) {
     document.body.appendChild(el);
   }
   el.textContent = c.text;
+  // (during the opening the letterbox's bars are up, 11.5 vh each, index.html: the line sits above the lower one)
+  el.style.bottom = document.getElementById("bars")?.classList.contains("on") ? "calc(11.5vh + 14px)" : "9%";
   el.style.opacity = "1";
   clearTimeout(timer);
   timer = window.setTimeout(() => el && (el.style.opacity = "0"), (c.duration + 0.6) * 1000);

@@ -63,7 +63,7 @@ const EXTRA = playStairhall() ? [STAIRHALL_ROOM] : playCistern() ? [CISTERN_ROOM
 
 // (The body's numbers, a new portal's size among them, live in movement.ts: the route checks and the Levels page's
 // solver move by the same ones.)
-import { EYE, GRAVITY, HEIGHT, JUMP, RADIUS, RUN, START_SIZE, STEP, WALK } from "./movement";
+import { EYE, GRAVITY, HEIGHT, JUMP, clearAtExit, RADIUS, RUN, START_SIZE, STEP, WALK } from "./movement";
 // Port (cast timing, 3 Dec): the cast and close timing lives in one place, hands.js CAST_TIMING. Let go by Q, the portal
 // is gone closeDur after the press, as the fist shuts; called up, it waits summonWait before it opens, so the hand moves first.
 // Workshop (the animation timeline, src/timeline): it may also set these on CAST_TIMING (seconds after the press; summonOpen
@@ -860,10 +860,11 @@ function Scene() {
     if (Math.abs(p.normal.y) > 0.5) return Math.hypot(l.x / (hx + RADIUS), l.y / (hy + RADIUS)) < 1.1;
     return Math.abs(l.x) < hx * 1.05 + RADIUS && l.y > -hy - 0.7 && l.y < hy + 0.5;
   };
-  const passing = (box: number, standY = state.feet.y) => {
+  const passing = (box: number, standY = state.feet.y, flat = false) => {
     const b = room.current.boxes[box];
     for (const p of portals) {
       if (p.state !== "locked" || partner(p).state !== "locked") continue;
+      if (flat && Math.abs(p.normal.y) < 0.5) continue; // (only a floor or roof portal's)
       if (p.seamless && p.index === DOOR_PAIR[1] && !canGoBack()) continue; // Port: the bottom doorway, a door once its slab moves
       body.copy(state.feet).y += state.height / 2;
       local(p, body, inPortal);
@@ -882,7 +883,8 @@ function Scene() {
     if (delta === 0) return;
     // Port: what you stood on before the move (a slow frame's fall sinks the feet well into the floor at a doorway's mouth).
     const standY = axis === 1 ? Math.max(state.feet.y, state.feet.y + delta) : state.feet.y;
-    state.feet.setComponent(axis, state.feet.getComponent(axis) + delta);
+    const from = state.feet.getComponent(axis);
+    state.feet.setComponent(axis, from + delta);
     const lo = [state.feet.x - RADIUS, state.feet.y, state.feet.z - RADIUS];
     const hi = [state.feet.x + RADIUS, state.feet.y + state.height, state.feet.z + RADIUS];
     const boxes = room.current.boxes;
@@ -897,6 +899,20 @@ function Scene() {
         lo[1] = state.feet.y;
         hi[1] = state.feet.y + state.height;
         continue;
+      }
+      // Port (solver): sunk into the floor (or roof) beside a floor (or roof) portal's opening, which lets the body in all
+      // round its rim, a step that takes it out of the opening's reach is not taken (it goes on down through the portal),
+      // rather than putting it out of the floor sideways, metres in one frame (movement.ts, clearAtExit, says more).
+      if (axis !== 1 && rise > STEP) {
+        const to = state.feet.getComponent(axis);
+        state.feet.setComponent(axis, from);
+        if (passing(i, state.feet.y, true)) {
+          state.vel.setComponent(axis, 0);
+          lo[axis] = from - RADIUS;
+          hi[axis] = from + RADIUS;
+          continue;
+        }
+        state.feet.setComponent(axis, to);
       }
       const below = axis === 1 ? 0 : RADIUS;
       const above = axis === 1 ? state.height : RADIUS;
@@ -940,7 +956,8 @@ function Scene() {
       right: new THREE.Vector3(),
       toCam: new THREE.Vector3(),
       hang: new THREE.Vector3(),
-      shake: new THREE.Vector3()
+      shake: new THREE.Vector3(),
+      opening: new THREE.Vector3() // where the opening's look settles, when the level binds it (not the lure)
     }),
     []
   );
@@ -952,7 +969,7 @@ function Scene() {
       state.keys.clear();
       // (where the look settles: the lure on the floor, or what the level's opening binds as `look`)
       const at = openingLook();
-      const lure = at ? { pos: new THREE.Vector3(at[0], at[1], at[2]) } : portals[0];
+      const lure = at ? { pos: tmp.opening.set(at[0], at[1], at[2]) } : portals[0];
       const eyeY = state.feet.y + EYE;
       const dx = lure.pos.x - state.feet.x, dz = lure.pos.z - state.feet.z;
       const look = stepIntro(Math.min(raw, 0.1), room.current.start.yaw, { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(lure.pos.y - eyeY, Math.hypot(dx, dz)) });
@@ -1163,6 +1180,8 @@ function Scene() {
       state.pitch = Math.max(-1.5, Math.min(1.5, Math.asin(Math.max(-1, Math.min(1, look.y)))));
       state.feet.copy(middleOut).y -= state.height / 2;
       if (state.feet.y < room.current.inside.min.y && Math.abs(other.normal.y) < 0.5) state.feet.y = room.current.inside.min.y;
+      // Port (solver): out of a wall portal onto the floor or ledge in front of it, or under the roof, not in it (movement.ts)
+      if (!p.seamless && Math.abs(other.normal.y) < 0.5) state.feet.y = clearAtExit(state.feet, state.height, other.pos, other.normal, HALF.y * extent(other), room.current.boxes);
       state.grounded = false;
       if (p.seamless) {
         // Port: out through the top door, in through the bottom one (or, while its slab stands open, back out through the
