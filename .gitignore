@@ -2,6 +2,7 @@
 **/.DS_Store
 node_modules/
 public/**/*.html
+!public/bodhi/storyboard/index.html
 !public/bodega/index.html
 !public/bodega/brand/index.html
 !public/v60/index.html
