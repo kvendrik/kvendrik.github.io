@@ -33,7 +33,7 @@
 <meta name="twitter:image" content="https://kvendrik.com/collage/og.png">
 <link rel="preload" href="/bodega/fonts/InstrumentSerif-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/bodega/fonts/SpaceMono-Bold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/collage/collage.css?v=4">
+<link rel="stylesheet" href="/collage/collage.css?v=5">
 </head>
 <body class="booting">
 <div class="app" id="app">
@@ -180,9 +180,20 @@
   </div>
 </div>
 
+<div class="sheet-back" id="askBack" hidden>
+  <div class="sheet ask" role="alertdialog" aria-modal="true" aria-labelledby="askTitle" aria-describedby="askNote">
+    <h2 class="sheet-title" id="askTitle">Start over?</h2>
+    <p class="sheet-meta" id="askNote">This takes every photo out of the collage.</p>
+    <div class="sheet-actions">
+      <button class="btn quiet" type="button" id="askNo">Keep them</button>
+      <button class="btn" type="button" id="askYes">Start over</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="fileIn" accept="image/*" multiple hidden>
 <input type="file" id="replaceIn" accept="image/*" hidden>
-<script type="module" src="/collage/app.mjs?v=4"></script>
+<script type="module" src="/collage/app.mjs?v=5"></script>
 </body>
 </html>

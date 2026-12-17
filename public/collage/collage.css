@@ -189,6 +189,8 @@ button,a,input{touch-action:manipulation}
 .cell img{transform-origin:50% 50%;will-change:transform}
 .cell.zooming img{transition:opacity .25s var(--ease)!important}
 .cell.zooming{z-index:3}
+.cell.fling img{transition:transform .75s cubic-bezier(.2,.6,.35,1),opacity .25s var(--ease)}
+.stage.live .cell{transition:opacity .2s var(--ease)}
 .stage.has-sel .cell.selected{cursor:move}
 .cell.lifted{opacity:.25}
 .cell.target::after,.cell.selected::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 2px var(--ink);pointer-events:none}
@@ -247,9 +249,11 @@ button,a,input{touch-action:manipulation}
 .sheet-hint{text-align:center;color:var(--down)}
 .sheet-actions{display:flex;gap:var(--s-4)}
 .sheet-actions .btn{flex:1}
+.sheet.ask{width:min(420px,100%)}
 @media (max-width:899px) and (orientation:portrait){
   .sheet-back{align-items:flex-end}
-  .sheet{border-width:1px 0 0;padding:var(--s-5) var(--s-4) calc(var(--s-4) + var(--sab));transform:translateY(100%)}
+  .sheet{border-width:1px 0 0;padding:var(--s-5) var(--s-4) calc(var(--s-4) + var(--sab));transform:translateY(100%);touch-action:none}
+  .sheet.ask{width:100%}
 }
 
 /* ---------- toast ---------- */
@@ -257,6 +261,11 @@ button,a,input{touch-action:manipulation}
   background:var(--ink);color:var(--paper);font:700 11px/16px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;opacity:0;pointer-events:none;text-align:center;
   transition:opacity .2s var(--ease),transform .38s var(--ease-drawer)}
 .toast.on{opacity:1;transform:translate(-50%,0)}
+.toast.act{display:flex;align-items:center;gap:var(--s-4);padding:4px 4px 4px 14px;white-space:nowrap}
+.toast.act.on{pointer-events:auto}
+.toast-act{all:unset;position:relative;cursor:pointer;padding:8px 12px;border:2px solid var(--paper);font:inherit;letter-spacing:inherit;text-transform:inherit}
+.toast-act::after{content:"";position:absolute;inset:-8px}
+.toast-act:active{transform:scale(.95)}
 
 /* phones held sideways: a narrower sidebar */
 @media (max-height:520px) and (orientation:landscape){
