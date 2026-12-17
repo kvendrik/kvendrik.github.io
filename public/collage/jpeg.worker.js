@@ -1,8 +1,9 @@
 /* A streaming baseline JPEG encoder, so the collage can be saved far bigger than a canvas allows.
    iOS Safari won't make a canvas over ~16.7 million pixels, so app.mjs draws the collage in strips
    and sends each one here; this turns them into one JPEG a strip at a time and sends the bytes back.
-   4:2:0 chroma, the standard Huffman tables, 300 dpi in the JFIF header. Noir is applied here too,
-   per photo rectangle, with the same curve as the screen. Runs in Node for tests (module.exports). */
+   4:2:0 chroma, the standard Huffman tables, 300 dpi in the JFIF header. Black and white and grain
+   are applied here too, per photo rectangle, with develop.js: the same code as the screen. Runs in
+   Node for tests (module.exports). */
 "use strict";
 
 const ZZ = new Uint8Array([0, 1, 8, 16, 9, 2, 3, 10, 17, 24, 32, 25, 18, 11, 4, 5, 12, 19, 26, 33, 40, 48, 41, 34, 27, 20, 13, 6, 7, 14, 21, 28,
@@ -212,14 +213,16 @@ function noir(px, W, rects) {
 
 if (typeof module !== "undefined") module.exports = { createEncoder, noir };
 else {
-  let enc = null, W = 0;
+  importScripts("/collage/develop.js?v=1");
+  let enc = null, W = 0, dev = null;
   self.onmessage = (e) => {
     const m = e.data;
     try {
-      if (m.type === "start") { W = m.W; enc = createEncoder(m.W, m.H, m.quality); }
+      if (m.type === "start") { W = m.W; dev = m.dev || null; enc = createEncoder(m.W, m.H, m.quality); }
       else if (m.type === "strip") {
         const px = new Uint8ClampedArray(m.buffer);
-        if (m.rects && m.rects.length) noir(px, W, m.rects);
+        // each photo's rectangle: its black and white table, then the grain (y is the strip's top row)
+        if (dev && m.rects) for (const [x0, y0, x1, y1, i] of m.rects) self.Develop.process(px, W, x0, y0, x1, y1, m.y || 0, dev.luts[i], dev.grain);
         const out = enc.strip(px, m.h);
         self.postMessage({ type: "chunk", out }, [out.buffer]);
       } else if (m.type === "end") {

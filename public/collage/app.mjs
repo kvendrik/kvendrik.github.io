@@ -2,6 +2,7 @@
    Everything runs in the browser. Photos are never uploaded; they're kept on this device (IndexedDB)
    so the collage survives Safari unloading the tab. */
 import { buildLayout, place, stepCounts, addRow, removeRow } from "./layout.mjs?v=3";
+import * as BW from "./bw.mjs?v=1";
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -20,10 +21,12 @@ const S = {
   photos: [], // { id, blob (original), small (working copy), url, turl, a, name, crop }
   mode: "strips", counts: null, variant: 0,
   format: "3:4", frame: 1, gutter: 0.65, paper: "black", look: "noir", size: 4320,
-  selected: null,
+  contrast: 0, grain: 0, // black and white, for the whole collage (bw.mjs); each photo has its own edit
+  selected: null, adjust: false,
   tab: null, // the open pane of the phone sheet; null = closed
 };
 let uid = 0;
+BW.install(S, { save: (p) => saveCrop(p) });
 
 /* Settings live in the URL so a look can be shared or bookmarked. Photos never do. They're also
    saved on every change, at once; the address bar follows a moment later (not every frame of a
@@ -43,7 +46,9 @@ function readURL() {
   S.frame = num("frame", 0, 5) ?? S.frame;
   S.gutter = num("gutter", 0, 8) ?? S.gutter;
   const paper = pick("paper", (v) => PAPERS[v]); if (paper) S.paper = paper;
-  const look = pick("look", (v) => ["original", "noir"].includes(v)); if (look) S.look = look;
+  const look = pick("look", BW.validLook); if (look) S.look = look;
+  S.contrast = num("contrast", -100, 100) ?? S.contrast;
+  S.grain = num("grain", 0, 100) ?? (look ? BW.Develop.LOOKS[look].grain || 0 : S.grain);
   const size = pick("size", (v) => /^\d+$/.test(v)); if (size) S.size = [1080, 2160, 4320, 8640].reduce((a, b) => (Math.abs(b - size) < Math.abs(a - size) ? b : a));
   const rows = pick("rows", (v) => /^\d+(-\d+)*$/.test(v)); if (rows) S.counts = rows.split("-").map(Number);
   S.variant = Math.max(0, parseInt(q.get("v") || "0", 10) || 0);
@@ -60,6 +65,7 @@ function settingsQuery() {
   q.set("gutter", +S.gutter.toFixed(2));
   q.set("paper", S.paper);
   q.set("look", S.look);
+  if (BW.isBW()) { q.set("contrast", S.contrast); q.set("grain", S.grain); }
   q.set("size", S.size);
   return String(q);
 }
@@ -155,7 +161,7 @@ const DB = (() => {
     keys: (store) => safe(run(store, "readonly", (s) => s.getAllKeys())),
   };
 })();
-const record = (p) => ({ id: p.id, blob: p.blob, small: p.small, thumb: p.thumb, a: p.a, name: p.name, crop: p.crop || null });
+const record = (p) => ({ id: p.id, blob: p.blob, small: p.small, thumb: p.thumb, a: p.a, name: p.name, crop: p.crop || null, edit: p.edit || null });
 let savedOrder = "";
 function saveOrder() {
   const order = S.photos.map((p) => p.id).join(",");
@@ -209,10 +215,11 @@ const HISTORY = 80;
 const H = { past: [], future: [], cur: null, timer: 0 };
 const docNow = () => ({
   photos: S.photos.slice(), crops: S.photos.map((p) => (p.crop ? { ...p.crop } : null)),
+  edits: S.photos.map((p) => (p.edit ? { ...p.edit } : null)),
   mode: S.mode, counts: S.counts ? S.counts.slice() : null, variant: S.variant,
-  format: S.format, frame: S.frame, gutter: S.gutter, paper: S.paper, look: S.look,
+  format: S.format, frame: S.frame, gutter: S.gutter, paper: S.paper, look: S.look, contrast: S.contrast, grain: S.grain,
 });
-const docSig = (d) => JSON.stringify([d.photos.map((p) => p.id), d.crops, d.mode, d.counts, d.variant, d.format, d.frame, d.gutter, d.paper, d.look]);
+const docSig = (d) => JSON.stringify([d.photos.map((p) => p.id), d.crops, d.mode, d.counts, d.variant, d.format, d.frame, d.gutter, d.paper, d.look, d.edits || d.photos.map(() => null), d.contrast || 0, d.grain || 0]);
 const docRef = (d) => ({ ...d, photos: undefined, ids: d.photos.map((p) => p.id) });
 function saveHistory() {
   if (!H.cur) return;
@@ -293,16 +300,17 @@ function apply(d) {
   const before = new Set(S.photos.map((p) => p.id));
   const sameSet = d.photos.length === S.photos.length && d.photos.every((p) => before.has(p.id));
   d.photos.forEach((p, i) => {
-    const c = d.crops[i];
-    const changed = JSON.stringify(p.crop || null) !== JSON.stringify(c);
+    const c = d.crops[i], ed = (d.edits && d.edits[i]) || null;
+    const changed = JSON.stringify([p.crop || null, p.edit || null]) !== JSON.stringify([c, ed]);
     p.crop = c ? { ...c } : null;
+    p.edit = ed ? { ...ed } : null;
     if (!before.has(p.id)) {
       if (!p.url) { p.url = p.turl = URL.createObjectURL(p.small); }
       DB.put("photos", p.id, record(p));
     } else if (changed) saveCrop(p);
   });
   S.photos = d.photos.slice();
-  Object.assign(S, { mode: d.mode, counts: d.counts ? d.counts.slice() : null, variant: d.variant, format: d.format, frame: d.frame, gutter: d.gutter, paper: d.paper, look: d.look });
+  Object.assign(S, { mode: d.mode, counts: d.counts ? d.counts.slice() : null, variant: d.variant, format: d.format, frame: d.frame, gutter: d.gutter, paper: d.paper, look: d.look, contrast: d.contrast || 0, grain: d.grain || 0 });
   if (!sameSet || S.photos.length === 0) S.selected = null;
   if (!REDUCED) morph();
   render();
@@ -374,13 +382,14 @@ function fitStage() {
 function render() {
   const empty = S.photos.length === 0;
   if (S.selected && !S.photos.some((p) => p.id === S.selected)) S.selected = null;
+  if (!S.selected) S.adjust = false;
   if (empty) S.tab = null;
   // the first photos bring the controls in; the collage eases to its new size instead of jumping
   if (app.classList.contains("is-empty") !== empty && !document.body.classList.contains("booting") && !REDUCED) morph();
   app.classList.toggle("is-empty", empty);
   app.classList.toggle("editing", !!S.selected);
   stage.classList.toggle("is-empty", empty);
-  stage.classList.toggle("noir", S.look === "noir");
+  stage.classList.toggle("noir", BW.isBW()); // until a photo's developed copy is drawn
   stage.classList.toggle("light", S.paper !== "black");
   stage.classList.toggle("has-sel", !!S.selected);
   stage.style.backgroundColor = PAPERS[S.paper];
@@ -431,6 +440,7 @@ function render() {
     el.classList.add("gone");
     setTimeout(() => el.remove(), 220);
   }
+  BW.sync(stage, ratio());
 
   renderControls();
   syncSheet();
@@ -451,6 +461,10 @@ function renderControls() {
   setSeg($("#formatSeg"), S.format);
   setSeg($("#colorSeg"), S.paper);
   setSeg($("#lookSeg"), S.look);
+  $("#bwSliders").hidden = !BW.isBW();
+  $("#filterSlider").hidden = !BW.isBW();
+  $("#adjustBtn").setAttribute("aria-pressed", String(!!S.adjust));
+  $("#adjustPane").hidden = !(S.selected && S.adjust);
   setSeg($("#sizeSeg"), String(S.size));
 
   $("#shuffleBtn").hidden = (res.options || 1) < 2; // nothing to shuffle, no button
@@ -497,7 +511,7 @@ function syncSheet() {
     shown = null;
     return;
   }
-  const tab = S.selected ? null : S.tab;
+  const tab = S.selected ? (S.adjust ? "adjust" : null) : S.tab;
   if (tab) {
     let pane = null;
     for (const p of panes) { const on = p.dataset.pane === tab; p.classList.toggle("on", on); if (on) pane = p; }
@@ -558,12 +572,14 @@ function bindSliders() {
   for (const el of $$(".slider")) {
     const key = el.dataset.key, min = +el.dataset.min, max = +el.dataset.max, step = +el.dataset.step;
     const input = el.querySelector("input"), fill = el.querySelector(".slider-fill"), grip = el.querySelector(".slider-grip");
-    if (COARSE) { input.readOnly = true; input.tabIndex = -1; }
-    const fmt = (v) => (step < 0.1 ? v.toFixed(2) : v.toFixed(1));
+    const words = el.dataset.words ? el.dataset.words.split(",") : null; // a slider of named stops
+    if (COARSE || words) { input.readOnly = true; input.tabIndex = -1; }
+    const fmt = (v) => (words ? words[Math.round(v)] || "" : step >= 1 ? `${min < 0 && v > 0 ? "+" : ""}${Math.round(v)}` : step < 0.1 ? v.toFixed(2) : v.toFixed(1));
     const snap = (v) => clamp(Math.round(v / step) * step, min, max);
-    let x = 0, id = null, x0 = 0, s0 = 0, w = 1, dragging = false, dragged = false, bucket = null, edge = null;
+    let x = 0, id = null, x0 = 0, s0 = 0, w = 1, dragging = false, dragged = false, bucket = null, edge = null, lastUp = 0;
     const paint = () => {
-      fill.style.clipPath = `inset(0 ${((1 - x) * 100).toFixed(2)}% 0 0)`;
+      const z0 = min < 0 ? -min / (max - min) : 0; // a signed slider fills from its zero
+      fill.style.clipPath = `inset(0 ${((1 - Math.max(x, z0)) * 100).toFixed(2)}% 0 ${(Math.min(x, z0) * 100).toFixed(2)}%)`;
       grip.style.transform = `translateX(${(x * w).toFixed(1)}px)`;
     };
     const sync = () => {
@@ -596,7 +612,7 @@ function bindSliders() {
       el.style.transformOrigin = over < 0 ? "right center" : "left center";
       el.style.transform = `translate(2px,2px) scaleX(${(1 + stretch).toFixed(4)})`;
       const v = snap(min + nx * (max - min));
-      const bk = Math.round(v / (step * (step < 0.1 ? 5 : 2))), atEdge = nx === 0 ? 0 : nx === 1 ? 1 : null;
+      const bk = words || (min < 0 && !v) ? v : Math.round(v / (step * (step < 0.1 ? 5 : 2))), atEdge = nx === 0 ? 0 : nx === 1 ? 1 : null;
       if (atEdge !== null && atEdge !== edge) haptic(true);
       else if (bucket !== null && bk !== bucket) haptic();
       bucket = bk; edge = atEdge;
@@ -609,6 +625,11 @@ function bindSliders() {
       el.classList.remove("pressed", "dragging");
       stage.classList.remove("live");
       el.style.transform = "";
+      // double-tap goes back to the default
+      const now = performance.now(), def = BW.resetValue(key);
+      if (!dragging && e.type === "pointerup" && def !== undefined) {
+        if (now - lastUp < 320) { lastUp = 0; input.blur(); haptic(true); set(def); } else lastUp = now;
+      }
       dragged = dragging; dragging = false;
       sync();
     };
@@ -934,7 +955,7 @@ function bindGestures() {
     try { st.el.setPointerCapture(st.pid); } catch {}
     const p = S.photos.find((q) => q.id === st.id);
     const g = document.createElement("div");
-    g.className = `ghost${S.look === "noir" ? " noir" : ""}`;
+    g.className = `ghost${BW.isBW() ? " noir" : ""}`;
     g.innerHTML = `<img alt="" src="${p.turl}">`;
     document.body.appendChild(g);
     st.ghost = g;
@@ -989,7 +1010,7 @@ function bindGestures() {
 
   const startPinch = (el) => {
     if (st) {
-      cancelDrag(); clearTimeout(st.timer); unpress();
+      cancelDrag(); clearTimeout(st.timer); unpress(); BW.compare(st.el, false);
       if (st.mode === "pan") st.s.commit();
       st = null;
     }
@@ -1067,9 +1088,14 @@ function bindGestures() {
     st = { id: el.dataset.id, el, pid: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, touch, thumb: el.classList.contains("thumb"), lift: 0, mode: "pending" };
     // a touch on a gliding photo stops it where it is, and isn't a tap (like a scroll view)
     if (!st.thumb && el.classList.contains("fling")) { cropSession(el).commit(); st.caught = true; }
-    else if (touch) el.classList.add("pressing", "holding");
-    // On touch a drag moves the photo in its frame (or scrolls the strip); holding still for a moment picks it up.
-    if (touch) st.timer = setTimeout(() => st && st.mode === "pending" && startDrag(), HOLD);
+    else if (touch) el.classList.add("pressing");
+    // On touch a drag moves the photo in its frame (or scrolls the strip), and holding still picks it up to swap.
+    // While the selected photo is being adjusted, holding it shows its original instead, like Photos' editor.
+    if (!st.caught && !st.thumb && el.dataset.id === S.selected && S.adjust && BW.active()) st.timer = setTimeout(() => {
+      if (!st || st.mode !== "pending" || st.el !== el) return;
+      st.mode = "compare"; lastTap = null; unpress(); BW.compare(el, true); haptic();
+    }, HOLD);
+    else if (touch) { el.classList.add("holding"); st.timer = setTimeout(() => st && st.mode === "pending" && startDrag(), HOLD); }
   });
   document.addEventListener("pointermove", (e) => {
     if (fingers.has(e.pointerId)) fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -1081,6 +1107,7 @@ function bindGestures() {
     }
     if (!st || e.pointerId !== st.pid) return;
     st.x = e.clientX; st.y = e.clientY;
+    if (st.mode === "compare") { if (Math.hypot(st.x - st.x0, st.y - st.y0) < 8) return; BW.compare(st.el, false); st.mode = "pending"; }
     if (st.mode === "pending") {
       const d = Math.hypot(st.x - st.x0, st.y - st.y0);
       if (d < (st.touch ? 8 : 5)) return;
@@ -1109,7 +1136,8 @@ function bindGestures() {
     unpress();
     const s = st;
     st = null;
-    if (s.mode === "pending") { if (!cancel && !s.caught) tap(s); }
+    if (s.mode === "compare") BW.compare(s.el, false);
+    else if (s.mode === "pending") { if (!cancel && !s.caught) tap(s); }
     else if (s.mode === "pan") endPan(s);
     else { st = s; endDrag(!cancel); st = null; }
     done();
@@ -1195,21 +1223,6 @@ function drawCover(ctx, src, x, y, w, h, crop) {
   if (tmp) tmp.width = tmp.height = 0;
 }
 
-/* Noir, the same math as the CSS preview: grayscale(1) contrast(1.25) brightness(.97). */
-const NOIR = (() => {
-  const lut = new Uint8ClampedArray(256);
-  for (let l = 0; l < 256; l++) lut[l] = Math.round((((l / 255 - 0.5) * 1.25 + 0.5) * 0.97) * 255);
-  return lut;
-})();
-function noir(ctx, x, y, w, h) {
-  const d = ctx.getImageData(x, y, w, h), px = d.data;
-  for (let i = 0; i < px.length; i += 4) {
-    const v = NOIR[Math.round(0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2])];
-    px[i] = px[i + 1] = px[i + 2] = v;
-  }
-  ctx.putImageData(d, x, y);
-}
-
 /* Export opens its sheet at once with a quick preview (the copies already on screen) and prepares the
    full-size file behind it, with progress on the Save button. Up to CANVAS_MAX pixels that's one
    canvas. Past it, iOS Safari won't make the canvas, so the collage is drawn in strips and
@@ -1231,7 +1244,7 @@ function exportSize() {
   if (W * H > MAX_PIXELS) { W = Math.floor(Math.sqrt(MAX_PIXELS * ar)); H = Math.round(W / ar); }
   return [W, H];
 }
-const exportKey = () => JSON.stringify([solve() && cache.key, S.photos.map((p) => [p.id, p.crop]), S.frame, S.gutter, S.paper, S.look, exportSize()]);
+const exportKey = () => JSON.stringify([solve() && cache.key, S.photos.map((p) => [p.id, p.crop]), S.frame, S.gutter, S.paper, BW.exportKeyPart(), exportSize()]);
 function cellRects(W, H) {
   return cellsAt(W, H)
     .map((c) => ({ i: c.i, x0: Math.round(c.x), y0: Math.round(c.y), x1: Math.round(c.x + c.w), y1: Math.round(c.y + c.h) }))
@@ -1248,7 +1261,7 @@ async function preview() {
   const ar = ratio(), W = ar >= 1 ? 1400 : Math.round(1400 * ar), H = Math.round(W / ar);
   const c = document.createElement("canvas");
   c.width = W; c.height = H;
-  const ctx = c.getContext("2d", { willReadFrequently: S.look === "noir" });
+  const ctx = c.getContext("2d", { willReadFrequently: BW.active() });
   ctx.fillStyle = PAPERS[S.paper];
   ctx.fillRect(0, 0, W, H);
   for (const r of cellRects(W, H)) {
@@ -1256,7 +1269,7 @@ async function preview() {
     if (!img) continue;
     if (!img.naturalWidth) { try { await img.decode(); } catch { continue; } }
     drawCover(ctx, img, r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0, p.crop);
-    if (S.look === "noir") noir(ctx, r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
+    BW.paintRect(ctx, r.x0, r.y0, r.x1, r.y1, p, W);
   }
   const blob = await toBlob(c, 0.9);
   c.width = c.height = 0;
@@ -1268,7 +1281,7 @@ async function renderOne(W, H, job) {
   const c = document.createElement("canvas");
   c.width = W; c.height = H;
   try {
-    const ctx = c.getContext("2d", { willReadFrequently: S.look === "noir" });
+    const ctx = c.getContext("2d", { willReadFrequently: BW.active() });
     ctx.fillStyle = PAPERS[S.paper];
     ctx.fillRect(0, 0, W, H);
     const rects = cellRects(W, H);
@@ -1278,7 +1291,7 @@ async function renderOne(W, H, job) {
       if (job.off) { release(src); throw CANCEL; }
       drawCover(ctx, src, r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0, S.photos[r.i].crop);
       release(src);
-      if (S.look === "noir") noir(ctx, r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
+      BW.paintRect(ctx, r.x0, r.y0, r.x1, r.y1, S.photos[r.i], W);
       job.tick(++k / (rects.length + 1));
     }
     const blob = await toBlob(c, 0.92);
@@ -1307,7 +1320,7 @@ async function renderStrips(W, H, job) {
   const rects = cellRects(W, H).sort((a, b) => a.y0 - b.y0);
   const SH = Math.max(16, Math.floor(Math.min(4e6 / W, H) / 16) * 16);
   const total = Math.ceil(H / SH);
-  const worker = new Worker("/collage/jpeg.worker.js?v=7");
+  const worker = new Worker("/collage/jpeg.worker.js?v=8");
   job.worker = worker;
   const parts = [];
   let inflight = 0, done = 0, fail = null, wake = null, ended = null;
@@ -1320,7 +1333,7 @@ async function renderStrips(W, H, job) {
     nudge();
   };
   worker.onerror = (e) => { fail = new Error(e.message || "worker"); nudge(); ended?.(); };
-  worker.postMessage({ type: "start", W, H, quality: 92 });
+  worker.postMessage({ type: "start", W, H, quality: 92, dev: BW.active() ? BW.forWorker(W) : null });
   const c = document.createElement("canvas");
   c.width = W; c.height = SH;
   const ctx = c.getContext("2d", { willReadFrequently: true });
@@ -1336,14 +1349,14 @@ async function renderStrips(W, H, job) {
         if (!tex.has(r)) tex.set(r, await texture(S.photos[r.i], r.x1 - r.x0, r.y1 - r.y0));
         if (job.off) throw CANCEL;
         ctx.drawImage(tex.get(r), r.x0, r.y0 - y, r.x1 - r.x0, r.y1 - r.y0);
-        if (S.look === "noir") mono.push([r.x0, Math.max(0, r.y0 - y), r.x1, Math.min(h, r.y1 - y)]);
+        mono.push([r.x0, Math.max(0, r.y0 - y), r.x1, Math.min(h, r.y1 - y), r.i]); // developed in the worker
       }
       for (const [r, t] of tex) if (r.y1 <= y + h) { t.width = t.height = 0; tex.delete(r); } // done with that photo
       const data = ctx.getImageData(0, 0, W, h);
       while (inflight >= 2 && !fail && !job.off) await new Promise((res) => { wake = res; });
       if (fail) throw fail;
       if (job.off) throw CANCEL;
-      worker.postMessage({ type: "strip", buffer: data.data.buffer, h, rects: mono }, [data.data.buffer]);
+      worker.postMessage({ type: "strip", buffer: data.data.buffer, h, y, rects: mono }, [data.data.buffer]);
       inflight++;
     }
     await new Promise((res) => { ended = res; worker.postMessage({ type: "end" }); });
@@ -1595,7 +1608,14 @@ function bind() {
     render();
   });
   bindSeg($("#colorSeg"), (v) => { S.paper = v; render(); });
-  bindSeg($("#lookSeg"), (v) => { S.look = v; render(); });
+  bindSeg($("#lookSeg"), (v) => { BW.pickLook(v); render(); });
+  $("#adjustBtn").addEventListener("click", (e) => {
+    if (!inBody(e) || !S.selected) return;
+    S.adjust = !S.adjust;
+    haptic();
+    render();
+    if (S.adjust && COARSE) once("collage.hint.compare", "Hold the photo to see the original.");
+  });
   bindSeg($("#sizeSeg"), (v) => { S.size = +v; setSeg($("#sizeSeg"), v); writeURL(); prepareFile(); });
 
   $("#shuffleBtn").addEventListener("click", (e) => {
@@ -1642,6 +1662,7 @@ function bind() {
 
   // Re-fit whenever the stage area changes size, including every frame while the sheet slides.
   new ResizeObserver(() => { fitStage(); syncSliders(); placeToast(); }).observe(wrap);
+  BW.watch(stage, ratio); // developed copies and grain redraw at the new size once it settles
   SHEET.addEventListener("change", () => { render(); refreshSegs(); });
   addEventListener("resize", () => refreshSegs());
   if (document.fonts) document.fonts.ready.then(() => { refreshSegs(); syncSliders(); syncSheet(); });
