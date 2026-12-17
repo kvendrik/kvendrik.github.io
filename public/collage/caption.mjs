@@ -307,6 +307,7 @@ export function mountCaption(o) {
       left.classList.remove("bump"); void left.offsetWidth; left.classList.add("bump");
     }
     draft = input.value.replace(/[\r\n]+/g, " ");
+    o.typed?.();
     repaint();
   });
   input.addEventListener("compositionend", () => input.dispatchEvent(new Event("input"))); // the cut waits for a composed word
@@ -362,6 +363,7 @@ export function mountCaption(o) {
     if (dy === 0 && s >= 1) { unlift(); return; }
     wrap.style.transformOrigin = `${(r.left + r.width / 2 - app.getBoundingClientRect().left - wrap.offsetLeft).toFixed(1)}px ${(r.bottom - app.getBoundingClientRect().top - wrap.offsetTop).toFixed(1)}px`;
     wrap.style.transform = `translateY(${dy.toFixed(1)}px) scale(${Math.max(0.3, s).toFixed(4)})`;
+    left.style.fontSize = left.style.lineHeight = `${(10 / Math.max(0.3, s)).toFixed(2)}px`;
     wrap.classList.add("lifted");
     lifted = true;
   }
@@ -389,6 +391,7 @@ export function mountCaption(o) {
     if (!lifted) return;
     lifted = false;
     wrap.style.transform = "";
+    left.style.fontSize = left.style.lineHeight = "";
     clearTimeout(settleTimer);
     // iOS has been seen to leave the visual viewport scrolled after the keyboard goes
     settleTimer = setTimeout(() => { if (!writing && vv && vv.offsetTop > 0) scrollTo(0, 0); }, 600);
@@ -398,5 +401,5 @@ export function mountCaption(o) {
     vv.addEventListener("scroll", () => { if (writing) lift(); });
   }
 
-  return { paint, repaint, write, isOpen, writing: () => writing };
+  return { paint, repaint, write, isOpen, writing: () => writing, draft: () => draft };
 }

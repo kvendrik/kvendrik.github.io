@@ -3,8 +3,8 @@
    so the collage survives Safari unloading the tab. */
 import { buildLayout, place, stepCounts, addRow, removeRow } from "./layout.mjs?v=4";
 import * as BW from "./bw.mjs?v=1";
-import { mountCaption, drawCaption, chinOf, bandOf, handReady, newSeed, clean as cleanCaption } from "./caption.mjs?v=4";
-import { createEditor, decode as decodeTree, encode as encodeTree } from "./layout-edit.mjs?v=4";
+import { mountCaption, drawCaption, chinOf, bandOf, handReady, newSeed, clean as cleanCaption } from "./caption.mjs?v=5";
+import { createEditor, decode as decodeTree, encode as encodeTree } from "./layout-edit.mjs?v=5";
 import * as Library from "./library.mjs?v=5";
 
 const $ = (s) => document.querySelector(s);
@@ -567,14 +567,14 @@ function renderControls() {
   setSeg($("#tabs"), S.tab);
   syncSliders();
   checkTip();
-  const cv = $("#captionVal");
-  cv.classList.toggle("empty", !S.caption.text);
   fitCap();
 }
+const capText = () => (cap?.writing() ? cap.draft() : S.caption.text);
 // The Caption row beside Paper is narrow on a small phone: the hand shrinks to fit (not below 16px),
 // then the placeholder gets shorter; a long caption ends in an ellipsis.
 function fitCap() {
-  const cv = $("#captionVal"), text = S.caption.text || "Write something";
+  const cv = $("#captionVal"), text = capText() || "Write something";
+  cv.classList.toggle("empty", !capText());
   cv.style.fontSize = "";
   cv.textContent = text;
   const w = cv.clientWidth;
@@ -1395,24 +1395,21 @@ function placeTip() {
     max = Math.min(max, innerWidth - 2 * ((b.width ? b.right : 8) + 8));
     t.style.maxWidth = `${Math.round(max)}px`;
     top = b.height ? b.top + b.height / 2 - t.offsetHeight / 2 : 8;
-    if (top + t.offsetHeight > st.top - 2) { // the collage reaches up to the ‹ row (a pane is open, or 9:16)
-      max = Math.min(320, st.width - 24);
-      t.style.maxWidth = `${Math.round(max)}px`;
-      left = st.left + st.width / 2;
-      const h = t.offsetHeight, up = st.top + 8, down = st.bottom - 8 - h;
-      const sel = S.selected && stage.querySelector(`.cell[data-id="${S.selected}"]`)?.getBoundingClientRect();
-      const over = (y) => !!sel && y < sel.bottom && y + h > sel.top;
-      top = over(up) && !over(down) ? down : up;
-    }
-  } else {
-    left = st.left + st.width / 2;
-    max = Math.min(max, Math.max(200, st.width - 24)); // a tall collage sideways is narrow: two lines, not four
-    top = st.top + 12;
-  }
+    if (top + t.offsetHeight > st.top - 2) [left, top, max] = overCollage(t, st); // the collage reaches up to the ‹ row (a pane is open, or 9:16)
+  } else [left, top, max] = overCollage(t, st);
   Object.assign(t.style, { left: `${Math.round(left)}px`, top: isNaN(top) ? "" : `${Math.round(Math.max(4, top))}px`, maxWidth: `${Math.round(max)}px` });
 }
+// inside the collage's top edge, or its bottom edge if the top would cover the selected photo; never wider
+function overCollage(t, st) {
+  const max = Math.min(320, st.width - 16);
+  t.style.maxWidth = `${Math.round(max)}px`;
+  const h = t.offsetHeight, up = st.top + 8, down = st.bottom - 8 - h;
+  const sel = S.selected && stage.querySelector(`.cell[data-id="${S.selected}"]`)?.getBoundingClientRect();
+  const over = (y) => !!sel && y < sel.bottom && y + h > sel.top;
+  return [st.left + st.width / 2, over(up) && !over(down) ? down : up, max];
+}
 document.addEventListener("pointerdown", () => { if (tipUp && !tipUp.waiting && Date.now() - tipUp.at > 300) dropTip(); }, true);
-const hint = () => once("collage.hint", COARSE ? "Pinch or double\u2011tap to zoom. Drag to reposition." : "Scroll to zoom. Drag to reposition.");
+const hint = () => once("collage.hint", COARSE ? "Pinch to zoom. Drag to reposition." : "Scroll to zoom. Drag to reposition.");
 
 /* ---------- export ---------- */
 /* Draw a photo into a cell with its crop. Big downscales in one step alias, so the photo is halved
@@ -1773,6 +1770,7 @@ function bindSheetDrag(back, close) {
 function bind() {
   cap = mountCaption({
     stage, wrap, app, spec: capSpec, haptic,
+    typed: () => fitCap(),
     begin: () => {
       if (!S.caption.seed) S.caption.seed = newSeed(); // the hand is chosen before the first letter, so it doesn't change on Return
       capTab = S.tab; // the pane you wrote from comes back when you're done
@@ -1889,7 +1887,7 @@ function bind() {
     haptic();
     render();
     // the grabbers on the lines appear with the pane; say once what they're for
-    if (S.tab === "layout" && S.photos.length > 1) once("collage.hint.lines", "Drag the lines to resize photos.");
+    if (S.tab === "layout" && S.photos.length > 1) once("collage.hint.lines", "Drag the lines to resize.");
     else dismissHint("lines"); // the lines are gone with the pane
   });
   bindSeg($("#modeSeg"), (v) => { S.mode = v; S.variant = 0; S.slots = null; S.tree = null; if (v !== "strips") S.counts = null; render(); });
@@ -1953,7 +1951,7 @@ function bind() {
   for (const t of ["gesturestart", "gesturechange"]) document.addEventListener(t, (e) => e.preventDefault());
 
   // Re-fit whenever the stage area changes size, including every frame while the sheet slides.
-  new ResizeObserver(() => { fitStage(); syncSliders(); placeToast(); cap.paint(); }).observe(wrap);
+  new ResizeObserver(() => { fitStage(); syncSliders(); placeToast(); if (tipUp && !tipUp.waiting) placeTip(); cap.paint(); }).observe(wrap);
   BW.watch(stage, ratio); // developed copies and grain redraw at the new size once it settles
   SHEET.addEventListener("change", () => { render(); refreshSegs(); });
   addEventListener("resize", () => refreshSegs());

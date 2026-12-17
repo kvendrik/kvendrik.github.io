@@ -389,7 +389,7 @@ export function createEditor(ctx) {
   }
 
   let cand = null; // a touch near a line that hasn't moved enough to say what it is
-  let quiet = 0; // the click that follows a drag isn't a tap around the collage (which closes the pane)
+  let quiet = -Infinity; // (not 0: performance.now() starts at the page load) the click that follows a drag isn't a tap around the collage (which closes the pane)
 
   const grab = (q, e, x0 = e.clientX, y0 = e.clientY) => {
     drag = { el: layer.querySelector(`.split[data-k="${q.key}"]`), q, pid: e.pointerId, x0, y0, t0: e.timeStamp, touch: e.pointerType !== "mouse", snap: null, edge: false, pending: true };
