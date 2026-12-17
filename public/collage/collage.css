@@ -186,7 +186,7 @@ button,a,input{touch-action:manipulation}
 @media (pointer:coarse){.step{height:44px}.step button{width:38px}}
 
 /* ---------- your layouts: one row, the same height whatever's in it ---------- */
-.yours{display:flex;align-items:center;gap:var(--s-3);min-height:44px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:-4px -8px -8px -4px;padding:4px 8px 8px 4px;touch-action:pan-x}
+.yours{display:flex;align-items:center;gap:var(--s-3);min-height:44px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:-4px -8px -8px -4px;padding:4px 8px 8px 4px}
 .yours::-webkit-scrollbar{display:none}
 .yours-note{margin:0;font:400 var(--t-mono)/16px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-wrap:balance}
 .yours-tile{all:unset;box-sizing:border-box;flex-shrink:0;position:relative;display:grid;place-items:center;height:44px;min-width:44px;padding:0 3px;cursor:pointer;
