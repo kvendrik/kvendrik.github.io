@@ -93,6 +93,14 @@ button,a,input{touch-action:manipulation}
   .rows{gap:var(--s-2)}
   .step button{width:34px}
   .pane+.pane{padding-top:var(--s-4);border-top:0}
+  /* the Style pane fits without scrolling, B&W sliders and all: shorter sliders (still past 44pt), tighter rows, and the Caption beside Paper */
+  .pane[data-pane="style"]{gap:var(--s-3);padding:10px 0 var(--s-3)}
+  .pane[data-pane="style"] .slider{height:52px}
+  .paper-cap{align-items:stretch}
+  .paper-cap .field{flex:none}
+  .paper-cap .caption-row{flex:1;min-width:0;height:auto;min-height:44px;padding:0 var(--s-3)}
+  .paper-cap .caption-row .slider-label{display:none}
+  .paper-cap .caption-val{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
   .pane.on{display:flex}
   .pane.on.enter{animation:pane-in .42s var(--ease-drawer) both}
   .toolbar{order:0;position:static;min-height:0;height:60px;margin:0;padding:0;border:0;gap:0}
@@ -208,6 +216,8 @@ button,a,input{touch-action:manipulation}
 .cell img,.cell .dev{transform-origin:50% 50%;will-change:transform}
 .cell.zooming img,.cell.zooming .dev{transition:opacity .25s var(--ease)!important}
 .cell.zooming{z-index:3}
+.cell:focus{outline:none}
+.cell:focus-visible{outline:3px solid var(--ink);outline-offset:-3px;z-index:2}
 .cell.fling img,.cell.fling .dev{transition:transform .75s cubic-bezier(.2,.6,.35,1),opacity .25s var(--ease)}
 .stage.live .cell{transition:opacity .2s var(--ease)}
 .stage.has-sel .cell.selected{cursor:move}

@@ -131,13 +131,19 @@
             <span class="slider-val"><input id="gutterIn" inputmode="decimal" autocomplete="off" aria-label="Gutter, percent of width"><span class="suf">%</span></span>
           </div>
         </div>
-        <div class="field">
-          <span class="label opt">Paper</span>
-          <div class="seg" id="colorSeg">
-            <button type="button" data-v="black">Black</button>
-            <button type="button" data-v="white">White</button>
-            <button type="button" data-v="cream">Cream</button>
+        <div class="pair paper-cap">
+          <div class="field">
+            <span class="label opt">Paper</span>
+            <div class="seg" id="colorSeg">
+              <button type="button" data-v="black">Black</button>
+              <button type="button" data-v="white">White</button>
+              <button type="button" data-v="cream">Cream</button>
+            </div>
           </div>
+          <button class="caption-row" type="button" id="captionRow" aria-label="Caption, written under the photos">
+            <span class="slider-label">Caption</span>
+            <span class="caption-val empty" id="captionVal">Write something</span>
+          </button>
         </div>
         <div class="field">
           <span class="label opt">Look</span>
@@ -161,10 +167,6 @@
             <span class="slider-val"><input id="grainIn" inputmode="numeric" autocomplete="off" aria-label="Grain"></span>
           </div>
         </div>
-        <button class="caption-row" type="button" id="captionRow" aria-label="Caption, written under the photos">
-          <span class="slider-label">Caption</span>
-          <span class="caption-val empty" id="captionVal">Write something</span>
-        </button>
       </section>
     </div>
 

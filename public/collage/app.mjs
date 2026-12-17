@@ -461,6 +461,7 @@ function render() {
         img.decoding = "async";
         img.src = p.hi || p.url;
         el.appendChild(img);
+        el.tabIndex = 0; el.setAttribute("role", "button"); // reachable by keyboard and screen reader: Enter selects
         if (!REDUCED) { el.classList.add("new"); el.addEventListener("animationend", () => el.classList.remove("new"), { once: true }); }
       } else {
         el.classList.add("skeleton");
@@ -475,6 +476,7 @@ function render() {
     el.classList.toggle("selected", !!p && p.id === S.selected);
     if (p) {
       el.setAttribute("aria-label", `Photo ${c.i + 1}`);
+      el.setAttribute("aria-pressed", String(p.id === S.selected));
       placePhoto(el, c.w / c.h);
       if (!el.classList.contains("zooming")) { const t = cropT(p.crop, p.a, c.w / c.h); setT(el, t.z, t.tx, t.ty); }
       const img = el.querySelector("img"), want = p.hi || p.url;
@@ -1644,6 +1646,20 @@ function bind() {
       return;
     }
     if ((e.key === "Delete" || e.key === "Backspace") && S.selected && !asking) { e.preventDefault(); removePhoto(S.selected); }
+    // a focused photo: Enter or Space selects it; Alt + arrow swaps the selected photo with the one before or after it
+    const focused = e.target.closest?.(".cell[data-id]:not(.skeleton)");
+    if (focused && (e.key === "Enter" || e.key === " ") && !e.repeat) { e.preventDefault(); select(focused.dataset.id); return; }
+    if (e.altKey && S.selected && (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "ArrowUp" || e.key === "ArrowDown") && !asking) {
+      const a = S.photos.findIndex((q) => q.id === S.selected), b = a + (e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 1);
+      if (a >= 0 && b >= 0 && b < S.photos.length) {
+        e.preventDefault();
+        pinFrames(); // the frames stay; the photos trade places
+        [S.photos[a], S.photos[b]] = [S.photos[b], S.photos[a]];
+        haptic(true); render();
+        stage.querySelector(`.cell[data-id="${S.selected}"]`)?.focus({ preventScroll: true });
+      }
+      return;
+    }
     if (e.key === "Escape") {
       if (asking) answer(false);
       else if (!$("#sheetBack").hidden) closeSheet();
