@@ -1,25 +1,29 @@
 /* Collage: drop photos in, get an editorial collage that lays itself out.
-   Everything runs in the browser. Photos are never uploaded. */
-import { buildLayout, place, stepCounts, addRow, removeRow } from "./layout.mjs?v=2";
+   Everything runs in the browser. Photos are never uploaded; they're kept on this device (IndexedDB)
+   so the collage survives Safari unloading the tab. */
+import { buildLayout, place, stepCounts, addRow, removeRow } from "./layout.mjs?v=3";
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const COARSE = matchMedia("(pointer: coarse)").matches;
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const SHEET = matchMedia("(max-width: 899px) and (orientation: portrait)"); // phones held upright: tab bar + sheet
 
 const FORMATS = { "4:5": 4 / 5, "3:4": 3 / 4, "1:1": 1, "9:16": 9 / 16, "3:2": 3 / 2 };
 const PAPERS = { black: "#000000", white: "#FFFFFF", cream: "#F3EDE1" };
 const MAX_PHOTOS = 30;
-const WORK_EDGE = 1600; // long edge of the on-screen copy; export goes back to the original
+const WORK_EDGE = 1400; // long edge of the on-screen copy; export goes back to the original
+const THUMB_EDGE = 200;
 const MAX_CANVAS = 16e6; // iOS Safari refuses canvases above ~16.7 million pixels
 
 /* ---------- state ---------- */
 const S = {
-  photos: [], // { id, blob, url, a, name }
+  photos: [], // { id, blob (original), small, thumb (blobs), url, turl, a, name }
   mode: "strips", counts: null, variant: 0,
   format: "3:4", frame: 1, gutter: 0.65, paper: "black", look: "noir", size: 2160,
-  selected: null, tab: null, // tab: the open pane of the phone sheet
+  selected: null,
+  tab: null, // the open pane of the phone sheet; null = closed
 };
 let uid = 0;
 
@@ -51,7 +55,8 @@ function writeURL() {
   q.set("paper", S.paper);
   q.set("look", S.look);
   q.set("size", S.size);
-  history.replaceState(null, "", `${location.pathname}?${q}`);
+  const url = `${location.pathname}?${q}`;
+  if (url !== location.pathname + location.search) history.replaceState(null, "", url);
 }
 
 /* ---------- haptics (from /investing): Vibration API on Android, a hidden switch on iOS 18+ ---------- */
@@ -79,14 +84,62 @@ const haptic = (() => {
 const inBody = (e) => e.target instanceof Node && document.body.contains(e.target);
 
 let toastTimer;
-function toast(msg, ms = 2400) {
+function toast(msg, ms = 2600) {
   const t = $("#toast");
   t.textContent = msg; t.classList.add("on");
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("on"), ms);
 }
 
+/* ---------- storage: photos stay on this device so a reload or an unloaded tab loses nothing ---------- */
+const DB = (() => {
+  let open = null;
+  const db = () => open || (open = new Promise((res, rej) => {
+    const r = indexedDB.open("collage", 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore("photos"); r.result.createObjectStore("meta"); };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  }));
+  const run = async (store, mode, fn) => {
+    const d = await db();
+    return new Promise((res, rej) => {
+      const t = d.transaction(store, mode), req = fn(t.objectStore(store));
+      t.oncomplete = () => res(req && "result" in req ? req.result : undefined);
+      t.onerror = t.onabort = () => rej(t.error);
+    });
+  };
+  const safe = (p) => p.catch((err) => { console.warn("storage", err); return undefined; });
+  return {
+    put: (store, key, val) => safe(run(store, "readwrite", (s) => s.put(val, key))),
+    get: (store, key) => safe(run(store, "readonly", (s) => s.get(key))),
+    del: (store, key) => safe(run(store, "readwrite", (s) => s.delete(key))),
+    clear: (store) => safe(run(store, "readwrite", (s) => s.clear())),
+  };
+})();
+const record = (p) => ({ id: p.id, blob: p.blob, small: p.small, thumb: p.thumb, a: p.a, name: p.name });
+let savedOrder = "";
+function saveOrder() {
+  const order = S.photos.map((p) => p.id).join(",");
+  if (order === savedOrder) return;
+  savedOrder = order;
+  DB.put("meta", "order", order);
+}
+async function restore() {
+  const order = await DB.get("meta", "order");
+  if (!order) return;
+  const ids = order.split(",").filter(Boolean);
+  const recs = await Promise.all(ids.map((id) => DB.get("photos", id)));
+  for (const r of recs) {
+    if (!r || !r.small) continue;
+    S.photos.push({ ...r, url: URL.createObjectURL(r.small), turl: URL.createObjectURL(r.thumb || r.small) });
+    uid = Math.max(uid, parseInt(r.id.slice(1), 10) || 0);
+  }
+  savedOrder = order;
+  if (S.photos.length && S.counts && S.counts.reduce((s, c) => s + c, 0) !== S.photos.length) S.counts = null;
+}
+const forget = (p) => setTimeout(() => { URL.revokeObjectURL(p.url); URL.revokeObjectURL(p.turl); }, 1000);
+
 /* ---------- layout ---------- */
-const SAMPLE = [0.85, 0.5, 0.83, 0.83, 1.5, 1.5, 1, 1.1]; // the empty stage shows this, as a preview
+const SAMPLE = [0.85, 0.5, 0.83, 0.83, 1.5, 1.5, 1, 1.1]; // the empty stage previews the layout with these
 let cache = { key: "", res: null };
 const aspects = () => (S.photos.length ? S.photos.map((p) => p.a) : SAMPLE);
 const ratio = () => FORMATS[S.format];
@@ -105,7 +158,7 @@ function cellsAt(W, H) {
 }
 
 /* ---------- render ---------- */
-const stage = $("#stage"), wrap = $("#stageWrap"), thumbs = $("#thumbs");
+const stage = $("#stage"), wrap = $("#stageWrap"), thumbs = $("#thumbs"), body = $("#sheetBody");
 
 function fitStage() {
   const cs = getComputedStyle(wrap);
@@ -119,9 +172,11 @@ function fitStage() {
 
 function render() {
   const empty = S.photos.length === 0;
+  if (S.selected && !S.photos.some((p) => p.id === S.selected)) S.selected = null;
   stage.classList.toggle("is-empty", empty);
   stage.classList.toggle("noir", S.look === "noir");
   stage.classList.toggle("light", S.paper !== "black");
+  stage.classList.toggle("has-sel", !!S.selected);
   thumbs.classList.toggle("noir", S.look === "noir");
   stage.style.backgroundColor = PAPERS[S.paper];
   fitStage();
@@ -140,7 +195,7 @@ function render() {
       el.dataset.id = id;
       if (p) {
         const img = new Image();
-        img.alt = p.name || "";
+        img.alt = "";
         img.draggable = false;
         img.decoding = "async";
         img.src = p.url;
@@ -157,7 +212,7 @@ function render() {
     el.style.width = `${(c.w / W) * 100}%`;
     el.style.height = `${(c.h / H) * 100}%`;
     el.classList.toggle("selected", !!p && p.id === S.selected);
-    el.setAttribute("aria-label", p ? `Photo ${c.i + 1}` : "");
+    if (p) el.setAttribute("aria-label", `Photo ${c.i + 1}`);
   }
   for (const el of $$(".cell", stage)) {
     if (keep.has(el.dataset.id) || el.classList.contains("gone")) continue;
@@ -168,7 +223,9 @@ function render() {
 
   renderThumbs();
   renderControls();
+  syncSheet();
   writeURL();
+  saveOrder();
 }
 
 function renderThumbs() {
@@ -182,30 +239,29 @@ function renderThumbs() {
       el.dataset.id = p.id;
       el.tabIndex = 0;
       el.setAttribute("role", "button");
-      el.innerHTML = `<img alt="" draggable="false"><span class="n"></span><button class="x" type="button" aria-label="Remove photo">×</button>`;
-      el.querySelector("img").src = p.url;
+      el.innerHTML = `<img alt="" draggable="false" decoding="async"><span class="n"></span>`;
+      el.querySelector("img").src = p.turl;
     }
     el.querySelector(".n").textContent = String(i + 1).padStart(2, "0");
     el.setAttribute("aria-label", `Photo ${i + 1}${p.id === S.selected ? ", selected" : ""}`);
     el.classList.toggle("selected", p.id === S.selected);
-    if (thumbs.children[i] !== el) thumbs.insertBefore(el, thumbs.children[i] || null);
+    if (thumbs.children[i + 1] !== el) thumbs.insertBefore(el, thumbs.children[i + 1] || null); // after the + button
   });
 }
 
 function renderControls() {
   const n = S.photos.length, res = solve();
   $("#exportBtn").disabled = n === 0;
-  const now = new Date();
-  const month = now.toLocaleString("en", { month: "short" });
-  $("#issue").innerHTML = `<span class="date">${month} ${now.getFullYear()} · </span>` +
-    (n ? `${n} photo${n === 1 ? "" : "s"} · ` : "") + S.format;
+  if (!busy) {
+    const now = new Date();
+    $("#issue").innerHTML = `<span class="date">${now.toLocaleString("en", { month: "short" })} ${now.getFullYear()} · </span>` +
+      (n ? `${n} photo${n === 1 ? "" : "s"} · ` : "") + S.format;
+  }
   setSeg($("#modeSeg"), S.mode);
   setSeg($("#formatSeg"), S.format);
   setSeg($("#colorSeg"), S.paper);
   setSeg($("#lookSeg"), S.look);
   setSeg($("#sizeSeg"), String(S.size));
-  setSeg($("#tabs"), S.tab);
-  $("#panel").dataset.tab = S.tab || "";
 
   const opts = res.options || 1;
   $("#shuffleBtn").disabled = opts < 2;
@@ -214,6 +270,18 @@ function renderControls() {
   const rf = $("#rowsField");
   rf.hidden = S.mode !== "strips" || n < 2;
   if (!rf.hidden) renderRows(res.counts || [n]);
+
+  const i = S.photos.findIndex((p) => p.id === S.selected);
+  const bar = $("#selbar"), wasHidden = bar.hidden;
+  bar.hidden = i < 0;
+  if (i >= 0) {
+    $("#selN").textContent = `No. ${String(i + 1).padStart(2, "0")}`;
+    if (wasHidden && !REDUCED) { bar.classList.remove("enter"); void bar.offsetWidth; bar.classList.add("enter"); }
+  }
+  $("#tabs").hidden = SHEET.matches && i >= 0; // on a phone the selection bar takes the tab bar's place
+  setSeg($("#tabs"), S.tab);
+  $("#clearBtn").hidden = n === 0;
+  $("#reorderHint").textContent = n > 1 ? (COARSE ? "· Hold one, drag it onto another" : "· Drag one onto another to swap") : "";
   syncSliders();
 }
 
@@ -225,10 +293,40 @@ function renderRows(counts) {
       <output>${c}</output>
       <button type="button" data-row="${j}" data-d="1" aria-label="One more in row ${j + 1}" ${counts.length < 2 || c >= 6 ? "disabled" : ""}>+</button>
     </span>`).join("") +
-    `<button class="linkbtn" type="button" data-rows="add" ${Math.max(...counts) < 2 ? "disabled" : ""}>Add row</button>` +
-    `<button class="linkbtn" type="button" data-rows="remove" ${counts.length < 2 ? "disabled" : ""}>Remove row</button>`;
+    "";
   if (box.dataset.html !== html) { box.innerHTML = html; box.dataset.html = html; }
+  $("#addRowBtn").disabled = Math.max(...counts) < 2;
+  $("#lessRowBtn").disabled = counts.length < 2;
 }
+
+/* ---------- the phone sheet: one pane at a time, opened by height so the collage resizes with it ---------- */
+let shown = null;
+function syncSheet() {
+  const panes = $$(".pane", body);
+  if (!SHEET.matches) {
+    body.style.height = "";
+    for (const p of panes) p.classList.remove("on", "enter");
+    shown = null;
+    return;
+  }
+  const tab = S.selected ? null : S.tab;
+  if (tab) {
+    let pane = null;
+    for (const p of panes) { const on = p.dataset.pane === tab; p.classList.toggle("on", on); if (on) pane = p; }
+    if (shown !== tab && !REDUCED) { pane.classList.remove("enter"); void pane.offsetWidth; pane.classList.add("enter"); }
+    for (const s of $$(".seg", pane)) setSeg(s, s.querySelector("button[aria-pressed='true']")?.dataset.v ?? null); // controls drawn while hidden
+    // the collage keeps most of the screen; a taller pane scrolls inside the sheet
+    const cap = Math.round(innerHeight * 0.4), h = pane.offsetHeight;
+    body.classList.toggle("capped", h > cap);
+    body.style.height = `${Math.min(h, cap)}px`;
+  } else {
+    body.style.height = "0px"; // the last pane stays drawn while it closes; transitionend hides it
+  }
+  shown = tab;
+}
+body.addEventListener("transitionend", (e) => {
+  if (e.target === body && e.propertyName === "height" && !shown) for (const p of $$(".pane", body)) p.classList.remove("on", "enter");
+});
 
 /* ---------- segmented controls: a thumb glides to the chosen option ---------- */
 function setSeg(seg, value) {
@@ -239,7 +337,6 @@ function setSeg(seg, value) {
     thumb.className = "seg-thumb instant";
     thumb.setAttribute("aria-hidden", "true");
     seg.prepend(thumb);
-    seg.classList.add("has-thumb");
   }
   let on = null;
   for (const b of $$("button", seg)) {
@@ -250,10 +347,12 @@ function setSeg(seg, value) {
   thumb.classList.toggle("off", !on);
   if (!on) return;
   if (!seg.offsetParent) { seg.dataset.pending = "1"; return; }
+  if (seg.dataset.pending) { thumb.classList.add("instant"); delete seg.dataset.pending; }
   thumb.style.width = `${on.offsetWidth}px`;
   thumb.style.transform = `translateX(${on.offsetLeft}px)`;
-  if (first || seg.dataset.pending) { delete seg.dataset.pending; requestAnimationFrame(() => thumb.classList.remove("instant")); }
+  if (thumb.classList.contains("instant")) requestAnimationFrame(() => requestAnimationFrame(() => thumb.classList.remove("instant")));
 }
+const refreshSegs = () => { for (const s of $$(".seg")) setSeg(s, s.querySelector("button[aria-pressed='true']")?.dataset.v ?? null); };
 function bindSeg(seg, onPick) {
   seg.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-v]");
@@ -263,12 +362,15 @@ function bindSeg(seg, onPick) {
   });
 }
 
-/* ---------- sliders (the /investing slider: drag anywhere, dead zone, stretch at the ends, tap to type) ---------- */
+/* ---------- sliders (the /investing slider: drag anywhere, dead zone, stretch at the ends).
+   With a mouse a tap opens the number for typing; on a phone it doesn't, so the keyboard never
+   covers the controls. ---------- */
 const SLIDERS = [];
 function bindSliders() {
   for (const el of $$(".slider")) {
     const key = el.dataset.key, min = +el.dataset.min, max = +el.dataset.max, step = +el.dataset.step;
     const input = el.querySelector("input"), fill = el.querySelector(".slider-fill"), grip = el.querySelector(".slider-grip");
+    if (COARSE) { input.readOnly = true; input.tabIndex = -1; }
     const fmt = (v) => (step < 0.1 ? v.toFixed(2) : v.toFixed(1));
     const snap = (v) => clamp(Math.round(v / step) * step, min, max);
     let x = 0, id = null, x0 = 0, s0 = 0, w = 1, dragging = false, dragged = false, bucket = null, edge = null;
@@ -277,7 +379,7 @@ function bindSliders() {
       grip.style.transform = `translateX(${(x * w).toFixed(1)}px)`;
     };
     const sync = () => {
-      w = el.clientWidth;
+      w = el.clientWidth || w;
       x = (S[key] - min) / (max - min);
       if (document.activeElement !== input) input.value = fmt(S[key]);
       paint();
@@ -293,7 +395,7 @@ function bindSliders() {
       if (e.pointerId !== id) return;
       if (!dragging) {
         if (Math.abs(e.clientX - x0) < 4) return;
-        dragging = true; x0 = e.clientX;
+        dragging = true; x0 = e.clientX; // count from here, so the dead zone doesn't make the value jump
         try { el.setPointerCapture(id); } catch {}
         el.classList.remove("pressed"); el.classList.add("dragging");
         if (document.activeElement === input) input.blur();
@@ -309,8 +411,8 @@ function bindSliders() {
       if (atEdge !== null && atEdge !== edge) haptic(true);
       else if (bucket !== null && bk !== bucket) haptic();
       bucket = bk; edge = atEdge;
-      S[key] = v; x = nx; input.value = fmt(v); paint();
-      render();
+      x = nx; input.value = fmt(v); paint();
+      if (v !== S[key]) { S[key] = v; render(); }
     });
     const end = (e) => {
       if (e.pointerId !== id) return;
@@ -322,7 +424,11 @@ function bindSliders() {
     };
     el.addEventListener("pointerup", end);
     el.addEventListener("pointercancel", end);
-    el.addEventListener("click", () => { if (dragged) { dragged = false; return; } input.focus(); input.select(); });
+    el.addEventListener("click", () => {
+      if (dragged) { dragged = false; return; }
+      if (COARSE) return;
+      input.focus(); input.select();
+    });
     el.addEventListener("touchmove", (e) => { if (dragging) e.preventDefault(); }, { passive: false });
     input.addEventListener("input", () => { const v = parseFloat(input.value.replace(",", ".")); if (Number.isFinite(v)) set(v); });
     input.addEventListener("keydown", (e) => {
@@ -367,6 +473,16 @@ async function decode(blob) {
 }
 const dims = (src) => ({ w: src.naturalWidth || src.width, h: src.naturalHeight || src.height });
 const release = (src) => { if (src && typeof src.close === "function") src.close(); };
+function shrink(src, edge, q) {
+  const { w, h } = dims(src);
+  const k = Math.min(1, edge / Math.max(w, h));
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+  const ctx = c.getContext("2d");
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(src, 0, 0, c.width, c.height);
+  return new Promise((r) => c.toBlob((b) => { c.width = c.height = 0; r(b); }, "image/jpeg", q));
+}
 
 async function prepare(file) {
   let blob = file, src;
@@ -379,20 +495,20 @@ async function prepare(file) {
     src = await decode(blob);
   }
   const { w, h } = dims(src);
-  const k = Math.min(1, WORK_EDGE / Math.max(w, h));
-  const cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k));
-  const c = document.createElement("canvas");
-  c.width = cw; c.height = ch;
-  const ctx = c.getContext("2d");
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(src, 0, 0, cw, ch);
+  const small = await shrink(src, WORK_EDGE, 0.86);
+  const thumb = await shrink(src, THUMB_EDGE, 0.8);
   release(src);
-  const small = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.88));
-  c.width = c.height = 0;
-  return { id: `p${++uid}`, blob, url: URL.createObjectURL(small), a: w / h, name: file.name || "" };
+  const p = { id: `p${++uid}`, blob, small, thumb, a: w / h, name: file.name || "", url: URL.createObjectURL(small), turl: URL.createObjectURL(thumb) };
+  DB.put("photos", p.id, record(p));
+  return p;
 }
 
 let busy = 0;
+function progress(done, total) {
+  const bar = $("#progress");
+  if (total) { bar.classList.add("on"); bar.style.transform = `scaleX(${done / total})`; if (busy) $("#issue").textContent = `Adding ${done} of ${total}`; }
+  else { bar.classList.remove("on"); setTimeout(() => { if (!busy) bar.style.transform = "scaleX(0)"; }, 300); }
+}
 async function addFiles(list) {
   const files = Array.from(list).filter(isImage);
   if (!files.length) { if (list.length) toast("Those aren't photos"); return; }
@@ -403,22 +519,44 @@ async function addFiles(list) {
   busy++;
   const out = new Array(todo.length);
   let done = 0, failed = 0, next = 0;
-  const issue = $("#issue");
+  progress(0, todo.length);
   const worker = async () => {
     while (next < todo.length) {
       const j = next++;
       try { out[j] = await prepare(todo[j]); } catch { failed++; }
-      done++;
-      issue.textContent = `Adding ${done} of ${todo.length}`;
+      progress(++done, todo.length);
     }
   };
-  await Promise.all(Array.from({ length: Math.min(3, todo.length) }, worker));
+  await Promise.all(Array.from({ length: Math.min(COARSE ? 2 : 3, todo.length) }, worker));
   busy--;
+  progress(0, 0);
   const added = out.filter(Boolean);
   if (failed) toast(`${failed} photo${failed === 1 ? "" : "s"} couldn't be read`);
-  if (!added.length) { render(); return; }
-  S.photos.push(...added);
-  resetStructure();
+  if (added.length) {
+    S.photos.push(...added);
+    resetStructure();
+    haptic();
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  }
+  render();
+}
+
+async function replacePhoto(id, file) {
+  if (!file || !isImage(file)) return;
+  busy++;
+  progress(0, 1);
+  let p;
+  try { p = await prepare(file); } catch { toast("That photo couldn't be read"); }
+  busy--;
+  progress(0, 0);
+  const i = S.photos.findIndex((q) => q.id === id);
+  if (!p || i < 0) { render(); return; }
+  const [old] = S.photos.splice(i, 1, p);
+  forget(old);
+  DB.del("photos", old.id);
+  S.selected = p.id;
+  S.variant = 0; // a new shape may want a different layout
+  haptic();
   render();
 }
 
@@ -451,17 +589,29 @@ function removePhoto(id) {
   const i = S.photos.findIndex((p) => p.id === id);
   if (i < 0) return;
   const [p] = S.photos.splice(i, 1);
-  setTimeout(() => URL.revokeObjectURL(p.url), 1000);
+  forget(p);
+  DB.del("photos", p.id);
   if (S.selected === id) S.selected = null;
   resetStructure();
-  haptic();
+  haptic(true);
+  render();
+}
+
+function startOver() {
+  if (!S.photos.length) return;
+  if (!confirm("Start over? This takes every photo out of the collage.")) return;
+  for (const p of S.photos) forget(p);
+  S.photos = [];
+  S.selected = null; S.counts = null; S.variant = 0; S.tab = null;
+  DB.clear("photos"); DB.clear("meta"); savedOrder = "";
   render();
 }
 
 function select(id) {
   S.selected = S.selected === id ? null : id;
+  haptic();
   render();
-  if (S.selected) thumbs.querySelector(`.thumb[data-id="${id}"]`)?.scrollIntoView({ inline: "nearest", block: "nearest", behavior: REDUCED ? "auto" : "smooth" });
+  if (S.selected && !SHEET.matches) thumbs.querySelector(`.thumb[data-id="${id}"]`)?.scrollIntoView({ inline: "nearest", block: "nearest", behavior: REDUCED ? "auto" : "smooth" });
 }
 
 /* ---------- rearranging: drag a photo onto another to swap them ---------- */
@@ -472,26 +622,30 @@ function bindDrag() {
     return el && el.dataset.id !== st.id ? el : null;
   };
   const marked = () => $$(".cell.target, .thumb.target");
+  // on touch the picture rides above the finger, and the drop point is where the picture is
+  const moveGhost = (x, y) => { st.ghost.style.transform = `translate(${x - 46}px, ${y - 46 - st.lift}px) rotate(-2deg)`; };
   const start = () => {
     st.started = true;
     clearTimeout(st.timer);
+    st.el.classList.remove("pressing", "holding");
     try { st.el.setPointerCapture(st.pid); } catch {}
     const p = S.photos.find((q) => q.id === st.id);
     const g = document.createElement("div");
     g.className = `ghost${S.look === "noir" ? " noir" : ""}`;
-    g.innerHTML = `<img alt="" src="${p.url}">`;
+    g.innerHTML = `<img alt="" src="${p.turl}">`;
     document.body.appendChild(g);
     st.ghost = g;
+    st.lift = st.touch ? 64 : 0;
     for (const el of $$(`[data-id="${st.id}"]`)) el.classList.add("lifted");
     moveGhost(st.x, st.y);
     haptic();
   };
-  const moveGhost = (x, y) => { st.ghost.style.transform = `translate(${x - 42}px, ${y - 42}px) rotate(-2deg)`; };
   const finish = (drop) => {
     if (!st) return;
     clearTimeout(st.timer);
+    st.el.classList.remove("pressing", "holding");
     if (st.started) {
-      const t = drop ? findTarget(st.x, st.y) : null;
+      const t = drop ? findTarget(st.x, st.y - st.lift) : null;
       st.ghost.remove();
       for (const el of $$(".lifted")) el.classList.remove("lifted");
       for (const el of marked()) el.classList.remove("target");
@@ -507,25 +661,25 @@ function bindDrag() {
 
   document.addEventListener("pointerdown", (e) => {
     if (st || e.button > 0) return;
-    if (e.target.closest(".x")) return;
     const el = e.target.closest(".cell[data-id]:not(.skeleton), .thumb[data-id]");
     if (!el) return;
     const touch = e.pointerType !== "mouse";
-    st = { id: el.dataset.id, el, pid: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, started: false, touch, thumb: el.classList.contains("thumb") };
+    st = { id: el.dataset.id, el, pid: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, started: false, touch, thumb: el.classList.contains("thumb"), lift: 0 };
+    if (touch) el.classList.add(st.thumb ? "holding" : "pressing");
     // In the tray a finger scrolls; holding it still for a moment picks the photo up.
-    if (touch && st.thumb) st.timer = setTimeout(() => st && !st.started && start(), 280);
+    if (touch && st.thumb) st.timer = setTimeout(() => st && !st.started && start(), 260);
   });
   document.addEventListener("pointermove", (e) => {
     if (!st || e.pointerId !== st.pid) return;
     st.x = e.clientX; st.y = e.clientY;
     if (!st.started) {
       const d = Math.hypot(st.x - st.x0, st.y - st.y0);
-      if (d < 6) return;
+      if (d < (st.touch ? 8 : 5)) return;
       if (st.touch && st.thumb) { finish(false); return; } // it's a scroll
       start();
     }
     moveGhost(st.x, st.y);
-    const t = findTarget(st.x, st.y);
+    const t = findTarget(st.x, st.y - st.lift);
     const prev = marked()[0];
     if (prev !== t) {
       prev?.classList.remove("target");
@@ -537,8 +691,10 @@ function bindDrag() {
     if (!st || e.pointerId !== st.pid) return;
     if (!st.started) {
       const id = st.id;
+      clearTimeout(st.timer);
+      st.el.classList.remove("pressing", "holding");
       st = null;
-      if (!e.target.closest(".x")) select(id);
+      select(id);
       return;
     }
     finish(true);
@@ -546,6 +702,7 @@ function bindDrag() {
   document.addEventListener("pointercancel", (e) => { if (st && e.pointerId === st.pid) finish(false); });
   document.addEventListener("touchmove", (e) => { if (st && st.started) e.preventDefault(); }, { passive: false });
   document.addEventListener("dragstart", (e) => { if (e.target.closest?.(".cell, .thumb")) e.preventDefault(); });
+  for (const el of [stage, thumbs]) el.addEventListener("contextmenu", (e) => e.preventDefault());
 }
 
 /* ---------- export ---------- */
@@ -592,6 +749,7 @@ async function exportCollage() {
   if (!S.photos.length || busy) return;
   const btn = $("#exportBtn");
   btn.disabled = true;
+  haptic();
   const ar = ratio();
   let W = S.size, H = Math.round(W / ar);
   if (W * H > MAX_CANVAS) { const k = Math.sqrt(MAX_CANVAS / (W * H)); W = Math.floor(W * k); H = Math.round(W / ar); }
@@ -605,6 +763,7 @@ async function exportCollage() {
     let k = 0;
     for (const c of cells) {
       btn.textContent = `${++k}/${cells.length}`;
+      progress(k - 1, cells.length);
       const x0 = Math.round(c.x), y0 = Math.round(c.y), x1 = Math.round(c.x + c.w), y1 = Math.round(c.y + c.h);
       if (x1 - x0 < 1 || y1 - y0 < 1) continue;
       const src = await decode(S.photos[c.i].blob);
@@ -618,7 +777,7 @@ async function exportCollage() {
     const d = new Date(), pad = (v) => String(v).padStart(2, "0");
     const name = `collage-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.jpg`;
     if (lastExport) URL.revokeObjectURL(lastExport.url);
-    lastExport = { blob, name, url: URL.createObjectURL(blob), W, H };
+    lastExport = { blob, name, url: URL.createObjectURL(blob), W, H, file: new File([blob], name, { type: "image/jpeg" }) };
     openSheet();
   } catch (err) {
     console.error(err);
@@ -626,6 +785,7 @@ async function exportCollage() {
   } finally {
     btn.textContent = "Export";
     btn.disabled = !S.photos.length;
+    progress(0, 0);
   }
 }
 
@@ -635,28 +795,38 @@ function openSheet() {
   $("#sheetMeta").textContent = `${lastExport.W} × ${lastExport.H} · JPEG · ${(lastExport.blob.size / 1e6).toFixed(1)} MB`;
   const dl = $("#downloadBtn");
   dl.href = lastExport.url; dl.download = lastExport.name;
-  const file = new File([lastExport.blob], lastExport.name, { type: "image/jpeg" });
-  $("#shareBtn").hidden = !(COARSE && navigator.canShare && navigator.canShare({ files: [file] }));
+  const canShare = !!(navigator.canShare && navigator.canShare({ files: [lastExport.file] }));
+  $("#shareBtn").hidden = !canShare;
+  dl.classList.toggle("quiet", canShare); // where sharing works it's the way into Photos, so it leads
+  $("#sheetHint").hidden = !COARSE;
   back.hidden = false;
   requestAnimationFrame(() => requestAnimationFrame(() => back.classList.add("on")));
-  haptic();
-  setTimeout(() => $("#sheetClose").focus({ preventScroll: true }), 50);
+  haptic(true);
+  setTimeout(() => (canShare ? $("#shareBtn") : $("#sheetClose")).focus({ preventScroll: true }), 50);
 }
 function closeSheet() {
   const back = $("#sheetBack");
   back.classList.remove("on");
   setTimeout(() => { back.hidden = true; }, REDUCED ? 0 : 420);
-  $("#exportBtn").focus({ preventScroll: true });
+  if (!COARSE) $("#exportBtn").focus({ preventScroll: true });
 }
 
 /* ---------- wiring ---------- */
 function bind() {
-  const fileIn = $("#fileIn");
+  const fileIn = $("#fileIn"), replaceIn = $("#replaceIn");
   const pick = () => fileIn.click();
-  $("#addBtn").addEventListener("click", pick);
+  for (const b of ["#addBtn", "#headAdd"]) $(b).addEventListener("click", (e) => { if (inBody(e)) pick(); });
   $("#emptyAdd").addEventListener("click", (e) => { e.stopPropagation(); pick(); });
-  stage.addEventListener("click", (e) => { if (!S.photos.length && inBody(e)) pick(); });
   fileIn.addEventListener("change", () => { addFiles(fileIn.files); fileIn.value = ""; });
+  replaceIn.addEventListener("change", () => { const id = replaceIn.dataset.id; replacePhoto(id, replaceIn.files[0]); replaceIn.value = ""; });
+
+  // Tapping the empty stage adds photos; tapping around the collage clears a selection or closes the sheet.
+  wrap.addEventListener("click", (e) => {
+    if (!inBody(e) || e.target.closest(".cell:not(.skeleton), .btn")) return;
+    if (!S.photos.length) { pick(); return; }
+    if (S.selected) { S.selected = null; render(); }
+    else if (S.tab) { S.tab = null; render(); }
+  });
 
   // drop photos (or a folder) anywhere
   const drop = $("#drop");
@@ -675,14 +845,9 @@ function bind() {
     if (files.length) { e.preventDefault(); addFiles(files); }
   });
 
-  thumbs.addEventListener("click", (e) => {
-    const x = e.target.closest(".x");
-    if (x && inBody(e)) removePhoto(x.closest(".thumb").dataset.id);
-  });
   thumbs.addEventListener("keydown", (e) => {
     const t = e.target.closest(".thumb");
-    if (!t) return;
-    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(t.dataset.id); }
+    if (t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); select(t.dataset.id); }
   });
   addEventListener("keydown", (e) => {
     if (e.target.closest("input")) return;
@@ -690,9 +855,17 @@ function bind() {
     if (e.key === "Escape") {
       if (!$("#sheetBack").hidden) closeSheet();
       else if (S.selected) { S.selected = null; render(); }
+      else if (S.tab) { S.tab = null; render(); }
     }
   });
 
+  // the selection bar
+  $("#doneBtn").addEventListener("click", (e) => { if (!inBody(e)) return; S.selected = null; haptic(); render(); });
+  $("#removeBtn").addEventListener("click", (e) => { if (inBody(e) && S.selected) removePhoto(S.selected); });
+  $("#replaceBtn").addEventListener("click", (e) => { if (!inBody(e) || !S.selected) return; replaceIn.dataset.id = S.selected; replaceIn.click(); });
+  $("#clearBtn").addEventListener("click", (e) => { if (inBody(e)) startOver(); });
+
+  // tabs: tapping a tab opens its pane, tapping it again closes it
   $("#tabs").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-v]");
     if (!b || !inBody(e)) return;
@@ -701,19 +874,24 @@ function bind() {
     render();
   });
   bindSeg($("#modeSeg"), (v) => { S.mode = v; S.variant = 0; if (v !== "strips") S.counts = null; render(); });
-  bindSeg($("#formatSeg"), (v) => { S.format = v; render(); });
+  bindSeg($("#formatSeg"), (v) => {
+    S.format = v;
+    if (!REDUCED) { stage.classList.add("morph"); clearTimeout(stage._morph); stage._morph = setTimeout(() => stage.classList.remove("morph"), 480); }
+    render();
+  });
   bindSeg($("#colorSeg"), (v) => { S.paper = v; render(); });
   bindSeg($("#lookSeg"), (v) => { S.look = v; render(); });
   bindSeg($("#sizeSeg"), (v) => { S.size = +v; render(); });
 
-  $("#shuffleBtn").addEventListener("click", () => {
+  $("#shuffleBtn").addEventListener("click", (e) => {
+    if (!inBody(e)) return;
     const opts = solve().options || 1;
     S.counts = null;
     S.variant = (S.variant + 1) % opts;
     haptic();
     render();
   });
-  $("#rows").addEventListener("click", (e) => {
+  $("#rowsField").addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b || b.disabled || !inBody(e)) return;
     const counts = solve().counts || [S.photos.length];
@@ -724,23 +902,33 @@ function bind() {
     render();
   });
 
-  $("#exportBtn").addEventListener("click", exportCollage);
+  $("#exportBtn").addEventListener("click", (e) => { if (inBody(e)) exportCollage(); });
   $("#sheetClose").addEventListener("click", closeSheet);
   $("#sheetBack").addEventListener("click", (e) => { if (e.target === e.currentTarget) closeSheet(); });
-  $("#shareBtn").addEventListener("click", async () => {
-    if (!lastExport) return;
-    const file = new File([lastExport.blob], lastExport.name, { type: "image/jpeg" });
-    try { await navigator.share({ files: [file] }); } catch (err) { if (err.name !== "AbortError") toast("Couldn't open sharing"); }
+  $("#shareBtn").addEventListener("click", async (e) => {
+    if (!lastExport || !inBody(e)) return;
+    try { await navigator.share({ files: [lastExport.file] }); }
+    catch (err) { if (err.name !== "AbortError") toast("Couldn't open sharing. Use Download."); }
   });
 
-  // re-fit when the window changes; iOS resizes while its toolbar slides, which is fine here
-  new ResizeObserver(() => { fitStage(); syncSliders(); for (const s of $$(".seg")) setSeg(s, s.querySelector("button[aria-pressed='true']")?.dataset.v); }).observe(wrap);
-  if (document.fonts) document.fonts.ready.then(() => { for (const s of $$(".seg")) setSeg(s, s.querySelector("button[aria-pressed='true']")?.dataset.v); syncSliders(); });
+  // iOS: no pinch-zooming the app itself
+  for (const t of ["gesturestart", "gesturechange"]) document.addEventListener(t, (e) => e.preventDefault());
+
+  // Re-fit whenever the stage area changes size, including every frame while the sheet slides.
+  new ResizeObserver(() => { fitStage(); syncSliders(); }).observe(wrap);
+  SHEET.addEventListener("change", () => { render(); refreshSegs(); });
+  addEventListener("resize", () => refreshSegs());
+  if (document.fonts) document.fonts.ready.then(() => { refreshSegs(); syncSliders(); syncSheet(); });
 
   bindSliders();
   bindDrag();
 }
 
 readURL();
+if (COARSE) {
+  $(".empty-title").textContent = "Add your photos.";
+  $("#emptyNote").textContent = "Up to 30. Nothing leaves your phone.";
+}
 bind();
 render();
+restore().then(() => { if (S.photos.length) render(); }).finally(() => document.body.classList.remove("booting"));

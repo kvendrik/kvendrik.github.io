@@ -8,6 +8,12 @@
 <meta name="author" content="Koen Vendrik">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0F0E0D">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Collage">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="/collage/manifest.webmanifest">
 <link rel="canonical" href="https://kvendrik.com/collage/">
 <link rel="icon" href="/collage/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/collage/favicon-32.png" type="image/png" sizes="32x32">
@@ -27,107 +33,130 @@
 <meta name="twitter:image" content="https://kvendrik.com/collage/og.png">
 <link rel="preload" href="/bodega/fonts/InstrumentSerif-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/bodega/fonts/SpaceMono-Bold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/collage/collage.css?v=2">
+<link rel="stylesheet" href="/collage/collage.css?v=3">
 </head>
-<body>
+<body class="booting">
 <div class="app" id="app">
   <header class="bar">
     <h1 class="mast"><a href="/collage/">Collage</a></h1>
     <p class="issue" id="issue" aria-live="polite"></p>
+    <button class="btn quiet icon" type="button" id="headAdd" aria-label="Add photos">+</button>
     <button class="btn" type="button" id="exportBtn" disabled>Export</button>
   </header>
 
   <main class="stage-wrap" id="stageWrap">
+    <div class="progress" id="progress" aria-hidden="true"></div>
     <div class="stage" id="stage" role="group" aria-label="Collage">
       <div class="empty" id="empty">
         <p class="empty-title">Drop your photos.</p>
         <button class="btn" type="button" id="emptyAdd">Add photos</button>
-        <p class="empty-note">Or paste them. Nothing leaves your device.</p>
+        <p class="empty-note" id="emptyNote">Or paste them. Nothing leaves your device.</p>
       </div>
     </div>
   </main>
 
-  <section class="tray" id="tray" aria-label="Photos">
-    <button class="add" type="button" id="addBtn" aria-label="Add photos"><span aria-hidden="true">+</span></button>
-    <div class="thumbs" id="thumbs"></div>
-  </section>
-
   <aside class="panel" id="panel">
-    <div class="seg tabs" id="tabs">
+    <div class="sheet-body" id="sheetBody">
+      <section class="pane" data-pane="photos" aria-label="Photos">
+        <span class="label">Photos <span class="hint" id="reorderHint">· Drag one onto another to swap</span></span>
+        <div class="thumbs" id="thumbs">
+          <button class="add" type="button" id="addBtn" aria-label="Add photos"><span aria-hidden="true">+</span></button>
+        </div>
+        <div class="pane-foot">
+          <button class="linkbtn" type="button" id="clearBtn">Start over</button>
+        </div>
+      </section>
+
+      <section class="pane" data-pane="layout" aria-label="Layout">
+        <div class="field">
+          <span class="label">Layout</span>
+          <div class="row">
+            <div class="seg" id="modeSeg">
+              <button type="button" data-v="auto">Auto</button>
+              <button type="button" data-v="strips">Strips</button>
+              <button type="button" data-v="mosaic">Mosaic</button>
+            </div>
+            <button class="btn quiet" type="button" id="shuffleBtn" title="Try another layout">Shuffle <span class="count" id="shuffleCount"></span></button>
+          </div>
+        </div>
+        <div class="field" id="rowsField" hidden>
+          <div class="label-row">
+            <span class="label">Photos per row</span>
+            <span class="label-links">
+              <button class="linkbtn" type="button" data-rows="add" id="addRowBtn">Add row</button>
+              <button class="linkbtn" type="button" data-rows="remove" id="lessRowBtn">Remove row</button>
+            </span>
+          </div>
+          <div class="rows" id="rows"></div>
+        </div>
+      </section>
+
+      <section class="pane" data-pane="format" aria-label="Format">
+        <div class="field">
+          <span class="label">Format</span>
+          <div class="seg" id="formatSeg">
+            <button type="button" data-v="4:5">4:5</button>
+            <button type="button" data-v="3:4">3:4</button>
+            <button type="button" data-v="1:1">1:1</button>
+            <button type="button" data-v="9:16">9:16</button>
+            <button type="button" data-v="3:2">3:2</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="label">Export width</span>
+          <div class="seg" id="sizeSeg">
+            <button type="button" data-v="1080">1080</button>
+            <button type="button" data-v="2160">2160</button>
+            <button type="button" data-v="3240">3240</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="pane" data-pane="style" aria-label="Style">
+        <div class="sliders">
+          <div class="slider" data-key="frame" data-min="0" data-max="5" data-step="0.1">
+            <div class="slider-fill"></div><div class="slider-grip"></div>
+            <span class="slider-label">Frame</span>
+            <span class="slider-val"><input id="frameIn" inputmode="decimal" autocomplete="off" aria-label="Frame, percent of width"><span class="suf">%</span></span>
+          </div>
+          <div class="slider" data-key="gutter" data-min="0" data-max="4" data-step="0.05">
+            <div class="slider-fill"></div><div class="slider-grip"></div>
+            <span class="slider-label">Gutter</span>
+            <span class="slider-val"><input id="gutterIn" inputmode="decimal" autocomplete="off" aria-label="Gutter, percent of width"><span class="suf">%</span></span>
+          </div>
+        </div>
+        <div class="pair">
+          <div class="field">
+            <span class="label">Paper</span>
+            <div class="seg" id="colorSeg">
+              <button type="button" data-v="black">Black</button>
+              <button type="button" data-v="white">White</button>
+              <button type="button" data-v="cream">Cream</button>
+            </div>
+          </div>
+          <div class="field">
+            <span class="label">Look</span>
+            <div class="seg" id="lookSeg">
+              <button type="button" data-v="original">Color</button>
+              <button type="button" data-v="noir">Noir</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="selbar" id="selbar" hidden>
+      <span class="sel-n" id="selN"></span>
+      <button class="btn quiet" type="button" id="replaceBtn">Replace</button>
+      <button class="btn quiet" type="button" id="removeBtn">Remove</button>
+      <button class="btn" type="button" id="doneBtn">Done</button>
+    </div>
+
+    <div class="seg tabs" id="tabs" aria-label="Controls">
+      <button type="button" data-v="photos">Photos</button>
       <button type="button" data-v="layout">Layout</button>
       <button type="button" data-v="format">Format</button>
       <button type="button" data-v="style">Style</button>
-    </div>
-
-    <div class="pane" data-pane="layout">
-      <div class="field">
-        <span class="label">Layout</span>
-        <div class="row">
-          <div class="seg" id="modeSeg">
-            <button type="button" data-v="auto">Auto</button>
-            <button type="button" data-v="strips">Strips</button>
-            <button type="button" data-v="mosaic">Mosaic</button>
-          </div>
-          <button class="btn quiet" type="button" id="shuffleBtn" title="Try another layout">Shuffle <span class="count" id="shuffleCount"></span></button>
-        </div>
-      </div>
-      <div class="field" id="rowsField" hidden>
-        <span class="label">Photos per row</span>
-        <div class="rows" id="rows"></div>
-      </div>
-    </div>
-
-    <div class="pane" data-pane="format">
-      <div class="field">
-        <span class="label">Format</span>
-        <div class="seg" id="formatSeg">
-          <button type="button" data-v="4:5">4:5</button>
-          <button type="button" data-v="3:4">3:4</button>
-          <button type="button" data-v="1:1">1:1</button>
-          <button type="button" data-v="9:16">9:16</button>
-          <button type="button" data-v="3:2">3:2</button>
-        </div>
-      </div>
-      <div class="field">
-        <span class="label">Export width</span>
-        <div class="seg" id="sizeSeg">
-          <button type="button" data-v="1080">1080</button>
-          <button type="button" data-v="2160">2160</button>
-          <button type="button" data-v="3240">3240</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="pane" data-pane="style">
-      <div class="sliders">
-        <div class="slider" data-key="frame" data-min="0" data-max="5" data-step="0.1">
-          <div class="slider-fill"></div><div class="slider-grip"></div>
-          <span class="slider-label">Frame</span>
-          <span class="slider-val"><input id="frameIn" inputmode="decimal" autocomplete="off" aria-label="Frame, percent of width"><span class="suf">%</span></span>
-        </div>
-        <div class="slider" data-key="gutter" data-min="0" data-max="4" data-step="0.05">
-          <div class="slider-fill"></div><div class="slider-grip"></div>
-          <span class="slider-label">Gutter</span>
-          <span class="slider-val"><input id="gutterIn" inputmode="decimal" autocomplete="off" aria-label="Gutter, percent of width"><span class="suf">%</span></span>
-        </div>
-      </div>
-      <div class="pair">
-        <div class="field">
-          <span class="label">Paper</span>
-          <div class="seg" id="colorSeg">
-            <button type="button" data-v="black">Black</button>
-            <button type="button" data-v="white">White</button>
-            <button type="button" data-v="cream">Cream</button>
-          </div>
-        </div>
-        <div class="field">
-          <span class="label">Look</span>
-          <div class="seg" id="lookSeg">
-            <button type="button" data-v="original">Original</button>
-            <button type="button" data-v="noir">Noir</button>
-          </div>
-        </div>
-      </div>
     </div>
   </aside>
 </div>
@@ -143,14 +172,16 @@
     <div class="sheet-img"><img id="sheetImg" alt="Your collage"></div>
     <p class="sheet-meta" id="sheetMeta"></p>
     <div class="sheet-actions">
-      <button class="btn" type="button" id="shareBtn" hidden>Share</button>
+      <button class="btn" type="button" id="shareBtn" hidden>Save or share</button>
       <a class="btn" id="downloadBtn" download>Download</a>
     </div>
+    <p class="sheet-hint" id="sheetHint" hidden>Or press and hold the picture to save it to Photos.</p>
   </div>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<input type="file" id="fileIn" accept="image/*,.heic,.heif" multiple hidden>
-<script type="module" src="/collage/app.mjs?v=2"></script>
+<input type="file" id="fileIn" accept="image/*" multiple hidden>
+<input type="file" id="replaceIn" accept="image/*" hidden>
+<script type="module" src="/collage/app.mjs?v=3"></script>
 </body>
 </html>
