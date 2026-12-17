@@ -46,7 +46,7 @@
 <link rel="preload" href="/bodega/fonts/InstrumentSerif-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/bodega/fonts/SpaceMono-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="alternate" type="text/markdown" href="/collage/llms.txt" title="How this app works, for agents">
-<link rel="stylesheet" href="/collage/collage.css?v=17">
+<link rel="stylesheet" href="/collage/collage.css?v=18">
 </head>
 <body class="booting">
 <div class="app is-empty" id="app">
@@ -64,6 +64,7 @@
       </div>
     </div>
   </main>
+  <button class="tool lib-btn off" type="button" id="libBtn" aria-label="All collages" title="All collages" inert><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg><span class="lib-word">Collages</span></button>
 
   <aside class="panel" id="panel">
     <div class="sheet-body" id="sheetBody">
@@ -200,6 +201,16 @@
   </aside>
 </div>
 
+<!-- the library (library.mjs): every collage on this device -->
+<section class="library" id="library" aria-labelledby="libTitle" hidden>
+  <header class="lib-head">
+    <h2 class="lib-title" id="libTitle">Collages</h2>
+    <button class="btn" type="button" id="libNew">New collage</button>
+  </header>
+  <div class="lib-grid" id="libGrid"></div>
+  <p class="lib-empty" id="libEmpty" hidden>Nothing here yet.</p>
+</section>
+
 <div class="drop" id="drop" aria-hidden="true"><p>Drop to add</p></div>
 
 <div class="sheet-back" id="sheetBack" hidden>
@@ -229,11 +240,11 @@
 
 <div class="sheet-back" id="askBack" hidden>
   <div class="sheet ask" role="alertdialog" aria-modal="true" aria-labelledby="askTitle" aria-describedby="askNote">
-    <h2 class="sheet-title" id="askTitle">Start over?</h2>
-    <p class="sheet-meta" id="askNote">This takes every photo out of the collage.</p>
+    <h2 class="sheet-title" id="askTitle">Delete this collage?</h2>
+    <p class="sheet-meta" id="askNote"></p>
     <div class="sheet-actions">
-      <button class="btn quiet" type="button" id="askNo">Keep them</button>
-      <button class="btn" type="button" id="askYes">Start over</button>
+      <button class="btn quiet" type="button" id="askNo">Keep it</button>
+      <button class="btn" type="button" id="askYes">Delete</button>
     </div>
   </div>
 </div>
@@ -241,6 +252,6 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="fileIn" accept="image/*" multiple hidden>
 <input type="file" id="replaceIn" accept="image/*" hidden>
-<script type="module" src="/collage/app.mjs?v=21"></script>
+<script type="module" src="/collage/app.mjs?v=22"></script>
 </body>
 </html>

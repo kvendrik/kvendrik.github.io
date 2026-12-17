@@ -42,7 +42,7 @@ button,a,input{touch-action:manipulation}
 
 .stage-wrap{grid-area:stage;position:relative;display:grid;place-items:center;padding:var(--s-6);min-height:0;padding-bottom:calc(var(--s-6) + var(--sab))}
 .stage{position:relative;background:#000;outline:1px solid var(--rule);transition:background-color .2s var(--ease);touch-action:none}
-.stage.morph{transition:background-color .2s var(--ease),width .45s var(--ease-drawer),height .45s var(--ease-drawer)}
+.stage.morph{transition:background-color .2s var(--ease),width .45s var(--ease-drawer),height .45s var(--ease-drawer),margin .45s var(--ease-drawer)}
 .stage.is-empty{cursor:pointer}
 .progress{position:absolute;left:0;right:0;top:0;height:2px;background:var(--ink);transform-origin:left center;transform:scaleX(0);opacity:0;transition:transform .3s var(--ease),opacity .3s var(--ease)}
 .progress.on{opacity:1}
@@ -331,6 +331,53 @@ button,a,input{touch-action:manipulation}
 .caption-val.empty{color:var(--muted)}
 .paper-cap{flex-direction:column;align-items:stretch} /* in the sidebar there's room: the caption gets its own line, label and all */
 
+/* ---------- the library (library.mjs): every collage on this device ----------
+   The way in is a back button in the stage's top-left corner (the toolbar has no room to spare at
+   320pt); the collage keeps clear of it (fitStage()). The library is a grid of covers, newest first,
+   like Photos' albums or Freeform's boards; a picture of the collage flies between the two. */
+.lib-btn{grid-area:stage;align-self:start;justify-self:start;z-index:3;width:44px;height:44px;padding:0;margin:0;gap:var(--s-1);
+  transition:opacity .25s var(--ease),visibility .25s,transform .16s var(--ease)}
+.lib-btn svg{width:24px;height:24px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square;stroke-linejoin:miter}
+.lib-word{display:none}
+.lib-btn.off,.app.lifting .lib-btn,.app.writing .lib-btn{opacity:0;visibility:hidden;pointer-events:none}
+@media (hover:hover){.lib-btn:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}}
+/* with a mouse and room to spare it says what it is */
+@media (min-width:900px) and (hover:hover){
+  .lib-btn{width:auto;margin:var(--s-3) 0 0 var(--s-3);padding:0 var(--s-3) 0 var(--s-1)}
+  .lib-word{display:inline}
+}
+
+.library{position:fixed;inset:0;z-index:40;overflow-y:auto;overscroll-behavior:contain;background:var(--paper);padding-bottom:calc(var(--s-7) + var(--sab));
+  opacity:0;transform-origin:50% 0;transition:opacity .3s var(--ease),transform .42s var(--ease-drawer);touch-action:pan-y;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.library.on{opacity:1}
+.lib-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:var(--s-4);
+  padding:calc(var(--sat) + var(--s-4)) calc(var(--sar) + var(--s-4)) var(--s-3) calc(var(--sal) + var(--s-4));
+  background:var(--paper);border-bottom:1px solid transparent;transition:border-color .2s var(--ease)}
+.library.scrolled .lib-head{border-bottom-color:var(--rule)}
+.lib-title{margin:0;font:400 var(--t-3xl)/1 var(--f-display);color:var(--ink)}
+.lib-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-6) var(--s-4);padding:var(--s-4) calc(var(--sar) + var(--s-4)) 0 calc(var(--sal) + var(--s-4))}
+@media (min-width:600px){.lib-grid{grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:var(--s-7) var(--s-5)}}
+@media (min-width:900px){
+  .lib-head{padding:calc(var(--sat) + var(--s-6)) var(--s-6) var(--s-4)}
+  .lib-grid{padding:var(--s-5) var(--s-6) 0;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+}
+.tile{all:unset;box-sizing:border-box;position:relative;display:flex;flex-direction:column;min-width:0;text-align:center;cursor:pointer;touch-action:pan-y} /* names centred under covers of any shape, like Files */
+.tile-art{position:relative;display:block;aspect-ratio:4/5;margin-bottom:var(--s-3);transition:transform .2s var(--ease)}
+/* the cover at its own shape, standing on the bottom of a 4:5 box, so names line up across a row */
+.tile-art img{position:absolute;left:0;right:0;bottom:0;display:block;margin:0 auto;width:100%;height:auto;outline:1px solid var(--rule);-webkit-user-drag:none;pointer-events:none;transition:outline-color .2s var(--ease)}
+.tile-art img.tall{width:auto;height:100%}
+.tile:active .tile-art,.tile.opening .tile-art{transform:scale(.97)}
+.tile.holding .tile-art{transform:scale(.94);transition:transform .5s var(--ease)} /* sinks while held, like a photo in the collage */
+.tile:focus-visible{outline:2px solid var(--ink);outline-offset:6px}
+@media (hover:hover){.tile:hover .tile-art img{outline-color:var(--muted)}}
+.tile-name{height:28px;font:400 var(--t-lg)/28px var(--f-display);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile-name.hand{font:400 24px/28px "Collage Hand",var(--f-display)} /* the caption, in the hand it's written in */
+.tile-meta{font:700 var(--t-mono)/16px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lib-empty{margin:var(--s-7) var(--s-4);font:400 var(--t-2xl)/1.2 var(--f-display);color:var(--muted);text-align:center}
+body.lib-up .app{visibility:hidden}
+.lib-fly{position:fixed;z-index:75;margin:0;transform-origin:0 0;pointer-events:none;outline:1px solid var(--rule);will-change:transform,opacity}
+
 /* ---------- drag ghost ---------- */
 .ghost{position:fixed;left:0;top:0;z-index:50;width:92px;height:92px;pointer-events:none;border:2px solid var(--ink);background:var(--card);overflow:hidden;
   box-shadow:var(--shadow-lg);animation:ghost-in .2s var(--ease) both;will-change:transform}
@@ -376,6 +423,8 @@ button,a,input{touch-action:manipulation}
   /* the collage recedes behind a sheet, like iOS, and comes forward as the sheet is pulled down */
   body.pushed .app{transform:translateY(calc(var(--sat) * .4 + 10px)) scale(.94)}
   body.pushed.pulling .app{transition:none;transform:translateY(calc((var(--sat) * .4 + 10px) * var(--push))) scale(calc(1 - .06 * var(--push)))}
+  body.pushed .library{transform:translateY(calc(var(--sat) * .4 + 10px)) scale(.94)}
+  body.pushed.pulling .library{transition:none;transform:translateY(calc((var(--sat) * .4 + 10px) * var(--push))) scale(calc(1 - .06 * var(--push)))}
 }
 
 /* ---------- toast ---------- */

@@ -5,6 +5,7 @@ import { buildLayout, place, stepCounts, addRow, removeRow } from "./layout.mjs?
 import * as BW from "./bw.mjs?v=1";
 import { mountCaption, drawCaption, chinOf, bandOf, handReady, newSeed } from "./caption.mjs?v=1";
 import { createEditor, decode as decodeTree, encode as encodeTree } from "./layout-edit.mjs?v=1";
+import * as Library from "./library.mjs?v=1";
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -127,10 +128,11 @@ let toastTimer;
 // On a phone the toast sits just above the bottom panel, never over the tab bar, the selection bar
 // or an open pane, and it follows the panel as a pane opens or closes under it.
 function placeToast() {
-  const t = $("#toast");
-  if (SHEET.matches) { Object.assign(t.style, { bottom: `${Math.round(innerHeight - $("#panel").getBoundingClientRect().top + 12)}px`, left: "", maxWidth: "" }); return; }
+  const t = $("#toast"), top = $("#panel").getBoundingClientRect().top; // top is 0 when there's no panel (an empty collage)
+  if (SHEET.matches) { Object.assign(t.style, { bottom: top ? `${Math.round(innerHeight - top + 12)}px` : "", left: "", maxWidth: "" }); return; }
   // beside a sidebar the hint sits over the collage, never over the controls
   const r = $("#stageWrap").getBoundingClientRect();
+  if (!r.width || !top) { Object.assign(t.style, { left: "", bottom: "", maxWidth: "" }); return; }
   Object.assign(t.style, { left: `${Math.round(r.left + r.width / 2)}px`, bottom: `${Math.round(innerHeight - r.bottom + 16)}px`, maxWidth: `${Math.round(Math.min(340, r.width - 32))}px` });
 }
 function toast(msg, ms = 2600, action = null) {
@@ -208,6 +210,7 @@ function loadCaption() {
 }
 
 async function restore() {
+  await Library.ready; // a switch between collages that was cut short is finished first (library.mjs)
   const order = (await DB.get("meta", "order")) || "";
   const ids = order.split(",").filter(Boolean);
   let saved = null;
@@ -237,10 +240,10 @@ async function restore() {
   savedSlots = JSON.stringify(S.slots ? { ids: order, slots: S.slots } : null);
   slotsLoaded = true;
   initHistory(saved, byId);
-  // anything stored that neither the collage nor a step needs any more
-  const live = new Set(S.photos.map((p) => p.id));
+  // anything stored that neither the collage, a step nor another collage in the library needs any more
+  const live = new Set(S.photos.map((p) => p.id)), others = await Library.others();
   for (const d of [...H.past, ...H.future]) for (const p of d.photos) live.add(p.id);
-  for (const k of keys) if (!live.has(k)) DB.del("photos", k);
+  for (const k of keys) if (!live.has(k) && !others.has(k)) DB.del("photos", k);
 }
 const forget = (p) => {
   const { url, turl, hi } = p;
@@ -296,6 +299,7 @@ function initHistory(saved, byId) {
 }
 const unsettled = () => app.classList.contains("hands") || stage.classList.contains("live") || !!cap?.writing();
 function noteChange() {
+  Library.changed(); // its cover is redrawn once things are quiet
   if (!H.cur) return;
   clearTimeout(H.timer);
   H.timer = setTimeout(settle, 400);
@@ -437,9 +441,19 @@ function fitStage() {
   const cw = wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   const ch = wrap.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
   const ar = ratio();
-  const w = Math.max(40, Math.min(cw, ch * ar));
+  let w = Math.max(40, Math.min(cw, ch * ar)), dx = 0, dy = 0;
+  // The library button sits in the top-left corner (library.mjs). The collage moves right or down out
+  // of its way, into room it has on the other side, and shrinks only by what that doesn't cover;
+  // whichever keeps it bigger. Grid centring centres the margin box, so a margin of 2d moves it by d.
+  const k = Library.corner(), pl = parseFloat(cs.paddingLeft), pt = parseFloat(cs.paddingTop);
+  if (k && pl + (cw - w) / 2 < k[0] && pt + (ch - w / ar) / 2 < k[1]) {
+    const wx = Math.min(w, pl + cw - k[0]), wy = Math.min(w, (pt + ch - k[1]) * ar);
+    w = Math.max(40, wx, wy);
+    if (wx >= wy) dx = Math.max(0, k[0] - pl - (cw - w) / 2); else dy = Math.max(0, k[1] - pt - (ch - w / ar) / 2);
+  }
   stage.style.width = `${Math.floor(w)}px`;
   stage.style.height = `${Math.floor(w / ar)}px`;
+  stage.style.margin = dx || dy ? `${Math.ceil(2 * dy)}px 0 0 ${Math.ceil(2 * dx)}px` : "";
 }
 
 function render() {
@@ -928,19 +942,6 @@ function removePhoto(id) {
   render();
 }
 
-async function startOver(back = null) {
-  if (!S.photos.length) return;
-  if (!(await ask())) { back?.(); return; } // "Keep them" goes back to where you were
-  const all = S.photos;
-  S.photos = [];
-  S.selected = null; S.counts = null; S.variant = 0; S.tab = null; S.slots = null;
-  S.caption = { text: "", seed: 0 };
-  DB.clear("photos"); DB.clear("meta"); savedOrder = "";
-  resetHistory(); // a new collage starts a new history
-  dropSteps([{ photos: all }]);
-  render();
-}
-
 function select(id) {
   S.selected = S.selected === id ? null : id;
   if (S.selected) hint();
@@ -1412,9 +1413,10 @@ async function decodeFull(p) {
   catch { return await decode(p.small); } // an original too big to decode falls back to the working copy
 }
 
-/* The quick preview: the working copies already decoded on screen, 1400px on the long edge. */
-async function preview() {
-  const ar = ratio(), W = ar >= 1 ? 1400 : Math.round(1400 * ar), H = Math.round(W / ar);
+/* The quick preview: the working copies already decoded on screen, 1400px on the long edge (the
+   library's covers are smaller ones). */
+async function preview(edge = 1400, q = 0.9) {
+  const ar = ratio(), W = ar >= 1 ? edge : Math.round(edge * ar), H = Math.round(W / ar);
   const c = document.createElement("canvas");
   c.width = W; c.height = H;
   const ctx = c.getContext("2d", { willReadFrequently: BW.active() });
@@ -1428,7 +1430,7 @@ async function preview() {
     BW.paintRect(ctx, r.x0, r.y0, r.x1, r.y1, p, W);
   }
   drawCaption(ctx, W, H, capSpec());
-  const blob = await toBlob(c, 0.9);
+  const blob = await toBlob(c, q);
   c.width = c.height = 0;
   return URL.createObjectURL(blob);
 }
@@ -1635,10 +1637,12 @@ function hideBack(back) {
   back._hide = setTimeout(() => { back.hidden = true; }, REDUCED ? 0 : 420);
 }
 
-/* Start over asks first, in a sheet of the app's own. */
+/* Asking first (deleting a collage, library.mjs) happens in a sheet of the app's own. */
 let asking = null;
-function ask() {
+function ask(t) {
   const back = $("#askBack");
+  $("#askTitle").textContent = t.title; $("#askNote").textContent = t.note;
+  $("#askYes").textContent = t.yes; $("#askNo").textContent = t.no;
   showBack(back);
   haptic();
   if (!COARSE) setTimeout(() => $("#askNo").focus({ preventScroll: true }), 50);
@@ -1798,7 +1802,7 @@ function bind() {
     p.crop = null; saveCrop(p); haptic(); render();
   });
   $("#replaceBtn").addEventListener("click", (e) => { if (!inBody(e) || !S.selected) return; replaceIn.dataset.id = S.selected; replaceIn.click(); });
-  $("#newBtn").addEventListener("click", (e) => { if (!inBody(e)) return; closeSheet(); startOver(() => setTimeout(exportCollage, REDUCED ? 0 : 260)); });
+  $("#newBtn").addEventListener("click", (e) => { if (!inBody(e)) return; closeSheet(); Library.fresh({ from: "sheet" }); });
 
   // tabs: tapping a tab opens its pane, tapping it again closes it
   $("#tabs").addEventListener("click", (e) => {
@@ -1889,7 +1893,7 @@ if (COARSE) {
 }
 bind();
 render();
-restore().then(() => {
+const load = () => restore().then(() => {
   if (!S.photos.length) return;
   render();
   setTimeout(() => { for (const p of S.photos) if (wantsSharp(p)) sharpen(p); }, 1200); // zoomed ones sharpen once things settle
@@ -1900,6 +1904,30 @@ restore().then(() => {
   // the handwriting: at once if there's a caption to draw, else once things are quiet
   if (S.caption.text) handReady().then(() => cap.paint(), () => {});
   else setTimeout(() => handReady().catch(() => {}), 600);
+  Library.loaded();
+});
+load();
+
+/* Another collage from the library (library.mjs) has just been put in the working keys: everything in
+   memory goes, and it loads the way a refresh would. */
+function reopen() {
+  cancelJob();
+  clearTimeout(H.timer);
+  const mem = new Set(S.photos);
+  for (const d of [...H.past, ...H.future, H.cur]) if (d) for (const p of d.photos) mem.add(p);
+  mem.forEach(forget);
+  S.photos = []; H.past = []; H.future = []; H.cur = null;
+  Object.assign(S, { selected: null, adjust: false, tab: null, counts: null, variant: 0, slots: null, tree: null, caption: { text: "", seed: 0 } });
+  savedOrder = ""; slotsLoaded = false;
+  document.body.classList.add("booting"); // no empty state or easing in between: the next frame is the collage
+  readURL();
+  loadCaption();
+  return load().then(() => { render(); writeURLNow(); });
+}
+Library.attach({
+  flush: () => { settle(); saveHistory(); writeURLNow(); },
+  info: () => ({ busy: busy > 0, n: S.photos.length, order: S.photos.map((p) => p.id).join(","), caption: S.caption.text, format: S.format, paper: S.paper, sig: docSig(docNow()) }),
+  preview, reopen, ask, toast, haptic, once, state: () => window.collage.state(),
 });
 
 /* Offline: sw.js keeps the app on the device. Each time it opens online the worker is asked to
@@ -2069,11 +2097,12 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
       const all = S.photos;
       S.photos = []; S.selected = null; S.counts = null; S.variant = 0; S.tab = null; S.slots = null;
       S.caption = { text: "", seed: 0 };
-      DB.clear("photos"); DB.clear("meta"); savedOrder = "";
+      DB.put("meta", "order", ""); savedOrder = ""; // only this collage's photos go; the library's stay
       resetHistory(); dropSteps([{ photos: all }]);
       render(); return state();
     },
   };
+  Object.assign(api, Library.api); // the library: list, open, new, delete (library.mjs)
   window.collage = api;
 
   const n = { type: "integer", minimum: 0 }, idx = (d) => ({ ...n, description: d });
@@ -2094,7 +2123,8 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     ["collage_undo", "Undo the last change.", { type: "object", properties: {} }, () => api.undo()],
     ["collage_redo", "Redo the change just undone.", { type: "object", properties: {} }, () => api.redo()],
     ["collage_export", "Render the collage as a JPEG (works offline). width: 1080, 2160, 4320 or 8640 (default: the chosen export width). download: true saves the file in the browser. dataURL: true also returns the image as a data URL (widths up to 2160). Returns width, height, bytes and a blob URL.", { type: "object", properties: { width: { type: "integer" }, download: { type: "boolean" }, dataURL: { type: "boolean" } } }, (a) => api.export(a)],
-    ["collage_start_over", "Remove every photo and start a new collage. Only when the person asked for it: pass confirm: true.", { type: "object", properties: { confirm: { type: "boolean" } }, required: ["confirm"] }, (a) => api.startOver(a)],
+    ["collage_start_over", "Remove every photo from the open collage and start it again (collage_new_collage keeps it instead). Only when the person asked for it: pass confirm: true.", { type: "object", properties: { confirm: { type: "boolean" } }, required: ["confirm"] }, (a) => api.startOver(a)],
+    ...Library.TOOLS,
   ];
   const mc = navigator.modelContext;
   if (mc) {
