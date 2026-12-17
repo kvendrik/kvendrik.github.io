@@ -18,7 +18,6 @@ const FONT_URL = "/collage/fonts/collage-hand.woff2?v=1";
 export const CHIN = 0.17; // the chin, as a share of the collage's short side
 const EM = 0.085; // the writing's size, the same
 const PAD = 0.06; // room at either end of the line, the same
-const MIN_FIT = 0.55; // a long line shrinks to fit, never below this share of its size
 export const MAX_LEN = 48;
 const INK = { black: "#F2EFE7", white: "#24222B", cream: "#24222B" }; // a paint pen on black, a fine marker on white
 export const inkOf = (paper) => INK[paper] || INK.white;
@@ -64,7 +63,11 @@ function mulberry32(a) {
 }
 const tri = (r) => (r() + r() + r() - 1.5) / 1.5; // −1…1, most of it near 0
 export const newSeed = () => (crypto.getRandomValues(new Uint32Array(1))[0] || 1);
-export const clean = (s) => String(s || "").replace(/\s+/g, " ").trim().slice(0, MAX_LEN);
+export const clean = (s) => {
+  let out = "";
+  for (const g of graphemes(String(s || "").replace(/\s+/g, " ").trim())) { if (out.length + g.length > MAX_LEN) break; out += g; }
+  return out;
+};
 
 /* ---------- the line, laid out once per text in em ---------- */
 const seg = typeof Intl !== "undefined" && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
@@ -107,7 +110,7 @@ export const bandOf = (W, H, frame, open) => (open ? (frame / 100) * W + chinOf(
 function lineGeom(W, H, spec, lay) {
   const s = Math.min(W, H), f = (spec.frame / 100) * W, chin = CHIN * s;
   const col = W - 2 * f - 2 * PAD * s, em0 = EM * s;
-  const em = lay.width > 0 ? em0 * Math.min(1, Math.max(MIN_FIT, col / (lay.width * em0))) : em0;
+  const em = lay.width > 0 ? em0 * Math.min(1, col / (lay.width * em0)) : em0; // a long line shrinks until it fits
   const line = mulberry32(h32(spec.seed, "line"));
   const tilt = ((-1.2 + tri(line) * 0.9) * Math.PI) / 180; // slightly uphill
   const xoff = tri(line) * 0.02 * s; // never quite centred
@@ -241,17 +244,12 @@ export function mountCaption(o) {
       transform: `rotate(${G.tilt.toFixed(5)}rad) scale(${sc.toFixed(4)})`,
       caretColor: inkOf(s.paper),
     });
-    // the count of what's left: in the paper below the line's right end
+    // the count of what's left, under the collage's bottom-right corner
     const room = MAX_LEN - (writing ? draft.length : 0);
     left.hidden = !writing || room > 10;
     if (!left.hidden) {
-      const sm = Math.min(W, H);
       left.textContent = room > 0 ? `${room} left` : "Full";
       left.classList.toggle("full", room <= 0);
-      Object.assign(left.style, {
-        right: `${(((G.f + PAD * sm) / W) * 100).toFixed(3)}%`, bottom: `${(((G.f + 0.022 * sm) / H) * 100).toFixed(3)}%`,
-        fontSize: `${Math.max(9, 0.03 * sm * k).toFixed(1)}px`, color: inkOf(s.paper),
-      });
     }
     if (writing) lift();
   }
@@ -294,7 +292,8 @@ export function mountCaption(o) {
   input.addEventListener("blur", finish);
   // typing into a full line: say so, rather than doing nothing
   input.addEventListener("beforeinput", (e) => {
-    if (!/^insert/.test(e.inputType) || input.value.length < MAX_LEN || input.selectionStart !== input.selectionEnd) return;
+    const add = e.data ? e.data.length : 1, kept = input.value.length - Math.abs(input.selectionEnd - input.selectionStart);
+    if (!/^insert/.test(e.inputType) || kept + add <= MAX_LEN) return;
     o.haptic();
     left.classList.remove("bump"); void left.offsetWidth; left.classList.add("bump");
   });
@@ -348,9 +347,9 @@ export function mountCaption(o) {
   function moveTo(kbTop, viewTop) {
     const r = baseRect();
     const safe = parseFloat(getComputedStyle(app).paddingTop) || 0;
-    const room = kbTop - 12 - (viewTop + safe + 8);
+    const room = kbTop - 20 - (viewTop + safe + 8);
     const s = Math.min(1, room / r.height);
-    const dy = Math.min(0, kbTop - 12 - r.bottom);
+    const dy = Math.min(0, kbTop - 20 - r.bottom);
     if (dy === 0 && s >= 1) { unlift(); return; }
     wrap.style.transformOrigin = `${(r.left + r.width / 2 - app.getBoundingClientRect().left - wrap.offsetLeft).toFixed(1)}px ${(r.bottom - app.getBoundingClientRect().top - wrap.offsetTop).toFixed(1)}px`;
     wrap.style.transform = `translateY(${dy.toFixed(1)}px) scale(${Math.max(0.3, s).toFixed(4)})`;

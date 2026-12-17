@@ -322,8 +322,8 @@ button,a,input{touch-action:manipulation}
   -webkit-user-select:text;user-select:text;-webkit-touch-callout:default;pointer-events:none}
 .app.writing .caption-in{pointer-events:auto}
 .caption-in::selection{background:rgba(127,127,140,.32)}
-.cap-left{position:absolute;z-index:3;font:700 10px/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;opacity:.5;pointer-events:none;white-space:nowrap}
-.cap-left.full{opacity:.85}
+.cap-left{position:absolute;right:0;top:calc(100% + 3px);z-index:3;font:700 10px/10px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);pointer-events:none;white-space:nowrap}
+.cap-left.full{color:var(--ink)}
 .cap-left.bump{animation:cap-bump .32s var(--ease)}
 @keyframes cap-bump{30%{transform:translateX(-3px)}65%{transform:translateX(3px)}}
 .stage-wrap{transition:transform .42s var(--ease-drawer)}

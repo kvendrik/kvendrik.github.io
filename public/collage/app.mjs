@@ -3,7 +3,7 @@
    so the collage survives Safari unloading the tab. */
 import { buildLayout, place, stepCounts, addRow, removeRow } from "./layout.mjs?v=4";
 import * as BW from "./bw.mjs?v=1";
-import { mountCaption, drawCaption, chinOf, bandOf, handReady, newSeed } from "./caption.mjs?v=2";
+import { mountCaption, drawCaption, chinOf, bandOf, handReady, newSeed, clean as cleanCaption } from "./caption.mjs?v=3";
 import { createEditor, decode as decodeTree, encode as encodeTree } from "./layout-edit.mjs?v=4";
 import * as Library from "./library.mjs?v=4";
 
@@ -129,7 +129,7 @@ let toastTimer;
 // or an open pane, and it follows the panel as a pane opens or closes under it.
 function placeToast() {
   const t = $("#toast"), top = $("#panel").getBoundingClientRect().top; // top is 0 when there's no panel (an empty collage)
-  if (SHEET.matches) { Object.assign(t.style, { bottom: top ? `${Math.round(innerHeight - top + 12)}px` : "", left: "", maxWidth: "" }); return; }
+  if (SHEET.matches) { Object.assign(t.style, { bottom: top && !inLibrary() ? `${Math.round(innerHeight - top + 12)}px` : "", left: "", maxWidth: "" }); return; }
   // beside a sidebar the hint sits over the collage, never over the controls
   const r = $("#stageWrap").getBoundingClientRect(), st = $("#stage").getBoundingClientRect();
   if (!r.width || !st.width || inLibrary() || !$("#panel").getBoundingClientRect().width) { Object.assign(t.style, { left: "", bottom: "", maxWidth: "" }); return; }
@@ -691,7 +691,7 @@ function bindSliders() {
     const words = el.dataset.words ? el.dataset.words.split(",") : null; // a slider of named stops
     if (COARSE || words) { input.readOnly = true; input.tabIndex = -1; }
     const fmt = (v) => (words ? words[Math.round(v)] || "" : step >= 1 ? `${min < 0 && v > 0 ? "+" : ""}${Math.round(v)}` : step < 0.1 ? v.toFixed(2) : v.toFixed(1));
-    const snap = (v) => clamp(Math.round(v / step) * step, min, max);
+    const snap = (v) => clamp(+(Math.round(v / step) * step).toFixed(4), min, max);
     let x = 0, id = null, x0 = 0, s0 = 0, w = 1, dragging = false, dragged = false, bucket = null, edge = null, lastUp = 0;
     const paint = () => {
       const z0 = min < 0 ? -min / (max - min) : 0; // a signed slider fills from its zero
@@ -1393,15 +1393,23 @@ function placeTip() {
     max = Math.min(max, innerWidth - 2 * ((b.width ? b.right : 8) + 8));
     t.style.maxWidth = `${Math.round(max)}px`;
     top = b.height ? b.top + b.height / 2 - t.offsetHeight / 2 : 8;
+    if (top + t.offsetHeight > st.top - 2) { // the collage reaches up to the ‹ row (a pane is open, or 9:16)
+      max = Math.min(320, st.width - 24);
+      t.style.maxWidth = `${Math.round(max)}px`;
+      const h = t.offsetHeight, up = st.top + 8, down = st.bottom - 8 - h;
+      const sel = S.selected && stage.querySelector(`.cell[data-id="${S.selected}"]`)?.getBoundingClientRect();
+      const over = (y) => !!sel && y < sel.bottom && y + h > sel.top;
+      top = over(up) && !over(down) ? down : up;
+    }
   } else {
     left = st.left + st.width / 2;
-    max = Math.min(max, st.width - 24);
+    max = Math.min(max, Math.max(200, st.width - 24)); // a tall collage sideways is narrow: two lines, not four
     top = st.top + 12;
   }
   Object.assign(t.style, { left: `${Math.round(left)}px`, top: isNaN(top) ? "" : `${Math.round(Math.max(4, top))}px`, maxWidth: `${Math.round(max)}px` });
 }
 document.addEventListener("pointerdown", () => { if (tipUp && !tipUp.waiting && Date.now() - tipUp.at > 300) dropTip(); }, true);
-const hint = () => once("collage.hint", COARSE ? "Pinch or double-tap to zoom. Drag to reposition." : "Scroll to zoom. Drag to reposition.");
+const hint = () => once("collage.hint", COARSE ? "Pinch or double\u2011tap to zoom. Drag to reposition." : "Scroll to zoom. Drag to reposition.");
 
 /* ---------- export ---------- */
 /* Draw a photo into a cell with its crop. Big downscales in one step alias, so the photo is halved
@@ -2126,7 +2134,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
       saveCrop(p); return done();
     },
     setCaption({ text = "" } = {}) {
-      const t = String(text).replace(/\s+/g, " ").trim().slice(0, 48);
+      const t = cleanCaption(text); // 48 at most, never splitting an emoji
       S.caption = { text: t, seed: S.caption.seed || newSeed() };
       if (t) handReady().then(() => cap?.paint(), () => {});
       return done();
