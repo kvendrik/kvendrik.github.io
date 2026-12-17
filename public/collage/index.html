@@ -18,6 +18,18 @@
 <link rel="icon" href="/collage/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/collage/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/collage/apple-touch-icon.png">
+<!-- launch screens for the home screen app: the app's own dark, not a white flash -->
+<link rel="apple-touch-startup-image" href="/collage/launch/1320x2868.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="/collage/launch/1206x2622.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="/collage/launch/1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="/collage/launch/1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="/collage/launch/1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="/collage/launch/1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="/collage/launch/1242x2688.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="/collage/launch/1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="/collage/launch/828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="/collage/launch/750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="/collage/launch/1242x2208.png" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="kvendrik.com">
 <meta property="og:title" content="Collage">
@@ -33,7 +45,7 @@
 <meta name="twitter:image" content="https://kvendrik.com/collage/og.png">
 <link rel="preload" href="/bodega/fonts/InstrumentSerif-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/bodega/fonts/SpaceMono-Bold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/collage/collage.css?v=6">
+<link rel="stylesheet" href="/collage/collage.css?v=7">
 </head>
 <body class="booting">
 <div class="app is-empty" id="app">
@@ -148,19 +160,20 @@
       <button class="btn quiet icon" type="button" id="sheetClose" aria-label="Close">×</button>
     </div>
     <div class="sheet-img"><img id="sheetImg" alt="Your collage"></div>
+    <div class="sheet-bar" aria-hidden="true"><span id="sheetBar"></span></div>
     <div class="sheet-row">
       <p class="sheet-meta" id="sheetMeta"></p>
       <div class="seg" id="sizeSeg" aria-label="Width in pixels">
-        <button type="button" data-v="1080">1080</button>
-        <button type="button" data-v="2160">2160</button>
-        <button type="button" data-v="3240">3240</button>
+        <button type="button" data-v="1080" aria-label="1080 pixels wide">1K</button>
+        <button type="button" data-v="2160" aria-label="2160 pixels wide">2K</button>
+        <button type="button" data-v="4320" aria-label="4320 pixels wide">4K</button>
+        <button type="button" data-v="8640" aria-label="8640 pixels wide">8K</button>
       </div>
     </div>
     <div class="sheet-actions">
       <button class="btn" type="button" id="shareBtn" hidden>Save or share</button>
       <a class="btn" id="downloadBtn" download>Download</a>
     </div>
-    <p class="sheet-hint" id="sheetHint" hidden>Or press and hold the picture to save it to Photos.</p>
     <div class="sheet-foot"><button class="linkbtn" type="button" id="newBtn">Start a new collage</button></div>
   </div>
 </div>
@@ -179,6 +192,6 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="fileIn" accept="image/*" multiple hidden>
 <input type="file" id="replaceIn" accept="image/*" hidden>
-<script type="module" src="/collage/app.mjs?v=6"></script>
+<script type="module" src="/collage/app.mjs?v=7"></script>
 </body>
 </html>

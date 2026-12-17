@@ -10,7 +10,9 @@ Built from the kvendrik.com brand system (https://kvendrik.com/brand/llms.txt), 
 - collage.css: all styles. Brand tokens at the top.
 - manifest.webmanifest, icon-192.png, icon-512.png: Add to Home Screen opens it full screen, like an app.
 - layout.mjs: the layout engine. Pure functions, no DOM; runs in Node for tests.
-- app.mjs: state, import, rendering, drag to swap, controls, export.
+- app.mjs: state, import, rendering, gestures, controls, export.
+- jpeg.worker.js: a streaming baseline JPEG encoder (4:2:0, standard tables, 300 dpi) that runs in a Web Worker; also loads in Node for tests (module.exports).
+- launch/: dark launch screens for the home screen app on each iPhone size, so it doesn't open on a white flash.
 - favicon.svg, favicon-32.png, apple-touch-icon.png, og.png (1200×630).
 
 ## Minimal by design
@@ -22,7 +24,7 @@ Controls show only when they're needed, the way Apple would do it:
 - On a phone the panes have no field labels; the options say what they are. The sidebar keeps them as section headings.
 - Editing a photo: the toolbar becomes Replace, Remove and Done, and Export and + step back (.app.editing), so Done is the one way out. Fit appears only once the photo is zoomed or moved.
 - Hands on a photo (pinch, pan, drag to swap): the header buttons and the bottom panel fade out after 120ms and come back on release (.app.hands).
-- Export size (1080, 2160, 3240) lives in the export sheet, beside the numbers; changing it renders again in place. Start a new collage is at the foot of that sheet. The press-and-hold hint shows only where there's no share sheet.
+- Export size (1K, 2K, 4K, 8K) lives in the export sheet, beside the numbers; changing it prepares the file again in place. Start a new collage is at the foot of that sheet.
 - Hints show once each, when they'd help: after the first photos (tap to edit, drag to swap) and the first selection (pinch or double-tap to zoom).
 
 ## Phone first
@@ -39,6 +41,9 @@ The owner uses this on an iPhone. Two arrangements, switched by one media query,
 - Remove shows a toast with Undo for 4.5s that puts the photo back in its place. On a phone the toast sits just above the bottom panel, never over the tab bar, and it clears when a sheet opens.
 - While a slider drags, the collage follows the finger with no easing (.stage.live); the cells ease again after. The URL is written 250ms after things settle (and on pagehide), because Safari throws after about 100 replaceState calls in 30 seconds.
 - A passive touchstart listener on the document makes iOS show :active press states.
+- Behind a sheet the collage recedes (scale .94, moved down a little, on black), like an iOS page sheet; pulling the sheet down brings it forward as you pull (--push).
+- Settings are saved to localStorage too, so the home screen app (whose URL carries none) opens the way it was left.
+- Zoomed past 1.4×, a photo gets a sharper 3200px copy made from the original in the background and swapped in once decoded, like Photos; the last four are kept. After a reload, zoomed photos sharpen again once things settle.
 - On touch the empty state says "Add your photos." instead of "Drop".
 
 Bump ?v= on collage.css, app.mjs and the layout.mjs import when they change.
@@ -60,10 +65,14 @@ The tree is picked once per set of photos and settings (cached in app.mjs solve(
 - Select: tap a photo to select it. The selection toolbar replaces or removes it; Delete/Backspace removes it too. Esc clears the selection, closes the pane or closes a sheet. Start a new collage (in the export sheet) clears everything after the Start over sheet.
 - Zoom and reposition inside a cell: pinch a photo in the collage to zoom it. This selects it, and it zooms around the point between your fingers. The first finger doesn't have to be on the photo: two fingers anywhere on the collage pinch the photo the first one is on, else the one between them. Double tap zooms in to 2.5× around the tapped point, or back out to fit; a single tap on the selected photo waits 320ms before letting go of it, in case it's a double tap. Lift one finger and the other keeps panning. Once a photo is selected, one finger drags it around inside its frame. A flick lets it glide on (its speed × 250ms, eased out over .75s, stopping at the edge); a finger that stopped before lifting doesn't flick. Touching a gliding photo stops it where it is on screen (read from the computed transform), and that touch isn't a tap. Dragging a photo that isn't selected still swaps it. With a mouse, scroll or pinch on the trackpad (ctrl+wheel) over a photo to zoom, and drag the selected photo to move it. Safari's gesture events also work on a Mac. Zoom goes from 1× (cover) to 5×. Past either end, or past the photo's edge, it rubber-bands (moves a third as far) and springs back when you let go. Fit in the selection toolbar resets it. The first zoom shows a one-time hint.
 - Crop model: each photo stores crop {z, fx, fy}: the zoom, plus the point of the photo (0–1 on each axis) that sits at the centre of its cell. It's stored as a point on the photo, not an offset in the cell, so it carries over when the layout changes the cell's shape. On screen it's object-fit: cover plus transform translate(tx, ty) scale(z), with the offsets as fractions of the cell. They're clamped so no paper shows: |tx| ≤ (z·wc−1)/2, where wc = max(1, photo aspect / cell aspect), and the same for ty with hc. Export uses the same cropT() math to pick the source rectangle, so it matches the screen. A plain fit is stored as no crop. Crops are saved with the photo in IndexedDB.
-- Saved on the device: every photo (original, 1400px working copy, 200px thumbnail) and the order go to IndexedDB ("collage" database, stores photos and meta), so a reload or Safari unloading the tab while you're in another app loses nothing. The page asks for persistent storage after the first photos. Settings come back from the URL.
+- Saved on the device: every photo (original and 1400px working copy; older ones also have a 200px thumbnail, no longer made) and the order go to IndexedDB ("collage" database, stores photos and meta), so a reload or Safari unloading the tab while you're in another app loses nothing. The page asks for persistent storage after the first photos. Settings come back from the URL.
 - Style: Frame and Gutter (percent of the canvas width) use the brand slider. Paper is black, white or cream. Look is Color (URL value original) or Noir.
 - Noir is the same math in the preview and the export: CSS grayscale(1) contrast(1.25) brightness(.97) on screen, and the same luminance weights and curve per pixel in the export.
-- Export: the canvas width is 1080, 2160 or 3240 px (picked in the sheet), height from the format; capped at 16 million pixels for iOS Safari. Big downscales are halved step by step before the last draw, so they don't alias. The result opens in a sheet with a preview. Where the browser can share files, "Save or share" leads (on iPhone that's the way into Photos) and Download is quiet; it's a fresh tap, so iOS allows the share sheet. Where it can't share, a hint on touch says the picture can be pressed and held to save it.
+- Export: the width is 1080, 2160, 4320 (the default) or 8640 px, the height from the format, capped at 100 million pixels (9:16 at 8K comes out 7500 × 13333). Tapping Export opens the sheet at once with a preview drawn from the photos already on screen, and the full file is prepared behind it: the Save button shows "Preparing 40%" and a 2px line fills under the preview. Changing the size or closing the sheet cancels the job; reopening with nothing changed is ready at once (the last file is kept, keyed on the layout, photos, crops and style).
+  - Up to 16 million pixels it's one canvas and the browser's encoder (quality .92).
+  - Past that (iOS Safari won't make a bigger canvas), the collage is drawn in strips of about 4 million pixels (a multiple of 16 rows) and jpeg.worker.js encodes each into the same JPEG while the next is drawn, at most two strips in flight. Each photo is decoded once from the original into a texture at the resolution its cell needs (never more than the photo has, at most 12 million pixels), used for the strips it crosses, and freed after its last one. Noir is applied in the worker per photo rectangle. 8K takes about 3s in desktop Chrome; expect a few times that on a phone. Checked: no seams at strip edges, the same picture as the preview, 49.7 dB against libjpeg's 49.7 at q92.
+  - Big downscales are halved step by step before the last draw, so they don't alias. An original too big to decode falls back to the working copy.
+  - Where the browser can share files, "Save or share" leads (on iPhone that's the way into Photos) and Download is quiet; it's a fresh tap once the file is ready, so iOS allows the share sheet. The preview can't be pressed and held (it isn't the file). Cmd/Ctrl+S exports.
 - The URL holds the settings (layout, rows, v, format, frame, gutter, paper, look, size), never photos.
 
 ## Next phases (from the plan)

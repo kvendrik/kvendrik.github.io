@@ -14,14 +14,12 @@ const FORMATS = { "4:5": 4 / 5, "3:4": 3 / 4, "1:1": 1, "9:16": 9 / 16, "3:2": 3
 const PAPERS = { black: "#000000", white: "#FFFFFF", cream: "#F3EDE1" };
 const MAX_PHOTOS = 30;
 const WORK_EDGE = 1400; // long edge of the on-screen copy; export goes back to the original
-const THUMB_EDGE = 200;
-const MAX_CANVAS = 16e6; // iOS Safari refuses canvases above ~16.7 million pixels
 
 /* ---------- state ---------- */
 const S = {
-  photos: [], // { id, blob (original), small, thumb (blobs), url, turl, a, name }
+  photos: [], // { id, blob (original), small (working copy), url, turl, a, name, crop }
   mode: "strips", counts: null, variant: 0,
-  format: "3:4", frame: 1, gutter: 0.65, paper: "black", look: "noir", size: 2160,
+  format: "3:4", frame: 1, gutter: 0.65, paper: "black", look: "noir", size: 4320,
   selected: null,
   tab: null, // the open pane of the phone sheet; null = closed
 };
@@ -29,7 +27,9 @@ let uid = 0;
 
 /* Settings live in the URL so a look can be shared or bookmarked. Photos never do. */
 function readURL() {
-  const q = new URLSearchParams(location.search);
+  let saved = "";
+  try { saved = localStorage.getItem("collage.settings") || ""; } catch {}
+  const q = new URLSearchParams(location.search || saved);
   const pick = (k, ok) => (q.has(k) && ok(q.get(k)) ? q.get(k) : null);
   const mode = pick("layout", (v) => ["auto", "strips", "mosaic"].includes(v));
   if (mode) S.mode = mode;
@@ -40,7 +40,7 @@ function readURL() {
   S.gutter = num("gutter", 0, 4) ?? S.gutter;
   const paper = pick("paper", (v) => PAPERS[v]); if (paper) S.paper = paper;
   const look = pick("look", (v) => ["original", "noir"].includes(v)); if (look) S.look = look;
-  const size = pick("size", (v) => ["1080", "2160", "3240"].includes(v)); if (size) S.size = +size;
+  const size = pick("size", (v) => /^\d+$/.test(v)); if (size) S.size = [1080, 2160, 4320, 8640].reduce((a, b) => (Math.abs(b - size) < Math.abs(a - size) ? b : a));
   const rows = pick("rows", (v) => /^\d+(-\d+)*$/.test(v)); if (rows) S.counts = rows.split("-").map(Number);
   S.variant = Math.max(0, parseInt(q.get("v") || "0", 10) || 0);
 }
@@ -60,6 +60,7 @@ function writeURLNow() {
   q.set("size", S.size);
   const url = `${location.pathname}?${q}`;
   if (url !== location.pathname + location.search) try { history.replaceState(null, "", url); } catch {}
+  try { localStorage.setItem("collage.settings", String(q)); } catch {}
 }
 
 /* ---------- haptics (from /investing): Vibration API on Android, a hidden switch on iOS 18+ ---------- */
@@ -143,13 +144,42 @@ async function restore() {
   const recs = await Promise.all(ids.map((id) => DB.get("photos", id)));
   for (const r of recs) {
     if (!r || !r.small) continue;
-    S.photos.push({ ...r, url: URL.createObjectURL(r.small), turl: URL.createObjectURL(r.thumb || r.small) });
+    const url = URL.createObjectURL(r.small);
+    S.photos.push({ ...r, url, turl: url });
     uid = Math.max(uid, parseInt(r.id.slice(1), 10) || 0);
   }
   savedOrder = order;
   if (S.photos.length && S.counts && S.counts.reduce((s, c) => s + c, 0) !== S.photos.length) S.counts = null;
 }
-const forget = ({ url, turl }) => setTimeout(() => { URL.revokeObjectURL(url); URL.revokeObjectURL(turl); }, 1000);
+const forget = (p) => {
+  const { url, turl, hi } = p;
+  if (hi) { p.hi = null; const i = sharp.indexOf(p); if (i >= 0) sharp.splice(i, 1); }
+  setTimeout(() => { URL.revokeObjectURL(url); if (turl !== url) URL.revokeObjectURL(turl); if (hi) URL.revokeObjectURL(hi); }, 1000);
+};
+
+/* Zoomed in, the 1400px working copy goes soft, so a sharper copy is made from the original in the
+   background and swapped in once it's decoded, like Photos. The last few stay; older ones go. */
+const HI_EDGE = 3200, HI_KEEP = 4, sharp = [];
+async function sharpen(p) {
+  if (p.hi || p.hiBusy) return;
+  p.hiBusy = true;
+  try {
+    const src = await decode(p.blob);
+    const big = Math.max(dims(src).w, dims(src).h) > WORK_EDGE * 1.2;
+    const blob = big ? await shrink(src, HI_EDGE, 0.9) : null;
+    release(src);
+    if (!blob || !S.photos.includes(p)) return;
+    const url = URL.createObjectURL(blob), im = new Image();
+    im.src = url;
+    await im.decode().catch(() => {});
+    if (!S.photos.includes(p)) { URL.revokeObjectURL(url); return; }
+    p.hi = url;
+    sharp.push(p);
+    while (sharp.length > HI_KEEP) { const q = sharp.shift(); const u = q.hi; q.hi = null; setTimeout(() => URL.revokeObjectURL(u), 1000); }
+    render();
+  } catch {} finally { p.hiBusy = false; }
+}
+const wantsSharp = (p) => p.crop && p.crop.z > 1.4;
 
 /* ---------- layout ---------- */
 const SAMPLE = [0.85, 0.5, 0.83, 0.83, 1.5, 1.5, 1, 1.1]; // the empty stage previews the layout with these
@@ -216,7 +246,7 @@ function render() {
         img.alt = "";
         img.draggable = false;
         img.decoding = "async";
-        img.src = p.url;
+        img.src = p.hi || p.url;
         el.appendChild(img);
         if (!REDUCED) { el.classList.add("new"); el.addEventListener("animationend", () => el.classList.remove("new"), { once: true }); }
       } else {
@@ -233,6 +263,8 @@ function render() {
     if (p) {
       el.setAttribute("aria-label", `Photo ${c.i + 1}`);
       if (!el.classList.contains("zooming")) { const t = cropT(p.crop, p.a, c.w / c.h); setT(el, t.z, t.tx, t.ty); }
+      const img = el.querySelector("img"), want = p.hi || p.url;
+      if (img && img.getAttribute("src") !== want) img.src = want; // already decoded, so it swaps without a blink
     }
   }
   for (const el of $$(".cell", stage)) {
@@ -493,9 +525,9 @@ async function prepare(file) {
   }
   const { w, h } = dims(src);
   const small = await shrink(src, WORK_EDGE, 0.86);
-  const thumb = await shrink(src, THUMB_EDGE, 0.8);
   release(src);
-  const p = { id: `p${++uid}`, blob, small, thumb, a: w / h, name: file.name || "", url: URL.createObjectURL(small), turl: URL.createObjectURL(thumb) };
+  const url = URL.createObjectURL(small);
+  const p = { id: `p${++uid}`, blob, small, thumb: null, a: w / h, name: file.name || "", url, turl: url };
   DB.put("photos", p.id, record(p));
   return p;
 }
@@ -596,7 +628,7 @@ function removePhoto(id) {
   render();
   toast("Photo removed", 4500, { label: "Undo", run: () => {
     if (S.photos.some((q) => q.id === p.id) || S.photos.length >= MAX_PHOTOS) return;
-    p.url = URL.createObjectURL(p.small); p.turl = URL.createObjectURL(p.thumb || p.small);
+    p.url = p.turl = URL.createObjectURL(p.small);
     S.photos.splice(Math.min(was.i, S.photos.length), 0, p);
     S.counts = was.counts;
     resetStructure(); // drops the rows if photos came or went since
@@ -697,6 +729,7 @@ function cropSession(el) {
       if (isFit(p.crop)) p.crop = null;
       saveCrop(p);
       render();
+      if (wantsSharp(p)) sharpen(p);
     },
   };
 }
@@ -1005,86 +1038,238 @@ function noir(ctx, x, y, w, h) {
   ctx.putImageData(d, x, y);
 }
 
-let lastExport = null;
-let exporting = false;
-async function exportCollage() {
-  if (!S.photos.length || busy || exporting) return;
-  exporting = true;
-  const btn = $("#exportBtn"), open = !$("#sheetBack").hidden, meta = $("#sheetMeta");
-  btn.disabled = true;
-  $("#sheet").classList.toggle("busy", open);
-  if (!open) haptic();
+/* Export opens its sheet at once with a quick preview (the copies already on screen) and prepares the
+   full-size file behind it, with progress on the Save button. Up to CANVAS_MAX pixels that's one
+   canvas. Past it, iOS Safari won't make the canvas, so the collage is drawn in strips and
+   jpeg.worker.js encodes them into one JPEG as they come: 8K (up to 100 million pixels) works on a
+   phone, and only one strip and the photos crossing it are in memory at a time. */
+const SIZES = [1080, 2160, 4320, 8640];
+const MAX_PIXELS = 100e6; // 8K at 3:4 is just under; taller formats come down to fit
+const CANVAS_MAX = 16e6;
+const TEX_MAX = 12e6; // a photo is never drawn into its strips from more than this many pixels
+const CANCEL = new Error("cancel");
+const canShareFiles = (() => {
+  try { return !!(navigator.canShare && navigator.canShare({ files: [new File([new Uint8Array(1)], "t.jpg", { type: "image/jpeg" })] })); }
+  catch { return false; }
+})();
+
+function exportSize() {
   const ar = ratio();
   let W = S.size, H = Math.round(W / ar);
-  if (W * H > MAX_CANVAS) { const k = Math.sqrt(MAX_CANVAS / (W * H)); W = Math.floor(W * k); H = Math.round(W / ar); }
+  if (W * H > MAX_PIXELS) { W = Math.floor(Math.sqrt(MAX_PIXELS * ar)); H = Math.round(W / ar); }
+  return [W, H];
+}
+const exportKey = () => JSON.stringify([solve() && cache.key, S.photos.map((p) => [p.id, p.crop]), S.frame, S.gutter, S.paper, S.look, exportSize()]);
+function cellRects(W, H) {
+  return cellsAt(W, H)
+    .map((c) => ({ i: c.i, x0: Math.round(c.x), y0: Math.round(c.y), x1: Math.round(c.x + c.w), y1: Math.round(c.y + c.h) }))
+    .filter((r) => r.x1 > r.x0 && r.y1 > r.y0);
+}
+const toBlob = (c, q) => new Promise((r) => c.toBlob(r, "image/jpeg", q));
+async function decodeFull(p) {
+  try { return await decode(p.blob); }
+  catch { return await decode(p.small); } // an original too big to decode falls back to the working copy
+}
+
+/* The quick preview: the working copies already decoded on screen, 1400px on the long edge. */
+async function preview() {
+  const ar = ratio(), W = ar >= 1 ? 1400 : Math.round(1400 * ar), H = Math.round(W / ar);
+  const c = document.createElement("canvas");
+  c.width = W; c.height = H;
+  const ctx = c.getContext("2d", { willReadFrequently: S.look === "noir" });
+  ctx.fillStyle = PAPERS[S.paper];
+  ctx.fillRect(0, 0, W, H);
+  for (const r of cellRects(W, H)) {
+    const p = S.photos[r.i], img = stage.querySelector(`.cell[data-id="${p.id}"] img`);
+    if (!img) continue;
+    if (!img.naturalWidth) { try { await img.decode(); } catch { continue; } }
+    drawCover(ctx, img, r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0, p.crop);
+    if (S.look === "noir") noir(ctx, r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
+  }
+  const blob = await toBlob(c, 0.9);
+  c.width = c.height = 0;
+  return URL.createObjectURL(blob);
+}
+
+/* Up to CANVAS_MAX: one canvas, the browser's own encoder. */
+async function renderOne(W, H, job) {
+  const c = document.createElement("canvas");
+  c.width = W; c.height = H;
   try {
-    const canvas = document.createElement("canvas");
-    canvas.width = W; canvas.height = H;
-    const ctx = canvas.getContext("2d", { willReadFrequently: S.look === "noir" });
+    const ctx = c.getContext("2d", { willReadFrequently: S.look === "noir" });
     ctx.fillStyle = PAPERS[S.paper];
     ctx.fillRect(0, 0, W, H);
-    const cells = cellsAt(W, H);
+    const rects = cellRects(W, H);
     let k = 0;
-    for (const c of cells) {
-      ++k;
-      if (open) meta.textContent = `Rendering ${k} of ${cells.length}`;
-      else btn.textContent = `${k}/${cells.length}`;
-      progress(k - 1, cells.length);
-      const x0 = Math.round(c.x), y0 = Math.round(c.y), x1 = Math.round(c.x + c.w), y1 = Math.round(c.y + c.h);
-      if (x1 - x0 < 1 || y1 - y0 < 1) continue;
-      const src = await decode(S.photos[c.i].blob);
-      drawCover(ctx, src, x0, y0, x1 - x0, y1 - y0, S.photos[c.i].crop);
+    for (const r of rects) {
+      const src = await decodeFull(S.photos[r.i]);
+      if (job.off) { release(src); throw CANCEL; }
+      drawCover(ctx, src, r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0, S.photos[r.i].crop);
       release(src);
-      if (S.look === "noir") noir(ctx, x0, y0, x1 - x0, y1 - y0);
+      if (S.look === "noir") noir(ctx, r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
+      job.tick(++k / (rects.length + 1));
     }
-    const blob = await new Promise((r) => canvas.toBlob(r, "image/jpeg", 0.92));
-    canvas.width = canvas.height = 0;
+    const blob = await toBlob(c, 0.92);
     if (!blob) throw new Error("toBlob");
-    const d = new Date(), pad = (v) => String(v).padStart(2, "0");
-    const name = `collage-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.jpg`;
-    if (lastExport) URL.revokeObjectURL(lastExport.url);
-    lastExport = { blob, name, url: URL.createObjectURL(blob), W, H, file: new File([blob], name, { type: "image/jpeg" }) };
-    openSheet();
-  } catch (err) {
-    console.error(err);
-    toast("Export failed. Try a smaller width.");
+    return blob;
+  } finally { c.width = c.height = 0; }
+}
+
+/* A photo at the resolution its cell needs, never more than the photo has (it's scaled up when the
+   strip is drawn) and never more than TEX_MAX. */
+async function texture(p, w, h) {
+  const src = await decodeFull(p);
+  const { w: iw, h: ih } = dims(src);
+  const t = cropT(p.crop, iw / ih, w / h);
+  const across = iw / (t.z * t.wc); // photo pixels across the cell
+  const s = Math.min(1, across / w, Math.sqrt(TEX_MAX / (w * h)));
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(w * s)); c.height = Math.max(1, Math.round(h * s));
+  drawCover(c.getContext("2d"), src, 0, 0, c.width, c.height, p.crop);
+  release(src);
+  return c;
+}
+
+/* Past CANVAS_MAX: strips of about 4 million pixels, encoded in the worker while the next is drawn. */
+async function renderStrips(W, H, job) {
+  const rects = cellRects(W, H).sort((a, b) => a.y0 - b.y0);
+  const SH = Math.max(16, Math.floor(Math.min(4e6 / W, H) / 16) * 16);
+  const total = Math.ceil(H / SH);
+  const worker = new Worker("/collage/jpeg.worker.js?v=7");
+  job.worker = worker;
+  const parts = [];
+  let inflight = 0, done = 0, fail = null, wake = null, ended = null;
+  const nudge = () => { const w = wake; wake = null; w?.(); };
+  worker.onmessage = (e) => {
+    const m = e.data;
+    if (m.type === "chunk") { parts.push(m.out); inflight--; job.tick(++done / (total + 1)); }
+    else if (m.type === "end") { parts.push(m.out); ended?.(); }
+    else if (m.type === "error") { fail = new Error(m.message); ended?.(); }
+    nudge();
+  };
+  worker.onerror = (e) => { fail = new Error(e.message || "worker"); nudge(); ended?.(); };
+  worker.postMessage({ type: "start", W, H, quality: 92 });
+  const c = document.createElement("canvas");
+  c.width = W; c.height = SH;
+  const ctx = c.getContext("2d", { willReadFrequently: true });
+  ctx.imageSmoothingQuality = "high";
+  const tex = new Map();
+  try {
+    for (let y = 0; y < H; y += SH) {
+      const h = Math.min(SH, H - y), mono = [];
+      ctx.fillStyle = PAPERS[S.paper];
+      ctx.fillRect(0, 0, W, h);
+      for (const r of rects) {
+        if (r.y1 <= y || r.y0 >= y + h) continue;
+        if (!tex.has(r)) tex.set(r, await texture(S.photos[r.i], r.x1 - r.x0, r.y1 - r.y0));
+        if (job.off) throw CANCEL;
+        ctx.drawImage(tex.get(r), r.x0, r.y0 - y, r.x1 - r.x0, r.y1 - r.y0);
+        if (S.look === "noir") mono.push([r.x0, Math.max(0, r.y0 - y), r.x1, Math.min(h, r.y1 - y)]);
+      }
+      for (const [r, t] of tex) if (r.y1 <= y + h) { t.width = t.height = 0; tex.delete(r); } // done with that photo
+      const data = ctx.getImageData(0, 0, W, h);
+      while (inflight >= 2 && !fail && !job.off) await new Promise((res) => { wake = res; });
+      if (fail) throw fail;
+      if (job.off) throw CANCEL;
+      worker.postMessage({ type: "strip", buffer: data.data.buffer, h, rects: mono }, [data.data.buffer]);
+      inflight++;
+    }
+    await new Promise((res) => { ended = res; worker.postMessage({ type: "end" }); });
+    if (fail) throw fail;
+    return new Blob(parts, { type: "image/jpeg" });
   } finally {
-    exporting = false;
-    btn.textContent = "Export";
-    btn.disabled = !S.photos.length;
-    $("#sheet").classList.remove("busy");
-    progress(0, 0);
+    for (const t of tex.values()) t.width = t.height = 0;
+    c.width = c.height = 0;
+    worker.terminate();
   }
 }
 
-function openSheet() {
-  const back = $("#sheetBack"), was = !back.hidden;
-  $("#sheetImg").src = lastExport.url;
-  $("#sheetMeta").textContent = `${lastExport.W} × ${lastExport.H} · ${(lastExport.blob.size / 1e6).toFixed(1)} MB`;
-  const dl = $("#downloadBtn");
-  dl.href = lastExport.url; dl.download = lastExport.name;
-  const canShare = !!(navigator.canShare && navigator.canShare({ files: [lastExport.file] }));
-  $("#shareBtn").hidden = !canShare;
-  dl.classList.toggle("quiet", canShare); // where sharing works it's the way into Photos, so it leads
-  $("#sheetHint").hidden = !COARSE || canShare; // only where there's no share sheet to save with
-  if (was) return; // a new size, rendered in place
-  showBack(back);
-  setSeg($("#sizeSeg"), String(S.size)); // measured once the sheet is on screen
-  haptic(true);
-  if (!COARSE) setTimeout(() => (canShare ? $("#shareBtn") : $("#sheetClose")).focus({ preventScroll: true }), 50);
+let lastExport = null, job = null, previewURL = null;
+function cancelJob() {
+  if (!job) return;
+  job.off = true;
+  job.worker?.terminate();
+  job = null;
 }
+
+/* Export: the sheet comes up at once; the file follows. */
+async function exportCollage() {
+  if (!S.photos.length || busy) return;
+  const back = $("#sheetBack");
+  if (back.hidden) {
+    haptic();
+    const url = await preview();
+    if (previewURL) URL.revokeObjectURL(previewURL);
+    previewURL = url;
+    $("#sheetImg").src = url;
+    showBack(back);
+    setSeg($("#sizeSeg"), String(S.size)); // measured once the sheet is on screen
+    if (!COARSE) setTimeout(() => $("#sheetClose").focus({ preventScroll: true }), 50);
+  }
+  prepareFile();
+}
+
+const primary = () => (canShareFiles ? $("#shareBtn") : $("#downloadBtn"));
+function sheetState(state, f = 0) {
+  const share = $("#shareBtn"), dl = $("#downloadBtn"), [W, H] = exportSize();
+  share.hidden = !canShareFiles;
+  dl.classList.toggle("quiet", canShareFiles); // where sharing works it's the way into Photos, so it leads
+  const ready = state === "ready";
+  share.disabled = !ready;
+  dl.classList.toggle("off", !ready);
+  dl.setAttribute("aria-disabled", String(!ready));
+  if (ready) { dl.href = lastExport.url; dl.download = lastExport.name; } else dl.removeAttribute("href");
+  share.textContent = "Save or share";
+  dl.textContent = "Download";
+  if (state === "busy") primary().textContent = `Preparing ${Math.round(f * 100)}%`;
+  $("#sheetMeta").textContent =
+    state === "ready" ? `${lastExport.W} × ${lastExport.H} · ${(lastExport.blob.size / 1e6).toFixed(1)} MB`
+    : state === "failed" ? "Too big for this device. Try 4K."
+    : `${W} × ${H}`;
+  $("#sheetTitle").textContent = state === "busy" ? "One moment." : state === "failed" ? "Too big." : "Ready.";
+  $("#sheet").classList.toggle("busy", state === "busy");
+  $("#sheetBar").style.transform = `scaleX(${state === "busy" ? f : 0})`;
+}
+
+function prepareFile() {
+  const key = exportKey();
+  if (lastExport && lastExport.key === key) { cancelJob(); sheetState("ready"); return; } // nothing changed since the last one
+  cancelJob();
+  const [W, H] = exportSize();
+  const j = (job = { off: false, worker: null, tick: (f) => { if (job === j) sheetState("busy", f); } });
+  sheetState("busy", 0);
+  (W * H <= CANVAS_MAX ? renderOne : renderStrips)(W, H, j).then((blob) => {
+    if (j.off) return;
+    job = null;
+    const d = new Date(), pad = (v) => String(v).padStart(2, "0");
+    const name = `collage-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.jpg`;
+    if (lastExport) URL.revokeObjectURL(lastExport.url);
+    lastExport = { key, blob, name, W, H, url: URL.createObjectURL(blob), file: new File([blob], name, { type: "image/jpeg" }) };
+    sheetState("ready");
+    haptic(true);
+  }).catch((err) => {
+    if (j.off || err === CANCEL) return;
+    job = null;
+    console.error(err);
+    sheetState("failed");
+  });
+}
+
 function closeSheet() {
+  cancelJob();
   hideBack($("#sheetBack"));
   if (!COARSE) $("#exportBtn").focus({ preventScroll: true });
 }
 function showBack(back) {
   clearTimeout(back._hide);
+  document.body.classList.add("pushed");
   clearTimeout(toastTimer); $("#toast").classList.remove("on");
   back.hidden = false;
   requestAnimationFrame(() => requestAnimationFrame(() => back.classList.add("on")));
 }
 function hideBack(back) {
   back.classList.remove("on");
+  if ($$(".sheet-back.on").length === 0) document.body.classList.remove("pushed");
   back._hide = setTimeout(() => { back.hidden = true; }, REDUCED ? 0 : 420);
 }
 
@@ -1126,7 +1311,10 @@ function bindSheetDrag(back, close) {
     d.y = e.clientY; d.t = e.timeStamp;
     const y = dy >= 0 ? dy : -Math.sqrt(-dy) * 2; // upwards it only gives a little
     sheet.style.transform = `translateY(${y}px)`;
-    back.style.backgroundColor = `rgba(15,14,13,${(0.7 * (1 - clamp(y / sheet.offsetHeight, 0, 1))).toFixed(3)})`;
+    const k = 1 - clamp(y / sheet.offsetHeight, 0, 1);
+    back.style.backgroundColor = `rgba(15,14,13,${(0.7 * k).toFixed(3)})`;
+    document.body.classList.add("pulling");
+    document.body.style.setProperty("--push", k.toFixed(3));
   });
   const end = (e) => {
     if (!d || e.pointerId !== d.id) return;
@@ -1135,6 +1323,7 @@ function bindSheetDrag(back, close) {
     if (!g.on) return;
     const dy = g.y - g.y0, quick = e.timeStamp - g.t < 80 && g.v > 0.4;
     sheet.style.transition = ""; sheet.style.transform = ""; back.style.backgroundColor = "";
+    document.body.classList.remove("pulling"); document.body.style.removeProperty("--push");
     if (e.type === "pointerup" && (dy > sheet.offsetHeight * 0.3 || (quick && dy > 16))) { haptic(); close(); }
   };
   sheet.addEventListener("pointerup", end);
@@ -1177,6 +1366,7 @@ function bind() {
   });
 
   addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") { e.preventDefault(); exportCollage(); return; }
     if (e.target.closest("input")) return;
     if ((e.key === "Delete" || e.key === "Backspace") && S.selected && !asking) { e.preventDefault(); removePhoto(S.selected); }
     if (e.key === "Escape") {
@@ -1214,7 +1404,7 @@ function bind() {
   });
   bindSeg($("#colorSeg"), (v) => { S.paper = v; render(); });
   bindSeg($("#lookSeg"), (v) => { S.look = v; render(); });
-  bindSeg($("#sizeSeg"), (v) => { S.size = +v; setSeg($("#sizeSeg"), v); writeURL(); exportCollage(); });
+  bindSeg($("#sizeSeg"), (v) => { S.size = +v; setSeg($("#sizeSeg"), v); writeURL(); prepareFile(); });
 
   $("#shuffleBtn").addEventListener("click", (e) => {
     if (!inBody(e)) return;
@@ -1243,8 +1433,9 @@ function bind() {
   $("#askNo").addEventListener("click", (e) => { if (inBody(e)) answer(false); });
   $("#askBack").addEventListener("click", (e) => { if (e.target === e.currentTarget) answer(false); });
   bindSheetDrag($("#askBack"), () => answer(false));
+  $("#downloadBtn").addEventListener("click", (e) => { if (job || !lastExport) e.preventDefault(); });
   $("#shareBtn").addEventListener("click", async (e) => {
-    if (!lastExport || !inBody(e)) return;
+    if (!lastExport || job || !inBody(e)) return;
     try { await navigator.share({ files: [lastExport.file] }); }
     catch (err) { if (err.name !== "AbortError") toast("Couldn't open sharing. Use Download."); }
   });
@@ -1272,4 +1463,8 @@ if (COARSE) {
 }
 bind();
 render();
-restore().then(() => { if (S.photos.length) render(); }).finally(() => document.body.classList.remove("booting"));
+restore().then(() => {
+  if (!S.photos.length) return;
+  render();
+  setTimeout(() => { for (const p of S.photos) if (wantsSharp(p)) sharpen(p); }, 1200); // zoomed ones sharpen once things settle
+}).finally(() => document.body.classList.remove("booting"));

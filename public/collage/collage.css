@@ -21,7 +21,7 @@
   color-scheme:dark;
 }
 *,*::before,*::after{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--paper);color:var(--ink-2);overflow:hidden;overscroll-behavior:none}
+html,body{margin:0;height:100%;background:#000;color:var(--ink-2);overflow:hidden;overscroll-behavior:none}
 /* An app, not a page: no pinch zoom, no double-tap zoom, no rubber band. Lists that scroll say so themselves. */
 html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 body{font:400 var(--t-ui)/1.5 var(--f-body);font-variation-settings:"ROND" 0;-webkit-font-smoothing:antialiased}
@@ -32,7 +32,7 @@ button,a,input{touch-action:manipulation}
 
 /* ---------- the frame of the app (sidebar arrangement) ---------- */
 .app{
-  position:fixed;inset:0;display:grid;
+  position:fixed;inset:0;display:grid;background:var(--paper);transform-origin:50% 0;transition:transform .42s var(--ease-drawer);
   grid-template-columns:minmax(0,1fr) 360px;
   grid-template-rows:auto minmax(0,1fr);
   grid-template-areas:"bar bar" "stage panel";
@@ -237,12 +237,14 @@ button,a,input{touch-action:manipulation}
 .sheet-head{display:flex;align-items:center;justify-content:space-between;gap:var(--s-4)}
 .sheet-title{margin:0;font:400 var(--t-3xl)/1 var(--f-display);color:var(--ink)}
 .sheet-img{display:grid;place-items:center;min-height:0;flex:1}
-.sheet-img img{display:block;max-width:100%;max-height:58dvh;outline:1px solid var(--rule);-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
-.sheet-meta,.sheet-hint{margin:0;font:400 var(--t-mono)/16px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
-.sheet-hint{text-align:center;color:var(--down)}
+.sheet-img img{display:block;max-width:100%;max-height:58dvh;outline:1px solid var(--rule);-webkit-touch-callout:none} /* a preview, not the file: saving goes through Save or share */
+.sheet-meta{font-variant-numeric:tabular-nums;margin:0;font:400 var(--t-mono)/16px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .sheet-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);flex-wrap:wrap}
-.sheet-img img{transition:opacity .2s var(--ease)}
-.sheet.busy .sheet-img img{opacity:.35}
+.sheet-bar{height:2px;margin-top:calc(-1 * var(--s-2));background:var(--rule);transition:opacity .3s var(--ease)}
+.sheet-bar span{display:block;height:100%;background:var(--ink);transform-origin:left center;transform:scaleX(0);transition:transform .3s var(--ease)}
+.sheet:not(.busy) .sheet-bar{opacity:0}
+.btn.off{opacity:.35;pointer-events:none;box-shadow:none}
+.btn:disabled{font-variant-numeric:tabular-nums}
 .sheet-foot{display:flex;justify-content:center;margin-top:calc(-1 * var(--s-1))}
 .sheet-actions{display:flex;gap:var(--s-4)}
 .sheet-actions .btn{flex:1}
@@ -251,6 +253,9 @@ button,a,input{touch-action:manipulation}
   .sheet-back{align-items:flex-end}
   .sheet{border-width:1px 0 0;padding:var(--s-5) var(--s-4) calc(var(--s-4) + var(--sab));transform:translateY(100%);touch-action:none}
   .sheet.ask{width:100%}
+  /* the collage recedes behind a sheet, like iOS, and comes forward as the sheet is pulled down */
+  body.pushed .app{transform:translateY(calc(var(--sat) * .4 + 10px)) scale(.94)}
+  body.pushed.pulling .app{transition:none;transform:translateY(calc((var(--sat) * .4 + 10px) * var(--push))) scale(calc(1 - .06 * var(--push)))}
 }
 
 /* ---------- toast ---------- */
