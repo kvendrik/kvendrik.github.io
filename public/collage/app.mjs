@@ -262,6 +262,7 @@ function render() {
     el.classList.toggle("selected", !!p && p.id === S.selected);
     if (p) {
       el.setAttribute("aria-label", `Photo ${c.i + 1}`);
+      placePhoto(el, c.w / c.h);
       if (!el.classList.contains("zooming")) { const t = cropT(p.crop, p.a, c.w / c.h); setT(el, t.z, t.tx, t.ty); }
       const img = el.querySelector("img"), want = p.hi || p.url;
       if (img && img.getAttribute("src") !== want) img.src = want; // already decoded, so it swaps without a blink
@@ -675,7 +676,25 @@ function cropT(crop, a, ca) {
 }
 const tCrop = (z, tx, ty, wc, hc) => ({ z, fx: 0.5 - tx / (z * wc), fy: 0.5 - ty / (z * hc) });
 const isFit = (crop) => !crop || (Math.abs(crop.z - 1) < 0.005 && Math.abs(crop.fx - 0.5) < 0.002 && Math.abs(crop.fy - 0.5) < 0.002);
-const setT = (el, z, tx, ty) => { el.querySelector("img").style.transform = `translate(${(tx * 100).toFixed(3)}%, ${(ty * 100).toFixed(3)}%) scale(${z.toFixed(4)})`; };
+/* The whole photo sits behind its cell, at its covering size (wc by hc cells) and centred; the cell
+   crops it. Moving it shows another part of the photo, never paper. (object-fit: cover would crop the
+   photo to the cell first, and then moving it would only slide that crop around.) tx and ty are in
+   cells; translate() takes percentages of the photo's own box, hence the division. */
+function placePhoto(el, ca) {
+  const p = S.photos.find((q) => q.id === el.dataset.id), img = el.querySelector("img");
+  if (!p || !img) return;
+  const [wc, hc] = coverDims(p.a, ca);
+  if (el._wc === wc && el._hc === hc) return;
+  el._wc = wc; el._hc = hc;
+  img.style.width = `${(wc * 100).toFixed(4)}%`;
+  img.style.height = `${(hc * 100).toFixed(4)}%`;
+  img.style.left = `${((1 - wc) * 50).toFixed(4)}%`;
+  img.style.top = `${((1 - hc) * 50).toFixed(4)}%`;
+}
+const setT = (el, z, tx, ty) => {
+  const wc = el._wc || 1, hc = el._hc || 1;
+  el.querySelector("img").style.transform = `translate(${((tx / wc) * 100).toFixed(3)}%, ${((ty / hc) * 100).toFixed(3)}%) scale(${z.toFixed(4)})`;
+};
 function saveCrop(p) { DB.put("photos", p.id, record(p)); }
 /* Where the picture is on screen right now, mid-animation included, so a finger can catch it. */
 function shownT(el) {
@@ -683,7 +702,7 @@ function shownT(el) {
   const m = /matrix\(([^)]+)\)/.exec(getComputedStyle(img).transform || "");
   if (!m || !img.offsetWidth) return null;
   const [a, , , , e, f] = m[1].split(",").map(parseFloat);
-  return { z: a, tx: e / img.offsetWidth, ty: f / img.offsetHeight };
+  return { z: a, tx: e / el.offsetWidth, ty: f / el.offsetHeight }; // translate in px, over the cell's size
 }
 
 /* Past the limits a gesture keeps moving at a third of the speed, then springs back on release. */
