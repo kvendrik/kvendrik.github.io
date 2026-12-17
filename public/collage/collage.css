@@ -79,6 +79,8 @@ button,a,input{touch-action:manipulation}
   /* the pane area opens and closes by height, so the collage above shrinks and grows with it */
   .sheet-body{display:block;height:0;overflow:hidden;margin:0 -6px 0 -4px;padding:0 calc(6px + var(--s-1)) 0 calc(4px + var(--s-1));transition:height .42s var(--ease-drawer)}
   .pane{display:none;padding:14px 0 var(--s-4);gap:var(--s-4)}
+  /* the pane grows up from the toolbar, so the controls nearest the thumb come first and a row that comes and goes (Photos per row) is at the top: nothing jumps under the finger */
+  .pane[data-pane="layout"]{flex-direction:column-reverse}
   .sheet-body.capped{overflow-y:auto;overscroll-behavior:contain}
   .pair{flex-wrap:nowrap;justify-content:space-between;gap:var(--s-3)}
   .pair .seg button{padding-left:9px;padding-right:calc(9px - .1em)}
@@ -96,8 +98,8 @@ button,a,input{touch-action:manipulation}
   .toolbar .tabs .seg-thumb::before{content:"";position:absolute;inset:0 9px;background:var(--ink)}
   .tb-end .btn{min-height:40px;padding:8px 12px}
   .label.opt{display:none}
-  /* hands on a photo: everything else gets out of the way */
-  .app.hands .panel{opacity:0;transition-delay:.12s}
+  /* carrying a photo to swap: the toolbar gets out of the way (a pan or pinch keeps it, like Photos) */
+  .app.lifting .panel{opacity:0;transition-delay:.12s}
 }
 /* the narrowest phones (320–374pt): the same toolbar, tighter */
 @media (max-width:374px) and (orientation:portrait){
@@ -265,7 +267,7 @@ button,a,input{touch-action:manipulation}
 }
 
 /* ---------- toast ---------- */
-.toast{position:fixed;left:50%;bottom:calc(var(--s-6) + var(--sab));z-index:80;transform:translate(-50%,12px);max-width:calc(100% - 32px);padding:10px 14px;
+.toast{position:fixed;left:50%;bottom:calc(var(--s-6) + var(--sab));z-index:80;transform:translate(-50%,12px);width:max-content;max-width:min(340px,calc(100% - 32px));box-sizing:border-box;padding:10px 14px;
   background:var(--ink);color:var(--paper);font:700 11px/16px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;opacity:0;pointer-events:none;text-align:center;
   transition:opacity .2s var(--ease),transform .38s var(--ease-drawer)}
 .toast.on{opacity:1;transform:translate(-50%,0)}

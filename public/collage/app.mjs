@@ -910,7 +910,8 @@ function cropSession(el) {
    Photos strip: swipe scrolls, hold then drag to swap. */
 const HOLD = 350; // ms a finger stays still (within 8px) before the photo lifts
 function bindGestures() {
-  const hands = (on) => app.classList.toggle("hands", on);
+  // hands on a photo; only a lifted photo (carried to swap) clears the toolbar out of the way
+  const hands = (on, lift = false) => { app.classList.toggle("hands", on); app.classList.toggle("lifting", on && lift); };
   let st = null; // one pointer: { mode: "pending" | "drag" | "pan", ... }
   let pz = null; // pinch: { ids: [a, b], pts: Map, s: cropSession, d0, u0, z0, tx0, ty0 }
   let lastTap = null; // { id, t, x, y, timer } for telling a double tap from a tap
@@ -927,7 +928,7 @@ function bindGestures() {
 
   const startDrag = () => {
     st.mode = "drag";
-    hands(true);
+    hands(true, true);
     clearTimeout(st.timer);
     unpress();
     try { st.el.setPointerCapture(st.pid); } catch {}
@@ -1372,10 +1373,19 @@ async function exportCollage() {
     const url = await preview();
     if (previewURL) URL.revokeObjectURL(previewURL);
     previewURL = url;
-    $("#sheetImg").src = url;
+    const img = $("#sheetImg");
+    img.src = url;
+    await img.decode().catch(() => {}); // the sheet rises at its full height, not growing as the preview arrives
     showBack(back);
     setSeg($("#sizeSeg"), String(S.size)); // measured once the sheet is on screen
     if (!COARSE) setTimeout(() => $("#sheetClose").focus({ preventScroll: true }), 50);
+    // the heavy drawing starts once the sheet has risen, so the slide never stutters
+    if (!(lastExport && lastExport.key === exportKey())) {
+      sheetState("busy", 0);
+      clearTimeout(back._prep);
+      back._prep = setTimeout(() => { if (!back.hidden && back.classList.contains("on")) prepareFile(); }, REDUCED ? 0 : 400);
+      return;
+    }
   }
   prepareFile();
 }
