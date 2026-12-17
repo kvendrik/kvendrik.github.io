@@ -1648,3 +1648,13 @@ restore().then(() => {
   render();
   setTimeout(() => { for (const p of S.photos) if (wantsSharp(p)) sharpen(p); }, 1200); // zoomed ones sharpen once things settle
 }).finally(() => { if (!H.cur) resetHistory(); document.body.classList.remove("booting"); });
+
+/* Offline: sw.js keeps the app on the device. Each time it opens online the worker is asked to
+   refresh what it keeps, so the next flight has this version. */
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  addEventListener("load", () => {
+    navigator.serviceWorker.register("/collage/sw.js", { scope: "/collage/" }).then(() => navigator.serviceWorker.ready).then((reg) => {
+      if (navigator.onLine && reg.active) reg.active.postMessage("warm");
+    }).catch(() => {});
+  });
+}
