@@ -3,9 +3,9 @@
    so the collage survives Safari unloading the tab. */
 import { buildLayout, place, stepCounts, addRow, removeRow } from "./layout.mjs?v=4";
 import * as BW from "./bw.mjs?v=1";
-import { mountCaption, drawCaption, chinOf, bandOf, handReady, newSeed } from "./caption.mjs?v=1";
+import { mountCaption, drawCaption, chinOf, bandOf, handReady, newSeed } from "./caption.mjs?v=2";
 import { createEditor, decode as decodeTree, encode as encodeTree } from "./layout-edit.mjs?v=4";
-import * as Library from "./library.mjs?v=3";
+import * as Library from "./library.mjs?v=4";
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -131,9 +131,9 @@ function placeToast() {
   const t = $("#toast"), top = $("#panel").getBoundingClientRect().top; // top is 0 when there's no panel (an empty collage)
   if (SHEET.matches) { Object.assign(t.style, { bottom: top ? `${Math.round(innerHeight - top + 12)}px` : "", left: "", maxWidth: "" }); return; }
   // beside a sidebar the hint sits over the collage, never over the controls
-  const r = $("#stageWrap").getBoundingClientRect();
-  if (!r.width || !$("#panel").getBoundingClientRect().width) { Object.assign(t.style, { left: "", bottom: "", maxWidth: "" }); return; }
-  Object.assign(t.style, { left: `${Math.round(r.left + r.width / 2)}px`, bottom: `${Math.round(innerHeight - r.bottom + 16)}px`, maxWidth: `${Math.round(Math.min(340, r.width - 32))}px` });
+  const r = $("#stageWrap").getBoundingClientRect(), st = $("#stage").getBoundingClientRect();
+  if (!r.width || !st.width || inLibrary() || !$("#panel").getBoundingClientRect().width) { Object.assign(t.style, { left: "", bottom: "", maxWidth: "" }); return; }
+  Object.assign(t.style, { left: `${Math.round(st.left + st.width / 2)}px`, bottom: `${Math.round(innerHeight - r.bottom + 16)}px`, maxWidth: `${Math.round(Math.max(240, Math.min(340, st.width - 24)))}px` });
 }
 function toast(msg, ms = 2600, action = null) {
   const t = $("#toast");
@@ -564,7 +564,7 @@ function renderControls() {
   if (i >= 0) $("#fitBtn").disabled = isFit(S.photos[i].crop); // only once the photo is zoomed or moved
   setSeg($("#tabs"), S.tab);
   syncSliders();
-  if (!S.adjust || !S.selected) dismissHint("compare");
+  checkTip();
   const cv = $("#captionVal");
   cv.classList.toggle("empty", !S.caption.text);
   fitCap();
@@ -863,7 +863,7 @@ async function addFiles(list) {
     S.photos.push(...added);
     resetStructure();
     haptic();
-    if (S.photos.length > 1) COARSE ? once("collage.hint.hold", "Tap a photo to edit it. Hold one, then drag it onto another to swap.") : once("collage.hint.swap", "Click a photo to edit it. Drag one onto another to swap.");
+    if (S.photos.length > 1) COARSE ? once("collage.hint.hold", "Tap a photo to edit it. Hold and drag to swap.") : once("collage.hint.swap", "Click a photo to edit it. Drag onto another to swap.");
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   }
   render();
@@ -1338,21 +1338,70 @@ function bindGestures() {
   }
 }
 
-/* Hints show once each, the first time they'd help. */
-let hintUp = null, hintTimer = 0;
+/* Tips: each shows once, the first time it would help, as a small note out of the way of what it's
+   about, and only while it still applies: it goes as soon as its moment passes, or at the next touch.
+   A tip whose moment passes before it shows (or that another tip replaces first) still counts as
+   unseen, so it can come later when it helps. */
+const inLibrary = () => document.body.classList.contains("in-library");
+const TIP_WHEN = {
+  "collage.hint.hold": () => S.photos.length > 1 && !S.selected && !app.inert,
+  "collage.hint.swap": () => S.photos.length > 1 && !S.selected && !app.inert,
+  "collage.hint": () => !!S.selected && !app.inert,
+  "collage.hint.lines": () => SHEET.matches && S.tab === "layout" && !S.selected && S.photos.length > 1 && !app.inert,
+  "collage.hint.compare": () => S.adjust && !!S.selected && !app.inert,
+  "collage.hint.libhold": () => inLibrary() && !$$(".sheet-back.on").length,
+};
+let tipUp = null, tipTimer = 0, tipWatch = 0;
 function once(key, msg) {
-  try { if (localStorage.getItem(key)) return; localStorage.setItem(key, "1"); } catch { return; }
-  clearTimeout(hintTimer);
-  hintUp = { key, msg, waiting: true };
-  hintTimer = setTimeout(() => { toast(msg, 3600); hintUp = { key, msg }; }, 400);
+  try { if (localStorage.getItem(key)) return; } catch { return; }
+  dropTip();
+  try { localStorage.setItem(key, "1"); } catch { return; }
+  const when = TIP_WHEN[key] || (() => true);
+  tipUp = { key, when, waiting: true, until: 0 };
+  tipTimer = setTimeout(() => {
+    if (!when()) return dropTip();
+    Object.assign(tipUp, { waiting: false, at: Date.now(), until: Date.now() + 5000 });
+    const t = $("#tip");
+    t.textContent = msg;
+    placeTip();
+    t.classList.add("on");
+  }, 400);
+  tipWatch = setInterval(checkTip, 200);
 }
-function dismissHint(name) {
-  const key = `collage.hint.${name}`;
-  if (hintUp?.key === key && hintUp.waiting) { clearTimeout(hintTimer); try { localStorage.removeItem(key); } catch {} } // not shown yet: it can still come when it helps
-  else if (hintUp?.key === key && $("#toast").textContent === hintUp.msg) { clearTimeout(toastTimer); $("#toast").classList.remove("on"); }
-  if (hintUp?.key === key) hintUp = null;
+function dropTip() {
+  if (!tipUp) return;
+  clearTimeout(tipTimer); clearInterval(tipWatch);
+  if (tipUp.waiting) { try { localStorage.removeItem(tipUp.key); } catch {} }
+  $("#tip").classList.remove("on");
+  tipUp = null;
 }
-const hint = () => once("collage.hint", COARSE ? "Pinch or double-tap to zoom. Drag to move it in its frame." : "Scroll to zoom. Drag to move it in its frame.");
+function checkTip() {
+  if (!tipUp) return;
+  if (!tipUp.when() || (!tipUp.waiting && Date.now() > tipUp.until)) dropTip();
+  else if (!tipUp.waiting) placeTip();
+}
+function dismissHint(name) { if (tipUp?.key === `collage.hint.${name}`) dropTip(); }
+// a phone: in the row of the ‹ button, above the collage; the library: at the bottom; beside a sidebar:
+// over the top of the collage. Never wider than the collage.
+function placeTip() {
+  const t = $("#tip"), st = $("#stage").getBoundingClientRect();
+  let left = innerWidth / 2, top, max = Math.min(320, innerWidth - 32);
+  t.classList.toggle("low", inLibrary());
+  if (inLibrary()) top = NaN;
+  else if (SHEET.matches) {
+    const b = $("#libBtn").getBoundingClientRect();
+    max = Math.min(max, innerWidth - 2 * ((b.width ? b.right : 8) + 8));
+    t.style.maxWidth = `${Math.round(max)}px`;
+    top = b.height ? b.top + b.height / 2 - t.offsetHeight / 2 : 8;
+  } else {
+    left = st.left + st.width / 2;
+    max = Math.min(max, st.width - 24);
+    top = st.top + 12;
+  }
+  Object.assign(t.style, { left: `${Math.round(left)}px`, top: isNaN(top) ? "" : `${Math.round(Math.max(4, top))}px`, maxWidth: `${Math.round(max)}px` });
+}
+document.addEventListener("pointerdown", () => { if (tipUp && !tipUp.waiting && Date.now() - tipUp.at > 300) dropTip(); }, true);
+const hint = () => once("collage.hint", COARSE ? "Pinch or double-tap to zoom. Drag to reposition." : "Scroll to zoom. Drag to reposition.");
 
 /* ---------- export ---------- */
 /* Draw a photo into a cell with its crop. Big downscales in one step alias, so the photo is halved
@@ -1401,7 +1450,7 @@ function exportSize() {
   return [W, H];
 }
 const exportKey = () => JSON.stringify([solve() && cache.key, S.tree && S.tree.t, S.photos.map((p) => [p.id, p.crop]), S.frame, S.gutter, S.paper, BW.exportKeyPart(), exportSize(), capSig(S.caption)]);
-const capSpec = () => ({ text: S.caption.text, seed: S.caption.seed, paper: S.paper, frame: S.frame, ratio: ratio(), photos: S.photos.length });
+const capSpec = () => ({ text: S.caption.text, seed: S.caption.seed, paper: S.paper, frame: S.frame, ratio: ratio(), photos: S.photos.length, bw: BW.isBW() }); // bw: emoji go grey too
 function cellRects(W, H) {
   return cellsAt(W, H)
     .map((c) => ({ i: c.i, x0: Math.round(c.x), y0: Math.round(c.y), x1: Math.round(c.x + c.w), y1: Math.round(c.y + c.h) }))
@@ -1632,6 +1681,7 @@ function showBack(back) {
   clearTimeout(back._hide);
   document.body.classList.add("pushed");
   clearTimeout(toastTimer); $("#toast").classList.remove("on");
+  checkTip();
   back.hidden = false;
   modal(back);
   requestAnimationFrame(() => requestAnimationFrame(() => back.classList.add("on")));
@@ -1827,7 +1877,7 @@ function bind() {
     haptic();
     render();
     // the grabbers on the lines appear with the pane; say once what they're for
-    if (S.tab === "layout" && S.photos.length > 1) once("collage.hint.lines", "Drag the lines between photos to resize them.");
+    if (S.tab === "layout" && S.photos.length > 1) once("collage.hint.lines", "Drag the lines to resize photos.");
     else dismissHint("lines"); // the lines are gone with the pane
   });
   bindSeg($("#modeSeg"), (v) => { S.mode = v; S.variant = 0; S.slots = null; S.tree = null; if (v !== "strips") S.counts = null; render(); });

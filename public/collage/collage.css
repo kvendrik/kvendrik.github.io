@@ -117,7 +117,8 @@ button,a,input{touch-action:manipulation}
   .toolbar .tabs button[aria-pressed="true"]{color:var(--ink)}
   .toolbar .tabs .seg-thumb{top:auto;bottom:8px;height:2px;background:none}
   .toolbar .tabs .seg-thumb::before{content:"";position:absolute;inset:0 9px;background:var(--ink)}
-  .tb-end .btn{min-height:40px;padding:8px 12px}
+  .tb-end .btn{min-height:40px;padding:8px 12px;position:relative}
+  .tb-end .btn::after{content:"";position:absolute;inset:-4px 0} /* a 44pt target round the 40pt button */
   .label.opt{display:none}
   /* carrying a photo to swap: the toolbar gets out of the way (a pan or pinch keeps it, like Photos) */
   .app.lifting .panel{opacity:0;transition-delay:.12s}
@@ -128,10 +129,9 @@ button,a,input{touch-action:manipulation}
   .slider{padding:0 var(--s-3)}
   .slider[data-words] .slider-val{font-size:18px}
   .slider[data-words] .slider-label{letter-spacing:.06em}
-  .toolbar .tool.icon{width:40px}
-  .toolbar .tabs button{padding:0 5px;font-size:11px;letter-spacing:.08em}
-  .toolbar .tabs .seg-thumb::before{inset:0 5px}
-  .tb-end .btn{padding:8px 9px;font-size:11px;letter-spacing:.08em}
+  .toolbar .tabs button{padding:0 3px;font-size:11px;letter-spacing:.08em} /* the icons keep their 44pt */
+  .toolbar .tabs .seg-thumb::before{inset:0 3px}
+  .tb-end .btn{padding:8px 7px;font-size:11px;letter-spacing:.08em}
 }
 @keyframes pane-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
@@ -322,6 +322,10 @@ button,a,input{touch-action:manipulation}
   -webkit-user-select:text;user-select:text;-webkit-touch-callout:default;pointer-events:none}
 .app.writing .caption-in{pointer-events:auto}
 .caption-in::selection{background:rgba(127,127,140,.32)}
+.cap-left{position:absolute;z-index:3;font:700 10px/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;opacity:.5;pointer-events:none;white-space:nowrap}
+.cap-left.full{opacity:.85}
+.cap-left.bump{animation:cap-bump .32s var(--ease)}
+@keyframes cap-bump{30%{transform:translateX(-3px)}65%{transform:translateX(3px)}}
 .stage-wrap{transition:transform .42s var(--ease-drawer)}
 @keyframes chin-in{from{opacity:0}to{opacity:1}}
 
@@ -436,6 +440,13 @@ body.lib-up .app{visibility:hidden}
   background:var(--ink);color:var(--paper);font:700 11px/16px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;opacity:0;pointer-events:none;text-align:center;
   transition:opacity .2s var(--ease),transform .38s var(--ease-drawer)}
 .toast.on{opacity:1;transform:translate(-50%,0)}
+/* a tip: one small note, out of the way of what it's about (placed by placeTip) */
+.tip{position:fixed;left:50%;top:0;z-index:79;transform:translate(-50%,-4px);width:max-content;max-width:min(320px,calc(100% - 32px));box-sizing:border-box;padding:6px 12px;
+  background:rgba(38,36,31,.9);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);color:var(--ink);border:1px solid rgba(242,238,229,.14);box-shadow:0 6px 20px rgba(0,0,0,.35);
+  font:500 13px/16px var(--f-body);font-variation-settings:"ROND" 0;text-align:center;text-wrap:balance;opacity:0;pointer-events:none;-webkit-user-select:none;user-select:none;
+  transition:opacity .2s var(--ease),transform .3s var(--ease-drawer)}
+.tip.on{opacity:1;transform:translate(-50%,0)}
+.tip.low{top:auto;bottom:calc(var(--s-6) + var(--sab))}
 .toast.act{display:flex;align-items:center;gap:var(--s-4);padding:4px 4px 4px 14px;white-space:nowrap}
 .toast.act.on{pointer-events:auto}
 .toast-act{all:unset;position:relative;cursor:pointer;padding:8px 12px;border:2px solid var(--paper);font:inherit;letter-spacing:inherit;text-transform:inherit}

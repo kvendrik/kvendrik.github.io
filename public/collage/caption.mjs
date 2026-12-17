@@ -116,6 +116,31 @@ function lineGeom(W, H, spec, lay) {
   return { em, cx, cy, tilt, p1, p2, left: cx - (lay.width * em) / 2, f };
 }
 
+/* Emoji keep their colour unless the look is black and white: then they're drawn through a grey copy
+   (made once per glyph and size), since a canvas filter isn't everywhere yet. */
+const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u;
+const greys = new Map();
+function greyGlyph(g, px) {
+  const key = `${g}\u0000${px}`;
+  let c = greys.get(key);
+  if (c) return c;
+  c = document.createElement("canvas");
+  const x = c.getContext("2d", { willReadFrequently: true }), font = `${px}px "${FAMILY}", sans-serif`;
+  x.font = font;
+  const pad = Math.ceil(px * 0.3);
+  c.width = Math.max(1, Math.ceil(x.measureText(g).width) + 2 * pad);
+  c.height = Math.ceil(px * 1.4) + 2 * pad;
+  c.base = pad + Math.round(px * 1.1); c.pad = pad;
+  x.font = font; x.textBaseline = "alphabetic";
+  x.fillText(g, pad, c.base);
+  const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+  for (let i = 0; i < p.length; i += 4) p[i] = p[i + 1] = p[i + 2] = Math.round(0.2126 * p[i] + 0.7152 * p[i + 1] + 0.0722 * p[i + 2]);
+  x.putImageData(d, 0, 0);
+  if (greys.size > 96) greys.clear();
+  greys.set(key, c);
+  return c;
+}
+
 /* Draw the caption into ctx, whose user space is the collage at W × H. */
 export function drawCaption(ctx, W, H, spec, { alpha = 1 } = {}) {
   if (!spec.text || !fontOK) return;
@@ -141,8 +166,12 @@ export function drawCaption(ctx, W, H, spec, { alpha = 1 } = {}) {
     ctx.save();
     ctx.translate(G.left + xe * em, G.cy + (dy + wander) * em);
     ctx.rotate(rot); ctx.scale(sc, sc);
-    ctx.fillText(o.g, 0, 0);
-    if (press > 0.001 && o.g.length === 1) { ctx.lineWidth = press * em; ctx.strokeText(o.g, 0, 0); } // pen pressure (not on emoji)
+    if (spec.bw && EMOJI.test(o.g)) {
+      const t = ctx.getTransform(), k = Math.max(0.05, Math.hypot(t.a, t.b)), px = Math.max(4, Math.min(1024, Math.round(em * k)));
+      const c = greyGlyph(o.g, px), u = em / px; // canvas pixels → the collage's units
+      ctx.drawImage(c, -c.pad * u, -c.base * u, c.width * u, c.height * u);
+    } else ctx.fillText(o.g, 0, 0);
+    if (press > 0.001 && o.g.length === 1 && !EMOJI.test(o.g)) { ctx.lineWidth = press * em; ctx.strokeText(o.g, 0, 0); } // pen pressure (not on emoji)
     ctx.restore();
   }
   ctx.restore();
@@ -164,7 +193,12 @@ export function mountCaption(o) {
   input.setAttribute("autocapitalize", "sentences");
   input.setAttribute("aria-label", "Caption");
   input.tabIndex = -1;
-  stage.append(chin, input);
+  // near the end of the room, how much is left (in the chin's corner, under the writing)
+  const left = document.createElement("span");
+  left.className = "cap-left";
+  left.hidden = true;
+  left.setAttribute("aria-live", "polite");
+  stage.append(chin, input, left);
 
   let writing = false, draft = "", before = "", frame = 0, lifted = false, liftTimer = 0, settleTimer = 0;
   const spec = () => { const s = o.spec(); return writing ? { ...s, text: draft } : s; };
@@ -207,6 +241,18 @@ export function mountCaption(o) {
       transform: `rotate(${G.tilt.toFixed(5)}rad) scale(${sc.toFixed(4)})`,
       caretColor: inkOf(s.paper),
     });
+    // the count of what's left: in the paper below the line's right end
+    const room = MAX_LEN - (writing ? draft.length : 0);
+    left.hidden = !writing || room > 10;
+    if (!left.hidden) {
+      const sm = Math.min(W, H);
+      left.textContent = room > 0 ? `${room} left` : "Full";
+      left.classList.toggle("full", room <= 0);
+      Object.assign(left.style, {
+        right: `${(((G.f + PAD * sm) / W) * 100).toFixed(3)}%`, bottom: `${(((G.f + 0.022 * sm) / H) * 100).toFixed(3)}%`,
+        fontSize: `${Math.max(9, 0.03 * sm * k).toFixed(1)}px`, color: inkOf(s.paper),
+      });
+    }
     if (writing) lift();
   }
   const repaint = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(paint); };
@@ -227,6 +273,7 @@ export function mountCaption(o) {
     if (!writing) return;
     writing = false;
     app.classList.remove("writing");
+    left.hidden = true;
     clearTimeout(liftTimer);
     guess = 0;
     unlift();
@@ -245,6 +292,12 @@ export function mountCaption(o) {
   }
   input.addEventListener("focus", start);
   input.addEventListener("blur", finish);
+  // typing into a full line: say so, rather than doing nothing
+  input.addEventListener("beforeinput", (e) => {
+    if (!/^insert/.test(e.inputType) || input.value.length < MAX_LEN || input.selectionStart !== input.selectionEnd) return;
+    o.haptic();
+    left.classList.remove("bump"); void left.offsetWidth; left.classList.add("bump");
+  });
   input.addEventListener("input", () => {
     draft = input.value.replace(/[\r\n]+/g, " ");
     repaint();

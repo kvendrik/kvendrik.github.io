@@ -62,7 +62,7 @@ function lsSet(k, v) {
 
 const recs = new Map(); // id → { id, created, updated, seen, n, caption, format, paper, sig, cover (Blob), state }
 let cur = ""; // the open collage
-let pending = null; // a deleted collage Undo can still bring back: { rec, timer }
+let pending = null; // a deleted collage Undo can still bring back: { rec, timer, until }
 const newId = () => `c${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36).padStart(2, "0")}`;
 const blank = (id) => ({ id, created: Date.now(), updated: Date.now(), seen: Date.now(), n: 0, caption: "", format: "3:4", paper: "black", sig: null, cover: null, state: null });
 
@@ -270,6 +270,7 @@ async function settled(ms = 1500) {
 }
 function setOpen(on) {
   open = on;
+  if (!on) A?.dismissHint?.("libhold");
   appEl.inert = on;
   document.body.classList.toggle("in-library", on);
 }
@@ -429,9 +430,18 @@ async function hide(f) {
   }
   stage.style.visibility = "";
 }
+// A tap while the library is still opening waits for it rather than being lost (one tap at a time).
+let queued = false;
+async function afterOpening() {
+  if (!busy) return true;
+  if (queued || !open) return false;
+  queued = true;
+  try { for (let i = 0; busy && i < 75; i++) await wait(40); } finally { queued = false; }
+  return !busy && open;
+}
 /* Open a collage: from its tile in the library, or (agents) by id. */
 export async function openCollage(id, { from } = {}) {
-  if (busy || !A || !recs.has(id) || (id !== cur && importing())) return false;
+  if (!A || !recs.has(id) || (id !== cur && importing()) || !(await afterOpening())) return false;
   A.dismissHint?.("libhold");
   busy = true;
   try {
@@ -453,7 +463,7 @@ export async function openCollage(id, { from } = {}) {
 /* A new collage. The open one is kept in the library. From the export sheet its preview files itself
    into the library button on the way. */
 export async function fresh({ from } = {}) {
-  if (busy || !A || importing()) return;
+  if (!A || importing() || !(await afterOpening())) return;
   busy = true;
   try {
     A.flush();
@@ -491,7 +501,7 @@ async function confirmDelete(id) {
   });
   const tiles = () => [...grid.querySelectorAll(".tile")], at = tiles().findIndex((t) => t.dataset.id === id);
   if (yes) await remove(id);
-  else if (pending) A.toast("Deleted.", 5000, { label: "Undo", run: () => undoDelete() }); // the sheet took the Undo away; give it back
+  else if (pending && pending.until - Date.now() > 1200) A.toast("Deleted.", pending.until - Date.now(), { label: "Undo", run: () => undoDelete() }); // the sheet took the Undo away; give it back for as long as it still works
   if (!COARSE && open) requestAnimationFrame(() => {
     const all = tiles();
     (all.find((t) => t.dataset.id === id) || all[Math.min(Math.max(at, 0), all.length - 1)] || $("#libNew"))?.focus({ preventScroll: true });
@@ -510,7 +520,7 @@ async function remove(id, { toast = true } = {}) {
       r.state = working(A.info().order);
     }
     recs.delete(id);
-    pending = { rec: r, timer: setTimeout(purge, 8000) }; // before the reload below, whose sweep leaves its photos alone
+    pending = { rec: r, timer: setTimeout(purge, 8000), until: Date.now() + 8000 }; // before the reload below, whose sweep leaves its photos alone
     await dropRec(id);
     if (mine) { await startNew(); await A.reopen(); } // and a blank one takes its place
     renderGrid();
