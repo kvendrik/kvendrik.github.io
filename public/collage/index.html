@@ -45,16 +45,12 @@
 <meta name="twitter:image" content="https://kvendrik.com/collage/og.png">
 <link rel="preload" href="/bodega/fonts/InstrumentSerif-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/bodega/fonts/SpaceMono-Bold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/collage/collage.css?v=8">
+<link rel="stylesheet" href="/collage/collage.css?v=9">
 </head>
 <body class="booting">
 <div class="app is-empty" id="app">
-  <header class="bar">
-    <h1 class="mast"><a href="/collage/">Collage</a></h1>
-    <p class="issue" id="issue" aria-live="polite"></p>
-    <button class="tool icon" type="button" id="headAdd" aria-label="Add photos">+</button>
-    <button class="btn" type="button" id="exportBtn" disabled>Export</button>
-  </header>
+  <h1 class="sr">Collage</h1>
+  <p class="sr" id="issue" aria-live="polite"></p>
 
   <main class="stage-wrap" id="stageWrap">
     <div class="progress" id="progress" aria-hidden="true"></div>
@@ -63,6 +59,7 @@
         <p class="empty-title">Drop your photos.</p>
         <button class="btn" type="button" id="emptyAdd">Add photos</button>
         <p class="empty-note" id="emptyNote">Or paste them. Nothing leaves your device.</p>
+        <button class="linkbtn" type="button" id="emptyUndo" hidden>Undo</button>
       </div>
     </div>
   </main>
@@ -110,7 +107,7 @@
             <span class="slider-label">Frame</span>
             <span class="slider-val"><input id="frameIn" inputmode="decimal" autocomplete="off" aria-label="Frame, percent of width"><span class="suf">%</span></span>
           </div>
-          <div class="slider" data-key="gutter" data-min="0" data-max="4" data-step="0.05">
+          <div class="slider" data-key="gutter" data-min="0" data-max="8" data-step="0.05">
             <div class="slider-fill"></div><div class="slider-grip"></div>
             <span class="slider-label">Gutter</span>
             <span class="slider-val"><input id="gutterIn" inputmode="decimal" autocomplete="off" aria-label="Gutter, percent of width"><span class="suf">%</span></span>
@@ -136,18 +133,28 @@
       </section>
     </div>
 
-    <div class="selbar" id="selbar" hidden>
-      <button class="tool" type="button" id="replaceBtn">Replace</button>
-      <button class="tool" type="button" id="removeBtn">Remove</button>
-      <span class="grow"></span>
-      <button class="tool" type="button" id="fitBtn" title="Show the whole photo again" hidden>Fit</button>
-      <button class="btn" type="button" id="doneBtn">Done</button>
-    </div>
-
-    <div class="seg tabs" id="tabs" aria-label="Controls">
-      <button type="button" data-v="layout">Layout</button>
-      <button type="button" data-v="style">Style</button>
-    </div>
+    <nav class="toolbar" id="toolbar" aria-label="Tools">
+      <button class="tool icon" type="button" id="undoBtn" aria-label="Undo" title="Undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15 4 10l5-5M4 10h10.5a5.5 5.5 0 0 1 0 11H10"/></svg></button>
+      <button class="tool icon" type="button" id="redoBtn" aria-label="Redo" title="Redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 15 5-5-5-5M20 10H9.5a5.5 5.5 0 0 0 0 11H14"/></svg></button>
+      <div class="tb-mid">
+        <div class="tb-set" id="mainSet">
+          <button class="tool icon" type="button" id="headAdd" aria-label="Add photos" title="Add photos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button>
+          <div class="seg tabs" id="tabs" aria-label="Controls">
+            <button type="button" data-v="layout">Layout</button>
+            <button type="button" data-v="style">Style</button>
+          </div>
+        </div>
+        <div class="tb-set off" id="selbar" inert>
+          <button class="tool icon" type="button" id="replaceBtn" aria-label="Replace photo" title="Replace photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5h3M21 16v3h-3M3 5l4.5 4.5M21 19l-4.5-4.5M10 4h10v10M4 10v10h10"/></svg></button>
+          <button class="tool icon" type="button" id="fitBtn" aria-label="Fit" title="Show the whole photo again" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/></svg></button>
+          <button class="tool icon" type="button" id="removeBtn" aria-label="Remove photo" title="Remove photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
+        </div>
+      </div>
+      <div class="tb-end">
+        <button class="btn" type="button" id="exportBtn" disabled>Export</button>
+        <button class="btn off" type="button" id="doneBtn" inert>Done</button>
+      </div>
+    </nav>
   </aside>
 </div>
 
@@ -192,6 +199,6 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="fileIn" accept="image/*" multiple hidden>
 <input type="file" id="replaceIn" accept="image/*" hidden>
-<script type="module" src="/collage/app.mjs?v=8"></script>
+<script type="module" src="/collage/app.mjs?v=9"></script>
 </body>
 </html>

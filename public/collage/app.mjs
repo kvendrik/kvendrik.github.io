@@ -25,11 +25,15 @@ const S = {
 };
 let uid = 0;
 
-/* Settings live in the URL so a look can be shared or bookmarked. Photos never do. */
+/* Settings live in the URL so a look can be shared or bookmarked. Photos never do. They're also
+   saved on every change, at once; the address bar follows a moment later (not every frame of a
+   slider). A refresh in that moment reloads the address bar's older settings, so an address this
+   app wrote itself never overrides the saved ones; a link someone shares still does. */
 function readURL() {
-  let saved = "";
-  try { saved = localStorage.getItem("collage.settings") || ""; } catch {}
-  const q = new URLSearchParams(location.search || saved);
+  let saved = "", mine = [];
+  try { saved = localStorage.getItem("collage.settings") || ""; mine = JSON.parse(localStorage.getItem("collage.urls") || "[]"); } catch {}
+  const own = location.search === "" || mine.includes(location.search) || location.search === `?${saved}`;
+  const q = new URLSearchParams(own && saved ? saved : location.search);
   const pick = (k, ok) => (q.has(k) && ok(q.get(k)) ? q.get(k) : null);
   const mode = pick("layout", (v) => ["auto", "strips", "mosaic"].includes(v));
   if (mode) S.mode = mode;
@@ -37,17 +41,16 @@ function readURL() {
   if (fmt) S.format = fmt.replace("x", ":");
   const num = (k, lo, hi) => { const v = parseFloat(q.get(k)); return Number.isFinite(v) ? clamp(v, lo, hi) : null; };
   S.frame = num("frame", 0, 5) ?? S.frame;
-  S.gutter = num("gutter", 0, 4) ?? S.gutter;
+  S.gutter = num("gutter", 0, 8) ?? S.gutter;
   const paper = pick("paper", (v) => PAPERS[v]); if (paper) S.paper = paper;
   const look = pick("look", (v) => ["original", "noir"].includes(v)); if (look) S.look = look;
   const size = pick("size", (v) => /^\d+$/.test(v)); if (size) S.size = [1080, 2160, 4320, 8640].reduce((a, b) => (Math.abs(b - size) < Math.abs(a - size) ? b : a));
   const rows = pick("rows", (v) => /^\d+(-\d+)*$/.test(v)); if (rows) S.counts = rows.split("-").map(Number);
   S.variant = Math.max(0, parseInt(q.get("v") || "0", 10) || 0);
+  ownURL(location.search); // a shared link, once opened, is this collage's own
 }
 let urlTimer = 0;
-function writeURL() { clearTimeout(urlTimer); urlTimer = setTimeout(writeURLNow, 250); }
-function writeURLNow() {
-  clearTimeout(urlTimer);
+function settingsQuery() {
   const q = new URLSearchParams();
   q.set("layout", S.mode);
   if (S.mode === "strips" && S.counts) q.set("rows", S.counts.join("-"));
@@ -58,9 +61,27 @@ function writeURLNow() {
   q.set("paper", S.paper);
   q.set("look", S.look);
   q.set("size", S.size);
-  const url = `${location.pathname}?${q}`;
+  return String(q);
+}
+function writeURL() {
+  try { localStorage.setItem("collage.settings", settingsQuery()); } catch {}
+  clearTimeout(urlTimer); urlTimer = setTimeout(writeURLNow, 250);
+}
+function writeURLNow() {
+  clearTimeout(urlTimer);
+  const q = settingsQuery(), url = `${location.pathname}?${q}`;
   if (url !== location.pathname + location.search) try { history.replaceState(null, "", url); } catch {}
-  try { localStorage.setItem("collage.settings", String(q)); } catch {}
+  try { localStorage.setItem("collage.settings", q); } catch {}
+  ownURL(`?${q}`);
+}
+// the addresses this collage has written lately: a refresh may reload any of them
+function ownURL(search) {
+  if (!search) return;
+  try {
+    const list = JSON.parse(localStorage.getItem("collage.urls") || "[]").filter((u) => u !== search);
+    list.push(search);
+    localStorage.setItem("collage.urls", JSON.stringify(list.slice(-50)));
+  } catch {}
 }
 
 /* ---------- haptics (from /investing): Vibration API on Android, a hidden switch on iOS 18+ ---------- */
@@ -88,6 +109,11 @@ const haptic = (() => {
 const inBody = (e) => e.target instanceof Node && document.body.contains(e.target);
 
 let toastTimer;
+// On a phone the toast sits just above the bottom panel, never over the tab bar, the selection bar
+// or an open pane, and it follows the panel as a pane opens or closes under it.
+function placeToast() {
+  $("#toast").style.bottom = SHEET.matches ? `${Math.round(innerHeight - $("#panel").getBoundingClientRect().top + 12)}px` : "";
+}
 function toast(msg, ms = 2600, action = null) {
   const t = $("#toast");
   t.textContent = msg;
@@ -98,8 +124,7 @@ function toast(msg, ms = 2600, action = null) {
     t.append(b);
   }
   t.classList.toggle("act", !!action);
-  // on a phone it sits just above the bottom panel, never over the tab bar or the selection bar
-  t.style.bottom = SHEET.matches ? `${Math.round(innerHeight - $("#panel").getBoundingClientRect().top + 12)}px` : "";
+  placeToast();
   t.classList.add("on");
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("on"), ms);
 }
@@ -127,6 +152,7 @@ const DB = (() => {
     get: (store, key) => safe(run(store, "readonly", (s) => s.get(key))),
     del: (store, key) => safe(run(store, "readwrite", (s) => s.delete(key))),
     clear: (store) => safe(run(store, "readwrite", (s) => s.clear())),
+    keys: (store) => safe(run(store, "readonly", (s) => s.getAllKeys())),
   };
 })();
 const record = (p) => ({ id: p.id, blob: p.blob, small: p.small, thumb: p.thumb, a: p.a, name: p.name, crop: p.crop || null });
@@ -138,24 +164,155 @@ function saveOrder() {
   DB.put("meta", "order", order);
 }
 async function restore() {
-  const order = await DB.get("meta", "order");
-  if (!order) return;
+  const order = (await DB.get("meta", "order")) || "";
   const ids = order.split(",").filter(Boolean);
-  const recs = await Promise.all(ids.map((id) => DB.get("photos", id)));
-  for (const r of recs) {
-    if (!r || !r.small) continue;
-    const url = URL.createObjectURL(r.small);
-    S.photos.push({ ...r, url, turl: url });
-    uid = Math.max(uid, parseInt(r.id.slice(1), 10) || 0);
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem("collage.history") || "null"); } catch {}
+  const want = new Set(ids);
+  if (saved) for (const d of [...saved.past, ...saved.future, saved.cur]) if (d) for (const id of d.ids) want.add(id);
+  const byId = new Map();
+  await Promise.all([...want].map(async (id) => {
+    const r = await DB.get("photos", id);
+    if (r && r.small) byId.set(id, { ...r, url: null, turl: null });
+  }));
+  for (const id of ids) {
+    const p = byId.get(id);
+    if (!p) continue;
+    p.url = p.turl = URL.createObjectURL(p.small);
+    S.photos.push(p);
   }
+  // ids keep counting from the highest one stored, so a new photo never takes an old step's id
+  const keys = (await DB.keys("photos")) || [];
+  for (const k of keys) uid = Math.max(uid, parseInt(String(k).slice(1), 10) || 0);
   savedOrder = order;
   if (S.photos.length && S.counts && S.counts.reduce((s, c) => s + c, 0) !== S.photos.length) S.counts = null;
+  initHistory(saved, byId);
+  // anything stored that neither the collage nor a step needs any more
+  const live = new Set(S.photos.map((p) => p.id));
+  for (const d of [...H.past, ...H.future]) for (const p of d.photos) live.add(p.id);
+  for (const k of keys) if (!live.has(k)) DB.del("photos", k);
 }
 const forget = (p) => {
   const { url, turl, hi } = p;
+  p.url = p.turl = null;
   if (hi) { p.hi = null; const i = sharp.indexOf(p); if (i >= 0) sharp.splice(i, 1); }
   setTimeout(() => { URL.revokeObjectURL(url); if (turl !== url) URL.revokeObjectURL(turl); if (hi) URL.revokeObjectURL(hi); }, 1000);
 };
+
+/* ---------- undo and redo ----------
+   The document is the photos (in order, with their crops) and the layout and style settings. After
+   every change it settles for a moment, then becomes one step, so a slider drag or a pan is one
+   Undo, not fifty; it never settles while a finger or a slider is still moving. Photos that leave
+   the collage stay in memory while a step can still bring them back. Like any app, history lasts
+   until the page is closed. */
+const HISTORY = 80;
+const H = { past: [], future: [], cur: null, timer: 0 };
+const docNow = () => ({
+  photos: S.photos.slice(), crops: S.photos.map((p) => (p.crop ? { ...p.crop } : null)),
+  mode: S.mode, counts: S.counts ? S.counts.slice() : null, variant: S.variant,
+  format: S.format, frame: S.frame, gutter: S.gutter, paper: S.paper, look: S.look,
+});
+const docSig = (d) => JSON.stringify([d.photos.map((p) => p.id), d.crops, d.mode, d.counts, d.variant, d.format, d.frame, d.gutter, d.paper, d.look]);
+const docRef = (d) => ({ ...d, photos: undefined, ids: d.photos.map((p) => p.id) });
+function saveHistory() {
+  if (!H.cur) return;
+  const data = JSON.stringify({ past: H.past.map(docRef), future: H.future.map(docRef), cur: docRef(H.cur) });
+  try { localStorage.setItem("collage.history", data); }
+  catch { // out of room: keep the newest half
+    try { localStorage.setItem("collage.history", JSON.stringify({ past: H.past.slice(-20).map(docRef), future: [], cur: docRef(H.cur) })); } catch {}
+  }
+}
+/* After a reload: the saved steps come back, with their photos. A step whose photo is gone, and
+   everything beyond it, is dropped. If the last change happened after the history was saved, the
+   saved state becomes one more step, so that change can still be undone. */
+function initHistory(saved, byId) {
+  H.cur = docNow();
+  if (!saved || !saved.cur) { saveHistory(); renderHistory(); return; }
+  const doc = (r) => {
+    const photos = r.ids.map((id) => byId.get(id) || S.photos.find((p) => p.id === id));
+    return photos.every(Boolean) ? { ...r, ids: undefined, photos } : null;
+  };
+  const past = saved.past.map(doc), future = saved.future.map(doc);
+  const lastBad = past.lastIndexOf(null), firstBad = future.indexOf(null);
+  H.past = past.slice(lastBad + 1);
+  H.future = firstBad < 0 ? future : future.slice(0, firstBad);
+  const was = doc(saved.cur);
+  if (!was || docSig(was) !== docSig(H.cur)) { if (was) H.past.push(was); H.future = []; }
+  saveHistory();
+  renderHistory();
+}
+const unsettled = () => app.classList.contains("hands") || stage.classList.contains("live");
+function noteChange() {
+  if (!H.cur) return;
+  clearTimeout(H.timer);
+  H.timer = setTimeout(settle, 400);
+}
+function settle() {
+  clearTimeout(H.timer);
+  if (!H.cur) return;
+  if (unsettled()) { H.timer = setTimeout(settle, 250); return; }
+  const d = docNow();
+  if (docSig(d) === docSig(H.cur)) return;
+  H.past.push(H.cur);
+  H.cur = d;
+  const dropped = H.future.splice(0);
+  if (H.past.length > HISTORY) dropped.push(...H.past.splice(0, H.past.length - HISTORY));
+  dropSteps(dropped);
+  saveHistory();
+  renderHistory();
+}
+function resetHistory() {
+  clearTimeout(H.timer);
+  const old = [...H.past, ...H.future, H.cur].filter(Boolean);
+  H.past = []; H.future = []; H.cur = docNow();
+  dropSteps(old);
+  saveHistory();
+  renderHistory();
+}
+// photos only the dropped steps knew about can go now
+function dropSteps(steps) {
+  if (!steps.length) return;
+  const live = new Set(S.photos);
+  for (const d of [...H.past, ...H.future, H.cur]) if (d) for (const p of d.photos) live.add(p);
+  const gone = new Set();
+  for (const d of steps) for (const p of d.photos) if (!live.has(p) && !gone.has(p)) { gone.add(p); forget(p); DB.del("photos", p.id); }
+}
+const canUndo = () => H.cur && (H.past.length > 0 || docSig(docNow()) !== docSig(H.cur));
+const canRedo = () => H.cur && H.future.length > 0 && docSig(docNow()) === docSig(H.cur);
+function stepHistory(back) {
+  settle(); // a change still settling becomes its own step first
+  const from = back ? H.past : H.future, to = back ? H.future : H.past;
+  if (!from.length) return;
+  to.push(H.cur);
+  H.cur = from.pop();
+  apply(H.cur);
+  saveHistory();
+  haptic();
+}
+function apply(d) {
+  const before = new Set(S.photos.map((p) => p.id));
+  const sameSet = d.photos.length === S.photos.length && d.photos.every((p) => before.has(p.id));
+  d.photos.forEach((p, i) => {
+    const c = d.crops[i];
+    const changed = JSON.stringify(p.crop || null) !== JSON.stringify(c);
+    p.crop = c ? { ...c } : null;
+    if (!before.has(p.id)) {
+      if (!p.url) { p.url = p.turl = URL.createObjectURL(p.small); }
+      DB.put("photos", p.id, record(p));
+    } else if (changed) saveCrop(p);
+  });
+  S.photos = d.photos.slice();
+  Object.assign(S, { mode: d.mode, counts: d.counts ? d.counts.slice() : null, variant: d.variant, format: d.format, frame: d.frame, gutter: d.gutter, paper: d.paper, look: d.look });
+  if (!sameSet || S.photos.length === 0) S.selected = null;
+  if (!REDUCED) morph();
+  render();
+}
+function renderHistory() {
+  $("#undoBtn").disabled = !canUndo();
+  $("#redoBtn").disabled = !canRedo();
+  // with the last photo gone there's no toolbar, so the empty page offers the way back
+  $("#emptyUndo").hidden = S.photos.length > 0 || !canUndo();
+}
 
 /* Zoomed in, the 1400px working copy goes soft, so a sharper copy is made from the original in the
    background and swapped in once it's decoded, like Photos. The last few stay; older ones go. */
@@ -279,6 +436,8 @@ function render() {
   syncSheet();
   writeURL();
   saveOrder();
+  noteChange();
+  renderHistory();
 }
 
 function renderControls() {
@@ -286,8 +445,7 @@ function renderControls() {
   $("#exportBtn").disabled = n === 0;
   if (!busy) {
     const now = new Date();
-    $("#issue").innerHTML = `<span class="date">${now.toLocaleString("en", { month: "short" })} ${now.getFullYear()} · </span>` +
-      (n ? `${n} photo${n === 1 ? "" : "s"} · ` : "") + S.format;
+    $("#issue").textContent = (n ? `${n} photo${n === 1 ? "" : "s"}, ` : "") + `${S.format}`;
   }
   setSeg($("#modeSeg"), S.mode);
   setSeg($("#formatSeg"), S.format);
@@ -301,16 +459,18 @@ function renderControls() {
   rf.hidden = S.mode !== "strips" || n < 2;
   if (!rf.hidden) renderRows(res.counts || [n]);
 
+  // one toolbar: a selected photo swaps the middle and the end for that photo's tools
   const i = S.photos.findIndex((p) => p.id === S.selected);
-  const bar = $("#selbar"), wasHidden = bar.hidden;
-  bar.hidden = i < 0;
-  if (i >= 0) {
-    $("#fitBtn").hidden = isFit(S.photos[i].crop); // only once the photo is zoomed or moved
-    if (wasHidden && !REDUCED) { bar.classList.remove("enter"); void bar.offsetWidth; bar.classList.add("enter"); }
-  }
-  $("#tabs").hidden = SHEET.matches && i >= 0; // on a phone the selection bar takes the tab bar's place
+  swapSet($("#mainSet"), $("#selbar"), i >= 0);
+  swapSet($("#exportBtn"), $("#doneBtn"), i >= 0);
+  if (i >= 0) $("#fitBtn").disabled = isFit(S.photos[i].crop); // only once the photo is zoomed or moved
   setSeg($("#tabs"), S.tab);
   syncSliders();
+}
+
+function swapSet(a, b, toB) {
+  a.classList.toggle("off", toB); a.inert = toB;
+  b.classList.toggle("off", !toB); b.inert = !toB;
 }
 
 function renderRows(counts) {
@@ -583,8 +743,7 @@ async function replacePhoto(id, file) {
   const i = S.photos.findIndex((q) => q.id === id);
   if (!p || i < 0) { render(); return; }
   const [old] = S.photos.splice(i, 1, p);
-  forget(old);
-  DB.del("photos", old.id);
+  // the old photo stays stored while Undo can bring it back
   S.selected = p.id;
   S.variant = 0; // a new shape may want a different layout
   haptic();
@@ -619,34 +778,23 @@ async function filesFromDrop(dt) {
 function removePhoto(id) {
   const i = S.photos.findIndex((p) => p.id === id);
   if (i < 0) return;
-  const was = { i, counts: S.counts, variant: S.variant };
   const [p] = S.photos.splice(i, 1);
-  forget(p);
-  DB.del("photos", p.id);
+  // it stays stored while Undo can bring it back
   if (S.selected === id) S.selected = null;
   resetStructure();
   haptic(true);
   render();
-  toast("Photo removed", 4500, { label: "Undo", run: () => {
-    if (S.photos.some((q) => q.id === p.id) || S.photos.length >= MAX_PHOTOS) return;
-    p.url = p.turl = URL.createObjectURL(p.small);
-    S.photos.splice(Math.min(was.i, S.photos.length), 0, p);
-    S.counts = was.counts;
-    resetStructure(); // drops the rows if photos came or went since
-    S.variant = was.variant;
-    DB.put("photos", p.id, record(p));
-    haptic();
-    render();
-  } });
 }
 
 async function startOver() {
   if (!S.photos.length) return;
   if (!(await ask())) return;
-  for (const p of S.photos) forget(p);
+  const all = S.photos;
   S.photos = [];
   S.selected = null; S.counts = null; S.variant = 0; S.tab = null;
   DB.clear("photos"); DB.clear("meta"); savedOrder = "";
+  resetHistory(); // a new collage starts a new history
+  dropSteps([{ photos: all }]);
   render();
 }
 
@@ -1387,6 +1535,12 @@ function bind() {
   addEventListener("keydown", (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") { e.preventDefault(); exportCollage(); return; }
     if (e.target.closest("input")) return;
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && (e.key.toLowerCase() === "z" || e.key.toLowerCase() === "y")) {
+      if (asking || !$("#sheetBack").hidden) return;
+      e.preventDefault();
+      stepHistory(e.key.toLowerCase() === "z" && !e.shiftKey);
+      return;
+    }
     if ((e.key === "Delete" || e.key === "Backspace") && S.selected && !asking) { e.preventDefault(); removePhoto(S.selected); }
     if (e.key === "Escape") {
       if (asking) answer(false);
@@ -1396,7 +1550,12 @@ function bind() {
     }
   });
 
-  // the selection bar
+  // history
+  $("#undoBtn").addEventListener("click", (e) => { if (inBody(e)) stepHistory(true); });
+  $("#redoBtn").addEventListener("click", (e) => { if (inBody(e)) stepHistory(false); });
+  $("#emptyUndo").addEventListener("click", (e) => { e.stopPropagation(); if (inBody(e)) stepHistory(true); });
+
+  // the selection tools
   $("#doneBtn").addEventListener("click", (e) => { if (!inBody(e)) return; S.selected = null; haptic(); render(); });
   $("#removeBtn").addEventListener("click", (e) => { if (inBody(e) && S.selected) removePhoto(S.selected); });
   $("#fitBtn").addEventListener("click", (e) => {
@@ -1460,13 +1619,15 @@ function bind() {
   });
 
   document.addEventListener("touchstart", () => {}, { passive: true });
-  addEventListener("pagehide", writeURLNow);
+  const putAway = () => { writeURLNow(); settle(); saveHistory(); };
+  addEventListener("pagehide", putAway);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) putAway(); });
 
   // iOS: no pinch-zooming the app itself
   for (const t of ["gesturestart", "gesturechange"]) document.addEventListener(t, (e) => e.preventDefault());
 
   // Re-fit whenever the stage area changes size, including every frame while the sheet slides.
-  new ResizeObserver(() => { fitStage(); syncSliders(); }).observe(wrap);
+  new ResizeObserver(() => { fitStage(); syncSliders(); placeToast(); }).observe(wrap);
   SHEET.addEventListener("change", () => { render(); refreshSegs(); });
   addEventListener("resize", () => refreshSegs());
   if (document.fonts) document.fonts.ready.then(() => { refreshSegs(); syncSliders(); syncSheet(); });
@@ -1486,4 +1647,4 @@ restore().then(() => {
   if (!S.photos.length) return;
   render();
   setTimeout(() => { for (const p of S.photos) if (wantsSharp(p)) sharpen(p); }, 1200); // zoomed ones sharpen once things settle
-}).finally(() => document.body.classList.remove("booting"));
+}).finally(() => { if (!H.cur) resetHistory(); document.body.classList.remove("booting"); });

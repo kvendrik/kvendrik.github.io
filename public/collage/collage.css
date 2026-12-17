@@ -30,18 +30,15 @@ button,a,input{touch-action:manipulation}
 :focus:not(:focus-visible){outline:none}
 [hidden]{display:none!important}
 
-/* ---------- the frame of the app (sidebar arrangement) ---------- */
+/* ---------- the frame of the app (sidebar arrangement): no header, the collage gets the room ---------- */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
 .app{
   position:fixed;inset:0;display:grid;background:var(--paper);transform-origin:50% 0;transition:transform .42s var(--ease-drawer);
   grid-template-columns:minmax(0,1fr) 360px;
-  grid-template-rows:auto minmax(0,1fr);
-  grid-template-areas:"bar bar" "stage panel";
+  grid-template-rows:minmax(0,1fr);
+  grid-template-areas:"stage panel";
   padding:var(--sat) var(--sar) 0 var(--sal);
 }
-.bar{grid-area:bar;display:flex;align-items:center;gap:var(--s-3);padding:var(--s-4) var(--s-5);border-bottom:1px solid var(--rule)}
-.mast{margin:0 auto 0 0;font:400 36px/1 var(--f-display);letter-spacing:.07em;text-transform:uppercase;color:var(--ink)}
-.mast a{color:inherit;text-decoration:none}
-.issue{position:absolute;left:50%;transform:translateX(-50%);margin:0;font:400 var(--t-mono)/16px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);white-space:nowrap;pointer-events:none}
 
 .stage-wrap{grid-area:stage;position:relative;display:grid;place-items:center;padding:var(--s-6);min-height:0;padding-bottom:calc(var(--s-6) + var(--sab))}
 .stage{position:relative;background:#000;outline:1px solid var(--rule);transition:background-color .2s var(--ease);touch-action:none}
@@ -50,29 +47,37 @@ button,a,input{touch-action:manipulation}
 .progress{position:absolute;left:0;right:0;top:0;height:2px;background:var(--ink);transform-origin:left center;transform:scaleX(0);opacity:0;transition:transform .3s var(--ease),opacity .3s var(--ease)}
 .progress.on{opacity:1}
 
-.panel{grid-area:panel;display:flex;flex-direction:column;gap:var(--s-5);min-width:0;min-height:0;overflow:auto;border-left:1px solid var(--rule);padding:var(--s-5) var(--s-5) calc(var(--s-5) + var(--sab))}
+.panel{--pp:var(--s-5);grid-area:panel;display:flex;flex-direction:column;gap:var(--s-5);min-width:0;min-height:0;overflow:auto;border-left:1px solid var(--rule);padding:0 var(--pp) calc(var(--pp) + var(--sab));transition:opacity .25s var(--ease)}
 .sheet-body{display:flex;flex-direction:column;gap:var(--s-6)}
 .pane{display:flex;flex-direction:column;gap:var(--s-5);min-width:0}
 .pane+.pane{padding-top:var(--s-6);border-top:1px solid var(--rule)}
-.panel .tabs{display:none}
-.selbar{order:-1}
-.panel{transition:opacity .25s var(--ease)}
-.app.is-empty{grid-template-columns:minmax(0,1fr);grid-template-areas:"bar" "stage"}
+.app.is-empty{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage"}
 .app.is-empty .panel{display:none}
-.bar .tool,.bar .btn{transition:opacity .25s var(--ease),visibility .25s,transform .16s var(--ease),box-shadow .16s var(--ease)}
-.app.is-empty .bar .tool,.app.is-empty .bar .btn{opacity:0;visibility:hidden}
+
+/* ---------- the toolbar: the one place every control lives.
+   Undo and Redo on the left, never moving; the tools in the middle; the one thing to do next on
+   the right. Selecting a photo cross-fades the middle and the right to that photo's tools. ---------- */
+.toolbar{order:-1;position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:var(--s-1);min-height:64px;margin:0 calc(-1 * var(--pp));padding:var(--s-2) var(--s-4);background:var(--paper);border-bottom:1px solid var(--rule)}
+.toolbar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square;stroke-linejoin:miter}
+.toolbar .tool.icon{width:44px;flex-shrink:0}
+.toolbar>.tool,.tb-end{flex-shrink:0}
+.toolbar .tool:disabled{opacity:.28;cursor:default;transform:none}
+.tb-mid,.tb-end{display:grid}
+.tb-mid{flex:1;min-width:0;justify-items:center}
+.toolbar .tb-mid>*,.toolbar .tb-end>*{grid-area:1/1;transition:opacity .22s var(--ease),visibility .22s,transform .16s var(--ease),box-shadow .16s var(--ease)}
+.tb-set{display:flex;align-items:center;gap:var(--s-1)}
+.toolbar .tb-mid>.off,.toolbar .tb-end>.off{opacity:0;visibility:hidden;pointer-events:none;box-shadow:none}
+.tb-end{justify-items:end}
+.toolbar .tabs{display:none}
+@media (hover:hover){.toolbar .tool:hover:not(:disabled){color:var(--ink);background:color-mix(in srgb,var(--ink) 8%,transparent)}}
 
 /* ---------- sheet arrangement: phones and tablets held upright ---------- */
 @media (max-width:899px) and (orientation:portrait){
-  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"bar" "stage" "panel"}
-  .bar{padding:var(--s-2) var(--s-4);gap:var(--s-3)}
-  .mast{font-size:26px}
-  .bar .btn{min-height:40px;padding:8px 14px}
-  .bar .btn.icon{width:40px;padding:0}
-  .stage-wrap{padding:var(--s-3)}
-  .panel{overflow:visible;border-left:0;border-top:1px solid var(--rule);gap:0;padding:0 var(--s-4) calc(var(--s-3) + var(--sab))}
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"stage" "panel"}
+  .stage-wrap{padding:var(--s-4) var(--s-3) var(--s-3)}
+  .panel{overflow:visible;border-left:0;border-top:1px solid var(--rule);gap:0;padding:0 var(--s-3) var(--sab)}
   /* the pane area opens and closes by height, so the collage above shrinks and grows with it */
-  .sheet-body{display:block;height:0;overflow:hidden;margin:0 -6px 0 -4px;padding:0 6px 0 4px;transition:height .42s var(--ease-drawer)}
+  .sheet-body{display:block;height:0;overflow:hidden;margin:0 -6px 0 -4px;padding:0 calc(6px + var(--s-1)) 0 calc(4px + var(--s-1));transition:height .42s var(--ease-drawer)}
   .pane{display:none;padding:14px 0 var(--s-4);gap:var(--s-4)}
   .sheet-body.capped{overflow-y:auto;overscroll-behavior:contain}
   .pair{flex-wrap:nowrap;justify-content:space-between;gap:var(--s-3)}
@@ -82,21 +87,25 @@ button,a,input{touch-action:manipulation}
   .pane+.pane{padding-top:var(--s-4);border-top:0}
   .pane.on{display:flex}
   .pane.on.enter{animation:pane-in .42s var(--ease-drawer) both}
-  /* the toolbar: two words, the open one underlined; no frame */
-  .panel .tabs{display:flex;justify-content:center;gap:var(--s-7);width:100%;height:44px;margin-top:var(--s-2);padding:0;border:0;background:none;box-shadow:none}
-  .panel .tabs button{display:flex;align-items:center;padding:0 1px;font-size:12px;letter-spacing:.12em;color:var(--muted)}
-  .panel .tabs button::after{inset:0 calc(-1 * var(--s-5))}
-  .panel .tabs button[aria-pressed="true"]{color:var(--ink)}
-  .panel .tabs .seg-thumb{top:auto;bottom:8px;height:2px}
-  .selbar{order:0;height:44px;margin-top:var(--s-2)}
+  .toolbar{order:0;position:static;min-height:0;height:60px;margin:0;padding:0;border:0;gap:0}
+  /* the two panes: a word each, the open one underlined; no frame */
+  .toolbar .tabs{display:flex;gap:0;height:44px;padding:0;border:0;background:none;box-shadow:none}
+  .toolbar .tabs button{display:flex;align-items:center;padding:0 9px;font-size:12px;letter-spacing:.12em;color:var(--muted)}
+  .toolbar .tabs button[aria-pressed="true"]{color:var(--ink)}
+  .toolbar .tabs .seg-thumb{top:auto;bottom:8px;height:2px;background:none}
+  .toolbar .tabs .seg-thumb::before{content:"";position:absolute;inset:0 9px;background:var(--ink)}
+  .tb-end .btn{min-height:40px;padding:8px 12px}
   .label.opt{display:none}
-  .issue{display:none}
-  /* editing a photo: Done is the one way out, so Export and + step back */
-  .app.editing .bar .tool,.app.editing .bar .btn{opacity:0;visibility:hidden}
   /* hands on a photo: everything else gets out of the way */
-  .app.hands .bar .tool,.app.hands .bar .btn,.app.hands .panel{opacity:0;transition-delay:.12s}
+  .app.hands .panel{opacity:0;transition-delay:.12s}
 }
-@media (max-width:599px){.issue .date{display:none}}
+/* the narrowest phones (320–374pt): the same toolbar, tighter */
+@media (max-width:374px) and (orientation:portrait){
+  .toolbar .tool.icon{width:40px}
+  .toolbar .tabs button{padding:0 5px;font-size:11px;letter-spacing:.08em}
+  .toolbar .tabs .seg-thumb::before{inset:0 5px}
+  .tb-end .btn{padding:8px 9px;font-size:11px;letter-spacing:.08em}
+}
 @keyframes pane-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
 /* ---------- labels ---------- */
@@ -176,13 +185,6 @@ button,a,input{touch-action:manipulation}
 .step output{min-width:18px;text-align:center;font:400 22px/1 var(--f-display);color:var(--ink)}
 @media (pointer:coarse){.step{height:44px}.step button{width:38px}}
 
-/* ---------- selection bar ---------- */
-.selbar{display:flex;align-items:center;gap:var(--s-1)}
-.selbar .grow{flex:1}
-.selbar .tool:first-child{margin-left:calc(-1 * var(--s-3))}
-.selbar .btn{min-height:44px}
-.selbar.enter{animation:pane-in .32s var(--ease-drawer) both}
-
 /* ---------- the collage ---------- */
 .cell{position:absolute;overflow:hidden;background:#1d1c1a;cursor:grab;touch-action:none;
   transition:left .42s var(--ease-drawer),top .42s var(--ease-drawer),width .42s var(--ease-drawer),height .42s var(--ease-drawer),opacity .2s var(--ease)}
@@ -210,7 +212,7 @@ button,a,input{touch-action:manipulation}
 
 .empty{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s-4);padding:var(--s-5);text-align:center;
   background:linear-gradient(to bottom,rgba(15,14,13,.55),rgba(15,14,13,.82));pointer-events:none}
-.empty .btn{pointer-events:auto}
+.empty .btn,.empty .linkbtn{pointer-events:auto}
 .empty-title{margin:0;font:400 var(--t-3xl)/1.05 var(--f-display);color:var(--ink);text-wrap:balance}
 .empty-note{margin:0;font:400 var(--t-mono)/16px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-wrap:balance;max-width:28ch}
 .stage:not(.is-empty) .empty{display:none}
@@ -253,6 +255,9 @@ button,a,input{touch-action:manipulation}
   .sheet-back{align-items:flex-end}
   .sheet{border-width:1px 0 0;padding:var(--s-5) var(--s-4) calc(var(--s-4) + var(--sab));transform:translateY(100%);touch-action:none}
   .sheet.ask{width:100%}
+  /* like an iOS sheet it never reaches the top: the collage stays in view behind it, a tap there closes it */
+  .sheet{max-height:calc(100% - var(--sat) - 44px)}
+  .sheet-img img{max-height:min(58dvh,calc(100dvh - var(--sat) - var(--sab) - 44px - 290px))} /* 290px: the rest of the sheet */
   /* the collage recedes behind a sheet, like iOS, and comes forward as the sheet is pulled down */
   body.pushed .app{transform:translateY(calc(var(--sat) * .4 + 10px)) scale(.94)}
   body.pushed.pulling .app{transition:none;transform:translateY(calc((var(--sat) * .4 + 10px) * var(--push))) scale(calc(1 - .06 * var(--push)))}
@@ -271,11 +276,11 @@ button,a,input{touch-action:manipulation}
 
 /* phones held sideways: a narrower sidebar */
 @media (max-height:520px) and (orientation:landscape){
-  .app{grid-template-columns:minmax(0,1fr) 300px}
-  .bar{padding:var(--s-2) var(--s-4)}
-  .mast{font-size:24px}
+  .app{grid-template-columns:minmax(0,1fr) 320px}
   .stage-wrap{padding:var(--s-3)}
-  .panel{padding:var(--s-4)}
+  .panel{--pp:var(--s-4)}
+  .toolbar{padding:var(--s-2)}
+  .tb-end .btn{padding:8px 12px}
   .sliders{grid-template-columns:1fr}
 }
 
