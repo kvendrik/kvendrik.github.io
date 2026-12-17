@@ -1,0 +1,43 @@
+# Collage
+
+> A browser tool at https://kvendrik.com/collage/ that turns a set of photos into an editorial collage. Drop photos in, the layout fits itself to how many there are and their shapes, drag to rearrange, export a full-size JPEG. Photos never leave the device.
+
+Built from the kvendrik.com brand system (https://kvendrik.com/brand/llms.txt), Night theme. Plain HTML, CSS and ES modules, no build step.
+
+## Files
+
+- index.html: the page. Header (masthead, issue line, Export), stage, tray, panel, export sheet.
+- collage.css: all styles. Brand tokens at the top. On phones (< 900px) the panel is a sheet: three tabs (Layout, Format, Style); tapping a tab opens its pane, tapping it again closes it. On desktop every pane shows in a sidebar.
+- layout.mjs: the layout engine. Pure functions, no DOM; runs in Node for tests.
+- app.mjs: state, import, rendering, drag to swap, controls, export.
+- favicon.svg, favicon-32.png, apple-touch-icon.png, og.png (1200×630).
+
+Bump ?v= on collage.css, app.mjs and the layout.mjs import when they change.
+
+## How layout works
+
+A layout is a tree of splits. A leaf is one photo (its index in the order); a split puts its children side by side ("x") or stacks them ("y"). A child's share of a split comes from its natural aspect ratio (side by side: widths add up; stacked: heights add up), so photos keep as much of their frame as they can. A split can pin children to a fixed share, which is how the templates get their big top row.
+
+- Strips: a top row of two at 55% of the height (60% with two rows, 50% with four or more), then strips of about three. 8 photos give 2 / 3 / 3, which reproduces the reference collage the owner sent within a few pixels. "Photos per row" steppers move a photo between neighbouring rows; Add row and Remove row spread the photos again.
+- Mosaic: a top row of two at 56%, then one big photo beside a block of small ones in rows (8 photos: 2 on top, then 1 beside rows of 2 and 3). Shuffle cycles 4 variants: mirrored, and a single full-width hero.
+- Auto: scores every candidate (all row and column compositions up to 14 photos, both templates and 80 seeded random guillotine trees) on crop loss, cells too thin to read, and hierarchy, then shows the best. Shuffle walks down the top 12.
+
+The tree is picked once per set of photos and settings (cached in app.mjs solve()); frame and gutter only re-place it, so sliders stay smooth.
+
+## Behaviour
+
+- Import: + button, the empty stage, drop anywhere (files or folders), or paste. Up to 30 photos. Each photo gets a 1600px working copy for the screen; export decodes the original again, one at a time. HEIC that the browser can't read is converted with heic2any, loaded from jsDelivr only when needed.
+- Rearrange: drag a photo (in the collage or the tray) onto another to swap them. With a mouse a drag starts after 6px. On touch a drag in the collage starts at once; in the tray, hold for 280ms (a quick swipe scrolls the tray).
+- Select: tap a photo to select it in both the collage and the tray. The × on the selected thumbnail, or Delete/Backspace, removes it. Esc clears the selection or closes the export sheet.
+- Style: Frame and Gutter (percent of the canvas width) use the brand slider. Paper is black, white or cream. Look is Original or Noir.
+- Noir is the same math in the preview and the export: CSS grayscale(1) contrast(1.25) brightness(.97) on screen, and the same luminance weights and curve per pixel in the export.
+- Export: the canvas width is 1080, 2160 or 3240 px, height from the format; capped at 16 million pixels for iOS Safari. Big downscales are halved step by step before the last draw, so they don't alias. The result opens in a sheet with a preview, Download and, on touch devices that support it, Share (a fresh tap, so iOS allows the share sheet).
+- The URL holds the settings (layout, rows, v, format, frame, gutter, paper, look, size), never photos.
+
+## Next phases (from the plan)
+
+2. Pan and zoom inside a cell, drag a gutter to resize, mark a hero, undo, autosave to IndexedDB, copy a layout from a screenshot (detect the gutters, rebuild the split tree).
+3. Edit engine on WebGL2: light, black-and-white channel mixer, grain, vignette, saved Looks and presets, match tone across photos.
+4. Curves, HSL, split toning, .cube LUTs, clarity, crop and straighten.
+5. Cover layer: masthead, issue line, captions; templates.
+6. Masks and subject selection.

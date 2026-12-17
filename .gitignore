@@ -16,4 +16,5 @@ public/**/*.html
 !public/portals/workshop/index.html
 !public/portals/credits/index.html
 !public/xp/index.html
+!public/collage/index.html
 __pycache__/

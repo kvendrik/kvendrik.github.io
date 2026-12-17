@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Collage — Koen Vendrik</title>
+<meta name="description" content="Drop in your photos and get an editorial collage that lays itself out. Rearrange by dragging, pick a template, export full size. Nothing leaves your device.">
+<meta name="author" content="Koen Vendrik">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0F0E0D">
+<link rel="canonical" href="https://kvendrik.com/collage/">
+<link rel="icon" href="/collage/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/collage/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/collage/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="kvendrik.com">
+<meta property="og:title" content="Collage">
+<meta property="og:description" content="Drop in your photos and get an editorial collage that lays itself out.">
+<meta property="og:url" content="https://kvendrik.com/collage/">
+<meta property="og:image" content="https://kvendrik.com/collage/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@kvendrik">
+<meta name="twitter:title" content="Collage">
+<meta name="twitter:description" content="Drop in your photos and get an editorial collage that lays itself out.">
+<meta name="twitter:image" content="https://kvendrik.com/collage/og.png">
+<link rel="preload" href="/bodega/fonts/InstrumentSerif-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/bodega/fonts/SpaceMono-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/collage/collage.css?v=2">
+</head>
+<body>
+<div class="app" id="app">
+  <header class="bar">
+    <h1 class="mast"><a href="/collage/">Collage</a></h1>
+    <p class="issue" id="issue" aria-live="polite"></p>
+    <button class="btn" type="button" id="exportBtn" disabled>Export</button>
+  </header>
+
+  <main class="stage-wrap" id="stageWrap">
+    <div class="stage" id="stage" role="group" aria-label="Collage">
+      <div class="empty" id="empty">
+        <p class="empty-title">Drop your photos.</p>
+        <button class="btn" type="button" id="emptyAdd">Add photos</button>
+        <p class="empty-note">Or paste them. Nothing leaves your device.</p>
+      </div>
+    </div>
+  </main>
+
+  <section class="tray" id="tray" aria-label="Photos">
+    <button class="add" type="button" id="addBtn" aria-label="Add photos"><span aria-hidden="true">+</span></button>
+    <div class="thumbs" id="thumbs"></div>
+  </section>
+
+  <aside class="panel" id="panel">
+    <div class="seg tabs" id="tabs">
+      <button type="button" data-v="layout">Layout</button>
+      <button type="button" data-v="format">Format</button>
+      <button type="button" data-v="style">Style</button>
+    </div>
+
+    <div class="pane" data-pane="layout">
+      <div class="field">
+        <span class="label">Layout</span>
+        <div class="row">
+          <div class="seg" id="modeSeg">
+            <button type="button" data-v="auto">Auto</button>
+            <button type="button" data-v="strips">Strips</button>
+            <button type="button" data-v="mosaic">Mosaic</button>
+          </div>
+          <button class="btn quiet" type="button" id="shuffleBtn" title="Try another layout">Shuffle <span class="count" id="shuffleCount"></span></button>
+        </div>
+      </div>
+      <div class="field" id="rowsField" hidden>
+        <span class="label">Photos per row</span>
+        <div class="rows" id="rows"></div>
+      </div>
+    </div>
+
+    <div class="pane" data-pane="format">
+      <div class="field">
+        <span class="label">Format</span>
+        <div class="seg" id="formatSeg">
+          <button type="button" data-v="4:5">4:5</button>
+          <button type="button" data-v="3:4">3:4</button>
+          <button type="button" data-v="1:1">1:1</button>
+          <button type="button" data-v="9:16">9:16</button>
+          <button type="button" data-v="3:2">3:2</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="label">Export width</span>
+        <div class="seg" id="sizeSeg">
+          <button type="button" data-v="1080">1080</button>
+          <button type="button" data-v="2160">2160</button>
+          <button type="button" data-v="3240">3240</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="pane" data-pane="style">
+      <div class="sliders">
+        <div class="slider" data-key="frame" data-min="0" data-max="5" data-step="0.1">
+          <div class="slider-fill"></div><div class="slider-grip"></div>
+          <span class="slider-label">Frame</span>
+          <span class="slider-val"><input id="frameIn" inputmode="decimal" autocomplete="off" aria-label="Frame, percent of width"><span class="suf">%</span></span>
+        </div>
+        <div class="slider" data-key="gutter" data-min="0" data-max="4" data-step="0.05">
+          <div class="slider-fill"></div><div class="slider-grip"></div>
+          <span class="slider-label">Gutter</span>
+          <span class="slider-val"><input id="gutterIn" inputmode="decimal" autocomplete="off" aria-label="Gutter, percent of width"><span class="suf">%</span></span>
+        </div>
+      </div>
+      <div class="pair">
+        <div class="field">
+          <span class="label">Paper</span>
+          <div class="seg" id="colorSeg">
+            <button type="button" data-v="black">Black</button>
+            <button type="button" data-v="white">White</button>
+            <button type="button" data-v="cream">Cream</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="label">Look</span>
+          <div class="seg" id="lookSeg">
+            <button type="button" data-v="original">Original</button>
+            <button type="button" data-v="noir">Noir</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<div class="drop" id="drop" aria-hidden="true"><p>Drop to add</p></div>
+
+<div class="sheet-back" id="sheetBack" hidden>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="sheetTitle">Ready.</h2>
+      <button class="btn quiet icon" type="button" id="sheetClose" aria-label="Close">×</button>
+    </div>
+    <div class="sheet-img"><img id="sheetImg" alt="Your collage"></div>
+    <p class="sheet-meta" id="sheetMeta"></p>
+    <div class="sheet-actions">
+      <button class="btn" type="button" id="shareBtn" hidden>Share</button>
+      <a class="btn" id="downloadBtn" download>Download</a>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="fileIn" accept="image/*,.heic,.heif" multiple hidden>
+<script type="module" src="/collage/app.mjs?v=2"></script>
+</body>
+</html>
