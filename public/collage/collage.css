@@ -335,6 +335,15 @@ button,a,input{touch-action:manipulation}
   .toolbar{padding:var(--s-2)}
   .tb-end .btn{padding:8px 12px}
   .sliders{grid-template-columns:1fr}
+  /* the export sheet on a short screen: the preview on the left, the choices beside it, nothing on top of it */
+  .sheet{width:min(760px,100%);display:grid;grid-template-columns:auto minmax(280px,1fr);grid-template-rows:auto 1fr auto auto auto;column-gap:var(--s-5);row-gap:var(--s-3);padding:var(--s-4) var(--s-5)}
+  .sheet-img{grid-column:1;grid-row:1 / -1;align-self:center}
+  .sheet-img img{max-height:calc(100dvh - 2 * var(--s-4) - 8px);max-width:44vw}
+  .sheet-head{grid-column:2;grid-row:1}
+  .sheet-bar{grid-column:2;grid-row:2;align-self:end;margin:0}
+  .sheet-row{grid-column:2;grid-row:3}
+  .sheet-actions{grid-column:2;grid-row:4}
+  .sheet-foot{grid-column:2;grid-row:5;margin:0}
 }
 
 @media (prefers-reduced-motion:reduce){
