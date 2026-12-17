@@ -258,9 +258,13 @@ export function createEditor(ctx) {
     const was = field.hidden;
     field.hidden = !cur && !list.length;
     if (field.hidden) { reveal = false; if (box.dataset.html) { box.innerHTML = ""; box.dataset.html = ""; } return; }
-    if (was && reveal && on && ctx.sheet.matches) {
-      const b = field.closest(".sheet-body");
-      if (b) { b._atBottom = false; requestAnimationFrame(() => { if (b.scrollHeight > b.clientHeight) b.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }); }
+    if (was && reveal && on) {
+      const smooth = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+      if (ctx.sheet.matches) {
+        // on a phone the row is the pane's bottom one, next to the toolbar: keep the pane anchored there
+        const b = field.closest(".sheet-body");
+        if (b) { b._atBottom = true; requestAnimationFrame(() => { if (b.scrollHeight > b.clientHeight) b.scrollTo({ top: b.scrollHeight, behavior: smooth }); }); }
+      } else requestAnimationFrame(() => field.scrollIntoView({ block: "nearest", behavior: smooth }));
     }
     reveal = false;
     const html = list.map((x, i) => `<button type="button" class="yours-tile" data-code="${x.c}" aria-pressed="${x.c === code}" aria-label="Your layout ${i + 1}" title="Hold to remove">${thumb(x.t)}</button>`).join("") +
@@ -292,6 +296,7 @@ export function createEditor(ctx) {
     let hold = null; // { id, x, y, timer, code, fired }
     box.addEventListener("click", (e) => {
       if (!ctx.inBody(e)) return;
+      if (hold && hold.fired) return; // the lift after a hold that removed a tile; Save may now be under the finger
       if (e.target.closest("[data-save]")) { if (save()) { haptic(); render(); } return; }
       const b = e.target.closest(".yours-tile");
       if (!b || b.getAttribute("aria-pressed") === "true") return;
@@ -330,7 +335,7 @@ export function createEditor(ctx) {
   }
 
   function draw() {
-    const { W, H } = canvas(), keep = new Set();
+    const { W, H } = canvas(), keep = new Set(), sr = stage.getBoundingClientRect();
     for (const q of gutters()) {
       keep.add(q.key);
       let el = layer.querySelector(`.split[data-k="${q.key}"]`);
@@ -352,6 +357,7 @@ export function createEditor(ctx) {
       // the ends are inset, so where a line meets another the one running through wins
       const pct = (v, D) => `${((v / D) * 100).toFixed(4)}%`;
       const D = q.s.horiz ? H : W, len = `calc(${pct(q.to - q.from, D)} - 28px)`, from = `calc(${pct(q.from, D)} + 14px)`;
+      el.classList.toggle("short", ((q.to - q.from) / D) * (q.s.horiz ? sr.height : sr.width) < 48);
       if (q.s.horiz) Object.assign(el.style, { left: pct(q.at, W), top: from, height: len, width: "", right: "" });
       else Object.assign(el.style, { top: pct(q.at, H), left: from, width: len, height: "" });
     }
@@ -401,6 +407,7 @@ export function createEditor(ctx) {
   }
 
   function start() {
+    ctx.dismissHint?.("lines");
     const d = drag, A = ctx.aspects();
     // the first move takes the layout over: pinned at what's on screen, so nothing jumps
     if (!tree()) S.tree = { t: freeze(ctx.solve().tree, A), ids: S.photos.map((p) => p.id), base: baseKey() };
@@ -563,6 +570,7 @@ export function createEditor(ctx) {
     const el = e.target.closest(".split"), dir = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
     const q = el && gutters().find((x) => x.key === el.dataset.k);
     if (!q || !dir || drag) return;
+    if (q.s.horiz !== (e.key === "ArrowLeft" || e.key === "ArrowRight")) return; // only the arrows across the line move it
     e.preventDefault();
     drag = { el, q, pid: -1, x0: 0, y0: 0 };
     start();

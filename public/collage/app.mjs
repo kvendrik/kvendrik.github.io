@@ -4,7 +4,7 @@
 import { buildLayout, place, stepCounts, addRow, removeRow } from "./layout.mjs?v=4";
 import * as BW from "./bw.mjs?v=1";
 import { mountCaption, drawCaption, chinOf, bandOf, handReady, newSeed } from "./caption.mjs?v=1";
-import { createEditor, decode as decodeTree, encode as encodeTree } from "./layout-edit.mjs?v=1";
+import { createEditor, decode as decodeTree, encode as encodeTree } from "./layout-edit.mjs?v=2";
 import * as Library from "./library.mjs?v=1";
 
 const $ = (s) => document.querySelector(s);
@@ -432,7 +432,7 @@ const stage = $("#stage"), wrap = $("#stageWrap"), body = $("#sheetBody"), app =
 const ED = createEditor({
   S, stage, render: () => render(), haptic, select: (id) => select(id), inBody,
   solve: () => solve(), aspects: shapes, ratio, chin: () => chinOf(1000, 1000 / ratio(), chinOpen()), sheet: SHEET, coarse: COARSE, booting: () => document.body.classList.contains("booting"),
-  resetBtn: $("#resetLayoutBtn"), shuffleBtn: $("#shuffleBtn"), yours: $("#yours"), yoursField: $("#yoursField"), toast: (...a) => toast(...a),
+  dismissHint, resetBtn: $("#resetLayoutBtn"), shuffleBtn: $("#shuffleBtn"), yours: $("#yours"), yoursField: $("#yoursField"), toast: (...a) => toast(...a),
 });
 
 function morph() { stage.classList.add("morph"); clearTimeout(stage._morph); stage._morph = setTimeout(() => stage.classList.remove("morph"), 480); }
@@ -596,7 +596,8 @@ function renderRows(counts) {
     </span>`).join("") +
     "";
   if (box.dataset.html !== html) { box.innerHTML = html; box.dataset.html = html; }
-  $("#addRowBtn").disabled = Math.max(...counts) < 2;
+  const n = counts.reduce((s, c) => s + c, 0);
+  $("#addRowBtn").disabled = Math.max(...counts) < 2 || (counts.length > 1 && 2 * (counts.length + 1) - 1 > n); // more rows would leave single photos stretched across
   $("#lessRowBtn").disabled = counts.length < 2;
   requestAnimationFrame(fadeRows);
 }
@@ -1337,9 +1338,16 @@ function bindGestures() {
 }
 
 /* Hints show once each, the first time they'd help. */
+let hintUp = null, hintTimer = 0;
 function once(key, msg) {
   try { if (localStorage.getItem(key)) return; localStorage.setItem(key, "1"); } catch { return; }
-  setTimeout(() => toast(msg, 3600), 400);
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(() => { toast(msg, 3600); hintUp = { key, msg }; }, 400);
+}
+function dismissHint(name) {
+  const key = `collage.hint.${name}`;
+  if (hintUp?.key === key && $("#toast").textContent === hintUp.msg) { clearTimeout(toastTimer); $("#toast").classList.remove("on"); }
+  if (hintUp?.key === key) hintUp = null;
 }
 const hint = () => once("collage.hint", COARSE ? "Pinch or double-tap to zoom. Drag to move it in its frame." : "Scroll to zoom. Drag to move it in its frame.");
 
@@ -1753,10 +1761,14 @@ function bind() {
     if ((e.metaKey || e.ctrlKey) && !e.altKey && (e.key.toLowerCase() === "z" || e.key.toLowerCase() === "y")) {
       if (asking || !$("#sheetBack").hidden) return;
       e.preventDefault();
-      const kb = e.target.closest?.(".cell");
+      const kb = e.target.closest?.(".cell"), had = new Set(S.photos.map((p) => p.id));
       stepHistory(e.key.toLowerCase() === "z" && !e.shiftKey);
-      // focus was on a photo: keep it on the photos (the selected one, else the first), not on the page
-      if (kb) requestAnimationFrame(() => { if (document.activeElement === document.body) (stage.querySelector(".cell[aria-pressed=true]") || stage.querySelector(".cell[data-id]"))?.focus({ preventScroll: true }); });
+      // focus was on a photo: keep it on the photos (one that came back, else the selected, else the first), not on the page
+      if (kb) requestAnimationFrame(() => {
+        const back = S.photos.find((p) => !had.has(p.id));
+        const el = (back && stage.querySelector(`.cell[data-id="${back.id}"]`)) || (document.activeElement === document.body && (stage.querySelector(".cell[aria-pressed=true]") || stage.querySelector(".cell[data-id]")));
+        el?.focus({ preventScroll: true });
+      });
       return;
     }
     if ((e.key === "Delete" || e.key === "Backspace") && S.selected && !asking) {
@@ -1813,6 +1825,7 @@ function bind() {
     render();
     // the grabbers on the lines appear with the pane; say once what they're for
     if (S.tab === "layout" && S.photos.length > 1) once("collage.hint.lines", "Drag the lines between photos to resize them.");
+    else dismissHint("lines"); // the lines are gone with the pane
   });
   bindSeg($("#modeSeg"), (v) => { S.mode = v; S.variant = 0; S.slots = null; S.tree = null; if (v !== "strips") S.counts = null; render(); });
   bindSeg($("#formatSeg"), (v) => {
