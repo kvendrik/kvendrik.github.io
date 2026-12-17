@@ -61,7 +61,8 @@ export function rowsTree(counts, hero = false) {
   const fixed = hero && counts.length > 1 ? [heroShare(counts.length)] : undefined;
   return split("y", rows, fixed);
 }
-export const heroShare = (rows) => (rows === 2 ? 0.6 : rows === 3 ? 0.55 : 0.5);
+// the top row's share of the height; with many rows below it gives way, so they don't become slivers
+export const heroShare = (rows) => (rows === 2 ? 0.6 : rows === 3 ? 0.55 : Math.max(0.3, 0.5 - 0.05 * (rows - 4)));
 
 /* Strips: a big top row of two, then strips of three. With 8 photos: 2 / 3 / 3. */
 export function stripCounts(n) {
@@ -265,7 +266,8 @@ export function addRow(counts) {
   if (counts.length >= n) return counts.slice();
   if (counts.length === 1) return even(n, 2);
   const [top, ...rest] = counts, k = n - top;
-  if (k >= rest.length + 1) return [top, ...even(k, rest.length + 1)];
+  // keep the top row as it is when the rows below can still have two each; a row of one in a strip is a sliver
+  if (k >= 2 * (rest.length + 1)) return [top, ...even(k, rest.length + 1)];
   return even(n, counts.length + 1);
 }
 export function removeRow(counts) {

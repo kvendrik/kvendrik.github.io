@@ -1,7 +1,7 @@
 /* Collage: drop photos in, get an editorial collage that lays itself out.
    Everything runs in the browser. Photos are never uploaded; they're kept on this device (IndexedDB)
    so the collage survives Safari unloading the tab. */
-import { buildLayout, place, stepCounts, addRow, removeRow } from "./layout.mjs?v=3";
+import { buildLayout, place, stepCounts, addRow, removeRow } from "./layout.mjs?v=4";
 import * as BW from "./bw.mjs?v=1";
 import { mountCaption, drawCaption, chinOf, bandOf, handReady, newSeed } from "./caption.mjs?v=1";
 import { createEditor, decode as decodeTree, encode as encodeTree } from "./layout-edit.mjs?v=1";
@@ -551,8 +551,20 @@ function renderControls() {
   setSeg($("#tabs"), S.tab);
   syncSliders();
   const cv = $("#captionVal");
-  cv.textContent = S.caption.text || "Write something";
   cv.classList.toggle("empty", !S.caption.text);
+  fitCap();
+}
+// The Caption row beside Paper is narrow on a small phone: the hand shrinks to fit (not below 16px),
+// then the placeholder gets shorter; a long caption ends in an ellipsis.
+function fitCap() {
+  const cv = $("#captionVal"), text = S.caption.text || "Write something";
+  cv.style.fontSize = "";
+  cv.textContent = text;
+  const w = cv.clientWidth;
+  if (!w || cv.scrollWidth <= w) return;
+  const base = parseFloat(getComputedStyle(cv).fontSize);
+  cv.style.fontSize = `${Math.max(16, Math.floor(base * w / cv.scrollWidth))}px`;
+  if (!S.caption.text && cv.scrollWidth > w) cv.textContent = "Write…";
 }
 
 function swapSet(a, b, toB) {
@@ -586,7 +598,7 @@ addEventListener("resize", fadeRows);
 /* ---------- the phone sheet: one pane at a time, opened by height so the collage resizes with it ---------- */
 let shown = null;
 function syncSheet() {
-  requestAnimationFrame(fadeRows);
+  requestAnimationFrame(() => { fadeRows(); fitCap(); });
   const panes = $$(".pane", body);
   if (!SHEET.matches) {
     body.style.height = "";
@@ -607,6 +619,7 @@ function syncSheet() {
     // the Layout pane is laid out from the toolbar up, so when it has to scroll it opens (and stays) at the
     // bottom: Layout, Shuffle and Format are under the thumb, and Photos per row is a scroll up
     if (h > cap && tab === "layout" && (shown !== tab || body._atBottom !== false)) body.scrollTop = body.scrollHeight;
+    else if (tab !== "layout" && shown !== tab) body.scrollTop = 0; // other panes read top-down: open at their top
   } else {
     body.style.height = "0px"; // the last pane stays drawn while it closes; transitionend hides it
   }
@@ -1607,10 +1620,17 @@ function showBack(back) {
   document.body.classList.add("pushed");
   clearTimeout(toastTimer); $("#toast").classList.remove("on");
   back.hidden = false;
+  modal(back);
   requestAnimationFrame(() => requestAnimationFrame(() => back.classList.add("on")));
+}
+// a sheet is modal: what's behind it (the app, or the sheet under it) can't take focus or a Tab
+function modal(top) {
+  app.inert = !!top;
+  for (const b of $$(".sheet-back")) b.inert = !!top && b !== top;
 }
 function hideBack(back) {
   back.classList.remove("on");
+  modal($$(".sheet-back.on").at(-1) || null);
   if ($$(".sheet-back.on").length === 0) document.body.classList.remove("pushed");
   back._hide = setTimeout(() => { back.hidden = true; }, REDUCED ? 0 : 420);
 }
@@ -1729,10 +1749,21 @@ function bind() {
     if ((e.metaKey || e.ctrlKey) && !e.altKey && (e.key.toLowerCase() === "z" || e.key.toLowerCase() === "y")) {
       if (asking || !$("#sheetBack").hidden) return;
       e.preventDefault();
+      const kb = e.target.closest?.(".cell");
       stepHistory(e.key.toLowerCase() === "z" && !e.shiftKey);
+      // focus was on a photo: keep it on the photos (the selected one, else the first), not on the page
+      if (kb) requestAnimationFrame(() => { if (document.activeElement === document.body) (stage.querySelector(".cell[aria-pressed=true]") || stage.querySelector(".cell[data-id]"))?.focus({ preventScroll: true }); });
       return;
     }
-    if ((e.key === "Delete" || e.key === "Backspace") && S.selected && !asking) { e.preventDefault(); removePhoto(S.selected); }
+    if ((e.key === "Delete" || e.key === "Backspace") && S.selected && !asking) {
+      e.preventDefault();
+      const i = S.photos.findIndex((p) => p.id === S.selected), kb = e.target.closest?.(".cell");
+      removePhoto(S.selected);
+      // with a keyboard, focus goes on to the photo that took its place (or the one before), never lost to the page
+      const next = S.photos[Math.min(i, S.photos.length - 1)];
+      if (kb && next) requestAnimationFrame(() => stage.querySelector(`.cell[data-id="${next.id}"]`)?.focus({ preventScroll: true }));
+      else if (kb) $("#headAdd")?.focus({ preventScroll: true });
+    }
     // a focused photo: Enter or Space selects it; Alt + arrow swaps the selected photo with the one before or after it
     const focused = e.target.closest?.(".cell[data-id]:not(.skeleton)");
     if (focused && (e.key === "Enter" || e.key === " ") && !e.repeat) { e.preventDefault(); select(focused.dataset.id); return; }
@@ -1776,6 +1807,8 @@ function bind() {
     S.tab = S.tab === b.dataset.v ? null : b.dataset.v;
     haptic();
     render();
+    // the grabbers on the lines appear with the pane; say once what they're for
+    if (S.tab === "layout" && S.photos.length > 1) once("collage.hint.lines", "Drag the lines between photos to resize them.");
   });
   bindSeg($("#modeSeg"), (v) => { S.mode = v; S.variant = 0; S.slots = null; S.tree = null; if (v !== "strips") S.counts = null; render(); });
   bindSeg($("#formatSeg"), (v) => {

@@ -248,14 +248,22 @@ export function createEditor(ctx) {
     const cells = rects(t, { x: 0, y: 0, w: W, h: H }, 3.2).map((r) => `<rect x="${r.x.toFixed(2)}" y="${r.y.toFixed(2)}" width="${r.w.toFixed(2)}" height="${r.h.toFixed(2)}"/>`).join("");
     return `<svg viewBox="0 0 ${W} ${H.toFixed(2)}" width="${w}" height="${h}" aria-hidden="true">${cells}</svg>`;
   }
+  /* The row is there only when it has something in it: a layout you made, or ones you kept for this many
+     photos. (How to make one is a one-time hint when the Layout pane first opens.) It can only appear when
+     a drag ends, never under the finger; if the pane then scrolls, it scrolls to show it. */
+  let reveal = false;
   function yours() {
-    const n = S.photos.length, box = ctx.yours;
-    ctx.yoursField.hidden = n < 2;
-    if (n < 2) return;
-    const cur = tree(), code = cur && encode(cur), list = forCount(n);
-    const html = !list.length && !cur
-      ? '<p class="yours-note">Drag the lines between photos to make one.</p>'
-      : list.map((x, i) => `<button type="button" class="yours-tile" data-code="${x.c}" aria-pressed="${x.c === code}" aria-label="Your layout ${i + 1}" title="Hold to remove">${thumb(x.t)}</button>`).join("") +
+    const n = S.photos.length, box = ctx.yours, field = ctx.yoursField;
+    const cur = n >= 2 ? tree() : null, code = cur && encode(cur), list = n >= 2 ? forCount(n) : [];
+    const was = field.hidden;
+    field.hidden = !cur && !list.length;
+    if (field.hidden) { reveal = false; if (box.dataset.html) { box.innerHTML = ""; box.dataset.html = ""; } return; }
+    if (was && reveal && on && ctx.sheet.matches) {
+      const b = field.closest(".sheet-body");
+      if (b) { b._atBottom = false; requestAnimationFrame(() => { if (b.scrollHeight > b.clientHeight) b.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }); }
+    }
+    reveal = false;
+    const html = list.map((x, i) => `<button type="button" class="yours-tile" data-code="${x.c}" aria-pressed="${x.c === code}" aria-label="Your layout ${i + 1}" title="Hold to remove">${thumb(x.t)}</button>`).join("") +
         (cur && !list.some((x) => x.c === code) ? '<button type="button" class="btn quiet yours-save" data-save>Save</button>' : "");
     if (box.dataset.html !== html) { box.innerHTML = html; box.dataset.html = html; }
   }
@@ -491,6 +499,7 @@ export function createEditor(ctx) {
   function commit(d, a) {
     a = clamp(Math.round(clamp(a, d.lo, d.hi)), 1, d.pair - 1);
     S.tree = { ...d.tree0, t: withPair(d.tree0.t, d.s.path, d.q.j, a, d.pair - a) };
+    reveal = true;
     render();
   }
 

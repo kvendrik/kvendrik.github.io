@@ -104,7 +104,8 @@ button,a,input{touch-action:manipulation}
   .paper-cap .field{flex:none}
   .paper-cap .caption-row{flex:1;min-width:0;height:auto;min-height:44px;padding:0 var(--s-3)}
   .paper-cap .caption-row .slider-label{display:none}
-  .paper-cap .caption-val{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+  .paper-cap .caption-val{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;font-size:min(25px,calc((100vw - 32px) * .055))} /* "Write something" fits beside Paper from 320px up */
+  .pane .paper-cap{flex-direction:row}
   .pane.on{display:flex}
   .pane.on.enter{animation:pane-in .42s var(--ease-drawer) both}
   .toolbar{order:0;position:static;min-height:0;height:60px;margin:0;padding:0;border:0;gap:0}
@@ -212,7 +213,7 @@ button,a,input{touch-action:manipulation}
 /* ---------- your layouts: one row, the same height whatever's in it ---------- */
 .yours{display:flex;align-items:center;gap:var(--s-3);min-height:44px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:-4px -8px -8px -4px;padding:4px 8px 8px 4px}
 .yours::-webkit-scrollbar{display:none}
-.yours-note{margin:0;font:400 var(--t-mono)/16px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-wrap:balance}
+
 .yours-tile{all:unset;box-sizing:border-box;flex-shrink:0;position:relative;display:grid;place-items:center;height:44px;min-width:44px;padding:0 3px;cursor:pointer;
   border:2px solid var(--ink);background:var(--paper);color:var(--down);box-shadow:var(--shadow);transition:transform .16s var(--ease),box-shadow .16s var(--ease),background-color .2s var(--ease),color .2s var(--ease)}
 .yours-tile svg{display:block;fill:currentColor}
@@ -328,6 +329,7 @@ button,a,input{touch-action:manipulation}
 .caption-row:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .caption-val{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 25px/1.3 "Collage Hand",var(--f-display);color:var(--ink)}
 .caption-val.empty{color:var(--muted)}
+.paper-cap{flex-direction:column;align-items:stretch} /* in the sidebar there's room: the caption gets its own line, label and all */
 
 /* ---------- drag ghost ---------- */
 .ghost{position:fixed;left:0;top:0;z-index:50;width:92px;height:92px;pointer-events:none;border:2px solid var(--ink);background:var(--card);overflow:hidden;
@@ -364,7 +366,8 @@ button,a,input{touch-action:manipulation}
 .sheet-actions .btn{flex:1}
 .sheet.ask{width:min(420px,100%)}
 @media (max-width:899px) and (orientation:portrait){
-  .sheet-back{align-items:flex-end}
+  .sheet-back{align-items:flex-end;opacity:1;background:rgba(15,14,13,0);transition:background-color .3s var(--ease)} /* only the dimming fades; the sheet slides up solid, like iOS */
+  .sheet-back.on{background:rgba(15,14,13,.7)}
   .sheet{border-width:1px 0 0;padding:var(--s-5) var(--s-4) calc(var(--s-4) + var(--sab));transform:translateY(100%);touch-action:none}
   .sheet.ask{width:100%}
   /* like an iOS sheet it never reaches the top: the collage stays in view behind it, a tap there closes it */
@@ -397,7 +400,7 @@ button,a,input{touch-action:manipulation}
   .tb-end .btn{padding:8px 12px}
   .sliders{grid-template-columns:1fr}
   /* the export sheet on a short screen: the preview on the left, the choices beside it, nothing on top of it */
-  .sheet{width:min(760px,100%);display:grid;grid-template-columns:auto minmax(280px,1fr);grid-template-rows:auto 1fr auto auto auto;column-gap:var(--s-5);row-gap:var(--s-3);padding:var(--s-4) var(--s-5)}
+  .sheet:not(.ask){width:min(760px,100%);display:grid;grid-template-columns:auto minmax(280px,1fr);grid-template-rows:auto 1fr auto auto auto;column-gap:var(--s-5);row-gap:var(--s-3);padding:var(--s-4) var(--s-5)}
   .sheet-img{grid-column:1;grid-row:1 / -1;align-self:center}
   .sheet-img img{max-height:calc(100dvh - 2 * var(--s-4) - 8px);max-width:44vw}
   .sheet-head{grid-column:2;grid-row:1}
@@ -405,6 +408,7 @@ button,a,input{touch-action:manipulation}
   .sheet-row{grid-column:2;grid-row:3}
   .sheet-actions{grid-column:2;grid-row:4}
   .sheet-foot{grid-column:2;grid-row:5;margin:0}
+  .sheet.ask{padding:var(--s-4) var(--s-5)} /* Start over stays one column: title, note, then the choices */
 }
 
 @media (prefers-reduced-motion:reduce){
