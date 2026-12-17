@@ -68,6 +68,12 @@ button,a,input{touch-action:manipulation}
 .tb-set{display:flex;align-items:center;gap:var(--s-1)}
 .toolbar .tb-mid>.off,.toolbar .tb-end>.off{opacity:0;visibility:hidden;pointer-events:none;box-shadow:none}
 .tb-end{justify-items:end}
+.toolbar #adjustBtn[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+/* the photo's own pane: Filter and Light, then Fit */
+.adjust-foot{display:flex;margin:-4px 0 -8px}
+.adjust-foot .tool{gap:var(--s-2);padding:0 var(--s-2) 0 0;font-size:11px;letter-spacing:.1em}
+.adjust-foot .tool:disabled{opacity:.32;cursor:default;transform:none}
+.adjust-foot svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square;stroke-linejoin:miter}
 .toolbar .tabs{display:none}
 @media (hover:hover){.toolbar .tool:hover:not(:disabled){color:var(--ink);background:color-mix(in srgb,var(--ink) 8%,transparent)}}
 
@@ -101,6 +107,10 @@ button,a,input{touch-action:manipulation}
 }
 /* the narrowest phones (320–374pt): the same toolbar, tighter */
 @media (max-width:374px) and (orientation:portrait){
+  .seg.looks button{padding-left:7px;padding-right:calc(7px - .1em)}
+  .slider{padding:0 var(--s-3)}
+  .slider[data-words] .slider-val{font-size:18px}
+  .slider[data-words] .slider-label{letter-spacing:.06em}
   .toolbar .tool.icon{width:40px}
   .toolbar .tabs button{padding:0 5px;font-size:11px;letter-spacing:.08em}
   .toolbar .tabs .seg-thumb::before{inset:0 5px}
@@ -188,22 +198,28 @@ button,a,input{touch-action:manipulation}
 /* ---------- the collage ---------- */
 .cell{position:absolute;overflow:hidden;background:#1d1c1a;cursor:grab;touch-action:none;
   transition:left .42s var(--ease-drawer),top .42s var(--ease-drawer),width .42s var(--ease-drawer),height .42s var(--ease-drawer),opacity .2s var(--ease)}
-.cell img{position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;object-fit:cover;pointer-events:none;-webkit-user-drag:none;transition:transform .2s var(--ease)}
+.cell img,.cell .dev{position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;object-fit:cover;pointer-events:none;-webkit-user-drag:none;transition:transform .2s var(--ease)}
 .cell.new{animation:cell-in .5s var(--ease) both}
 .cell.gone{opacity:0;pointer-events:none}
-.cell.pressing img{opacity:.82}
-.cell img{transform-origin:50% 50%;will-change:transform}
-.cell.zooming img{transition:opacity .25s var(--ease)!important}
+.cell.pressing img,.cell.pressing .dev{opacity:.82}
+.cell img,.cell .dev{transform-origin:50% 50%;will-change:transform}
+.cell.zooming img,.cell.zooming .dev{transition:opacity .25s var(--ease)!important}
 .cell.zooming{z-index:3}
-.cell.fling img{transition:transform .75s cubic-bezier(.2,.6,.35,1),opacity .25s var(--ease)}
+.cell.fling img,.cell.fling .dev{transition:transform .75s cubic-bezier(.2,.6,.35,1),opacity .25s var(--ease)}
 .stage.live .cell{transition:opacity .2s var(--ease)}
 .stage.has-sel .cell.selected{cursor:move}
 .cell.lifted{opacity:.25}
 .cell.target::after,.cell.selected::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 2px var(--ink);pointer-events:none}
 .cell.target::after{box-shadow:inset 0 0 0 3px var(--ink);background:rgba(242,238,229,.14)}
 .stage.light .cell.target::after,.stage.light .cell.selected::after{box-shadow:inset 0 0 0 3px #141312}
-.stage.has-sel .cell:not(.selected) img{opacity:.55}
-.cell img{transition:transform .38s var(--ease-drawer),opacity .25s var(--ease)}
+.stage.has-sel .cell:not(.selected) img,.stage.has-sel .cell:not(.selected) .dev{opacity:.55}
+.cell img,.cell .dev{transition:transform .38s var(--ease-drawer),opacity .25s var(--ease)}
+/* black and white (bw.mjs): the developed copy covers the img, which stays for gestures and Hold */
+.cell.dev-on img{visibility:hidden}
+.cell .grain{position:absolute;left:0;top:0;width:100%;height:100%;mix-blend-mode:overlay;pointer-events:none}
+.cell.grained{isolation:isolate}
+.cell.orig img{visibility:visible;filter:none!important}
+.cell.orig .dev,.cell.orig .grain{visibility:hidden}
 .cell.skeleton{cursor:pointer;background:var(--card);display:grid;place-items:center;transition:none}
 .cell.skeleton span{font:400 var(--t-mono)/1 var(--f-mono);letter-spacing:.1em;color:var(--down)}
 @keyframes cell-in{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
@@ -275,6 +291,8 @@ button,a,input{touch-action:manipulation}
 .toast-act:active{transform:scale(.95)}
 
 /* phones held sideways: a narrower sidebar */
+/* the landscape sidebar is 287pt wide: five looks need tighter buttons */
+@media (max-height:520px) and (orientation:landscape){.seg.looks button{padding-left:8px;padding-right:calc(8px - .1em)}}
 @media (max-height:520px) and (orientation:landscape){
   .app{grid-template-columns:minmax(0,1fr) 320px}
   .stage-wrap{padding:var(--s-3)}
