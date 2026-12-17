@@ -1652,9 +1652,15 @@ restore().then(() => {
 /* Offline: sw.js keeps the app on the device. Each time it opens online the worker is asked to
    refresh what it keeps, so the next flight has this version. */
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
-  addEventListener("load", () => {
+  // after the page has loaded, or 4s at most: a slow third-party script mustn't keep it from happening
+  let once = false;
+  const keep = () => {
+    if (once) return;
+    once = true;
     navigator.serviceWorker.register("/collage/sw.js", { scope: "/collage/" }).then(() => navigator.serviceWorker.ready).then((reg) => {
       if (navigator.onLine && reg.active) reg.active.postMessage("warm");
     }).catch(() => {});
-  });
+  };
+  if (document.readyState === "complete") keep();
+  else { addEventListener("load", keep, { once: true }); setTimeout(keep, 4000); }
 }
