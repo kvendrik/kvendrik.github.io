@@ -290,6 +290,7 @@ function initHistory(saved, byId) {
 }
 const unsettled = () => app.classList.contains("hands") || stage.classList.contains("live") || !!cap?.writing();
 function noteChange() {
+  Library.changed(); // its cover is redrawn once things are quiet
   if (!H.cur) return;
   clearTimeout(H.timer);
   H.timer = setTimeout(settle, 400);

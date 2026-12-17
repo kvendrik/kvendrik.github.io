@@ -163,8 +163,11 @@ export function corner() {
   return [btn.offsetLeft + btn.offsetWidth - w.offsetLeft + 2, btn.offsetTop + btn.offsetHeight - w.offsetTop + 2];
 }
 
-/* The open collage's record, brought up to date: what the grid says, and (with cover) its picture. */
-async function refresh(cover) {
+/* The open collage's record, brought up to date: what the grid says, and (with cover) its picture.
+   One at a time: a second call waits for the first and then finds little left to do. */
+let making = Promise.resolve();
+const refresh = (cover) => (making = making.then(() => update(cover), () => update(cover)));
+async function update(cover) {
   const r = recs.get(cur), i = A.info();
   if (!r) return;
   if (i.sig !== r.sig) { r.sig = i.sig; r.updated = Date.now(); r.cover = null; }
@@ -177,6 +180,20 @@ async function refresh(cover) {
     } catch (err) { console.warn("cover", err); }
   }
   await saveRec(r);
+}
+/* The cover is redrawn in the background a little after the last change, while nothing is moving, so
+   the library opens (and a switch starts) without drawing it first. */
+let idle = 0;
+export function changed() {
+  clearTimeout(idle);
+  idle = setTimeout(() => {
+    if (!A || open || busy || document.hidden) return;
+    const r = recs.get(cur), i = A.info();
+    if (!r || !i.n || (r.cover && i.sig === r.sig)) return;
+    const moving = appEl.matches(".hands, .lifting, .writing") || document.querySelector("#stage.live") || i.busy || !$("#sheetBack").hidden;
+    if (moving) return changed();
+    refresh(true);
+  }, 1500);
 }
 const working = (order) => ({ order, ...Object.fromEntries(WORK.map((k) => [k, ls(`collage.${k}`)])) });
 
