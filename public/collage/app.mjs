@@ -2,6 +2,7 @@
    Everything runs in the browser. Photos are never uploaded; they're kept on this device (IndexedDB)
    so the collage survives Safari unloading the tab. */
 import { buildLayout, place, stepCounts, addRow, removeRow } from "./layout.mjs?v=3";
+import { createEditor, decode as decodeTree, encode as encodeTree } from "./layout-edit.mjs?v=1";
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -22,6 +23,7 @@ const S = {
   format: "3:4", frame: 1, gutter: 0.65, paper: "black", look: "noir", size: 4320,
   selected: null,
   tab: null, // the open pane of the phone sheet; null = closed
+  tree: null, // a layout made by hand (layout-edit.mjs): { t, ids, base }; null = the preset
 };
 let uid = 0;
 
@@ -47,6 +49,7 @@ function readURL() {
   const size = pick("size", (v) => /^\d+$/.test(v)); if (size) S.size = [1080, 2160, 4320, 8640].reduce((a, b) => (Math.abs(b - size) < Math.abs(a - size) ? b : a));
   const rows = pick("rows", (v) => /^\d+(-\d+)*$/.test(v)); if (rows) S.counts = rows.split("-").map(Number);
   S.variant = Math.max(0, parseInt(q.get("v") || "0", 10) || 0);
+  const tree = q.has("tree") && decodeTree(q.get("tree")); if (tree) S.tree = { t: tree, ids: null, base: null };
   ownURL(location.search); // a shared link, once opened, is this collage's own
 }
 let urlTimer = 0;
@@ -61,6 +64,7 @@ function settingsQuery() {
   q.set("paper", S.paper);
   q.set("look", S.look);
   q.set("size", S.size);
+  if (S.tree) q.set("tree", encodeTree(S.tree.t));
   return String(q);
 }
 function writeURL() {
@@ -211,8 +215,9 @@ const docNow = () => ({
   photos: S.photos.slice(), crops: S.photos.map((p) => (p.crop ? { ...p.crop } : null)),
   mode: S.mode, counts: S.counts ? S.counts.slice() : null, variant: S.variant,
   format: S.format, frame: S.frame, gutter: S.gutter, paper: S.paper, look: S.look,
+  tree: S.tree,
 });
-const docSig = (d) => JSON.stringify([d.photos.map((p) => p.id), d.crops, d.mode, d.counts, d.variant, d.format, d.frame, d.gutter, d.paper, d.look]);
+const docSig = (d) => JSON.stringify([d.photos.map((p) => p.id), d.crops, d.mode, d.counts, d.variant, d.format, d.frame, d.gutter, d.paper, d.look, d.tree ? d.tree.t : null]);
 const docRef = (d) => ({ ...d, photos: undefined, ids: d.photos.map((p) => p.id) });
 function saveHistory() {
   if (!H.cur) return;
@@ -302,7 +307,7 @@ function apply(d) {
     } else if (changed) saveCrop(p);
   });
   S.photos = d.photos.slice();
-  Object.assign(S, { mode: d.mode, counts: d.counts ? d.counts.slice() : null, variant: d.variant, format: d.format, frame: d.frame, gutter: d.gutter, paper: d.paper, look: d.look });
+  Object.assign(S, { mode: d.mode, counts: d.counts ? d.counts.slice() : null, variant: d.variant, format: d.format, frame: d.frame, gutter: d.gutter, paper: d.paper, look: d.look, tree: d.tree || null });
   if (!sameSet || S.photos.length === 0) S.selected = null;
   if (!REDUCED) morph();
   render();
@@ -349,7 +354,8 @@ function solve() {
   const A = aspects(), ar = ratio();
   const key = JSON.stringify([A.map((a) => a.toFixed(3)), ar, S.mode, S.variant, S.mode === "strips" ? S.counts : 0]);
   if (cache.key !== key) cache = { key, res: buildLayout(A, { W: 1000, H: 1000 / ar, frame: S.frame / 100, gutter: S.gutter / 100, mode: S.mode, counts: S.counts, variant: S.variant }) };
-  return cache.res;
+  const own = ED.tree(); // a layout made by hand takes the preset's place
+  return own ? { ...cache.res, tree: own, custom: true } : cache.res;
 }
 function cellsAt(W, H) {
   const res = solve(), f = (S.frame / 100) * W, g = (S.gutter / 100) * W;
@@ -359,6 +365,12 @@ function cellsAt(W, H) {
 
 /* ---------- render ---------- */
 const stage = $("#stage"), wrap = $("#stageWrap"), body = $("#sheetBody"), app = $("#app");
+/* Drag the lines between photos to make the layout your own (layout-edit.mjs). */
+const ED = createEditor({
+  S, stage, render: () => render(), haptic, select: (id) => select(id), inBody,
+  solve: () => solve(), aspects, ratio, sheet: SHEET, coarse: COARSE, booting: () => document.body.classList.contains("booting"),
+  resetBtn: $("#resetLayoutBtn"), shuffleBtn: $("#shuffleBtn"), yours: $("#yours"), yoursField: $("#yoursField"), toast: (...a) => toast(...a),
+});
 
 function morph() { stage.classList.add("morph"); clearTimeout(stage._morph); stage._morph = setTimeout(() => stage.classList.remove("morph"), 480); }
 function fitStage() {
@@ -372,6 +384,7 @@ function fitStage() {
 }
 
 function render() {
+  ED.prune();
   const empty = S.photos.length === 0;
   if (S.selected && !S.photos.some((p) => p.id === S.selected)) S.selected = null;
   if (empty) S.tab = null;
@@ -433,6 +446,7 @@ function render() {
   }
 
   renderControls();
+  ED.sync();
   syncSheet();
   writeURL();
   saveOrder();
@@ -447,7 +461,7 @@ function renderControls() {
     const now = new Date();
     $("#issue").textContent = (n ? `${n} photo${n === 1 ? "" : "s"}, ` : "") + `${S.format}`;
   }
-  setSeg($("#modeSeg"), S.mode);
+  setSeg($("#modeSeg"), res.custom ? null : S.mode); // a layout made by hand is none of the presets
   setSeg($("#formatSeg"), S.format);
   setSeg($("#colorSeg"), S.paper);
   setSeg($("#lookSeg"), S.look);
@@ -1230,7 +1244,7 @@ function exportSize() {
   if (W * H > MAX_PIXELS) { W = Math.floor(Math.sqrt(MAX_PIXELS * ar)); H = Math.round(W / ar); }
   return [W, H];
 }
-const exportKey = () => JSON.stringify([solve() && cache.key, S.photos.map((p) => [p.id, p.crop]), S.frame, S.gutter, S.paper, S.look, exportSize()]);
+const exportKey = () => JSON.stringify([solve() && cache.key, S.tree && S.tree.t, S.photos.map((p) => [p.id, p.crop]), S.frame, S.gutter, S.paper, S.look, exportSize()]);
 function cellRects(W, H) {
   return cellsAt(W, H)
     .map((c) => ({ i: c.i, x0: Math.round(c.x), y0: Math.round(c.y), x1: Math.round(c.x + c.w), y1: Math.round(c.y + c.h) }))
@@ -1578,7 +1592,7 @@ function bind() {
     haptic();
     render();
   });
-  bindSeg($("#modeSeg"), (v) => { S.mode = v; S.variant = 0; if (v !== "strips") S.counts = null; render(); });
+  bindSeg($("#modeSeg"), (v) => { S.mode = v; S.variant = 0; S.tree = null; if (v !== "strips") S.counts = null; render(); });
   bindSeg($("#formatSeg"), (v) => {
     S.format = v;
     if (!REDUCED) morph();
@@ -1706,6 +1720,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     return {
       photos: S.photos.map((p, i) => ({ index: i, id: p.id, name: p.name, aspect: +p.a.toFixed(4), crop: p.crop ? { zoom: p.crop.z, x: +p.crop.fx.toFixed(4), y: +p.crop.fy.toFixed(4) } : null })),
       layout: S.mode, rows: S.mode === "strips" ? res.counts || null : null, variant: S.variant, variants: res.options || 1,
+      ...ED.describe(), // custom: made by hand; tree: the layout on screen, sizes and all
       format: S.format, frame: S.frame, gutter: S.gutter, paper: S.paper, look: S.look, exportWidth: S.size,
       selected: S.selected ? S.photos.findIndex((p) => p.id === S.selected) : null,
       canUndo: !!canUndo(), canRedo: !!canRedo(), maxPhotos: MAX_PHOTOS,
@@ -1749,6 +1764,8 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
       }
       return done();
     },
+    setLayout({ tree } = {}) { if (tree === undefined) throw new Error("tree: a split tree, or null for the automatic layout."); ED.set(tree); return done(); },
+    saveLayout() { ED.save(); return state(); },
     shuffle() { const n = solve().options || 1; S.counts = null; S.variant = (S.variant + 1) % n; return done(); },
     swapPhotos({ a, b }) { const pa = photoAt(a), pb = photoAt(b); S.photos[a] = pb; S.photos[b] = pa; return done(); },
     movePhoto({ from, to }) {
@@ -1793,9 +1810,11 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 
   const n = { type: "integer", minimum: 0 }, idx = (d) => ({ ...n, description: d });
   const TOOLS = [
-    ["collage_get_state", "Read the collage: its photos (0-based index, name, aspect, crop), layout, rows, format, frame, gutter, paper, look, export width, Undo/Redo, and every allowed value.", { type: "object", properties: {} }, () => api.state(), true],
+    ["collage_get_state", "Read the collage: its photos (0-based index, name, aspect, crop), layout, rows, the layout tree on screen (custom: made by hand) and savedLayouts, format, frame, gutter, paper, look, export width, Undo/Redo, and every allowed value.", { type: "object", properties: {} }, () => api.state(), true],
     ["collage_add_photos", "Add photos from image URLs (https with CORS, data: or blob:). Up to 30 photos in all; the layout adjusts itself.", { type: "object", properties: { urls: { type: "array", items: { type: "string" }, minItems: 1 } }, required: ["urls"] }, (a) => api.addPhotos(a)],
     ["collage_set_style", "Change the layout and look. Any of: layout (auto, strips, mosaic), rows (photos per row, strips only, must add up to the photo count), format (4:5, 3:4, 1:1, 9:16, 3:2), frame (0–5, % of width), gutter (0–8, % of width), paper (black, white, cream), look, exportWidth. Call collage_get_state for the current allowed values.", { type: "object", properties: { layout: { type: "string" }, rows: { type: "array", items: { type: "integer", minimum: 1 } }, format: { type: "string" }, frame: { type: "number", minimum: 0, maximum: 5 }, gutter: { type: "number", minimum: 0, maximum: 8 }, paper: { type: "string" }, look: { type: "string" }, exportWidth: { type: "integer" } } }, (a) => api.setStyle(a)],
+    ["collage_set_layout", "Set the layout by hand, like dragging the lines between photos. tree is a split: { split: \"x\" (side by side) or \"y\" (stacked), sizes: [shares, any positive numbers, normalised], kids: [photo index or another split] }, using every photo index exactly once. collage_get_state returns the tree on screen (custom or automatic) to start from. tree: null goes back to the automatic layout.", { type: "object", properties: { tree: { type: ["object", "null"] } }, required: ["tree"] }, (a) => api.setLayout(a)],
+    ["collage_save_layout", "Keep the hand-made layout on screen in Your layouts on this device, to use again with the same number of photos (they're listed in collage_get_state as savedLayouts; pass one to collage_set_layout).", { type: "object", properties: {} }, () => api.saveLayout()],
     ["collage_shuffle", "Try the next layout for the same photos (auto and mosaic have several).", { type: "object", properties: {} }, () => api.shuffle()],
     ["collage_swap_photos", "Swap two photos' places.", { type: "object", properties: { a: idx("index of one photo"), b: idx("index of the other") }, required: ["a", "b"] }, (a) => api.swapPhotos(a)],
     ["collage_move_photo", "Move a photo to another position in the order (the layout fills in order).", { type: "object", properties: { from: idx("current index"), to: idx("new index") }, required: ["from", "to"] }, (a) => api.movePhoto(a)],
