@@ -4,8 +4,8 @@
 import { buildLayout, place, stepCounts, addRow, removeRow } from "./layout.mjs?v=4";
 import * as BW from "./bw.mjs?v=1";
 import { mountCaption, drawCaption, chinOf, bandOf, handReady, newSeed } from "./caption.mjs?v=1";
-import { createEditor, decode as decodeTree, encode as encodeTree } from "./layout-edit.mjs?v=2";
-import * as Library from "./library.mjs?v=1";
+import { createEditor, decode as decodeTree, encode as encodeTree } from "./layout-edit.mjs?v=3";
+import * as Library from "./library.mjs?v=2";
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -564,6 +564,7 @@ function renderControls() {
   if (i >= 0) $("#fitBtn").disabled = isFit(S.photos[i].crop); // only once the photo is zoomed or moved
   setSeg($("#tabs"), S.tab);
   syncSliders();
+  if (!S.adjust || !S.selected) dismissHint("compare");
   const cv = $("#captionVal");
   cv.classList.toggle("empty", !S.caption.text);
   fitCap();
@@ -1940,7 +1941,7 @@ function reopen() {
 Library.attach({
   flush: () => { settle(); saveHistory(); writeURLNow(); },
   info: () => ({ busy: busy > 0, n: S.photos.length, order: S.photos.map((p) => p.id).join(","), caption: S.caption.text, format: S.format, paper: S.paper, sig: docSig(docNow()) }),
-  preview, reopen, ask, toast, haptic, once, state: () => window.collage.state(),
+  preview, reopen, ask, toast, haptic, once, dismissHint, state: () => window.collage.state(),
 });
 
 /* Offline: sw.js keeps the app on the device. Each time it opens online the worker is asked to

@@ -293,10 +293,10 @@ export function createEditor(ctx) {
   }
   {
     const box = ctx.yours;
-    let hold = null; // { id, x, y, timer, code, fired }
+    let hold = null, eatUntil = 0; // { id, x, y, timer, code, fired }
     box.addEventListener("click", (e) => {
       if (!ctx.inBody(e)) return;
-      if (hold && hold.fired) return; // the lift after a hold that removed a tile; Save may now be under the finger
+      if ((hold && hold.fired) || performance.now() < eatUntil) return; // the lift after a hold that removed a tile; Save may now be under the finger
       if (e.target.closest("[data-save]")) { if (save()) { haptic(); render(); } return; }
       const b = e.target.closest(".yours-tile");
       if (!b || b.getAttribute("aria-pressed") === "true") return;
@@ -309,7 +309,7 @@ export function createEditor(ctx) {
       const b = e.target.closest(".yours-tile");
       if (!b || e.button > 0) return;
       hold = { id: e.pointerId, x: e.clientX, y: e.clientY, code: b.dataset.code, fired: false };
-      hold.timer = setTimeout(() => { if (hold) { hold.fired = true; forget(hold.code); } }, 550);
+      hold.timer = setTimeout(() => { if (hold) { hold.fired = true; eatUntil = performance.now() + 700; forget(hold.code); } }, 550);
     });
     const drop = () => { if (hold) clearTimeout(hold.timer); setTimeout(() => { hold = null; }, 0); };
     box.addEventListener("pointermove", (e) => { if (hold && !hold.fired && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 8) { clearTimeout(hold.timer); hold = null; } });

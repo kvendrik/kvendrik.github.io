@@ -355,7 +355,7 @@ function bindGrid() {
     press = { t, x: e.clientX, y: e.clientY, fired: false };
     t.classList.add("holding"); // sinks while held
     press.timer = setTimeout(() => {
-      press.fired = true;
+      press.fired = true; press.at = performance.now();
       t.classList.remove("holding");
       A.haptic(true);
       confirmDelete(t.dataset.id);
@@ -378,9 +378,9 @@ function bindGrid() {
     const t = e.target.closest(".tile");
     if (!t) return;
     e.preventDefault();
-    if (press && press.fired) return; // the hold got there first
+    if (press && press.fired && performance.now() - press.at < 1000) return; // the hold got there first (a touch may send both)
     cancel();
-    press = { t, fired: true }; // the click that may follow isn't an open
+    press = null; // a right click brings no click after it
     confirmDelete(t.dataset.id);
   });
 }
@@ -432,6 +432,7 @@ async function hide(f) {
 /* Open a collage: from its tile in the library, or (agents) by id. */
 export async function openCollage(id, { from } = {}) {
   if (busy || !A || !recs.has(id) || (id !== cur && importing())) return false;
+  A.dismissHint?.("libhold");
   busy = true;
   try {
     const r = recs.get(id);
@@ -488,7 +489,12 @@ async function confirmDelete(id) {
     note: `Its ${r.n} photo${r.n === 1 ? "" : "s"} go${r.n === 1 ? "es" : ""} with it. The originals on your device aren't touched.`,
     yes: "Delete", no: "Keep it",
   });
+  const tiles = () => [...grid.querySelectorAll(".tile")], at = tiles().findIndex((t) => t.dataset.id === id);
   if (yes) await remove(id);
+  if (!COARSE && open) requestAnimationFrame(() => {
+    const all = tiles();
+    (all.find((t) => t.dataset.id === id) || all[Math.min(Math.max(at, 0), all.length - 1)] || $("#libNew"))?.focus({ preventScroll: true });
+  });
 }
 async function remove(id, { toast = true } = {}) {
   const r = recs.get(id);
@@ -530,8 +536,7 @@ async function undoDelete() {
   const { rec, timer } = pending;
   clearTimeout(timer);
   pending = null;
-  rec.seen = Date.now();
-  recs.set(rec.id, rec);
+  recs.set(rec.id, rec); // with its own dates, so it goes back where it was
   await saveRec(rec);
   renderGrid();
   syncBtn();
