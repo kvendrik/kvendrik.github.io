@@ -324,6 +324,11 @@ button,a,input{touch-action:manipulation}
 .caption-in::selection{background:rgba(127,127,140,.32)}
 .cap-left{position:absolute;right:0;top:calc(100% + 3px);z-index:3;font:700 10px/10px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);pointer-events:none;white-space:nowrap}
 .cap-left.full{color:var(--ink)}
+.cap-left.side{top:auto;right:auto;left:calc(100% + 8px);bottom:0} /* no room under the collage (sideways): beside it */
+.cap-left.in{top:auto;right:6px;bottom:4px} /* nor beside it: in the chin's corner */
+.app.writing .split{opacity:0;pointer-events:none}
+.empty-hist{display:flex;gap:var(--s-5)}
+.empty-hist[hidden]{display:none}
 .cap-left.bump{animation:cap-bump .32s var(--ease)}
 @keyframes cap-bump{30%{transform:translateX(-3px)}65%{transform:translateX(3px)}}
 .stage-wrap{transition:transform .42s var(--ease-drawer)}

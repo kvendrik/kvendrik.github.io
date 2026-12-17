@@ -190,7 +190,7 @@ export function mountCaption(o) {
   chin.innerHTML = `<canvas class="ink" aria-hidden="true"></canvas>`;
   const canvas = chin.querySelector("canvas");
   const input = document.createElement("input");
-  Object.assign(input, { type: "text", id: "captionIn", maxLength: MAX_LEN, autocomplete: "off", spellcheck: false, enterKeyHint: "done" });
+  Object.assign(input, { type: "text", id: "captionIn", autocomplete: "off", spellcheck: false, enterKeyHint: "done" });
   input.className = "caption-in";
   input.setAttribute("autocorrect", "on");
   input.setAttribute("autocapitalize", "sentences");
@@ -250,6 +250,10 @@ export function mountCaption(o) {
     if (!left.hidden) {
       left.textContent = room > 0 ? `${room} left` : "Full";
       left.classList.toggle("full", room <= 0);
+      const sr = stage.getBoundingClientRect(), bottom = vv ? vv.offsetTop + vv.height : innerHeight;
+      const below = sr.bottom + 16 <= bottom, beside = sr.right + 80 <= wrap.getBoundingClientRect().right;
+      left.classList.toggle("side", !below && beside);
+      left.classList.toggle("in", !below && !beside);
     }
     if (writing) lift();
   }
@@ -290,17 +294,22 @@ export function mountCaption(o) {
   }
   input.addEventListener("focus", start);
   input.addEventListener("blur", finish);
-  // typing into a full line: say so, rather than doing nothing
-  input.addEventListener("beforeinput", (e) => {
-    const add = e.data ? e.data.length : 1, kept = input.value.length - Math.abs(input.selectionEnd - input.selectionStart);
-    if (!/^insert/.test(e.inputType) || kept + add <= MAX_LEN) return;
-    o.haptic();
-    left.classList.remove("bump"); void left.offsetWidth; left.classList.add("bump");
-  });
-  input.addEventListener("input", () => {
+  // Past 48, what was just typed or pasted is cut back in whole characters (never half an emoji), the
+  // text after the caret stays, and the count says so with a nudge.
+  input.addEventListener("input", (e) => {
+    if (!e.isComposing && input.value.length > MAX_LEN) {
+      const v = input.value, at = input.selectionStart ?? v.length, tail = v.slice(at);
+      let head = "";
+      for (const g of graphemes(v.slice(0, at))) { if (head.length + g.length + tail.length > MAX_LEN) break; head += g; }
+      input.value = head + tail;
+      try { input.setSelectionRange(head.length, head.length); } catch {}
+      o.haptic();
+      left.classList.remove("bump"); void left.offsetWidth; left.classList.add("bump");
+    }
     draft = input.value.replace(/[\r\n]+/g, " ");
     repaint();
   });
+  input.addEventListener("compositionend", () => input.dispatchEvent(new Event("input"))); // the cut waits for a composed word
   input.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); input.blur(); }
     else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); input.value = before; draft = before; input.blur(); }

@@ -3,9 +3,9 @@
    so the collage survives Safari unloading the tab. */
 import { buildLayout, place, stepCounts, addRow, removeRow } from "./layout.mjs?v=4";
 import * as BW from "./bw.mjs?v=1";
-import { mountCaption, drawCaption, chinOf, bandOf, handReady, newSeed, clean as cleanCaption } from "./caption.mjs?v=3";
+import { mountCaption, drawCaption, chinOf, bandOf, handReady, newSeed, clean as cleanCaption } from "./caption.mjs?v=4";
 import { createEditor, decode as decodeTree, encode as encodeTree } from "./layout-edit.mjs?v=4";
-import * as Library from "./library.mjs?v=4";
+import * as Library from "./library.mjs?v=5";
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -372,6 +372,8 @@ function renderHistory() {
   $("#redoBtn").disabled = !canRedo();
   // with the last photo gone there's no toolbar, so the empty page offers the way back
   $("#emptyUndo").hidden = S.photos.length > 0 || !canUndo();
+  $("#emptyRedo").hidden = S.photos.length > 0 || !canRedo();
+  $("#emptyHist").hidden = $("#emptyUndo").hidden && $("#emptyRedo").hidden;
 }
 
 /* Zoomed in, the 1400px working copy goes soft, so a sharper copy is made from the original in the
@@ -968,7 +970,7 @@ function cropT(crop, a, ca) {
   const ty = clamp((0.5 - (crop ? crop.fy : 0.5)) * z * hc, -my, my);
   return { z, tx, ty, wc, hc };
 }
-const tCrop = (z, tx, ty, wc, hc) => ({ z, fx: 0.5 - tx / (z * wc), fy: 0.5 - ty / (z * hc) });
+const tCrop = (z, tx, ty, wc, hc) => ({ z: +z.toFixed(4), fx: +(0.5 - tx / (z * wc)).toFixed(5), fy: +(0.5 - ty / (z * hc)).toFixed(5) });
 const isFit = (crop) => !crop || (Math.abs(crop.z - 1) < 0.005 && Math.abs(crop.fx - 0.5) < 0.002 && Math.abs(crop.fy - 0.5) < 0.002);
 /* The whole photo sits behind its cell, at its covering size (wc by hc cells) and centred; the cell
    crops it. Moving it shows another part of the photo, never paper. (object-fit: cover would crop the
@@ -1396,6 +1398,7 @@ function placeTip() {
     if (top + t.offsetHeight > st.top - 2) { // the collage reaches up to the ‹ row (a pane is open, or 9:16)
       max = Math.min(320, st.width - 24);
       t.style.maxWidth = `${Math.round(max)}px`;
+      left = st.left + st.width / 2;
       const h = t.offsetHeight, up = st.top + 8, down = st.bottom - 8 - h;
       const sel = S.selected && stage.querySelector(`.cell[data-id="${S.selected}"]`)?.getBoundingClientRect();
       const over = (y) => !!sel && y < sel.bottom && y + h > sel.top;
@@ -1865,6 +1868,7 @@ function bind() {
   $("#undoBtn").addEventListener("click", (e) => { if (inBody(e)) stepHistory(true); });
   $("#redoBtn").addEventListener("click", (e) => { if (inBody(e)) stepHistory(false); });
   $("#emptyUndo").addEventListener("click", (e) => { e.stopPropagation(); if (inBody(e)) stepHistory(true); });
+  $("#emptyRedo").addEventListener("click", (e) => { e.stopPropagation(); if (inBody(e)) stepHistory(false); });
 
   // the selection tools
   $("#doneBtn").addEventListener("click", (e) => { if (!inBody(e)) return; S.selected = null; haptic(); render(); });

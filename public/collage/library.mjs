@@ -255,10 +255,11 @@ async function fly(src, from, to, { fade = false } = {}) {
   const tf = (r) => `translate(${r.left - B.left}px,${r.top - B.top}px) scale(${r.width / B.width},${r.height / B.height})`;
   el.style.transform = tf(from);
   document.body.append(el);
-  await el.decode().catch(() => {});
+  await Promise.race([el.decode().catch(() => {}), wait(600)]);
   const frames = [{ transform: tf(from), opacity: 1 }, { transform: tf(to), opacity: fade ? 0.15 : 1 }];
   const a = el.animate(frames, { duration: 440, easing: EASE, fill: "forwards" });
-  return { el, done: a.finished.catch(() => {}) };
+  // never wait on it for good: a busy library ignores taps, and a hidden tile waits for this to show again
+  return { el, done: Promise.race([a.finished.catch(() => {}), wait(1200)]) };
 }
 const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));

@@ -46,7 +46,7 @@
 <link rel="preload" href="/bodega/fonts/InstrumentSerif-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/bodega/fonts/SpaceMono-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="alternate" type="text/markdown" href="/collage/llms.txt" title="How this app works, for agents">
-<link rel="stylesheet" href="/collage/collage.css?v=21">
+<link rel="stylesheet" href="/collage/collage.css?v=22">
 </head>
 <body class="booting">
 <div class="app is-empty" id="app">
@@ -60,7 +60,7 @@
         <p class="empty-title">Drop your photos.</p>
         <button class="btn" type="button" id="emptyAdd">Add photos</button>
         <p class="empty-note" id="emptyNote">Or paste them. Nothing leaves your device.</p>
-        <button class="linkbtn" type="button" id="emptyUndo" hidden>Undo</button>
+        <div class="empty-hist" id="emptyHist" hidden><button class="linkbtn" type="button" id="emptyUndo" hidden>Undo</button><button class="linkbtn" type="button" id="emptyRedo" hidden>Redo</button></div>
       </div>
     </div>
   </main>
@@ -253,6 +253,6 @@
 <div class="tip" id="tip" role="status" aria-live="polite"></div>
 <input type="file" id="fileIn" accept="image/*" multiple hidden>
 <input type="file" id="replaceIn" accept="image/*" hidden>
-<script type="module" src="/collage/app.mjs?v=27"></script>
+<script type="module" src="/collage/app.mjs?v=29"></script>
 </body>
 </html>
