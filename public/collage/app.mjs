@@ -1657,10 +1657,163 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   const keep = () => {
     if (once) return;
     once = true;
-    navigator.serviceWorker.register("/collage/sw.js", { scope: "/collage/" }).then(() => navigator.serviceWorker.ready).then((reg) => {
+    navigator.serviceWorker.register("/collage/sw.js", { scope: "/collage/", updateViaCache: "none" }).then(() => navigator.serviceWorker.ready).then((reg) => {
       if (navigator.onLine && reg.active) reg.active.postMessage("warm");
     }).catch(() => {});
   };
   if (document.readyState === "complete") keep();
   else { addEventListener("load", keep, { once: true }); setTimeout(keep, 4000); }
+}
+
+/* A home screen app is resumed, not reloaded, so it could run an old version for weeks. Coming back
+   to it online, it checks whether the page now asks for a newer app.mjs and, if so, reloads into it.
+   A reload loses nothing (everything is saved as it changes), but it never interrupts typing, an
+   export or an open sheet. */
+{
+  const mine = new URL(import.meta.url).searchParams.get("v");
+  let checked = 0;
+  document.addEventListener("visibilitychange", async () => {
+    if (document.hidden || !navigator.onLine || !mine || Date.now() - checked < 60000) return;
+    checked = Date.now();
+    try {
+      const html = await (await fetch("/collage/", { cache: "no-cache" })).text();
+      const live = /app\.mjs\?v=(\w+)/.exec(html)?.[1];
+      const busyNow = job || !$("#sheetBack").hidden || !$("#askBack").hidden || document.activeElement?.matches?.("input, textarea, [contenteditable]");
+      if (live && live !== mine && !busyNow) { writeURLNow(); settle(); saveHistory(); location.reload(); }
+    } catch {}
+  });
+}
+
+/* ---------- for agents ----------
+   Everything a person can do here, as tools: WebMCP (navigator.modelContext) for agents in the
+   browser, and the same functions on window.collage for agents that run scripts in the page. Each
+   one goes through the same code as a tap, so it lands in Undo, is saved as it happens and survives
+   a refresh. The allowed values are read from the app's own buttons, so the tools never fall behind
+   the UI. Documented in llms.txt. */
+{
+  const opts = (seg) => $$(`${seg} button[data-v]`).map((b) => b.dataset.v);
+  const photoAt = (i) => {
+    const p = S.photos[i];
+    if (!p) throw new Error(`No photo at index ${i}; there are ${S.photos.length} (0-based).`);
+    return p;
+  };
+  const state = () => {
+    const res = solve();
+    return {
+      photos: S.photos.map((p, i) => ({ index: i, id: p.id, name: p.name, aspect: +p.a.toFixed(4), crop: p.crop ? { zoom: p.crop.z, x: +p.crop.fx.toFixed(4), y: +p.crop.fy.toFixed(4) } : null })),
+      layout: S.mode, rows: S.mode === "strips" ? res.counts || null : null, variant: S.variant, variants: res.options || 1,
+      format: S.format, frame: S.frame, gutter: S.gutter, paper: S.paper, look: S.look, exportWidth: S.size,
+      selected: S.selected ? S.photos.findIndex((p) => p.id === S.selected) : null,
+      canUndo: !!canUndo(), canRedo: !!canRedo(), maxPhotos: MAX_PHOTOS,
+      options: { layout: opts("#modeSeg"), format: opts("#formatSeg"), paper: opts("#colorSeg"), look: opts("#lookSeg"), exportWidth: opts("#sizeSeg").map(Number), frame: [0, 5], gutter: [0, 8] },
+    };
+  };
+  const done = () => { render(); settle(); return state(); }; // settle: an agent's change is its own Undo step at once
+
+  const api = {
+    state,
+    async addPhotos({ urls }) {
+      if (!Array.isArray(urls) || !urls.length) throw new Error("urls: a list of image URLs (https, data: or blob:).");
+      const files = [], failed = [];
+      for (const [k, u] of urls.entries()) {
+        try {
+          const r = await fetch(u);
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          const blob = await r.blob();
+          const name = decodeURIComponent((/^data:/.test(u) ? "" : new URL(u, location.href).pathname.split("/").pop()) || `photo-${k + 1}.jpg`);
+          files.push(new File([blob], name, { type: blob.type || "image/jpeg" }));
+        } catch (err) { failed.push({ url: String(u).slice(0, 120), error: String(err.message || err) }); }
+      }
+      const before = S.photos.length;
+      if (files.length) await addFiles(files);
+      settle();
+      return { added: S.photos.length - before, failed, state: state() };
+    },
+    setStyle(o = {}) {
+      const st = state(), bad = (k, v) => { throw new Error(`${k} must be one of ${JSON.stringify(st.options[k])}, not ${JSON.stringify(v)}.`); };
+      if (o.layout != null) { if (!st.options.layout.includes(o.layout)) bad("layout", o.layout); S.mode = o.layout; S.variant = 0; if (o.layout !== "strips") S.counts = null; }
+      if (o.format != null) { const f = String(o.format).replace("x", ":"); if (!st.options.format.includes(f)) bad("format", o.format); S.format = f; }
+      if (o.paper != null) { if (!st.options.paper.includes(o.paper)) bad("paper", o.paper); S.paper = o.paper; }
+      if (o.look != null) { if (!st.options.look.includes(o.look)) bad("look", o.look); S.look = o.look; }
+      if (o.frame != null) S.frame = clamp(Math.round(+o.frame * 10) / 10 || 0, 0, 5);
+      if (o.gutter != null) S.gutter = clamp(Math.round(+o.gutter * 20) / 20 || 0, 0, 8);
+      if (o.exportWidth != null) { if (!st.options.exportWidth.includes(+o.exportWidth)) bad("exportWidth", o.exportWidth); S.size = +o.exportWidth; }
+      if (o.rows != null) {
+        const rows = o.rows.map(Number);
+        if (rows.some((c) => !(c >= 1)) || rows.reduce((s, c) => s + c, 0) !== S.photos.length) throw new Error(`rows must be whole numbers ≥ 1 adding up to the ${S.photos.length} photos.`);
+        S.mode = "strips"; S.counts = rows; S.variant = 0;
+      }
+      return done();
+    },
+    shuffle() { const n = solve().options || 1; S.counts = null; S.variant = (S.variant + 1) % n; return done(); },
+    swapPhotos({ a, b }) { const pa = photoAt(a), pb = photoAt(b); S.photos[a] = pb; S.photos[b] = pa; return done(); },
+    movePhoto({ from, to }) {
+      const p = photoAt(from); if (!(to >= 0 && to < S.photos.length)) throw new Error(`to must be 0–${S.photos.length - 1}.`);
+      S.photos.splice(from, 1); S.photos.splice(to, 0, p); return done();
+    },
+    removePhoto({ index }) { removePhoto(photoAt(index).id); settle(); return state(); },
+    cropPhoto({ index, zoom = 1, x = 0.5, y = 0.5 }) {
+      const p = photoAt(index), z = clamp(+zoom || 1, 1, MAX_ZOOM);
+      p.crop = z === 1 && x === 0.5 && y === 0.5 ? null : { z, fx: clamp(+x, 0, 1), fy: clamp(+y, 0, 1) };
+      saveCrop(p); return done();
+    },
+    undo() { stepHistory(true); return state(); },
+    redo() { stepHistory(false); return state(); },
+    async export({ width, download = false, dataURL = false } = {}) {
+      if (!S.photos.length) throw new Error("Add photos first.");
+      const was = S.size;
+      if (width != null) { if (!opts("#sizeSeg").map(Number).includes(+width)) throw new Error(`width must be one of ${opts("#sizeSeg").join(", ")}.`); S.size = +width; }
+      const [W, H] = exportSize();
+      S.size = was;
+      const j = { off: false, worker: null, tick: () => {} };
+      const blob = await (W * H <= CANVAS_MAX ? renderOne : renderStrips)(W, H, j);
+      const name = `collage-${W}x${H}.jpg`, url = URL.createObjectURL(blob);
+      if (download) { const a = document.createElement("a"); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); }
+      const out = { name, width: W, height: H, bytes: blob.size, type: "image/jpeg", url };
+      if (dataURL) {
+        if (W > 2160) throw new Error("dataURL is for widths up to 2160; use url or download for bigger.");
+        out.dataURL = await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); });
+      }
+      return out;
+    },
+    startOver({ confirm } = {}) {
+      if (confirm !== true) throw new Error("This removes every photo. Pass confirm: true if the person asked for it.");
+      const all = S.photos;
+      S.photos = []; S.selected = null; S.counts = null; S.variant = 0; S.tab = null;
+      DB.clear("photos"); DB.clear("meta"); savedOrder = "";
+      resetHistory(); dropSteps([{ photos: all }]);
+      render(); return state();
+    },
+  };
+  window.collage = api;
+
+  const n = { type: "integer", minimum: 0 }, idx = (d) => ({ ...n, description: d });
+  const TOOLS = [
+    ["collage_get_state", "Read the collage: its photos (0-based index, name, aspect, crop), layout, rows, format, frame, gutter, paper, look, export width, Undo/Redo, and every allowed value.", { type: "object", properties: {} }, () => api.state(), true],
+    ["collage_add_photos", "Add photos from image URLs (https with CORS, data: or blob:). Up to 30 photos in all; the layout adjusts itself.", { type: "object", properties: { urls: { type: "array", items: { type: "string" }, minItems: 1 } }, required: ["urls"] }, (a) => api.addPhotos(a)],
+    ["collage_set_style", "Change the layout and look. Any of: layout (auto, strips, mosaic), rows (photos per row, strips only, must add up to the photo count), format (4:5, 3:4, 1:1, 9:16, 3:2), frame (0–5, % of width), gutter (0–8, % of width), paper (black, white, cream), look, exportWidth. Call collage_get_state for the current allowed values.", { type: "object", properties: { layout: { type: "string" }, rows: { type: "array", items: { type: "integer", minimum: 1 } }, format: { type: "string" }, frame: { type: "number", minimum: 0, maximum: 5 }, gutter: { type: "number", minimum: 0, maximum: 8 }, paper: { type: "string" }, look: { type: "string" }, exportWidth: { type: "integer" } } }, (a) => api.setStyle(a)],
+    ["collage_shuffle", "Try the next layout for the same photos (auto and mosaic have several).", { type: "object", properties: {} }, () => api.shuffle()],
+    ["collage_swap_photos", "Swap two photos' places.", { type: "object", properties: { a: idx("index of one photo"), b: idx("index of the other") }, required: ["a", "b"] }, (a) => api.swapPhotos(a)],
+    ["collage_move_photo", "Move a photo to another position in the order (the layout fills in order).", { type: "object", properties: { from: idx("current index"), to: idx("new index") }, required: ["from", "to"] }, (a) => api.movePhoto(a)],
+    ["collage_remove_photo", "Remove one photo. Undo brings it back.", { type: "object", properties: { index: idx("index of the photo") }, required: ["index"] }, (a) => api.removePhoto(a)],
+    ["collage_crop_photo", "Zoom and position a photo inside its frame: zoom 1 (fills the frame) to 5; x and y (0–1) are the point of the photo at the frame's centre. zoom 1, x 0.5, y 0.5 resets it.", { type: "object", properties: { index: idx("index of the photo"), zoom: { type: "number", minimum: 1, maximum: 5 }, x: { type: "number", minimum: 0, maximum: 1 }, y: { type: "number", minimum: 0, maximum: 1 } }, required: ["index"] }, (a) => api.cropPhoto(a)],
+    ["collage_undo", "Undo the last change.", { type: "object", properties: {} }, () => api.undo()],
+    ["collage_redo", "Redo the change just undone.", { type: "object", properties: {} }, () => api.redo()],
+    ["collage_export", "Render the collage as a JPEG (works offline). width: 1080, 2160, 4320 or 8640 (default: the chosen export width). download: true saves the file in the browser. dataURL: true also returns the image as a data URL (widths up to 2160). Returns width, height, bytes and a blob URL.", { type: "object", properties: { width: { type: "integer" }, download: { type: "boolean" }, dataURL: { type: "boolean" } } }, (a) => api.export(a)],
+    ["collage_start_over", "Remove every photo and start a new collage. Only when the person asked for it: pass confirm: true.", { type: "object", properties: { confirm: { type: "boolean" } }, required: ["confirm"] }, (a) => api.startOver(a)],
+  ];
+  const mc = navigator.modelContext;
+  if (mc) {
+    const tools = TOOLS.map(([name, description, inputSchema, run, readOnly]) => ({
+      name, description, inputSchema, annotations: { readOnlyHint: !!readOnly },
+      async execute(args) {
+        try { return { content: [{ type: "text", text: JSON.stringify(await run(args || {})) }] }; }
+        catch (err) { return { isError: true, content: [{ type: "text", text: String(err.message || err) }] }; }
+      },
+    }));
+    try {
+      if (typeof mc.provideContext === "function") mc.provideContext({ tools });
+      else if (typeof mc.registerTool === "function") for (const t of tools) mc.registerTool(t);
+    } catch (err) { console.warn("WebMCP", err); }
+  }
 }

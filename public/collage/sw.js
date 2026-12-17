@@ -6,7 +6,7 @@
    kept by hand, so a new version can't forget a file. Each time the app opens online it asks for
    this again ("warm"), and the files of older versions are dropped. Photos never pass through here:
    they live in IndexedDB. */
-const CACHE = "collage-v1";
+const CACHE = "collage-v2"; // a new name drops every older cache on activate
 const PAGE = "/collage/";
 const ROOT = new URL(PAGE, self.location).href;
 
@@ -35,10 +35,16 @@ async function shellFiles() {
     if (seen.has(s)) continue;
     seen.add(s);
     const base = new URL(s, ROOT), js = await read(base);
-    for (const m of js.matchAll(/(?:import\s[^"']*?from\s*|import\(\s*|new Worker\(\s*|importScripts\(\s*|fetch\(\s*)["']([^"']+\.(?:m?js|woff2|json|png|svg)(?:\?[^"']*)?)["']/g)) {
+    // imports, workers and fetches, plus any path written in the code: "./x.mjs?v=2", "/collage/fonts/y.woff2", url(/collage/z.png)
+    const refs = [
+      ...js.matchAll(/(?:import\s[^"']*?from\s*|import\(\s*|new Worker\(\s*|importScripts\(\s*|fetch\(\s*)["'`]([^"'`]+\.(?:m?js|woff2|json|png|svg)(?:\?[^"'`]*)?)["'`]/g),
+      ...js.matchAll(/["'`(]((?:\.{1,2}\/|\/collage\/|\/bodega\/)[^"'`()\s]+\.(?:m?js|woff2|json|png|svg|jpg)(?:\?[^"'`()\s]*)?)["'`)]/g),
+    ];
+    for (const m of refs) {
+      if (m[1].includes("${")) continue; // a template, not a file
       add(m[1], base);
       const u = new URL(m[1], base);
-      if (/\.m?js$/.test(u.pathname)) scripts.push(u.pathname + u.search);
+      if (/\.m?js$/.test(u.pathname) && u.origin === self.location.origin) scripts.push(u.pathname + u.search);
     }
   }
   return [...found];
@@ -49,7 +55,8 @@ async function warm() {
   const files = await shellFiles();
   if (files.length < 4) return; // offline or a bad fetch: keep what's there
   await Promise.all(files.map(async (f) => {
-    if (f !== PAGE && (await cache.match(f))) return;
+    // a file with ?v= never changes, so a kept copy is good; anything else is checked again (cheap: a 304 when unchanged)
+    if (/[?&]v=/.test(f) && (await cache.match(f))) return;
     try { const r = await fetch(f, { cache: "no-cache" }); if (r.ok) await cache.put(f, r); } catch {}
   }));
   // drop files of older versions: same address, another ?v=
@@ -76,11 +83,13 @@ self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  if (req.mode === "navigate" && url.origin === self.location.origin && url.pathname.startsWith("/collage")) {
+  // the page itself, opened or fetched (the app checks it for a newer version): always the network first
+  const isPage = url.origin === self.location.origin && (url.pathname === PAGE || url.pathname === PAGE + "index.html");
+  if ((req.mode === "navigate" && url.origin === self.location.origin && url.pathname.startsWith("/collage")) || isPage) {
     e.respondWith((async () => {
       const cache = await caches.open(CACHE);
       try {
-        const r = await Promise.race([fetch(req), timeout(3000)]);
+        const r = await Promise.race([fetch(req, { cache: "no-cache" }), timeout(3000)]); // past the HTTP cache too: a new version shows at once
         if (r.ok) cache.put(PAGE, r.clone());
         return r;
       } catch {
