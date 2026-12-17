@@ -187,11 +187,12 @@ button,a,input{touch-action:manipulation}
 
 /* ---------- the collage ---------- */
 .cell{position:absolute;overflow:hidden;background:#1d1c1a;cursor:grab;touch-action:none;
-  transition:left .42s var(--ease-drawer),top .42s var(--ease-drawer),width .42s var(--ease-drawer),height .42s var(--ease-drawer),opacity .2s var(--ease)}
+  transition:left .42s var(--ease-drawer),top .42s var(--ease-drawer),width .42s var(--ease-drawer),height .42s var(--ease-drawer),opacity .2s var(--ease),transform .2s var(--ease)}
 .cell img{position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;object-fit:cover;pointer-events:none;-webkit-user-drag:none;transition:transform .2s var(--ease)}
 .cell.new{animation:cell-in .5s var(--ease) both}
 .cell.gone{opacity:0;pointer-events:none}
 .cell.pressing img{opacity:.82}
+.cell.holding{transform:scale(.965);transition:transform .35s var(--ease),opacity .2s var(--ease)} /* sinks while held, then lifts */
 .cell img{transform-origin:50% 50%;will-change:transform}
 .cell.zooming img{transition:opacity .25s var(--ease)!important}
 .cell.zooming{z-index:3}

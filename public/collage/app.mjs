@@ -726,7 +726,7 @@ async function addFiles(list) {
     S.photos.push(...added);
     resetStructure();
     haptic();
-    if (S.photos.length > 1) once("collage.hint.swap", COARSE ? "Tap a photo to edit it. Drag one onto another to swap." : "Click a photo to edit it. Drag one onto another to swap.");
+    if (S.photos.length > 1) COARSE ? once("collage.hint.hold", "Tap a photo to edit it. Hold one, then drag it onto another to swap.") : once("collage.hint.swap", "Click a photo to edit it. Drag one onto another to swap.");
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   }
   render();
@@ -902,11 +902,13 @@ function cropSession(el) {
 }
 
 /* ---------- gestures on photos ----------
-   Collage, one finger or the mouse: tap selects, double tap zooms in (or back out). Drag an unselected
-   photo onto another to swap them; drag the selected photo to move it inside its frame, and flick it to
-   let it glide. Two fingers anywhere on the collage pinch-zoom the photo between them (and select it).
+   Collage, one finger: tap selects, double tap zooms in (or back out). Drag a photo to move it inside
+   its frame (it gets selected), and flick it to let it glide. Hold a photo still for a moment and it lifts:
+   then drag it onto another to swap them, like reordering on the Home Screen. With a mouse, drag an
+   unselected photo to swap and the selected one to move it in its frame. Two fingers anywhere on the collage pinch-zoom the photo between them (and select it).
    With a mouse or trackpad: scroll or pinch over a photo to zoom it.
-   Photos strip: swipe scrolls, hold 260ms then drag to swap. */
+   Photos strip: swipe scrolls, hold then drag to swap. */
+const HOLD = 350; // ms a finger stays still (within 8px) before the photo lifts
 function bindGestures() {
   const hands = (on) => app.classList.toggle("hands", on);
   let st = null; // one pointer: { mode: "pending" | "drag" | "pan", ... }
@@ -1064,9 +1066,9 @@ function bindGestures() {
     st = { id: el.dataset.id, el, pid: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, touch, thumb: el.classList.contains("thumb"), lift: 0, mode: "pending" };
     // a touch on a gliding photo stops it where it is, and isn't a tap (like a scroll view)
     if (!st.thumb && el.classList.contains("fling")) { cropSession(el).commit(); st.caught = true; }
-    else if (touch) el.classList.add(st.thumb ? "holding" : "pressing");
-    // In the strip a finger scrolls; holding it still for a moment picks the photo up.
-    if (touch && st.thumb) st.timer = setTimeout(() => st && st.mode === "pending" && startDrag(), 260);
+    else if (touch) el.classList.add("pressing", "holding");
+    // On touch a drag moves the photo in its frame (or scrolls the strip); holding still for a moment picks it up.
+    if (touch) st.timer = setTimeout(() => st && st.mode === "pending" && startDrag(), HOLD);
   });
   document.addEventListener("pointermove", (e) => {
     if (fingers.has(e.pointerId)) fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -1081,8 +1083,10 @@ function bindGestures() {
     if (st.mode === "pending") {
       const d = Math.hypot(st.x - st.x0, st.y - st.y0);
       if (d < (st.touch ? 8 : 5)) return;
-      if (st.touch && st.thumb) { unpress(); clearTimeout(st.timer); st = null; return; } // it's a scroll
+      clearTimeout(st.timer);
+      if (st.touch && st.thumb) { unpress(); st = null; return; } // it's a scroll
       lastTap = null;
+      if (st.touch && !st.thumb && st.id !== S.selected) { S.selected = st.id; hint(); render(); } // a drag picks the photo it moves
       if (!st.thumb && st.id === S.selected) startPan(st.x0, st.y0);
       else startDrag();
     }
