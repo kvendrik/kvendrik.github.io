@@ -491,6 +491,7 @@ async function confirmDelete(id) {
   });
   const tiles = () => [...grid.querySelectorAll(".tile")], at = tiles().findIndex((t) => t.dataset.id === id);
   if (yes) await remove(id);
+  else if (pending) A.toast("Deleted.", 5000, { label: "Undo", run: () => undoDelete() }); // the sheet took the Undo away; give it back
   if (!COARSE && open) requestAnimationFrame(() => {
     const all = tiles();
     (all.find((t) => t.dataset.id === id) || all[Math.min(Math.max(at, 0), all.length - 1)] || $("#libNew"))?.focus({ preventScroll: true });
@@ -539,6 +540,7 @@ async function undoDelete() {
   recs.set(rec.id, rec); // with its own dates, so it goes back where it was
   await saveRec(rec);
   renderGrid();
+  if (!COARSE && open) requestAnimationFrame(() => grid.querySelector(`.tile[data-id="${rec.id}"]`)?.focus({ preventScroll: true }));
   syncBtn();
   A.haptic();
   return true;

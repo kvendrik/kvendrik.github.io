@@ -289,7 +289,8 @@ export function createEditor(ctx) {
     store(codes.filter((c) => c !== code));
     haptic(true);
     render();
-    ctx.toast("Removed from your layouts", 4000, { label: "Undo", run: () => { const now = all().map((x) => x.c); now.splice(at, 0, code); store(now); haptic(); render(); } });
+    let undone = false;
+    ctx.toast("Removed from your layouts", 4000, { label: "Undo", run: () => { if (undone || all().some((x) => x.c === code)) return; undone = true; const now = all().map((x) => x.c); now.splice(at, 0, code); store(now); haptic(); render(); } });
   }
   {
     const box = ctx.yours;
@@ -311,7 +312,7 @@ export function createEditor(ctx) {
       hold = { id: e.pointerId, x: e.clientX, y: e.clientY, code: b.dataset.code, fired: false };
       hold.timer = setTimeout(() => { if (hold) { hold.fired = true; eatUntil = performance.now() + 700; forget(hold.code); } }, 550);
     });
-    const drop = () => { if (hold) clearTimeout(hold.timer); setTimeout(() => { hold = null; }, 0); };
+    const drop = () => { if (hold) { clearTimeout(hold.timer); if (hold.fired) eatUntil = performance.now() + 450; } setTimeout(() => { hold = null; }, 0); };
     box.addEventListener("pointermove", (e) => { if (hold && !hold.fired && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 8) { clearTimeout(hold.timer); hold = null; } });
     box.addEventListener("pointerup", drop);
     box.addEventListener("pointercancel", drop);

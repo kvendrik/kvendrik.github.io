@@ -4,8 +4,8 @@
 import { buildLayout, place, stepCounts, addRow, removeRow } from "./layout.mjs?v=4";
 import * as BW from "./bw.mjs?v=1";
 import { mountCaption, drawCaption, chinOf, bandOf, handReady, newSeed } from "./caption.mjs?v=1";
-import { createEditor, decode as decodeTree, encode as encodeTree } from "./layout-edit.mjs?v=3";
-import * as Library from "./library.mjs?v=2";
+import { createEditor, decode as decodeTree, encode as encodeTree } from "./layout-edit.mjs?v=4";
+import * as Library from "./library.mjs?v=3";
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -132,7 +132,7 @@ function placeToast() {
   if (SHEET.matches) { Object.assign(t.style, { bottom: top ? `${Math.round(innerHeight - top + 12)}px` : "", left: "", maxWidth: "" }); return; }
   // beside a sidebar the hint sits over the collage, never over the controls
   const r = $("#stageWrap").getBoundingClientRect();
-  if (!r.width || !top) { Object.assign(t.style, { left: "", bottom: "", maxWidth: "" }); return; }
+  if (!r.width || !$("#panel").getBoundingClientRect().width) { Object.assign(t.style, { left: "", bottom: "", maxWidth: "" }); return; }
   Object.assign(t.style, { left: `${Math.round(r.left + r.width / 2)}px`, bottom: `${Math.round(innerHeight - r.bottom + 16)}px`, maxWidth: `${Math.round(Math.min(340, r.width - 32))}px` });
 }
 function toast(msg, ms = 2600, action = null) {
@@ -1343,11 +1343,13 @@ let hintUp = null, hintTimer = 0;
 function once(key, msg) {
   try { if (localStorage.getItem(key)) return; localStorage.setItem(key, "1"); } catch { return; }
   clearTimeout(hintTimer);
+  hintUp = { key, msg, waiting: true };
   hintTimer = setTimeout(() => { toast(msg, 3600); hintUp = { key, msg }; }, 400);
 }
 function dismissHint(name) {
   const key = `collage.hint.${name}`;
-  if (hintUp?.key === key && $("#toast").textContent === hintUp.msg) { clearTimeout(toastTimer); $("#toast").classList.remove("on"); }
+  if (hintUp?.key === key && hintUp.waiting) { clearTimeout(hintTimer); try { localStorage.removeItem(key); } catch {} } // not shown yet: it can still come when it helps
+  else if (hintUp?.key === key && $("#toast").textContent === hintUp.msg) { clearTimeout(toastTimer); $("#toast").classList.remove("on"); }
   if (hintUp?.key === key) hintUp = null;
 }
 const hint = () => once("collage.hint", COARSE ? "Pinch or double-tap to zoom. Drag to move it in its frame." : "Scroll to zoom. Drag to move it in its frame.");
