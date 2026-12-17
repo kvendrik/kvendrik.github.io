@@ -250,10 +250,7 @@ export function mountCaption(o) {
     if (!left.hidden) {
       left.textContent = room > 0 ? `${room} left` : "Full";
       left.classList.toggle("full", room <= 0);
-      const sr = stage.getBoundingClientRect(), bottom = vv ? vv.offsetTop + vv.height : innerHeight;
-      const below = sr.bottom + 16 <= bottom, beside = sr.right + 80 <= wrap.getBoundingClientRect().right;
-      left.classList.toggle("side", !below && beside);
-      left.classList.toggle("in", !below && !beside);
+      if (!lifted) placeCount(baseRect()); // lifted, moveTo places it where the collage is going
     }
     if (writing) lift();
   }
@@ -349,6 +346,16 @@ export function mountCaption(o) {
   const kbGuess = () => { const v = parseFloat(localStorage.getItem("collage.kb") || ""); return v > 120 ? v : Math.round(innerHeight * 0.42); };
   const covered = () => (vv ? Math.max(0, innerHeight - (vv.offsetTop + vv.height)) : 0);
   // the collage's box as laid out, before any lift (offsets ignore transforms)
+  // the count goes under the collage, else beside it (short of the sidebar), else in the chin's corner;
+  // sr is where the collage is, or is going (the lift is a transition)
+  function placeCount(sr) {
+    if (left.hidden) return;
+    const bottom = vv ? vv.offsetTop + vv.height : innerHeight;
+    const p = document.getElementById("panel")?.getBoundingClientRect(), edge = p && p.width && p.left >= sr.right - 1 ? p.left : innerWidth;
+    const below = sr.bottom + 16 <= bottom, beside = sr.right + 80 <= edge;
+    left.classList.toggle("side", !below && beside);
+    left.classList.toggle("in", !below && !beside);
+  }
   function baseRect() {
     const a = app.getBoundingClientRect();
     const top = a.top + wrap.offsetTop + stage.offsetTop;
@@ -364,6 +371,8 @@ export function mountCaption(o) {
     wrap.style.transformOrigin = `${(r.left + r.width / 2 - app.getBoundingClientRect().left - wrap.offsetLeft).toFixed(1)}px ${(r.bottom - app.getBoundingClientRect().top - wrap.offsetTop).toFixed(1)}px`;
     wrap.style.transform = `translateY(${dy.toFixed(1)}px) scale(${Math.max(0.3, s).toFixed(4)})`;
     left.style.fontSize = left.style.lineHeight = `${(10 / Math.max(0.3, s)).toFixed(2)}px`;
+    const k = Math.max(0.3, s), cx = r.left + r.width / 2;
+    placeCount({ bottom: r.bottom + dy, right: cx + (r.width * k) / 2 });
     wrap.classList.add("lifted");
     lifted = true;
   }
@@ -392,6 +401,7 @@ export function mountCaption(o) {
     lifted = false;
     wrap.style.transform = "";
     left.style.fontSize = left.style.lineHeight = "";
+    placeCount(baseRect());
     clearTimeout(settleTimer);
     // iOS has been seen to leave the visual viewport scrolled after the keyboard goes
     settleTimer = setTimeout(() => { if (!writing && vv && vv.offsetTop > 0) scrollTo(0, 0); }, 600);

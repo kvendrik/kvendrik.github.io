@@ -3,7 +3,7 @@
    so the collage survives Safari unloading the tab. */
 import { buildLayout, place, stepCounts, addRow, removeRow } from "./layout.mjs?v=4";
 import * as BW from "./bw.mjs?v=1";
-import { mountCaption, drawCaption, chinOf, bandOf, handReady, newSeed, clean as cleanCaption } from "./caption.mjs?v=5";
+import { mountCaption, drawCaption, chinOf, bandOf, handReady, newSeed, clean as cleanCaption } from "./caption.mjs?v=6";
 import { createEditor, decode as decodeTree, encode as encodeTree } from "./layout-edit.mjs?v=5";
 import * as Library from "./library.mjs?v=5";
 
@@ -581,7 +581,7 @@ function fitCap() {
   if (!w || cv.scrollWidth <= w) return;
   const base = parseFloat(getComputedStyle(cv).fontSize);
   cv.style.fontSize = `${Math.max(16, Math.floor(base * w / cv.scrollWidth))}px`;
-  if (!S.caption.text && cv.scrollWidth > w) cv.textContent = "Write…";
+  if (!capText() && cv.scrollWidth > w) cv.textContent = "Write…";
 }
 
 function swapSet(a, b, toB) {
@@ -865,7 +865,7 @@ async function addFiles(list) {
     S.photos.push(...added);
     resetStructure();
     haptic();
-    if (S.photos.length > 1) COARSE ? once("collage.hint.hold", "Tap a photo to edit it. Hold and drag to swap.") : once("collage.hint.swap", "Click a photo to edit it. Drag onto another to swap.");
+    if (S.photos.length > 1) COARSE ? once("collage.hint.hold", "Tap to edit. Hold and drag to swap.") : once("collage.hint.swap", "Click to edit. Drag onto another to swap.");
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   }
   render();
