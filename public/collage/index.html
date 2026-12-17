@@ -45,7 +45,7 @@
 <meta name="twitter:image" content="https://kvendrik.com/collage/og.png">
 <link rel="preload" href="/bodega/fonts/InstrumentSerif-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/bodega/fonts/SpaceMono-Bold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/collage/collage.css?v=12">
+<link rel="stylesheet" href="/collage/collage.css?v=13">
 </head>
 <body class="booting">
 <div class="app is-empty" id="app">
@@ -160,6 +160,10 @@
             <span class="slider-val"><input id="grainIn" inputmode="numeric" autocomplete="off" aria-label="Grain"></span>
           </div>
         </div>
+        <button class="caption-row" type="button" id="captionRow" aria-label="Caption, written under the photos">
+          <span class="slider-label">Caption</span>
+          <span class="caption-val empty" id="captionVal">Write something</span>
+        </button>
       </section>
     </div>
 
@@ -229,6 +233,6 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="fileIn" accept="image/*" multiple hidden>
 <input type="file" id="replaceIn" accept="image/*" hidden>
-<script type="module" src="/collage/app.mjs?v=16"></script>
+<script type="module" src="/collage/app.mjs?v=17"></script>
 </body>
 </html>
