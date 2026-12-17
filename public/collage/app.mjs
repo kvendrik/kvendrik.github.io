@@ -2,6 +2,7 @@
    Everything runs in the browser. Photos are never uploaded; they're kept on this device (IndexedDB)
    so the collage survives Safari unloading the tab. */
 import { buildLayout, place, stepCounts, addRow, removeRow } from "./layout.mjs?v=3";
+import { mountCaption, drawCaption, chinOf, bandOf, handReady, newSeed } from "./caption.mjs?v=1";
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -22,8 +23,10 @@ const S = {
   format: "3:4", frame: 1, gutter: 0.65, paper: "black", look: "noir", size: 4320,
   selected: null,
   tab: null, // the open pane of the phone sheet; null = closed
+  caption: { text: "", seed: 0 }, // the handwritten line on the chin (caption.mjs); on this device, never in the URL
 };
 let uid = 0;
+let cap = null; // the caption on the chin (caption.mjs), mounted in bind()
 
 /* Settings live in the URL so a look can be shared or bookmarked. Photos never do. They're also
    saved on every change, at once; the address bar follows a moment later (not every frame of a
@@ -163,6 +166,22 @@ function saveOrder() {
   savedOrder = order;
   DB.put("meta", "order", order);
 }
+// the caption is kept on this device with the photos (a shared link carries the look, not the words)
+let savedCaption = "";
+function saveCaption() {
+  const v = JSON.stringify(S.caption);
+  if (v === savedCaption) return;
+  savedCaption = v;
+  try { localStorage.setItem("collage.caption", v); } catch {}
+}
+function loadCaption() {
+  try {
+    const c = JSON.parse(localStorage.getItem("collage.caption") || "null");
+    if (c && typeof c.text === "string") S.caption = { text: c.text.slice(0, 48), seed: c.seed >>> 0 };
+  } catch {}
+  savedCaption = JSON.stringify(S.caption);
+}
+
 async function restore() {
   const order = (await DB.get("meta", "order")) || "";
   const ids = order.split(",").filter(Boolean);
@@ -211,8 +230,10 @@ const docNow = () => ({
   photos: S.photos.slice(), crops: S.photos.map((p) => (p.crop ? { ...p.crop } : null)),
   mode: S.mode, counts: S.counts ? S.counts.slice() : null, variant: S.variant,
   format: S.format, frame: S.frame, gutter: S.gutter, paper: S.paper, look: S.look,
+  caption: { ...S.caption },
 });
-const docSig = (d) => JSON.stringify([d.photos.map((p) => p.id), d.crops, d.mode, d.counts, d.variant, d.format, d.frame, d.gutter, d.paper, d.look]);
+const capSig = (c) => (c && c.text ? `${c.seed}:${c.text}` : "");
+const docSig = (d) => JSON.stringify([d.photos.map((p) => p.id), d.crops, d.mode, d.counts, d.variant, d.format, d.frame, d.gutter, d.paper, d.look, capSig(d.caption)]);
 const docRef = (d) => ({ ...d, photos: undefined, ids: d.photos.map((p) => p.id) });
 function saveHistory() {
   if (!H.cur) return;
@@ -241,7 +262,7 @@ function initHistory(saved, byId) {
   saveHistory();
   renderHistory();
 }
-const unsettled = () => app.classList.contains("hands") || stage.classList.contains("live");
+const unsettled = () => app.classList.contains("hands") || stage.classList.contains("live") || !!cap?.writing();
 function noteChange() {
   if (!H.cur) return;
   clearTimeout(H.timer);
@@ -303,6 +324,7 @@ function apply(d) {
   });
   S.photos = d.photos.slice();
   Object.assign(S, { mode: d.mode, counts: d.counts ? d.counts.slice() : null, variant: d.variant, format: d.format, frame: d.frame, gutter: d.gutter, paper: d.paper, look: d.look });
+  if (d.caption) S.caption = { ...d.caption };
   if (!sameSet || S.photos.length === 0) S.selected = null;
   if (!REDUCED) morph();
   render();
@@ -345,16 +367,18 @@ const aspects = () => (S.photos.length ? S.photos.map((p) => p.a) : SAMPLE);
 const ratio = () => FORMATS[S.format];
 
 /* The tree is picked once per set of photos and settings; frame and gutter only re-place it. */
+// with a caption the chin is carved out of the photo area; the format stays exact
+const chinOpen = () => S.photos.length > 0 && (!!S.caption.text || !!cap?.writing());
 function solve() {
-  const A = aspects(), ar = ratio();
-  const key = JSON.stringify([A.map((a) => a.toFixed(3)), ar, S.mode, S.variant, S.mode === "strips" ? S.counts : 0]);
-  if (cache.key !== key) cache = { key, res: buildLayout(A, { W: 1000, H: 1000 / ar, frame: S.frame / 100, gutter: S.gutter / 100, mode: S.mode, counts: S.counts, variant: S.variant }) };
+  const A = aspects(), ar = ratio(), chin = chinOf(1000, 1000 / ar, chinOpen());
+  const key = JSON.stringify([A.map((a) => a.toFixed(3)), ar, S.mode, S.variant, S.mode === "strips" ? S.counts : 0, chin]);
+  if (cache.key !== key) cache = { key, res: buildLayout(A, { W: 1000, H: 1000 / ar - chin, frame: S.frame / 100, gutter: S.gutter / 100, mode: S.mode, counts: S.counts, variant: S.variant }) };
   return cache.res;
 }
 function cellsAt(W, H) {
   const res = solve(), f = (S.frame / 100) * W, g = (S.gutter / 100) * W;
   if (!res.tree) return [];
-  return place(res.tree, { x: f, y: f, w: W - 2 * f, h: H - 2 * f }, g, aspects());
+  return place(res.tree, { x: f, y: f, w: W - 2 * f, h: H - 2 * f - chinOf(W, H, chinOpen()) }, g, aspects());
 }
 
 /* ---------- render ---------- */
@@ -434,8 +458,10 @@ function render() {
 
   renderControls();
   syncSheet();
+  cap?.paint();
   writeURL();
   saveOrder();
+  saveCaption();
   noteChange();
   renderHistory();
 }
@@ -466,6 +492,9 @@ function renderControls() {
   if (i >= 0) $("#fitBtn").disabled = isFit(S.photos[i].crop); // only once the photo is zoomed or moved
   setSeg($("#tabs"), S.tab);
   syncSliders();
+  const cv = $("#captionVal");
+  cv.textContent = S.caption.text || "Write something";
+  cv.classList.toggle("empty", !S.caption.text);
 }
 
 function swapSet(a, b, toB) {
@@ -792,6 +821,7 @@ async function startOver() {
   const all = S.photos;
   S.photos = [];
   S.selected = null; S.counts = null; S.variant = 0; S.tab = null;
+  S.caption = { text: "", seed: 0 };
   DB.clear("photos"); DB.clear("meta"); savedOrder = "";
   resetHistory(); // a new collage starts a new history
   dropSteps([{ photos: all }]);
@@ -1226,7 +1256,8 @@ function exportSize() {
   if (W * H > MAX_PIXELS) { W = Math.floor(Math.sqrt(MAX_PIXELS * ar)); H = Math.round(W / ar); }
   return [W, H];
 }
-const exportKey = () => JSON.stringify([solve() && cache.key, S.photos.map((p) => [p.id, p.crop]), S.frame, S.gutter, S.paper, S.look, exportSize()]);
+const exportKey = () => JSON.stringify([solve() && cache.key, S.photos.map((p) => [p.id, p.crop]), S.frame, S.gutter, S.paper, S.look, exportSize(), capSig(S.caption)]);
+const capSpec = () => ({ text: S.caption.text, seed: S.caption.seed, paper: S.paper, frame: S.frame, ratio: ratio(), photos: S.photos.length });
 function cellRects(W, H) {
   return cellsAt(W, H)
     .map((c) => ({ i: c.i, x0: Math.round(c.x), y0: Math.round(c.y), x1: Math.round(c.x + c.w), y1: Math.round(c.y + c.h) }))
@@ -1253,6 +1284,7 @@ async function preview() {
     drawCover(ctx, img, r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0, p.crop);
     if (S.look === "noir") noir(ctx, r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
   }
+  drawCaption(ctx, W, H, capSpec());
   const blob = await toBlob(c, 0.9);
   c.width = c.height = 0;
   return URL.createObjectURL(blob);
@@ -1276,6 +1308,7 @@ async function renderOne(W, H, job) {
       if (S.look === "noir") noir(ctx, r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
       job.tick(++k / (rects.length + 1));
     }
+    drawCaption(ctx, W, H, capSpec());
     const blob = await toBlob(c, 0.92);
     if (!blob) throw new Error("toBlob");
     return blob;
@@ -1333,6 +1366,8 @@ async function renderStrips(W, H, job) {
         ctx.drawImage(tex.get(r), r.x0, r.y0 - y, r.x1 - r.x0, r.y1 - r.y0);
         if (S.look === "noir") mono.push([r.x0, Math.max(0, r.y0 - y), r.x1, Math.min(h, r.y1 - y)]);
       }
+      // the caption, where this strip crosses the chin: the same drawing, shifted up by the strip's top
+      if (S.caption.text && y + h > H - bandOf(W, H, S.frame, true)) { ctx.save(); ctx.translate(0, -y); drawCaption(ctx, W, H, capSpec()); ctx.restore(); }
       for (const [r, t] of tex) if (r.y1 <= y + h) { t.width = t.height = 0; tex.delete(r); } // done with that photo
       const data = ctx.getImageData(0, 0, W, h);
       while (inflight >= 2 && !fail && !job.off) await new Promise((res) => { wake = res; });
@@ -1362,6 +1397,7 @@ function cancelJob() {
 /* Export: the sheet comes up at once; the file follows. */
 async function exportCollage() {
   if (!S.photos.length || busy) return;
+  if (S.caption.text) { try { await handReady(); } catch { toast("Couldn't load the handwriting. Try again."); return; } }
   const back = $("#sheetBack");
   if (back.hidden) {
     haptic();
@@ -1500,6 +1536,19 @@ function bindSheetDrag(back, close) {
 
 /* ---------- wiring ---------- */
 function bind() {
+  cap = mountCaption({
+    stage, wrap, app, spec: capSpec, haptic,
+    begin: () => {
+      if (!S.caption.seed) S.caption.seed = newSeed(); // the hand is chosen before the first letter, so it doesn't change on Return
+      S.selected = null; S.tab = null; render();
+    },
+    commit: (text) => {
+      if (text !== S.caption.text) { S.caption = { text, seed: S.caption.seed }; haptic(); }
+      if (!REDUCED) morph();
+      render();
+    },
+  });
+  $("#captionRow").addEventListener("click", (e) => { if (inBody(e)) { haptic(); cap.write(); } });
   const fileIn = $("#fileIn"), replaceIn = $("#replaceIn");
   const pick = () => fileIn.click();
   $("#headAdd").addEventListener("click", (e) => { if (inBody(e)) pick(); });
@@ -1509,7 +1558,7 @@ function bind() {
 
   // Tapping the empty stage adds photos; tapping around the collage clears a selection or closes the sheet.
   wrap.addEventListener("click", (e) => {
-    if (!inBody(e) || e.target.closest(".cell:not(.skeleton), .btn")) return;
+    if (!inBody(e) || e.target.closest(".cell:not(.skeleton), .btn, .chin, .caption-in")) return;
     if (!S.photos.length) { pick(); return; }
     if (S.selected) { S.selected = null; render(); }
     else if (S.tab) { S.tab = null; render(); }
@@ -1627,7 +1676,7 @@ function bind() {
   for (const t of ["gesturestart", "gesturechange"]) document.addEventListener(t, (e) => e.preventDefault());
 
   // Re-fit whenever the stage area changes size, including every frame while the sheet slides.
-  new ResizeObserver(() => { fitStage(); syncSliders(); placeToast(); }).observe(wrap);
+  new ResizeObserver(() => { fitStage(); syncSliders(); placeToast(); cap.paint(); }).observe(wrap);
   SHEET.addEventListener("change", () => { render(); refreshSegs(); });
   addEventListener("resize", () => refreshSegs());
   if (document.fonts) document.fonts.ready.then(() => { refreshSegs(); syncSliders(); syncSheet(); });
@@ -1637,6 +1686,7 @@ function bind() {
 }
 
 readURL();
+loadCaption();
 if (COARSE) {
   $(".empty-title").textContent = "Add your photos.";
   $("#emptyNote").textContent = "Up to 30. Nothing leaves your phone.";
@@ -1647,4 +1697,10 @@ restore().then(() => {
   if (!S.photos.length) return;
   render();
   setTimeout(() => { for (const p of S.photos) if (wantsSharp(p)) sharpen(p); }, 1200); // zoomed ones sharpen once things settle
-}).finally(() => { if (!H.cur) resetHistory(); document.body.classList.remove("booting"); });
+}).finally(() => {
+  if (!H.cur) resetHistory();
+  document.body.classList.remove("booting");
+  // the handwriting: at once if there's a caption to draw, else once things are quiet
+  if (S.caption.text) handReady().then(() => cap.paint(), () => {});
+  else setTimeout(() => handReady().catch(() => {}), 600);
+});

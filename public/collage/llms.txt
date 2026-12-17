@@ -11,6 +11,8 @@ Built from the kvendrik.com brand system (https://kvendrik.com/brand/llms.txt), 
 - manifest.webmanifest, icon-192.png, icon-512.png: Add to Home Screen opens it full screen, like an app.
 - layout.mjs: the layout engine. Pure functions, no DOM; runs in Node for tests.
 - app.mjs: state, import, rendering, gestures, controls, export.
+- caption.mjs: the handwritten caption under the photos: the hand (font loading, the seeded drawing), the chin, writing it in place, and the keyboard. app.mjs only hooks it in (docNow, the cell area, render, export), so the two stay apart.
+- fonts/collage-hand.woff2 and fonts/OFL.txt: the caption's handwriting and its licence. Built by scripts/collage-hand-font.py from Caveat (see Caption).
 - jpeg.worker.js: a streaming baseline JPEG encoder (4:2:0, standard tables, 300 dpi) that runs in a Web Worker; also loads in Node for tests (module.exports).
 - launch/: dark launch screens for the home screen app on each iPhone size, so it doesn't open on a white flash.
 - favicon.svg, favicon-32.png, apple-touch-icon.png, og.png (1200×630).
@@ -20,7 +22,7 @@ Built from the kvendrik.com brand system (https://kvendrik.com/brand/llms.txt), 
 Controls show only when they're needed, the way Apple would do it:
 
 - No photos: only Add photos (and Undo, if the last photo was just removed: there's no toolbar then, so the empty page offers it). No toolbar, no Export, no sidebar (the collage takes the full width on desktop). The first photos bring the controls in and the collage eases to its new size (.app.is-empty).
-- Two tools: Layout (layout, Shuffle, format, photos per row in Strips) and Style (frame, gutter, paper, look). There's no photo strip: the collage is the list of photos. Shuffle hides when there's only one layout.
+- Two tools: Layout (layout, Shuffle, format, photos per row in Strips) and Style (frame, gutter, paper, look, caption). There's no photo strip: the collage is the list of photos. Shuffle hides when there's only one layout.
 - On a phone the panes have no field labels; the options say what they are. The sidebar keeps them as section headings.
 - One toolbar holds every control, in three zones (#toolbar): Undo and Redo on the left, never moving; the tools in the middle; the one thing to do next on the right. Normally that's + (add), Layout, Style and Export. Selecting a photo cross-fades the middle to Replace, Fit and Remove (icons) and the right to Done (.off + inert on the set that's away, so both sets share one grid cell and nothing shifts). Fit is dimmed until the photo is zoomed or moved. One-tap actions are icons (2px square-cap strokes, aria-label and title), the two pane openers are words, the primary action is the brand button.
 - On a phone the toolbar is the bottom bar; in the sidebar (desktop, phones held sideways) it's sticky at the top of the sidebar. Under 375pt wide the words and Export get tighter type so everything stays 40–44px and nothing overlaps (checked at 320, 340, 360, 375). Tool buttons never shrink.
@@ -51,7 +53,7 @@ The owner uses this on an iPhone. Two arrangements, switched by one media query,
 - Zoomed past 1.4×, a photo gets a sharper 3200px copy made from the original in the background and swapped in once decoded, like Photos; the last four are kept. After a reload, zoomed photos sharpen again once things settle.
 - On touch the empty state says "Add your photos." instead of "Drop".
 
-Bump ?v= on collage.css, app.mjs and the layout.mjs import when they change.
+Bump ?v= on collage.css, app.mjs and the layout.mjs and caption.mjs imports when they change, and on the font URL in caption.mjs when the font is rebuilt.
 
 ## How layout works
 
@@ -78,12 +80,25 @@ The tree is picked once per set of photos and settings (cached in app.mjs solve(
   - Past that (iOS Safari won't make a bigger canvas), the collage is drawn in strips of about 4 million pixels (a multiple of 16 rows) and jpeg.worker.js encodes each into the same JPEG while the next is drawn, at most two strips in flight. Each photo is decoded once from the original into a texture at the resolution its cell needs (never more than the photo has, at most 12 million pixels), used for the strips it crosses, and freed after its last one. Noir is applied in the worker per photo rectangle. 8K takes about 3s in desktop Chrome; expect a few times that on a phone. Checked: no seams at strip edges, the same picture as the preview, 49.7 dB against libjpeg's 49.7 at q92.
   - Big downscales are halved step by step before the last draw, so they don't alias. An original too big to decode falls back to the working copy.
   - Where the browser can share files, "Save or share" leads (on iPhone that's the way into Photos) and Download is quiet; it's a fresh tap once the file is ready, so iOS allows the share sheet. The preview can't be pressed and held (it isn't the file). Cmd/Ctrl+S exports.
-- The URL holds the settings (layout, rows, v, format, frame, gutter, paper, look, size), never photos.
+- The URL holds the settings (layout, rows, v, format, frame, gutter, paper, look, size), never photos or the caption. The caption is the user's own words, so it stays on the device (localStorage collage.caption) and never lands in a link they share.
+
+## Caption
+
+A line of handwriting under the photos, like a pen on a Polaroid's chin.
+
+- Way in: the Caption row at the end of the Style pane (it shows the words in the hand, or "Write something" in --muted), or tapping the chin once there is one. There's no empty chin while the Style pane is open: it would reflow the photos every time the pane opens. The toolbar is unchanged.
+- The chin: 17% of the collage's short side, taken from the photo area (the format stays exact), only when there's a caption or one is being written. Frame and paper continue around it. It eases in with the cells (morph).
+- Writing: tapping either way in focuses a real input lying over the chin, with transparent text and a native caret, set to the same size, baseline, centre and tilt as the drawn line, so autocorrect, dictation, selection and the keyboard's own undo all work while the canvas shows the hand. Return or tapping elsewhere finishes; Esc puts the old words back. Taps outside while writing only finish the caption (they don't select or open anything). 48 characters at most; a long line shrinks to fit, down to 55% of its size. Emoji fall back to the system's emoji font, drawn whole (grapheme clusters, Intl.Segmenter).
+- One editing session is one Undo step (unsettled() waits while writing). The caption is in docNow()/docSig() as {text, seed}. A refresh mid-edit keeps the words (pagehide commits the draft before the app saves).
+- The keyboard: while writing, #stageWrap is lifted and scaled (transform, from the stage's bottom centre) so the whole collage, chin included, stays visible above the keyboard, read from visualViewport (resize and scroll). On touch, the lift starts at once from a predicted keyboard height (the last real one, localStorage collage.kb, else 42% of the screen) and follows the real one when it arrives; with no keyboard after 1.2s (a hardware keyboard), it drops the guess. Finishing eases it back and scrolls the page to the top if iOS left it panned. The input's font size is at least 16px (scaled down to fit) so iOS doesn't zoom.
+- The hand: Collage Hand, a static weight-500 cut of Caveat by Pablo Impallari (SIL Open Font License 1.1, no Reserved Font Name), with its two alternate letterforms per ASCII letter moved to Private Use code points (U+E100+c, U+E200+c), Latin only, contextual alternates and ligatures dropped, 51 KB. It's a fourth typeface, which the brand allows only for the user's artwork, never for UI (brand/llms.txt, Type). The caption is drawn glyph by glyph on a canvas: the k-th time a letter appears it takes one of its three forms, and each glyph gets a small seeded wobble (rotation, baseline, size, spacing, pen pressure); the line has a gentle wave and leans a little uphill. All of it comes from the caption's seed (chosen when writing starts), so it's the same on every redraw and in the export, and Undo brings back the same hand.
+- Ink follows the paper: a cream paint pen (#F2EFE7) on black, a fine dark marker (#24222B) on white and cream.
+- Export draws the same caption with the same math (drawCaption) in the preview, the one-canvas export and every strip that crosses the chin (8K strips cross it; checked seamless). The font is loaded and checked (the canvas really uses it) before a caption is drawn or exported; the export waits for it. The export cache key includes the caption.
 
 ## Next phases (from the plan)
 
 2. Drag a gutter to resize, mark a hero, copy a layout from a screenshot (detect the gutters, rebuild the split tree).
 3. Edit engine on WebGL2: light, black-and-white channel mixer, grain, vignette, saved Looks and presets, match tone across photos.
 4. Curves, HSL, split toning, .cube LUTs, clarity, crop and straighten.
-5. Cover layer: masthead, issue line, captions; templates.
+5. Cover layer: masthead, issue line, per-photo captions; templates. (The handwritten caption under the photos is done.)
 6. Masks and subject selection.

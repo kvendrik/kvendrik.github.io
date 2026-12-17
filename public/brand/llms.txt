@@ -49,7 +49,7 @@ Use when: Designing or building any page or part for kvendrik.com.
 1. **Start from the tokens.** Use only the colors, fonts, sizes and spacing in this file. If a page needs something new, add it here first.
 2. **Pick one theme and commit to it.** Cream for calm, bookish reads, Night for quiet, reflective ones. No theme switch on a long read: set color-scheme and theme-color to match.
 3. **No accent color.** Emphasis comes from size, the serif and ink on paper.
-4. **Three faces, three jobs.** Instrument Serif speaks, Allo explains, Space Mono labels. Never a fourth.
+4. **Three faces, three jobs.** Instrument Serif speaks, Allo explains, Space Mono labels. Never a fourth in the UI (handwriting that is part of the user's artwork is the one exception, see Type).
 5. **A shadow means you can press it.** Controls are square with a 2px ink border and a hard offset shadow. Nothing else gets a shadow except the term bubble.
 6. **Build the parts as specified below.** The term bubble, slider, segmented control and disclosures carry fixes found on real phones. Copy their behaviour, not just their look.
 7. **Read a reference page first.** /investing for Cream, /philosophy for Night. When in doubt, do what they do.
@@ -149,6 +149,7 @@ Night's --fill and --down are derived to match Cream's roles; /philosophy calls 
 - Allo (`--f-body`): running text and UI copy, by Josh Puckett (SIL Open Font License 1.1), self-hosted at /bodega/fonts/AlloVariable.woff2. Use `font-variation-settings:"ROND" 0`.
 - Space Mono (`--f-mono`): labels, buttons, data. Labels are --t-mono, uppercase, letter-spacing .1em, in --muted.
 - Never more than these three on a page.
+- One exception: artwork the user makes, not the UI. The collage caption (/collage/) is handwriting, written in Collage Hand, a static weight-500 cut of Caveat (Pablo Impallari, SIL Open Font License 1.1) self-hosted at /collage/fonts/collage-hand.woff2. It is part of the picture, drawn on the canvas and exported with it. Never use it for UI copy; the Caption row shows the user's own words in it, as a preview of the picture.
 
 ### Type scale
 

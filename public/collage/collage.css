@@ -217,6 +217,28 @@ button,a,input{touch-action:manipulation}
 .empty-note{margin:0;font:400 var(--t-mono)/16px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-wrap:balance;max-width:28ch}
 .stage:not(.is-empty) .empty{display:none}
 
+/* ---------- the caption (caption.mjs): a handwritten line on the chin ----------
+   The canvas draws the writing; the input over it has invisible text, so the caret and selection are
+   the system's own. While writing, the stage area rises above the keyboard (.stage-wrap transform). */
+.chin{position:absolute;left:0;right:0;bottom:0;z-index:2;cursor:text;touch-action:manipulation;animation:chin-in .35s var(--ease) both}
+.chin .ink{position:absolute;left:0;top:0;width:100%;height:100%;display:block;pointer-events:none}
+.caption-in{position:absolute;z-index:3;box-sizing:content-box;margin:0;padding:0;border:0;border-radius:0;outline:0;background:transparent;
+  font-family:"Collage Hand",sans-serif;font-weight:400;font-kerning:normal;letter-spacing:0;text-align:center;white-space:pre;
+  color:transparent;-webkit-text-fill-color:transparent;-webkit-appearance:none;appearance:none;
+  -webkit-user-select:text;user-select:text;-webkit-touch-callout:default;pointer-events:none}
+.app.writing .caption-in{pointer-events:auto}
+.caption-in::selection{background:rgba(127,127,140,.32)}
+.stage-wrap{transition:transform .42s var(--ease-drawer)}
+@keyframes chin-in{from{opacity:0}to{opacity:1}}
+
+/* the Style pane's way in: the caption itself, in the hand it's written in */
+.caption-row{all:unset;box-sizing:border-box;position:relative;display:flex;align-items:center;justify-content:space-between;gap:var(--s-4);height:56px;padding:0 var(--s-4);
+  border:2px solid var(--ink);background:var(--paper);color:var(--ink);box-shadow:var(--shadow);cursor:text;transition:transform .16s var(--ease),box-shadow .16s var(--ease)}
+.caption-row:active{transform:translate(2px,2px);box-shadow:1px 1px 0 0 var(--ink);transition-duration:60ms}
+.caption-row:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.caption-val{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 25px/1.3 "Collage Hand",var(--f-display);color:var(--ink)}
+.caption-val.empty{color:var(--muted)}
+
 /* ---------- drag ghost ---------- */
 .ghost{position:fixed;left:0;top:0;z-index:50;width:92px;height:92px;pointer-events:none;border:2px solid var(--ink);background:var(--card);overflow:hidden;
   box-shadow:var(--shadow-lg);animation:ghost-in .2s var(--ease) both;will-change:transform}
