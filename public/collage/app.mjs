@@ -25,7 +25,8 @@ const S = {
   contrast: 0, grain: 0, // black and white, for the whole collage (bw.mjs); each photo has its own edit
   selected: null, adjust: false,
   tab: null, // the open pane of the phone sheet; null = closed
-  caption: { text: "", seed: 0 }, // the handwritten line on the chin (caption.mjs); on this device, never in the URL
+  caption: { text: "", seed: 0 },
+  slots: null, // the frames' shapes once a swap or replace pinned them (see shapes()); null = the photos' own // the handwritten line on the chin (caption.mjs); on this device, never in the URL
 };
 let uid = 0;
 BW.install(S, { save: (p) => saveCrop(p) });
@@ -172,6 +173,15 @@ function saveOrder() {
   savedOrder = order;
   DB.put("meta", "order", order);
 }
+// pinned frames go with the order they were pinned for
+let savedSlots = "", slotsLoaded = false;
+function saveSlots() {
+  if (!slotsLoaded) return; // a render before the saved collage is back mustn't overwrite it
+  const v = JSON.stringify(S.slots ? { ids: S.photos.map((p) => p.id).join(","), slots: S.slots } : null);
+  if (v === savedSlots) return;
+  savedSlots = v;
+  try { localStorage.setItem("collage.slots", v); } catch {}
+}
 // the caption is kept on this device with the photos (a shared link carries the look, not the words)
 let savedCaption = "";
 function saveCaption() {
@@ -211,6 +221,12 @@ async function restore() {
   for (const k of keys) uid = Math.max(uid, parseInt(String(k).slice(1), 10) || 0);
   savedOrder = order;
   if (S.photos.length && S.counts && S.counts.reduce((s, c) => s + c, 0) !== S.photos.length) S.counts = null;
+  try {
+    const sl = JSON.parse(localStorage.getItem("collage.slots") || "null");
+    if (sl && sl.ids === order && sl.slots.length === S.photos.length) S.slots = sl.slots;
+  } catch {}
+  savedSlots = JSON.stringify(S.slots ? { ids: order, slots: S.slots } : null);
+  slotsLoaded = true;
   initHistory(saved, byId);
   // anything stored that neither the collage nor a step needs any more
   const live = new Set(S.photos.map((p) => p.id));
@@ -237,10 +253,10 @@ const docNow = () => ({
   edits: S.photos.map((p) => (p.edit ? { ...p.edit } : null)),
   mode: S.mode, counts: S.counts ? S.counts.slice() : null, variant: S.variant,
   format: S.format, frame: S.frame, gutter: S.gutter, paper: S.paper, look: S.look, contrast: S.contrast, grain: S.grain,
-  caption: { ...S.caption },
+  caption: { ...S.caption }, slots: S.slots ? S.slots.slice() : null,
 });
 const capSig = (c) => (c && c.text ? `${c.seed}:${c.text}` : "");
-const docSig = (d) => JSON.stringify([d.photos.map((p) => p.id), d.crops, d.mode, d.counts, d.variant, d.format, d.frame, d.gutter, d.paper, d.look, d.edits || d.photos.map(() => null), d.contrast || 0, d.grain || 0, capSig(d.caption)]);
+const docSig = (d) => JSON.stringify([d.photos.map((p) => p.id), d.crops, d.mode, d.counts, d.variant, d.format, d.frame, d.gutter, d.paper, d.look, d.edits || d.photos.map(() => null), d.contrast || 0, d.grain || 0, capSig(d.caption), d.slots || null]);
 const docRef = (d) => ({ ...d, photos: undefined, ids: d.photos.map((p) => p.id) });
 function saveHistory() {
   if (!H.cur) return;
@@ -333,6 +349,7 @@ function apply(d) {
   S.photos = d.photos.slice();
   Object.assign(S, { mode: d.mode, counts: d.counts ? d.counts.slice() : null, variant: d.variant, format: d.format, frame: d.frame, gutter: d.gutter, paper: d.paper, look: d.look, contrast: d.contrast || 0, grain: d.grain || 0 });
   if (d.caption) S.caption = { ...d.caption };
+  S.slots = d.slots ? d.slots.slice() : null;
   if (!sameSet || S.photos.length === 0) S.selected = null;
   if (!REDUCED) morph();
   render();
@@ -373,12 +390,18 @@ const SAMPLE = [0.85, 0.5, 0.83, 0.83, 1.5, 1.5, 1, 1.1]; // the empty stage pre
 let cache = { key: "", res: null };
 const aspects = () => (S.photos.length ? S.photos.map((p) => p.a) : SAMPLE);
 const ratio = () => FORMATS[S.format];
+/* The shapes the layout is built from. Normally the photos' own, so each frame fits its photo. A swap or a
+   replace pins the frames as they are (S.slots): the photos trade places and each is cropped to its new
+   frame, instead of the whole collage re-laying itself out around the new order. A new layout (adding or
+   removing a photo, Layout, Shuffle, rows) lets go of the pin. */
+const shapes = () => (S.slots && S.slots.length === S.photos.length ? S.slots : aspects());
+const pinFrames = () => { if (S.photos.length && !(S.slots && S.slots.length === S.photos.length)) S.slots = aspects().map((a) => +a.toFixed(4)); };
 
 /* The tree is picked once per set of photos and settings; frame and gutter only re-place it. */
 // with a caption the chin is carved out of the photo area; the format stays exact
 const chinOpen = () => S.photos.length > 0 && (!!S.caption.text || !!cap?.writing());
 function solve() {
-  const A = aspects(), ar = ratio(), chin = chinOf(1000, 1000 / ar, chinOpen());
+  const A = shapes(), ar = ratio(), chin = chinOf(1000, 1000 / ar, chinOpen());
   const key = JSON.stringify([A.map((a) => a.toFixed(3)), ar, S.mode, S.variant, S.mode === "strips" ? S.counts : 0, chin]);
   if (cache.key !== key) cache = { key, res: buildLayout(A, { W: 1000, H: 1000 / ar - chin, frame: S.frame / 100, gutter: S.gutter / 100, mode: S.mode, counts: S.counts, variant: S.variant }) };
   return cache.res;
@@ -386,7 +409,7 @@ function solve() {
 function cellsAt(W, H) {
   const res = solve(), f = (S.frame / 100) * W, g = (S.gutter / 100) * W;
   if (!res.tree) return [];
-  return place(res.tree, { x: f, y: f, w: W - 2 * f, h: H - 2 * f - chinOf(W, H, chinOpen()) }, g, aspects());
+  return place(res.tree, { x: f, y: f, w: W - 2 * f, h: H - 2 * f - chinOf(W, H, chinOpen()) }, g, shapes());
 }
 
 /* ---------- render ---------- */
@@ -472,6 +495,7 @@ function render() {
   writeURL();
   saveOrder();
   saveCaption();
+  saveSlots();
   noteChange();
   renderHistory();
 }
@@ -792,10 +816,10 @@ async function replacePhoto(id, file) {
   progress(0, 0);
   const i = S.photos.findIndex((q) => q.id === id);
   if (!p || i < 0) { render(); return; }
+  pinFrames(); // the new photo takes the old one's frame; nothing else moves
   const [old] = S.photos.splice(i, 1, p);
   // the old photo stays stored while Undo can bring it back
   S.selected = p.id;
-  S.variant = 0; // a new shape may want a different layout
   haptic();
   render();
 }
@@ -805,6 +829,7 @@ function resetStructure() {
   const n = S.photos.length;
   if (S.counts && S.counts.reduce((s, c) => s + c, 0) !== n) S.counts = null;
   S.variant = 0;
+  S.slots = null;
 }
 
 async function filesFromDrop(dt) {
@@ -841,7 +866,7 @@ async function startOver() {
   if (!(await ask())) return;
   const all = S.photos;
   S.photos = [];
-  S.selected = null; S.counts = null; S.variant = 0; S.tab = null;
+  S.selected = null; S.counts = null; S.variant = 0; S.tab = null; S.slots = null;
   S.caption = { text: "", seed: 0 };
   DB.clear("photos"); DB.clear("meta"); savedOrder = "";
   resetHistory(); // a new collage starts a new history
@@ -1005,6 +1030,7 @@ function bindGestures() {
     cancelDrag();
     if (t) {
       const a = S.photos.findIndex((p) => p.id === st.id), b = S.photos.findIndex((p) => p.id === t.dataset.id);
+      pinFrames(); // the frames stay; the photos trade places
       [S.photos[a], S.photos[b]] = [S.photos[b], S.photos[a]];
       haptic(true);
       render();
@@ -1650,7 +1676,7 @@ function bind() {
     haptic();
     render();
   });
-  bindSeg($("#modeSeg"), (v) => { S.mode = v; S.variant = 0; if (v !== "strips") S.counts = null; render(); });
+  bindSeg($("#modeSeg"), (v) => { S.mode = v; S.variant = 0; S.slots = null; if (v !== "strips") S.counts = null; render(); });
   bindSeg($("#formatSeg"), (v) => {
     S.format = v;
     if (!REDUCED) morph();
@@ -1670,7 +1696,7 @@ function bind() {
   $("#shuffleBtn").addEventListener("click", (e) => {
     if (!inBody(e)) return;
     const opts = solve().options || 1;
-    S.counts = null;
+    S.counts = null; S.slots = null;
     S.variant = (S.variant + 1) % opts;
     haptic();
     render();
@@ -1682,6 +1708,7 @@ function bind() {
     if (b.dataset.rows === "add") S.counts = addRow(counts);
     else if (b.dataset.rows === "remove") S.counts = removeRow(counts);
     else S.counts = stepCounts(counts, +b.dataset.row, +b.dataset.d);
+    S.slots = null; // new rows: the frames fit the photos again
     haptic();
     render();
   });
@@ -1733,6 +1760,7 @@ restore().then(() => {
   render();
   setTimeout(() => { for (const p of S.photos) if (wantsSharp(p)) sharpen(p); }, 1200); // zoomed ones sharpen once things settle
 }).finally(() => {
+  slotsLoaded = true;
   if (!H.cur) resetHistory();
   document.body.classList.remove("booting");
   // the handwriting: at once if there's a caption to draw, else once things are quiet
@@ -1791,12 +1819,13 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   const state = () => {
     const res = solve();
     return {
-      photos: S.photos.map((p, i) => ({ index: i, id: p.id, name: p.name, aspect: +p.a.toFixed(4), crop: p.crop ? { zoom: p.crop.z, x: +p.crop.fx.toFixed(4), y: +p.crop.fy.toFixed(4) } : null })),
+      photos: S.photos.map((p, i) => ({ index: i, id: p.id, name: p.name, aspect: +p.a.toFixed(4), crop: p.crop ? { zoom: p.crop.z, x: +p.crop.fx.toFixed(4), y: +p.crop.fy.toFixed(4) } : null, filter: p.edit?.filter || null, light: p.edit?.light || 0 })),
       layout: S.mode, rows: S.mode === "strips" ? res.counts || null : null, variant: S.variant, variants: res.options || 1,
-      format: S.format, frame: S.frame, gutter: S.gutter, paper: S.paper, look: S.look, exportWidth: S.size,
+      format: S.format, frame: S.frame, gutter: S.gutter, paper: S.paper, look: S.look, contrast: S.contrast, grain: S.grain, exportWidth: S.size,
+      caption: S.caption.text, framesPinned: !!S.slots,
       selected: S.selected ? S.photos.findIndex((p) => p.id === S.selected) : null,
       canUndo: !!canUndo(), canRedo: !!canRedo(), maxPhotos: MAX_PHOTOS,
-      options: { layout: opts("#modeSeg"), format: opts("#formatSeg"), paper: opts("#colorSeg"), look: opts("#lookSeg"), exportWidth: opts("#sizeSeg").map(Number), frame: [0, 5], gutter: [0, 8] },
+      options: { layout: opts("#modeSeg"), format: opts("#formatSeg"), paper: opts("#colorSeg"), look: opts("#lookSeg"), exportWidth: opts("#sizeSeg").map(Number), frame: [0, 5], gutter: [0, 8], contrast: [-100, 100], grain: [0, 100], filter: [...BW.Develop.FILTERS], light: [-100, 100], captionLength: 48 },
     };
   };
   const done = () => { render(); settle(); return state(); }; // settle: an agent's change is its own Undo step at once
@@ -1811,7 +1840,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
           const r = await fetch(u);
           if (!r.ok) throw new Error(`HTTP ${r.status}`);
           const blob = await r.blob();
-          const name = decodeURIComponent((/^data:/.test(u) ? "" : new URL(u, location.href).pathname.split("/").pop()) || `photo-${k + 1}.jpg`);
+          const name = decodeURIComponent((/^data:/.test(u) ? "" : new URL(u, location.href).pathname.split("/").pop()) || `photo-${S.photos.length + files.length + 1}.jpg`);
           files.push(new File([blob], name, { type: blob.type || "image/jpeg" }));
         } catch (err) { failed.push({ url: String(u).slice(0, 120), error: String(err.message || err) }); }
       }
@@ -1822,25 +1851,54 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     },
     setStyle(o = {}) {
       const st = state(), bad = (k, v) => { throw new Error(`${k} must be one of ${JSON.stringify(st.options[k])}, not ${JSON.stringify(v)}.`); };
-      if (o.layout != null) { if (!st.options.layout.includes(o.layout)) bad("layout", o.layout); S.mode = o.layout; S.variant = 0; if (o.layout !== "strips") S.counts = null; }
+      if (o.layout != null) { if (!st.options.layout.includes(o.layout)) bad("layout", o.layout); S.mode = o.layout; S.variant = 0; S.slots = null; if (o.layout !== "strips") S.counts = null; }
       if (o.format != null) { const f = String(o.format).replace("x", ":"); if (!st.options.format.includes(f)) bad("format", o.format); S.format = f; }
       if (o.paper != null) { if (!st.options.paper.includes(o.paper)) bad("paper", o.paper); S.paper = o.paper; }
-      if (o.look != null) { if (!st.options.look.includes(o.look)) bad("look", o.look); S.look = o.look; }
+      if (o.look != null) {
+        const look = ({ color: "original", colour: "original", bw: "noir", "black and white": "noir", "black-and-white": "noir" })[String(o.look).toLowerCase()] || o.look;
+        if (!st.options.look.includes(look)) bad("look", o.look);
+        BW.pickLook(look); // a look starts from its own contrast and grain, as in the app
+      }
+      if (o.contrast != null) S.contrast = clamp(Math.round(+o.contrast) || 0, -100, 100);
+      if (o.grain != null) S.grain = clamp(Math.round(+o.grain) || 0, 0, 100);
       if (o.frame != null) S.frame = clamp(Math.round(+o.frame * 10) / 10 || 0, 0, 5);
       if (o.gutter != null) S.gutter = clamp(Math.round(+o.gutter * 20) / 20 || 0, 0, 8);
       if (o.exportWidth != null) { if (!st.options.exportWidth.includes(+o.exportWidth)) bad("exportWidth", o.exportWidth); S.size = +o.exportWidth; }
       if (o.rows != null) {
         const rows = o.rows.map(Number);
         if (rows.some((c) => !(c >= 1)) || rows.reduce((s, c) => s + c, 0) !== S.photos.length) throw new Error(`rows must be whole numbers ≥ 1 adding up to the ${S.photos.length} photos.`);
-        S.mode = "strips"; S.counts = rows; S.variant = 0;
+        S.mode = "strips"; S.counts = rows; S.variant = 0; S.slots = null;
       }
       return done();
     },
-    shuffle() { const n = solve().options || 1; S.counts = null; S.variant = (S.variant + 1) % n; return done(); },
-    swapPhotos({ a, b }) { const pa = photoAt(a), pb = photoAt(b); S.photos[a] = pb; S.photos[b] = pa; return done(); },
+    shuffle() { const n = solve().options || 1; S.counts = null; S.slots = null; S.variant = (S.variant + 1) % n; return done(); },
+    swapPhotos({ a, b }) { const pa = photoAt(a), pb = photoAt(b); pinFrames(); S.photos[a] = pb; S.photos[b] = pa; return done(); },
     movePhoto({ from, to }) {
       const p = photoAt(from); if (!(to >= 0 && to < S.photos.length)) throw new Error(`to must be 0–${S.photos.length - 1}.`);
-      S.photos.splice(from, 1); S.photos.splice(to, 0, p); return done();
+      S.photos.splice(from, 1); S.photos.splice(to, 0, p); S.slots = null; return done();
+    },
+    async replacePhoto({ index, url }) {
+      const p = photoAt(index);
+      const r = await fetch(url);
+      if (!r.ok) throw new Error(`Couldn't fetch the photo: HTTP ${r.status}`);
+      const blob = await r.blob();
+      await replacePhoto(p.id, new File([blob], decodeURIComponent((/^data:/.test(url) ? "" : new URL(url, location.href).pathname.split("/").pop()) || "photo.jpg"), { type: blob.type || "image/jpeg" }));
+      S.selected = null; return done();
+    },
+    editPhoto({ index, filter, light }) {
+      const p = photoAt(index), F = BW.Develop.FILTERS;
+      if (filter != null && !F.includes(filter)) throw new Error(`filter must be one of ${JSON.stringify(F)}.`);
+      const e = { filter: null, light: 0, ...(p.edit || {}) };
+      if (filter !== undefined) e.filter = filter;
+      if (light != null) e.light = clamp(Math.round(+light) || 0, -100, 100);
+      p.edit = e.filter || e.light ? { filter: e.filter, light: e.light } : null;
+      saveCrop(p); return done();
+    },
+    setCaption({ text = "" } = {}) {
+      const t = String(text).replace(/\s+/g, " ").trim().slice(0, 48);
+      S.caption = { text: t, seed: S.caption.seed || newSeed() };
+      if (t) handReady().then(() => cap?.paint(), () => {});
+      return done();
     },
     removePhoto({ index }) { removePhoto(photoAt(index).id); settle(); return state(); },
     cropPhoto({ index, zoom = 1, x = 0.5, y = 0.5 }) {
@@ -1852,13 +1910,15 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     redo() { stepHistory(false); return state(); },
     async export({ width, download = false, dataURL = false } = {}) {
       if (!S.photos.length) throw new Error("Add photos first.");
+      if (S.caption.text) await handReady();
       const was = S.size;
       if (width != null) { if (!opts("#sizeSeg").map(Number).includes(+width)) throw new Error(`width must be one of ${opts("#sizeSeg").join(", ")}.`); S.size = +width; }
       const [W, H] = exportSize();
       S.size = was;
       const j = { off: false, worker: null, tick: () => {} };
       const blob = await (W * H <= CANVAS_MAX ? renderOne : renderStrips)(W, H, j);
-      const name = `collage-${W}x${H}.jpg`, url = URL.createObjectURL(blob);
+      const d = new Date(), pad = (v) => String(v).padStart(2, "0");
+      const name = `collage-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.jpg`, url = URL.createObjectURL(blob); // named like the app's own
       if (download) { const a = document.createElement("a"); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); }
       const out = { name, width: W, height: H, bytes: blob.size, type: "image/jpeg", url };
       if (dataURL) {
@@ -1870,7 +1930,8 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     startOver({ confirm } = {}) {
       if (confirm !== true) throw new Error("This removes every photo. Pass confirm: true if the person asked for it.");
       const all = S.photos;
-      S.photos = []; S.selected = null; S.counts = null; S.variant = 0; S.tab = null;
+      S.photos = []; S.selected = null; S.counts = null; S.variant = 0; S.tab = null; S.slots = null;
+      S.caption = { text: "", seed: 0 };
       DB.clear("photos"); DB.clear("meta"); savedOrder = "";
       resetHistory(); dropSteps([{ photos: all }]);
       render(); return state();
@@ -1882,10 +1943,13 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   const TOOLS = [
     ["collage_get_state", "Read the collage: its photos (0-based index, name, aspect, crop), layout, rows, format, frame, gutter, paper, look, export width, Undo/Redo, and every allowed value.", { type: "object", properties: {} }, () => api.state(), true],
     ["collage_add_photos", "Add photos from image URLs (https with CORS, data: or blob:). Up to 30 photos in all; the layout adjusts itself.", { type: "object", properties: { urls: { type: "array", items: { type: "string" }, minItems: 1 } }, required: ["urls"] }, (a) => api.addPhotos(a)],
-    ["collage_set_style", "Change the layout and look. Any of: layout (auto, strips, mosaic), rows (photos per row, strips only, must add up to the photo count), format (4:5, 3:4, 1:1, 9:16, 3:2), frame (0–5, % of width), gutter (0–8, % of width), paper (black, white, cream), look, exportWidth. Call collage_get_state for the current allowed values.", { type: "object", properties: { layout: { type: "string" }, rows: { type: "array", items: { type: "integer", minimum: 1 } }, format: { type: "string" }, frame: { type: "number", minimum: 0, maximum: 5 }, gutter: { type: "number", minimum: 0, maximum: 8 }, paper: { type: "string" }, look: { type: "string" }, exportWidth: { type: "integer" } } }, (a) => api.setStyle(a)],
+    ["collage_set_style", "Change the layout and look. Any of: layout (auto, strips, mosaic), rows (photos per row, strips only, must add up to the photo count), format (4:5, 3:4, 1:1, 9:16, 3:2), frame (0–5, % of width), gutter (0–8, % of width), paper (black, white, cream), look (original = Color, mono, silver, noir, grit; 'color' and 'bw' also work; a look resets contrast and grain to its own), contrast (-100–100) and grain (0–100) for a black-and-white look, exportWidth (1080, 2160, 4320, 8640).", { type: "object", properties: { layout: { type: "string", enum: ["auto", "strips", "mosaic"] }, rows: { type: "array", items: { type: "integer", minimum: 1 } }, format: { type: "string", enum: ["4:5", "3:4", "1:1", "9:16", "3:2"] }, frame: { type: "number", minimum: 0, maximum: 5 }, gutter: { type: "number", minimum: 0, maximum: 8 }, paper: { type: "string", enum: ["black", "white", "cream"] }, look: { type: "string" }, contrast: { type: "integer", minimum: -100, maximum: 100 }, grain: { type: "integer", minimum: 0, maximum: 100 }, exportWidth: { type: "integer", enum: [1080, 2160, 4320, 8640] } } }, (a) => api.setStyle(a)],
+    ["collage_set_caption", "Write a handwritten caption on a band under the photos, like a Polaroid (up to 48 characters; an empty text removes it).", { type: "object", properties: { text: { type: "string", maxLength: 48 } }, required: ["text"] }, (a) => api.setCaption(a)],
+    ["collage_edit_photo", "One photo's own black-and-white settings: filter (the coloured glass in front of the lens: blue, green, none, yellow, orange, red; null follows the look) and light (-100–100).", { type: "object", properties: { index: idx("index of the photo"), filter: { type: ["string", "null"] }, light: { type: "integer", minimum: -100, maximum: 100 } }, required: ["index"] }, (a) => api.editPhoto(a)],
+    ["collage_replace_photo", "Put another photo (an image URL: https with CORS, data: or blob:) in one photo's place; its frame stays.", { type: "object", properties: { index: idx("index of the photo to replace"), url: { type: "string" } }, required: ["index", "url"] }, (a) => api.replacePhoto(a)],
     ["collage_shuffle", "Try the next layout for the same photos (auto and mosaic have several).", { type: "object", properties: {} }, () => api.shuffle()],
-    ["collage_swap_photos", "Swap two photos' places.", { type: "object", properties: { a: idx("index of one photo"), b: idx("index of the other") }, required: ["a", "b"] }, (a) => api.swapPhotos(a)],
-    ["collage_move_photo", "Move a photo to another position in the order (the layout fills in order).", { type: "object", properties: { from: idx("current index"), to: idx("new index") }, required: ["from", "to"] }, (a) => api.movePhoto(a)],
+    ["collage_swap_photos", "Swap two photos' places. The frames stay as they are and each photo is cropped to its new frame.", { type: "object", properties: { a: idx("index of one photo"), b: idx("index of the other") }, required: ["a", "b"] }, (a) => api.swapPhotos(a)],
+    ["collage_move_photo", "Move a photo to another position in the order; the layout is rebuilt for the new order.", { type: "object", properties: { from: idx("current index"), to: idx("new index") }, required: ["from", "to"] }, (a) => api.movePhoto(a)],
     ["collage_remove_photo", "Remove one photo. Undo brings it back.", { type: "object", properties: { index: idx("index of the photo") }, required: ["index"] }, (a) => api.removePhoto(a)],
     ["collage_crop_photo", "Zoom and position a photo inside its frame: zoom 1 (fills the frame) to 5; x and y (0–1) are the point of the photo at the frame's centre. zoom 1, x 0.5, y 0.5 resets it.", { type: "object", properties: { index: idx("index of the photo"), zoom: { type: "number", minimum: 1, maximum: 5 }, x: { type: "number", minimum: 0, maximum: 1 }, y: { type: "number", minimum: 0, maximum: 1 } }, required: ["index"] }, (a) => api.cropPhoto(a)],
     ["collage_undo", "Undo the last change.", { type: "object", properties: {} }, () => api.undo()],

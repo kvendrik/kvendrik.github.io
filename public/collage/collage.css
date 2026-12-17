@@ -25,7 +25,7 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink-2);overflow:hidde
 /* An app, not a page: no pinch zoom, no double-tap zoom, no rubber band. Lists that scroll say so themselves. */
 html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 body{font:400 var(--t-ui)/1.5 var(--f-body);font-variation-settings:"ROND" 0;-webkit-font-smoothing:antialiased}
-.app,.drop,.sheet-back{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.app,.drop,.sheet-back,.toast{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 button,a,input{touch-action:manipulation}
 :focus:not(:focus-visible){outline:none}
 [hidden]{display:none!important}
