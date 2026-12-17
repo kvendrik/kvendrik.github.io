@@ -87,10 +87,14 @@ button,a,input{touch-action:manipulation}
   .pane{display:none;padding:14px 0 var(--s-4);gap:var(--s-4)}
   /* the pane grows up from the toolbar, so the controls nearest the thumb come first and a row that comes and goes (Photos per row) is at the top: nothing jumps under the finger */
   .pane[data-pane="layout"]{flex-direction:column-reverse}
-  .sheet-body.capped{overflow-y:auto;overscroll-behavior:contain}
+  .sheet-body.capped{overflow-y:auto;overscroll-behavior:contain;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 12px,#000 calc(100% - 12px),transparent);mask-image:linear-gradient(to bottom,transparent,#000 12px,#000 calc(100% - 12px),transparent)} /* soft edges say there's more */
   .pair{flex-wrap:nowrap;justify-content:space-between;gap:var(--s-3)}
   .pair .seg button{padding-left:9px;padding-right:calc(9px - .1em)}
-  .rows{gap:var(--s-2)}
+  .pane .rows{gap:var(--s-2);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -6px -6px 0;padding:0 6px 6px 0} /* one line however many rows, so the pane never changes height under the finger */
+  .pane .rows::-webkit-scrollbar{display:none}
+  .pane .rows.more-r{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}
+  .pane .rows.more-l{-webkit-mask-image:linear-gradient(to right,transparent,#000 28px);mask-image:linear-gradient(to right,transparent,#000 28px)}
+  .pane .rows.more-l.more-r{-webkit-mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
   .step button{width:34px}
   .pane+.pane{padding-top:var(--s-4);border-top:0}
   /* the Style pane fits without scrolling, B&W sliders and all: shorter sliders (still past 44pt), tighter rows, and the Caption beside Paper */
@@ -222,6 +226,9 @@ button,a,input{touch-action:manipulation}
 .stage.live .cell{transition:opacity .2s var(--ease)}
 .stage.has-sel .cell.selected{cursor:move}
 .cell.lifted{opacity:.25}
+.stage.swapping .cell,.stage.swapping .cell img,.stage.swapping .cell .dev{transition:none!important}
+.cell.arrive{animation:arrive .3s var(--ease) both}
+@keyframes arrive{from{opacity:.25}to{opacity:1}}
 .cell.target::after,.cell.selected::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 2px var(--ink);pointer-events:none}
 .cell.target::after{box-shadow:inset 0 0 0 3px var(--ink);background:rgba(242,238,229,.14)}
 .stage.light .cell.target::after,.stage.light .cell.selected::after{box-shadow:inset 0 0 0 3px #141312}

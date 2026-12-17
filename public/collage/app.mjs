@@ -31,6 +31,7 @@ const S = {
 let uid = 0;
 BW.install(S, { save: (p) => saveCrop(p) });
 let cap = null; // the caption on the chin (caption.mjs), mounted in bind()
+let capTab = null; // the pane open when writing began
 
 /* Settings live in the URL so a look can be shared or bookmarked. Photos never do. They're also
    saved on every change, at once; the address bar follows a moment later (not every frame of a
@@ -122,7 +123,11 @@ let toastTimer;
 // On a phone the toast sits just above the bottom panel, never over the tab bar, the selection bar
 // or an open pane, and it follows the panel as a pane opens or closes under it.
 function placeToast() {
-  $("#toast").style.bottom = SHEET.matches ? `${Math.round(innerHeight - $("#panel").getBoundingClientRect().top + 12)}px` : "";
+  const t = $("#toast");
+  if (SHEET.matches) { Object.assign(t.style, { bottom: `${Math.round(innerHeight - $("#panel").getBoundingClientRect().top + 12)}px`, left: "", maxWidth: "" }); return; }
+  // beside a sidebar the hint sits over the collage, never over the controls
+  const r = $("#stageWrap").getBoundingClientRect();
+  Object.assign(t.style, { left: `${Math.round(r.left + r.width / 2)}px`, bottom: `${Math.round(innerHeight - r.bottom + 16)}px`, maxWidth: `${Math.round(Math.min(340, r.width - 32))}px` });
 }
 function toast(msg, ms = 2600, action = null) {
   const t = $("#toast");
@@ -554,11 +559,21 @@ function renderRows(counts) {
   if (box.dataset.html !== html) { box.innerHTML = html; box.dataset.html = html; }
   $("#addRowBtn").disabled = Math.max(...counts) < 2;
   $("#lessRowBtn").disabled = counts.length < 2;
+  requestAnimationFrame(fadeRows);
 }
+// On a phone the rows sit on one line and scroll sideways; a soft edge says there are more that way.
+function fadeRows() {
+  const r = $("#rows"), w = r.scrollWidth - r.clientWidth;
+  r.classList.toggle("more-r", w > 1 && r.scrollLeft < w - 1);
+  r.classList.toggle("more-l", w > 1 && r.scrollLeft > 1);
+}
+$("#rows").addEventListener("scroll", fadeRows, { passive: true });
+addEventListener("resize", fadeRows);
 
 /* ---------- the phone sheet: one pane at a time, opened by height so the collage resizes with it ---------- */
 let shown = null;
 function syncSheet() {
+  requestAnimationFrame(fadeRows);
   const panes = $$(".pane", body);
   if (!SHEET.matches) {
     body.style.height = "";
@@ -576,11 +591,15 @@ function syncSheet() {
     const cap = Math.round(innerHeight * 0.4), h = pane.offsetHeight;
     body.classList.toggle("capped", h > cap);
     body.style.height = `${Math.min(h, cap)}px`;
+    // the Layout pane is laid out from the toolbar up, so when it has to scroll it opens (and stays) at the
+    // bottom: Layout, Shuffle and Format are under the thumb, and Photos per row is a scroll up
+    if (h > cap && tab === "layout" && (shown !== tab || body._atBottom !== false)) body.scrollTop = body.scrollHeight;
   } else {
     body.style.height = "0px"; // the last pane stays drawn while it closes; transitionend hides it
   }
   shown = tab;
 }
+body.addEventListener("scroll", () => { body._atBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 4; }, { passive: true });
 body.addEventListener("transitionend", (e) => {
   if (e.target === body && e.propertyName === "height" && !shown) for (const p of $$(".pane", body)) p.classList.remove("on", "enter");
 });
@@ -826,6 +845,26 @@ async function replacePhoto(id, file) {
   render();
 }
 
+/* Swap two photos (a drop, Alt + arrow, or an agent): the frames are pinned, so only the photos change
+   frames; they change at once and come up from dim, instead of flying across the collage. */
+function swapAt(a, b) {
+  if (a < 0 || b < 0 || a === b) return;
+  pinFrames();
+  [S.photos[a], S.photos[b]] = [S.photos[b], S.photos[a]];
+  stage.classList.add("swapping");
+  haptic(true);
+  render();
+  stage.getBoundingClientRect();
+  requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove("swapping")));
+  if (REDUCED) return;
+  for (const p of [S.photos[a], S.photos[b]]) {
+    const el = stage.querySelector(`.cell[data-id="${p.id}"]`);
+    if (!el) continue;
+    el.classList.remove("arrive"); el.getBoundingClientRect(); el.classList.add("arrive");
+    el.addEventListener("animationend", () => el.classList.remove("arrive"), { once: true });
+  }
+}
+
 function resetStructure() {
   // a new set of photos gets a fresh layout; hand-set rows only survive if they still add up
   const n = S.photos.length;
@@ -863,9 +902,9 @@ function removePhoto(id) {
   render();
 }
 
-async function startOver() {
+async function startOver(back = null) {
   if (!S.photos.length) return;
-  if (!(await ask())) return;
+  if (!(await ask())) { back?.(); return; } // "Keep them" goes back to where you were
   const all = S.photos;
   S.photos = [];
   S.selected = null; S.counts = null; S.variant = 0; S.tab = null; S.slots = null;
@@ -1001,7 +1040,16 @@ function bindGestures() {
   };
   const marked = () => $$(".cell.target, .thumb.target");
   // on touch the picture rides above the finger, and the drop point is where the picture is
-  const moveGhost = (x, y) => { st.ghost.style.transform = `translate(${x - 46}px, ${y - 46 - st.lift}px) rotate(-2deg)`; };
+  const moveGhost = (x, y) => { st.ghost.style.transform = `translate(${x - st.gw / 2}px, ${y - st.gh / 2 - st.lift}px) rotate(-2deg)`; };
+  // the ghost settles into a frame: it grows into the rect and fades, showing the photo already there
+  const land = (g, r) => {
+    if (REDUCED) { g.remove(); return; }
+    g.style.animation = "none";
+    g.style.transition = "transform .26s var(--ease-drawer), width .26s var(--ease-drawer), height .26s var(--ease-drawer), box-shadow .2s var(--ease), opacity .14s linear .14s";
+    g.getBoundingClientRect();
+    Object.assign(g.style, { width: `${r.width}px`, height: `${r.height}px`, transform: `translate(${r.left}px, ${r.top}px)`, opacity: "0", boxShadow: "none" });
+    setTimeout(() => g.remove(), 340);
+  };
   const unpress = () => st && st.el.classList.remove("pressing", "holding");
 
   const startDrag = () => {
@@ -1014,6 +1062,10 @@ function bindGestures() {
     const g = document.createElement("div");
     g.className = `ghost${BW.isBW() ? " noir" : ""}`;
     g.innerHTML = `<img alt="" src="${p.turl}">`;
+    // lifted in its own shape, like an icon on the Home Screen, at 120px on its long side
+    const r = st.el.getBoundingClientRect(), k = 120 / Math.max(r.width, r.height, 1);
+    st.gw = Math.round(r.width * k); st.gh = Math.round(r.height * k);
+    g.style.width = `${st.gw}px`; g.style.height = `${st.gh}px`;
     document.body.appendChild(g);
     st.ghost = g;
     st.lift = st.touch ? 64 : 0;
@@ -1027,15 +1079,22 @@ function bindGestures() {
     for (const el of $$(".lifted")) el.classList.remove("lifted");
     for (const el of marked()) el.classList.remove("target");
   };
+  // Dropping: the frames don't move. The two photos change frames at once, without flying across the
+  // collage (that showed paper and crossed photos); the ghost lands in its new frame and both photos come
+  // up from the dimmed lift. Let go anywhere else and the ghost goes back where it came from.
   const endDrag = (drop) => {
     const t = drop ? findTarget(st.x, st.y - st.lift) : null;
-    cancelDrag();
+    const g = st.ghost, home = st.el.getBoundingClientRect();
+    for (const el of marked()) el.classList.remove("target");
     if (t) {
-      const a = S.photos.findIndex((p) => p.id === st.id), b = S.photos.findIndex((p) => p.id === t.dataset.id);
-      pinFrames(); // the frames stay; the photos trade places
-      [S.photos[a], S.photos[b]] = [S.photos[b], S.photos[a]];
-      haptic(true);
-      render();
+      const to = t.getBoundingClientRect(), other = t.dataset.id;
+      for (const el of $$(".lifted")) el.classList.remove("lifted");
+      hands(false); // the finger is off: the developed copies redraw at their new sizes now, not after a pause
+      swapAt(S.photos.findIndex((p) => p.id === st.id), S.photos.findIndex((p) => p.id === other));
+      land(g, to);
+    } else {
+      for (const el of $$(".lifted")) el.classList.remove("lifted");
+      land(g, home);
     }
   };
 
@@ -1217,8 +1276,9 @@ function bindGestures() {
       if (S.selected !== el.dataset.id) { S.selected = el.dataset.id; render(); hint(); }
       wheel = cropSession(el);
     }
-    const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
-    const k = Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.0025));
+    // a mouse notch with ctrl held is ~100px; cap each step so one notch is a nudge, not a jump to 5x
+    const dy = clamp(e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY, -40, 40);
+    const k = Math.exp(-dy * (e.ctrlKey ? 0.006 : 0.0025));
     const nz = clamp(wheel.z * k, 1, MAX_ZOOM);
     const u = wheel.at(e.clientX, e.clientY);
     const qx = (u[0] - wheel.tx) / wheel.z, qy = (u[1] - wheel.ty) / wheel.z;
@@ -1310,6 +1370,17 @@ function cellRects(W, H) {
     .filter((r) => r.x1 > r.x0 && r.y1 > r.y0);
 }
 const toBlob = (c, q) => new Promise((r) => c.toBlob(r, "image/jpeg", q));
+// the browser's JPEG says 72 dpi (or nothing); mark it 300 dpi like the big exports, for print
+async function at300(blob) {
+  if (!blob) return blob;
+  const b = new Uint8Array(await blob.arrayBuffer());
+  // JFIF APP0 right after SOI: units at 13, X and Y density at 14 and 16
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff && b[3] === 0xe0 && b[6] === 0x4a && b[7] === 0x46 && b[8] === 0x49 && b[9] === 0x46) {
+    b[13] = 1; b[14] = 300 >> 8; b[15] = 300 & 255; b[16] = 300 >> 8; b[17] = 300 & 255;
+    return new Blob([b], { type: "image/jpeg" });
+  }
+  return blob;
+}
 async function decodeFull(p) {
   try { return await decode(p.blob); }
   catch { return await decode(p.small); } // an original too big to decode falls back to the working copy
@@ -1357,7 +1428,7 @@ async function renderOne(W, H, job) {
     drawCaption(ctx, W, H, capSpec());
     const blob = await toBlob(c, 0.92);
     if (!blob) throw new Error("toBlob");
-    return blob;
+    return at300(blob);
   } finally { c.width = c.height = 0; }
 }
 
@@ -1595,11 +1666,14 @@ function bind() {
     stage, wrap, app, spec: capSpec, haptic,
     begin: () => {
       if (!S.caption.seed) S.caption.seed = newSeed(); // the hand is chosen before the first letter, so it doesn't change on Return
+      capTab = S.tab; // the pane you wrote from comes back when you're done
       S.selected = null; S.tab = null; render();
     },
     commit: (text) => {
       if (text !== S.caption.text) { S.caption = { text, seed: S.caption.seed }; haptic(); }
       if (!REDUCED) morph();
+      if (capTab && !S.selected) S.tab = capTab;
+      capTab = null;
       render();
     },
   });
@@ -1653,9 +1727,7 @@ function bind() {
       const a = S.photos.findIndex((q) => q.id === S.selected), b = a + (e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 1);
       if (a >= 0 && b >= 0 && b < S.photos.length) {
         e.preventDefault();
-        pinFrames(); // the frames stay; the photos trade places
-        [S.photos[a], S.photos[b]] = [S.photos[b], S.photos[a]];
-        haptic(true); render();
+        swapAt(a, b);
         stage.querySelector(`.cell[data-id="${S.selected}"]`)?.focus({ preventScroll: true });
       }
       return;
@@ -1682,7 +1754,7 @@ function bind() {
     p.crop = null; saveCrop(p); haptic(); render();
   });
   $("#replaceBtn").addEventListener("click", (e) => { if (!inBody(e) || !S.selected) return; replaceIn.dataset.id = S.selected; replaceIn.click(); });
-  $("#newBtn").addEventListener("click", (e) => { if (!inBody(e)) return; closeSheet(); startOver(); });
+  $("#newBtn").addEventListener("click", (e) => { if (!inBody(e)) return; closeSheet(); startOver(() => setTimeout(exportCollage, REDUCED ? 0 : 260)); });
 
   // tabs: tapping a tab opens its pane, tapping it again closes it
   $("#tabs").addEventListener("click", (e) => {
@@ -1888,7 +1960,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
       return done();
     },
     shuffle() { const n = solve().options || 1; S.counts = null; S.slots = null; S.variant = (S.variant + 1) % n; return done(); },
-    swapPhotos({ a, b }) { const pa = photoAt(a), pb = photoAt(b); pinFrames(); S.photos[a] = pb; S.photos[b] = pa; return done(); },
+    swapPhotos({ a, b }) { photoAt(a); photoAt(b); swapAt(a, b); return done(); },
     movePhoto({ from, to }) {
       const p = photoAt(from); if (!(to >= 0 && to < S.photos.length)) throw new Error(`to must be 0–${S.photos.length - 1}.`);
       S.photos.splice(from, 1); S.photos.splice(to, 0, p); S.slots = null; return done();
@@ -1959,11 +2031,11 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   const TOOLS = [
     ["collage_get_state", "Read the collage: its photos (0-based index, name, aspect, crop), layout, rows, format, frame, gutter, paper, look, export width, Undo/Redo, and every allowed value.", { type: "object", properties: {} }, () => api.state(), true],
     ["collage_add_photos", "Add photos from image URLs (https with CORS, data: or blob:). Up to 30 photos in all; the layout adjusts itself.", { type: "object", properties: { urls: { type: "array", items: { type: "string" }, minItems: 1 } }, required: ["urls"] }, (a) => api.addPhotos(a)],
-    ["collage_set_style", "Change the layout and look. Any of: layout (auto, strips, mosaic), rows (photos per row, strips only, must add up to the photo count), format (4:5, 3:4, 1:1, 9:16, 3:2), frame (0–5, % of width), gutter (0–8, % of width), paper (black, white, cream), look (original = Color, mono, silver, noir, grit; 'color' and 'bw' also work; a look resets contrast and grain to its own), contrast (-100–100) and grain (0–100) for a black-and-white look, exportWidth (1080, 2160, 4320, 8640).", { type: "object", properties: { layout: { type: "string", enum: ["auto", "strips", "mosaic"] }, rows: { type: "array", items: { type: "integer", minimum: 1 } }, format: { type: "string", enum: ["4:5", "3:4", "1:1", "9:16", "3:2"] }, frame: { type: "number", minimum: 0, maximum: 5 }, gutter: { type: "number", minimum: 0, maximum: 8 }, paper: { type: "string", enum: ["black", "white", "cream"] }, look: { type: "string" }, contrast: { type: "integer", minimum: -100, maximum: 100 }, grain: { type: "integer", minimum: 0, maximum: 100 }, exportWidth: { type: "integer", enum: [1080, 2160, 4320, 8640] } } }, (a) => api.setStyle(a)],
+    ["collage_set_style", "Change the layout and look. Any of: layout (auto, strips, mosaic), rows (photos per row, strips only, must add up to the photo count), format (4:5, 3:4, 1:1, 9:16, 3:2), frame (0–5, % of width), gutter (0–8, % of width), paper (black, white, cream), look (original = Color, mono, silver, noir, grit; 'color' and 'bw' also work; a look resets contrast and grain to its own), contrast (-100–100) and grain (0–100) for a black-and-white look, exportWidth (1080, 2160, 4320, 8640).", { type: "object", properties: { layout: { type: "string", enum: ["auto", "strips", "mosaic"] }, rows: { type: "array", items: { type: "integer", minimum: 1 } }, format: { type: "string", enum: ["4:5", "3:4", "1:1", "9:16", "3:2"] }, frame: { type: "number", minimum: 0, maximum: 5 }, gutter: { type: "number", minimum: 0, maximum: 8 }, paper: { type: "string", enum: ["black", "white", "cream"] }, look: { type: "string", enum: ["original", "mono", "silver", "noir", "grit", "color", "bw"] }, contrast: { type: "integer", minimum: -100, maximum: 100 }, grain: { type: "integer", minimum: 0, maximum: 100 }, exportWidth: { type: "integer", enum: [1080, 2160, 4320, 8640] } } }, (a) => api.setStyle(a)],
     ["collage_set_caption", "Write a handwritten caption on a band under the photos, like a Polaroid (up to 48 characters; an empty text removes it).", { type: "object", properties: { text: { type: "string", maxLength: 48 } }, required: ["text"] }, (a) => api.setCaption(a)],
     ["collage_edit_photo", "One photo's own black-and-white settings: filter (the coloured glass in front of the lens: blue, green, none, yellow, orange, red; null follows the look) and light (-100–100).", { type: "object", properties: { index: idx("index of the photo"), filter: { type: ["string", "null"] }, light: { type: "integer", minimum: -100, maximum: 100 } }, required: ["index"] }, (a) => api.editPhoto(a)],
     ["collage_replace_photo", "Put another photo (an image URL: https with CORS, data: or blob:) in one photo's place; its frame stays.", { type: "object", properties: { index: idx("index of the photo to replace"), url: { type: "string" } }, required: ["index", "url"] }, (a) => api.replacePhoto(a)],
-    ["collage_shuffle", "Try the next layout for the same photos (auto and mosaic have several).", { type: "object", properties: {} }, () => api.shuffle()],
+    ["collage_shuffle", "Try the next arrangement of the same photos. Each layout usually has several (in strips it changes the photos per row); get_state.variants says how many, and 1 means there is nothing to shuffle.", { type: "object", properties: {} }, () => api.shuffle()],
     ["collage_swap_photos", "Swap two photos' places. The frames stay as they are and each photo is cropped to its new frame.", { type: "object", properties: { a: idx("index of one photo"), b: idx("index of the other") }, required: ["a", "b"] }, (a) => api.swapPhotos(a)],
     ["collage_move_photo", "Move a photo to another position in the order; the layout is rebuilt for the new order.", { type: "object", properties: { from: idx("current index"), to: idx("new index") }, required: ["from", "to"] }, (a) => api.movePhoto(a)],
     ["collage_remove_photo", "Remove one photo. Undo brings it back.", { type: "object", properties: { index: idx("index of the photo") }, required: ["index"] }, (a) => api.removePhoto(a)],
