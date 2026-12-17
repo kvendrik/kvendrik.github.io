@@ -209,6 +209,19 @@ button,a,input{touch-action:manipulation}
 .step output{min-width:18px;text-align:center;font:400 22px/1 var(--f-display);color:var(--ink)}
 @media (pointer:coarse){.step{height:44px}.step button{width:38px}}
 
+/* ---------- your layouts: one row, the same height whatever's in it ---------- */
+.yours{display:flex;align-items:center;gap:var(--s-3);min-height:44px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:-4px -8px -8px -4px;padding:4px 8px 8px 4px}
+.yours::-webkit-scrollbar{display:none}
+.yours-note{margin:0;font:400 var(--t-mono)/16px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-wrap:balance}
+.yours-tile{all:unset;box-sizing:border-box;flex-shrink:0;position:relative;display:grid;place-items:center;height:44px;min-width:44px;padding:0 3px;cursor:pointer;
+  border:2px solid var(--ink);background:var(--paper);color:var(--down);box-shadow:var(--shadow);transition:transform .16s var(--ease),box-shadow .16s var(--ease),background-color .2s var(--ease),color .2s var(--ease)}
+.yours-tile svg{display:block;fill:currentColor}
+.yours-tile[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.yours-tile:active{transform:translate(3px,3px);box-shadow:0 0 0 0 var(--ink);transition-duration:40ms}
+.yours-tile:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+@media (hover:hover){.yours-tile:hover[aria-pressed="false"]{color:var(--muted)}}
+.yours-save{flex-shrink:0}
+
 /* ---------- the collage ---------- */
 .cell{position:absolute;overflow:hidden;background:#1d1c1a;cursor:grab;touch-action:none;
   transition:left .42s var(--ease-drawer),top .42s var(--ease-drawer),width .42s var(--ease-drawer),height .42s var(--ease-drawer),opacity .2s var(--ease),transform .2s var(--ease)}
@@ -243,6 +256,47 @@ button,a,input{touch-action:manipulation}
 .cell.skeleton{cursor:pointer;background:var(--card);display:grid;place-items:center;transition:none}
 .cell.skeleton span{font:400 var(--t-mono)/1 var(--f-mono);letter-spacing:.1em;color:var(--down)}
 @keyframes cell-in{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+
+/* ---------- your own layout: a grabber on every line between photos (layout-edit.mjs).
+   On a phone they're there while the Layout pane is open and nothing is selected. They only show
+   where the lines are: the touches are read by the stage (44px across a line, even at a gutter of 0),
+   so a photo keeps its taps, holds and pinches right up to its edge. ---------- */
+.splits{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .22s var(--ease),visibility .22s}
+.splits.on{opacity:1;visibility:visible}
+.app.hands .splits{opacity:0;visibility:hidden}
+.split{position:absolute;display:grid;place-items:center;pointer-events:none;outline:0;transition:opacity .2s var(--ease)}
+.split.v{width:44px;margin-left:-22px}
+.split.h{height:44px;margin-top:-22px}
+/* the line itself shows while it's held, so it can be seen at a gutter of 0 */
+.split::before{content:"";position:absolute;background:var(--ink);opacity:0;transition:opacity .16s var(--ease)}
+.split.v::before{top:-14px;bottom:-14px;left:50%;width:2px;margin-left:-1px}
+.split.h::before{left:-14px;right:-14px;top:50%;height:2px;margin-top:-1px}
+.split i{display:block;background:var(--ink);box-shadow:0 0 0 2px var(--paper);transition:transform .2s var(--ease),opacity .2s var(--ease)}
+.split.v i{width:4px;height:30px}
+.split.h i{width:30px;height:4px}
+.splits.on .split i{animation:grip-in .34s var(--ease)}
+.split.on::before{opacity:1}
+.split.on i{transform:scale(1.25)}
+.splits.drag .split:not(.on){opacity:0}
+.split:focus-visible i{outline:2px solid var(--ink);outline-offset:4px}
+@keyframes grip-in{from{transform:scale(.3)}}
+/* lined up with another line: a guide across the collage; at a half or a third: a tag */
+.split-guide{position:absolute;pointer-events:none;opacity:0;transition:opacity .12s var(--ease)}
+.split-guide.v{top:0;bottom:0;width:1px;margin-left:-.5px;background:linear-gradient(to bottom,var(--ink) 50%,transparent 0) 0 0/1px 6px repeat-y}
+.split-guide.h{left:0;right:0;height:1px;margin-top:-.5px;background:linear-gradient(to right,var(--ink) 50%,transparent 0) 0 0/6px 1px repeat-x}
+.split-guide.on{opacity:.85}
+.split-tag{position:absolute;left:0;top:0;pointer-events:none;padding:3px 6px;background:var(--ink);color:var(--paper);font:700 11px/14px var(--f-mono);letter-spacing:.06em;white-space:nowrap;
+  opacity:0;transform:translate(-50%,-52px) scale(.9);transition:opacity .14s var(--ease),transform .2s var(--ease)}
+.split-tag.on{opacity:1;transform:translate(-50%,-48px)}
+.split-tag.h{transform:translate(24px,-50%) scale(.9)}
+.split-tag.h.on{transform:translate(28px,-50%)}
+/* with a mouse the grabbers wait for the pointer: faint over the collage, full on the line under it */
+@media (hover:hover) and (pointer:fine){
+  .split i{opacity:0}
+  .stage:hover .split i{opacity:.6}
+  .stage:hover .split.hover i,.split.on i{opacity:1}
+  .split.hover::before{opacity:.45}
+}
 
 .noir .cell img,.ghost.noir img{filter:grayscale(1) contrast(1.25) brightness(.97)}
 
