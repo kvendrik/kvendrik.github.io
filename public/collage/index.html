@@ -33,14 +33,14 @@
 <meta name="twitter:image" content="https://kvendrik.com/collage/og.png">
 <link rel="preload" href="/bodega/fonts/InstrumentSerif-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/bodega/fonts/SpaceMono-Bold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/collage/collage.css?v=5">
+<link rel="stylesheet" href="/collage/collage.css?v=6">
 </head>
 <body class="booting">
-<div class="app" id="app">
+<div class="app is-empty" id="app">
   <header class="bar">
     <h1 class="mast"><a href="/collage/">Collage</a></h1>
     <p class="issue" id="issue" aria-live="polite"></p>
-    <button class="btn quiet icon" type="button" id="headAdd" aria-label="Add photos">+</button>
+    <button class="tool icon" type="button" id="headAdd" aria-label="Add photos">+</button>
     <button class="btn" type="button" id="exportBtn" disabled>Export</button>
   </header>
 
@@ -57,26 +57,26 @@
 
   <aside class="panel" id="panel">
     <div class="sheet-body" id="sheetBody">
-      <section class="pane" data-pane="photos" aria-label="Photos">
-        <span class="label">Photos <span class="hint" id="reorderHint">· Drag one onto another to swap</span></span>
-        <div class="thumbs" id="thumbs">
-          <button class="add" type="button" id="addBtn" aria-label="Add photos"><span aria-hidden="true">+</span></button>
-        </div>
-        <div class="pane-foot">
-          <button class="linkbtn" type="button" id="clearBtn">Start over</button>
-        </div>
-      </section>
-
       <section class="pane" data-pane="layout" aria-label="Layout">
         <div class="field">
-          <span class="label">Layout</span>
+          <span class="label opt">Layout</span>
           <div class="row">
             <div class="seg" id="modeSeg">
               <button type="button" data-v="auto">Auto</button>
               <button type="button" data-v="strips">Strips</button>
               <button type="button" data-v="mosaic">Mosaic</button>
             </div>
-            <button class="btn quiet" type="button" id="shuffleBtn" title="Try another layout">Shuffle <span class="count" id="shuffleCount"></span></button>
+            <button class="btn quiet" type="button" id="shuffleBtn" title="Try another layout">Shuffle</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="label opt">Format</span>
+          <div class="seg" id="formatSeg">
+            <button type="button" data-v="4:5">4:5</button>
+            <button type="button" data-v="3:4">3:4</button>
+            <button type="button" data-v="1:1">1:1</button>
+            <button type="button" data-v="9:16">9:16</button>
+            <button type="button" data-v="3:2">3:2</button>
           </div>
         </div>
         <div class="field" id="rowsField" hidden>
@@ -88,27 +88,6 @@
             </span>
           </div>
           <div class="rows" id="rows"></div>
-        </div>
-      </section>
-
-      <section class="pane" data-pane="format" aria-label="Format">
-        <div class="field">
-          <span class="label">Format</span>
-          <div class="seg" id="formatSeg">
-            <button type="button" data-v="4:5">4:5</button>
-            <button type="button" data-v="3:4">3:4</button>
-            <button type="button" data-v="1:1">1:1</button>
-            <button type="button" data-v="9:16">9:16</button>
-            <button type="button" data-v="3:2">3:2</button>
-          </div>
-        </div>
-        <div class="field">
-          <span class="label">Export width</span>
-          <div class="seg" id="sizeSeg">
-            <button type="button" data-v="1080">1080</button>
-            <button type="button" data-v="2160">2160</button>
-            <button type="button" data-v="3240">3240</button>
-          </div>
         </div>
       </section>
 
@@ -127,7 +106,7 @@
         </div>
         <div class="pair">
           <div class="field">
-            <span class="label">Paper</span>
+            <span class="label opt">Paper</span>
             <div class="seg" id="colorSeg">
               <button type="button" data-v="black">Black</button>
               <button type="button" data-v="white">White</button>
@@ -135,7 +114,7 @@
             </div>
           </div>
           <div class="field">
-            <span class="label">Look</span>
+            <span class="label opt">Look</span>
             <div class="seg" id="lookSeg">
               <button type="button" data-v="original">Color</button>
               <button type="button" data-v="noir">Noir</button>
@@ -146,17 +125,15 @@
     </div>
 
     <div class="selbar" id="selbar" hidden>
-      <span class="sel-n" id="selN"></span>
-      <button class="btn quiet" type="button" id="fitBtn" title="Show the whole photo again">Fit</button>
-      <button class="btn quiet" type="button" id="replaceBtn">Replace</button>
-      <button class="btn quiet" type="button" id="removeBtn">Remove</button>
+      <button class="tool" type="button" id="replaceBtn">Replace</button>
+      <button class="tool" type="button" id="removeBtn">Remove</button>
+      <span class="grow"></span>
+      <button class="tool" type="button" id="fitBtn" title="Show the whole photo again" hidden>Fit</button>
       <button class="btn" type="button" id="doneBtn">Done</button>
     </div>
 
     <div class="seg tabs" id="tabs" aria-label="Controls">
-      <button type="button" data-v="photos">Photos</button>
       <button type="button" data-v="layout">Layout</button>
-      <button type="button" data-v="format">Format</button>
       <button type="button" data-v="style">Style</button>
     </div>
   </aside>
@@ -171,12 +148,20 @@
       <button class="btn quiet icon" type="button" id="sheetClose" aria-label="Close">×</button>
     </div>
     <div class="sheet-img"><img id="sheetImg" alt="Your collage"></div>
-    <p class="sheet-meta" id="sheetMeta"></p>
+    <div class="sheet-row">
+      <p class="sheet-meta" id="sheetMeta"></p>
+      <div class="seg" id="sizeSeg" aria-label="Width in pixels">
+        <button type="button" data-v="1080">1080</button>
+        <button type="button" data-v="2160">2160</button>
+        <button type="button" data-v="3240">3240</button>
+      </div>
+    </div>
     <div class="sheet-actions">
       <button class="btn" type="button" id="shareBtn" hidden>Save or share</button>
       <a class="btn" id="downloadBtn" download>Download</a>
     </div>
     <p class="sheet-hint" id="sheetHint" hidden>Or press and hold the picture to save it to Photos.</p>
+    <div class="sheet-foot"><button class="linkbtn" type="button" id="newBtn">Start a new collage</button></div>
   </div>
 </div>
 
@@ -194,6 +179,6 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="fileIn" accept="image/*" multiple hidden>
 <input type="file" id="replaceIn" accept="image/*" hidden>
-<script type="module" src="/collage/app.mjs?v=5"></script>
+<script type="module" src="/collage/app.mjs?v=6"></script>
 </body>
 </html>

@@ -17,7 +17,6 @@
   --t-mono:11px; --t-sm:13px; --t-ui:15px; --t-lg:20px; --t-2xl:clamp(26px,3vw,30px);
   --t-3xl:clamp(30px,4.6vw,42px); --t-display:clamp(44px,9vw,84px);
   --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:32px; --s-7:48px;
-  --thumb:64px;
   --sat:env(safe-area-inset-top); --sab:env(safe-area-inset-bottom); --sal:env(safe-area-inset-left); --sar:env(safe-area-inset-right);
   color-scheme:dark;
 }
@@ -57,10 +56,14 @@ button,a,input{touch-action:manipulation}
 .pane+.pane{padding-top:var(--s-6);border-top:1px solid var(--rule)}
 .panel .tabs{display:none}
 .selbar{order:-1}
+.panel{transition:opacity .25s var(--ease)}
+.app.is-empty{grid-template-columns:minmax(0,1fr);grid-template-areas:"bar" "stage"}
+.app.is-empty .panel{display:none}
+.bar .tool,.bar .btn{transition:opacity .25s var(--ease),visibility .25s,transform .16s var(--ease),box-shadow .16s var(--ease)}
+.app.is-empty .bar .tool,.app.is-empty .bar .btn{opacity:0;visibility:hidden}
 
 /* ---------- sheet arrangement: phones and tablets held upright ---------- */
 @media (max-width:899px) and (orientation:portrait){
-  :root{--thumb:56px}
   .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"bar" "stage" "panel"}
   .bar{padding:var(--s-2) var(--s-4);gap:var(--s-3)}
   .mast{font-size:26px}
@@ -79,14 +82,20 @@ button,a,input{touch-action:manipulation}
   .pane+.pane{padding-top:var(--s-4);border-top:0}
   .pane.on{display:flex}
   .pane.on.enter{animation:pane-in .42s var(--ease-drawer) both}
-  .panel .tabs{display:flex;width:100%;margin-top:var(--s-3)}
-  .panel .tabs button{flex:1;padding-left:0;padding-right:0;text-indent:.1em}
-  .selbar{order:0;margin-top:var(--s-3)}
-  .pane .thumbs{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;margin:0 calc(-1 * var(--s-4));padding:6px var(--s-4) 8px;scroll-padding:0 var(--s-4);scrollbar-width:none;overscroll-behavior-x:contain}
-  .thumbs::-webkit-scrollbar{display:none}
-  .toast{bottom:calc(96px + var(--sab))}
+  /* the toolbar: two words, the open one underlined; no frame */
+  .panel .tabs{display:flex;justify-content:center;gap:var(--s-7);width:100%;height:44px;margin-top:var(--s-2);padding:0;border:0;background:none;box-shadow:none}
+  .panel .tabs button{display:flex;align-items:center;padding:0 1px;font-size:12px;letter-spacing:.12em;color:var(--muted)}
+  .panel .tabs button::after{inset:0 calc(-1 * var(--s-5))}
+  .panel .tabs button[aria-pressed="true"]{color:var(--ink)}
+  .panel .tabs .seg-thumb{top:auto;bottom:8px;height:2px}
+  .selbar{order:0;height:44px;margin-top:var(--s-2)}
+  .label.opt{display:none}
+  .issue{display:none}
+  /* editing a photo: Done is the one way out, so Export and + step back */
+  .app.editing .bar .tool,.app.editing .bar .btn{opacity:0;visibility:hidden}
+  /* hands on a photo: everything else gets out of the way */
+  .app.hands .bar .tool,.app.hands .bar .btn,.app.hands .panel{opacity:0;transition-delay:.12s}
 }
-@media (max-width:429px){.issue{display:none}}
 @media (max-width:599px){.issue .date{display:none}}
 @keyframes pane-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
@@ -96,7 +105,6 @@ button,a,input{touch-action:manipulation}
 .field{min-width:0}
 .row{display:flex;align-items:center;gap:var(--s-3);flex-wrap:wrap}
 .pair{display:flex;gap:var(--s-4);flex-wrap:wrap}
-.pane-foot{display:flex;justify-content:flex-end;margin-top:calc(-1 * var(--s-2))}
 .label-row{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s-3);margin-bottom:var(--s-2)}
 .label-row .label{margin:0}
 .label-links{display:flex;gap:var(--s-4)}
@@ -110,22 +118,19 @@ button,a,input{touch-action:manipulation}
 .btn.icon{width:40px;padding:0;font:400 24px/1 var(--f-display);letter-spacing:0}
 .btn:disabled{opacity:.35;cursor:default;box-shadow:none}
 .btn:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
-.btn .count{font-weight:400;color:var(--muted)}
 @media (hover:hover){.btn:hover:not(:disabled){transform:translate(-3px,-3px);box-shadow:var(--shadow-lg)}}
 .btn:active:not(:disabled){transform:translate(3px,3px);box-shadow:0 0 0 0 var(--ink);transition-duration:40ms}
 @media (pointer:coarse){.btn{min-height:44px}}
 
+.tool{all:unset;box-sizing:border-box;position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 var(--s-3);cursor:pointer;
+  font:700 12px/16px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink);transition:transform .16s var(--ease),opacity .2s var(--ease)}
+.tool:active{transform:scale(.94)}
+.tool:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.tool.icon{width:44px;padding:0;font:400 34px/1 var(--f-display);letter-spacing:0}
 .linkbtn{all:unset;position:relative;cursor:pointer;font:700 11px/16px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--down);padding:4px 2px}
 .linkbtn::after{content:"";position:absolute;inset:-14px -8px}
 .linkbtn:disabled{opacity:.3;cursor:default}
 .linkbtn:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
-
-.add{all:unset;box-sizing:border-box;flex:none;display:grid;place-items:center;width:var(--thumb);height:var(--thumb);cursor:pointer;
-  border:2px solid var(--ink);background:var(--paper);color:var(--ink);box-shadow:var(--shadow);font:400 30px/1 var(--f-display);
-  transition:transform .16s var(--ease),box-shadow .16s var(--ease)}
-@media (hover:hover){.add:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 0 var(--ink)}}
-.add:active{transform:translate(3px,3px);box-shadow:0 0 0 0 var(--ink);transition-duration:40ms}
-.add:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
 
 /* ---------- segmented control ---------- */
 .seg{--pad:3px;position:relative;isolation:isolate;display:inline-flex;padding:var(--pad);border:2px solid var(--ink);background:var(--paper);box-shadow:var(--shadow);max-width:100%}
@@ -172,11 +177,10 @@ button,a,input{touch-action:manipulation}
 @media (pointer:coarse){.step{height:44px}.step button{width:38px}}
 
 /* ---------- selection bar ---------- */
-.selbar{display:flex;align-items:center;gap:var(--s-2)}
-.selbar .sel-n{flex:1;font:400 24px/1 var(--f-display);color:var(--ink);white-space:nowrap}
-.selbar .btn{padding:10px 12px}
-.selbar .btn:disabled{opacity:.3}
-@media (max-width:429px){.selbar .sel-n{display:none}.selbar{justify-content:space-between}.selbar .btn{padding:10px 10px;letter-spacing:.08em}}
+.selbar{display:flex;align-items:center;gap:var(--s-1)}
+.selbar .grow{flex:1}
+.selbar .tool:first-child{margin-left:calc(-1 * var(--s-3))}
+.selbar .btn{min-height:44px}
 .selbar.enter{animation:pane-in .32s var(--ease-drawer) both}
 
 /* ---------- the collage ---------- */
@@ -202,7 +206,7 @@ button,a,input{touch-action:manipulation}
 .cell.skeleton span{font:400 var(--t-mono)/1 var(--f-mono);letter-spacing:.1em;color:var(--down)}
 @keyframes cell-in{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
 
-.noir .cell img,.noir .thumb img,.ghost.noir img{filter:grayscale(1) contrast(1.25) brightness(.97)}
+.noir .cell img,.ghost.noir img{filter:grayscale(1) contrast(1.25) brightness(.97)}
 
 .empty{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s-4);padding:var(--s-5);text-align:center;
   background:linear-gradient(to bottom,rgba(15,14,13,.55),rgba(15,14,13,.82));pointer-events:none}
@@ -210,17 +214,6 @@ button,a,input{touch-action:manipulation}
 .empty-title{margin:0;font:400 var(--t-3xl)/1.05 var(--f-display);color:var(--ink);text-wrap:balance}
 .empty-note{margin:0;font:400 var(--t-mono)/16px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-wrap:balance;max-width:28ch}
 .stage:not(.is-empty) .empty{display:none}
-
-/* ---------- photos ---------- */
-.thumbs{display:flex;flex-wrap:wrap;gap:var(--s-2);padding:4px 4px 4px 0}
-.thumb{position:relative;flex:none;width:var(--thumb);height:var(--thumb);background:var(--card);cursor:grab;touch-action:pan-x;
-  transition:transform .2s var(--ease),opacity .2s var(--ease)}
-.thumb img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none}
-.thumb .n{position:absolute;left:3px;bottom:2px;font:700 9px/12px var(--f-mono);color:#fff;text-shadow:0 0 3px #000;letter-spacing:.06em}
-.thumb.selected{outline:2px solid var(--ink);outline-offset:2px}
-.thumb.target{transform:scale(1.08);outline:2px solid var(--ink);outline-offset:2px}
-.thumb.lifted{opacity:.25}
-.thumb.holding{transform:scale(.94)}
 
 /* ---------- drag ghost ---------- */
 .ghost{position:fixed;left:0;top:0;z-index:50;width:92px;height:92px;pointer-events:none;border:2px solid var(--ink);background:var(--card);overflow:hidden;
@@ -247,6 +240,10 @@ button,a,input{touch-action:manipulation}
 .sheet-img img{display:block;max-width:100%;max-height:58dvh;outline:1px solid var(--rule);-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
 .sheet-meta,.sheet-hint{margin:0;font:400 var(--t-mono)/16px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .sheet-hint{text-align:center;color:var(--down)}
+.sheet-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);flex-wrap:wrap}
+.sheet-img img{transition:opacity .2s var(--ease)}
+.sheet.busy .sheet-img img{opacity:.35}
+.sheet-foot{display:flex;justify-content:center;margin-top:calc(-1 * var(--s-1))}
 .sheet-actions{display:flex;gap:var(--s-4)}
 .sheet-actions .btn{flex:1}
 .sheet.ask{width:min(420px,100%)}
@@ -284,5 +281,3 @@ button,a,input{touch-action:manipulation}
 /* while saved photos load, don't flash the empty state */
 .booting .empty{visibility:hidden}
 
-/* narrow phones: Shuffle fits beside the layout picker without its counter */
-@media (max-width:399px){#shuffleBtn .count{display:none}#shuffleBtn{padding:10px 12px}}

@@ -6,21 +6,33 @@ Built from the kvendrik.com brand system (https://kvendrik.com/brand/llms.txt), 
 
 ## Files
 
-- index.html: the page. Header (masthead, issue line, +, Export), stage, panel (Photos, Layout, Format and Style panes, selection bar, tab bar), export sheet.
+- index.html: the page. Header (masthead, issue line, +, Export), stage, panel (Layout and Style panes, selection bar, toolbar), export sheet (with the size and Start a new collage), the Start over sheet.
 - collage.css: all styles. Brand tokens at the top.
 - manifest.webmanifest, icon-192.png, icon-512.png: Add to Home Screen opens it full screen, like an app.
 - layout.mjs: the layout engine. Pure functions, no DOM; runs in Node for tests.
 - app.mjs: state, import, rendering, drag to swap, controls, export.
 - favicon.svg, favicon-32.png, apple-touch-icon.png, og.png (1200×630).
 
+## Minimal by design
+
+Controls show only when they're needed, the way Apple would do it:
+
+- No photos: only the masthead and Add photos. No toolbar, no Export, no sidebar (the collage takes the full width on desktop). The first photos bring the controls in and the collage eases to its new size (.app.is-empty).
+- Two tools: Layout (layout, Shuffle, format, photos per row in Strips) and Style (frame, gutter, paper, look). There's no photo strip: the collage is the list of photos. Shuffle hides when there's only one layout.
+- On a phone the panes have no field labels; the options say what they are. The sidebar keeps them as section headings.
+- Editing a photo: the toolbar becomes Replace, Remove and Done, and Export and + step back (.app.editing), so Done is the one way out. Fit appears only once the photo is zoomed or moved.
+- Hands on a photo (pinch, pan, drag to swap): the header buttons and the bottom panel fade out after 120ms and come back on release (.app.hands).
+- Export size (1080, 2160, 3240) lives in the export sheet, beside the numbers; changing it renders again in place. Start a new collage is at the foot of that sheet. The press-and-hold hint shows only where there's no share sheet.
+- Hints show once each, when they'd help: after the first photos (tap to edit, drag to swap) and the first selection (pinch or double-tap to zoom).
+
 ## Phone first
 
 The owner uses this on an iPhone. Two arrangements, switched by one media query, (max-width: 899px) and (orientation: portrait), mirrored in app.mjs as SHEET:
 
-- Sheet (phones and tablets held upright): header, the collage, then a full-width tab bar at the bottom (Photos, Layout, Format, Style) within thumb reach. Tapping a tab opens its pane above the bar, tapping it again closes it. The pane area opens by height (--ease-drawer, 420ms) and a ResizeObserver re-fits the collage every frame, so the collage shrinks and grows with it instead of jumping. A pane never takes more than 40% of the screen; a taller one scrolls inside. Tapping around the collage closes the pane.
-- Sidebar (desktop, and phones held sideways): every pane stacked in a 360px column (300px on a sideways phone).
-- Selecting a photo (a tap) dims the others and swaps the tab bar for a selection bar: No. 03, Fit, Replace, Remove, Done. Fit is greyed out until the photo is zoomed or moved. Done brings back the pane that was open.
-- Drag in the collage starts after 8px on touch; the picture rides 64px above the finger and drops where the picture is, not the finger. In the Photos strip a swipe scrolls; hold 260ms to pick a photo up.
+- Sheet (phones and tablets held upright): header, the collage, then a toolbar at the bottom within thumb reach: Layout and Style as plain words, the open one underlined (a 2px line that glides, reusing the segmented control's thumb). Tapping a tab opens its pane above the bar, tapping it again closes it. The pane area opens by height (--ease-drawer, 420ms) and a ResizeObserver re-fits the collage every frame, so the collage shrinks and grows with it instead of jumping. A pane never takes more than 40% of the screen; a taller one scrolls inside. Tapping around the collage closes the pane.
+- Sidebar (desktop, and phones held sideways): both panes stacked in a 360px column (300px on a sideways phone).
+- Selecting a photo (a tap) dims the others and swaps the toolbar for the selection toolbar, the same 44px tall so the collage doesn't move. Done brings back the pane that was open.
+- Drag in the collage starts after 8px on touch; the picture rides 64px above the finger and drops where the picture is, not the finger.
 - Sliders are drag-only on touch (no keyboard popping up over the controls); with a mouse a click still opens the number for typing.
 - No page zoom, rubber band, callouts or text selection on the app; the export preview image keeps the iOS press-and-hold menu so it can be saved to Photos.
 - Sheets (Export, Start over) slide up from the bottom and can be pulled down to close: a pull past 30% of their height or a quick flick down closes, a small pull springs back, and pulling up only gives a little. Start over asks in one of these, never the browser's confirm() (which shows the site's address).
@@ -28,7 +40,6 @@ The owner uses this on an iPhone. Two arrangements, switched by one media query,
 - While a slider drags, the collage follows the finger with no easing (.stage.live); the cells ease again after. The URL is written 250ms after things settle (and on pagehide), because Safari throws after about 100 replaceState calls in 30 seconds.
 - A passive touchstart listener on the document makes iOS show :active press states.
 - On touch the empty state says "Add your photos." instead of "Drop".
-- Below 400px wide the Shuffle counter hides so Shuffle fits beside the layout picker.
 
 Bump ?v= on collage.css, app.mjs and the layout.mjs import when they change.
 
@@ -45,14 +56,14 @@ The tree is picked once per set of photos and settings (cached in app.mjs solve(
 ## Behaviour
 
 - Import: + button, the empty stage, drop anywhere (files or folders), or paste. Up to 30 photos. Each photo gets a 1600px working copy for the screen; export decodes the original again, one at a time. HEIC that the browser can't read is converted with heic2any, loaded from jsDelivr only when needed.
-- Rearrange: drag a photo (in the collage or the tray) onto another to swap them. A drag starts after 5px with a mouse and 8px on touch. In the tray, hold for 260ms (a quick swipe scrolls the tray). Dragging the selected photo in the collage moves it inside its frame instead (see zoom below).
-- Select: tap a photo to select it in both the collage and the Photos strip. The selection bar replaces or removes it; Delete/Backspace removes it too. Esc clears the selection, closes the pane or closes the export sheet. Start over (in Photos) clears everything after a confirm.
-- Zoom and reposition inside a cell: pinch a photo in the collage to zoom it. This selects it, and it zooms around the point between your fingers. The first finger doesn't have to be on the photo: two fingers anywhere on the collage pinch the photo the first one is on, else the one between them. Double tap zooms in to 2.5× around the tapped point, or back out to fit; a single tap on the selected photo waits 320ms before letting go of it, in case it's a double tap. Lift one finger and the other keeps panning. Once a photo is selected, one finger drags it around inside its frame. A flick lets it glide on (its speed × 250ms, eased out over .75s, stopping at the edge); a finger that stopped before lifting doesn't flick. Touching a gliding photo stops it where it is on screen (read from the computed transform), and that touch isn't a tap. Dragging a photo that isn't selected still swaps it. With a mouse, scroll or pinch on the trackpad (ctrl+wheel) over a photo to zoom, and drag the selected photo to move it. Safari's gesture events also work on a Mac. Zoom goes from 1× (cover) to 5×. Past either end, or past the photo's edge, it rubber-bands (moves a third as far) and springs back when you let go. Fit in the selection bar resets it. The first zoom shows a one-time hint.
+- Rearrange: drag a photo onto another to swap them. A drag starts after 5px with a mouse and 8px on touch. Dragging the selected photo in the collage moves it inside its frame instead (see zoom below).
+- Select: tap a photo to select it. The selection toolbar replaces or removes it; Delete/Backspace removes it too. Esc clears the selection, closes the pane or closes a sheet. Start a new collage (in the export sheet) clears everything after the Start over sheet.
+- Zoom and reposition inside a cell: pinch a photo in the collage to zoom it. This selects it, and it zooms around the point between your fingers. The first finger doesn't have to be on the photo: two fingers anywhere on the collage pinch the photo the first one is on, else the one between them. Double tap zooms in to 2.5× around the tapped point, or back out to fit; a single tap on the selected photo waits 320ms before letting go of it, in case it's a double tap. Lift one finger and the other keeps panning. Once a photo is selected, one finger drags it around inside its frame. A flick lets it glide on (its speed × 250ms, eased out over .75s, stopping at the edge); a finger that stopped before lifting doesn't flick. Touching a gliding photo stops it where it is on screen (read from the computed transform), and that touch isn't a tap. Dragging a photo that isn't selected still swaps it. With a mouse, scroll or pinch on the trackpad (ctrl+wheel) over a photo to zoom, and drag the selected photo to move it. Safari's gesture events also work on a Mac. Zoom goes from 1× (cover) to 5×. Past either end, or past the photo's edge, it rubber-bands (moves a third as far) and springs back when you let go. Fit in the selection toolbar resets it. The first zoom shows a one-time hint.
 - Crop model: each photo stores crop {z, fx, fy}: the zoom, plus the point of the photo (0–1 on each axis) that sits at the centre of its cell. It's stored as a point on the photo, not an offset in the cell, so it carries over when the layout changes the cell's shape. On screen it's object-fit: cover plus transform translate(tx, ty) scale(z), with the offsets as fractions of the cell. They're clamped so no paper shows: |tx| ≤ (z·wc−1)/2, where wc = max(1, photo aspect / cell aspect), and the same for ty with hc. Export uses the same cropT() math to pick the source rectangle, so it matches the screen. A plain fit is stored as no crop. Crops are saved with the photo in IndexedDB.
 - Saved on the device: every photo (original, 1400px working copy, 200px thumbnail) and the order go to IndexedDB ("collage" database, stores photos and meta), so a reload or Safari unloading the tab while you're in another app loses nothing. The page asks for persistent storage after the first photos. Settings come back from the URL.
 - Style: Frame and Gutter (percent of the canvas width) use the brand slider. Paper is black, white or cream. Look is Color (URL value original) or Noir.
 - Noir is the same math in the preview and the export: CSS grayscale(1) contrast(1.25) brightness(.97) on screen, and the same luminance weights and curve per pixel in the export.
-- Export: the canvas width is 1080, 2160 or 3240 px, height from the format; capped at 16 million pixels for iOS Safari. Big downscales are halved step by step before the last draw, so they don't alias. The result opens in a sheet with a preview. Where the browser can share files, "Save or share" leads (on iPhone that's the way into Photos) and Download is quiet; it's a fresh tap, so iOS allows the share sheet. On touch a hint says the picture can also be pressed and held to save it.
+- Export: the canvas width is 1080, 2160 or 3240 px (picked in the sheet), height from the format; capped at 16 million pixels for iOS Safari. Big downscales are halved step by step before the last draw, so they don't alias. The result opens in a sheet with a preview. Where the browser can share files, "Save or share" leads (on iPhone that's the way into Photos) and Download is quiet; it's a fresh tap, so iOS allows the share sheet. Where it can't share, a hint on touch says the picture can be pressed and held to save it.
 - The URL holds the settings (layout, rows, v, format, frame, gutter, paper, look, size), never photos.
 
 ## Next phases (from the plan)
