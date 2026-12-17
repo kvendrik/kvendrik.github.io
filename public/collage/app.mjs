@@ -115,7 +115,7 @@ const DB = (() => {
     clear: (store) => safe(run(store, "readwrite", (s) => s.clear())),
   };
 })();
-const record = (p) => ({ id: p.id, blob: p.blob, small: p.small, thumb: p.thumb, a: p.a, name: p.name });
+const record = (p) => ({ id: p.id, blob: p.blob, small: p.small, thumb: p.thumb, a: p.a, name: p.name, crop: p.crop || null });
 let savedOrder = "";
 function saveOrder() {
   const order = S.photos.map((p) => p.id).join(",");
@@ -212,7 +212,10 @@ function render() {
     el.style.width = `${(c.w / W) * 100}%`;
     el.style.height = `${(c.h / H) * 100}%`;
     el.classList.toggle("selected", !!p && p.id === S.selected);
-    if (p) el.setAttribute("aria-label", `Photo ${c.i + 1}`);
+    if (p) {
+      el.setAttribute("aria-label", `Photo ${c.i + 1}`);
+      if (!el.classList.contains("zooming")) { const t = cropT(p.crop, p.a, c.w / c.h); setT(el, t.z, t.tx, t.ty); }
+    }
   }
   for (const el of $$(".cell", stage)) {
     if (keep.has(el.dataset.id) || el.classList.contains("gone")) continue;
@@ -276,6 +279,7 @@ function renderControls() {
   bar.hidden = i < 0;
   if (i >= 0) {
     $("#selN").textContent = `No. ${String(i + 1).padStart(2, "0")}`;
+    $("#fitBtn").disabled = isFit(S.photos[i].crop);
     if (wasHidden && !REDUCED) { bar.classList.remove("enter"); void bar.offsetWidth; bar.classList.add("enter"); }
   }
   $("#tabs").hidden = SHEET.matches && i >= 0; // on a phone the selection bar takes the tab bar's place
@@ -609,14 +613,77 @@ function startOver() {
 
 function select(id) {
   S.selected = S.selected === id ? null : id;
+  if (S.selected) hint();
   haptic();
   render();
   if (S.selected && !SHEET.matches) thumbs.querySelector(`.thumb[data-id="${id}"]`)?.scrollIntoView({ inline: "nearest", block: "nearest", behavior: REDUCED ? "auto" : "smooth" });
 }
 
-/* ---------- rearranging: drag a photo onto another to swap them ---------- */
-function bindDrag() {
-  let st = null;
+/* ---------- crop: zoom and position of a photo inside its cell ----------
+   Stored per photo as { z, fx, fy }: zoom (1 = just covers the cell) and the point of the photo
+   (0–1 across and down) that sits in the middle of the cell. Because it's a point on the photo, not
+   an offset in the cell, the same subject stays in view when the layout or the cell's shape changes.
+   On screen it becomes translate(tx, ty) scale(z) on top of object-fit: cover, with tx and ty in
+   fractions of the cell; the export runs the same math. */
+const MAX_ZOOM = 5;
+const coverDims = (a, ca) => [Math.max(1, a / ca), Math.max(1, ca / a)]; // the covering photo, in cell widths and heights
+function cropT(crop, a, ca) {
+  const z = crop ? crop.z : 1, [wc, hc] = coverDims(a, ca);
+  const mx = (z * wc - 1) / 2, my = (z * hc - 1) / 2;
+  const tx = clamp((0.5 - (crop ? crop.fx : 0.5)) * z * wc, -mx, mx);
+  const ty = clamp((0.5 - (crop ? crop.fy : 0.5)) * z * hc, -my, my);
+  return { z, tx, ty, wc, hc };
+}
+const tCrop = (z, tx, ty, wc, hc) => ({ z, fx: 0.5 - tx / (z * wc), fy: 0.5 - ty / (z * hc) });
+const isFit = (crop) => !crop || (Math.abs(crop.z - 1) < 0.005 && Math.abs(crop.fx - 0.5) < 0.002 && Math.abs(crop.fy - 0.5) < 0.002);
+const setT = (el, z, tx, ty) => { el.querySelector("img").style.transform = `translate(${(tx * 100).toFixed(3)}%, ${(ty * 100).toFixed(3)}%) scale(${z.toFixed(4)})`; };
+function saveCrop(p) { DB.put("photos", p.id, record(p)); }
+
+/* Past the limits a gesture keeps moving at a third of the speed, then springs back on release. */
+const soft = (v, lo, hi) => (v < lo ? lo - (lo - v) * 0.33 : v > hi ? hi + (v - hi) * 0.33 : v);
+
+/* A live crop gesture on one cell: pinch, one-finger pan, wheel or a Safari trackpad pinch. */
+function cropSession(el) {
+  const p = S.photos.find((q) => q.id === el.dataset.id);
+  const r = el.getBoundingClientRect();
+  const t = cropT(p.crop, p.a, r.width / r.height);
+  el.classList.add("zooming");
+  let z = t.z, tx = t.tx, ty = t.ty, edge = false;
+  const limits = (zz) => [(Math.max(zz, 1) * t.wc - 1) / 2, (Math.max(zz, 1) * t.hc - 1) / 2];
+  const at = (x, y) => [(x - r.left) / r.width - 0.5, (y - r.top) / r.height - 0.5]; // a screen point, in cell fractions from the centre
+  return {
+    p, el, at,
+    get z() { return z; }, get tx() { return tx; }, get ty() { return ty; },
+    /* show zoom nz with the photo point that was under u0 (at zoom z0, offset t0) now under u */
+    apply(nz, ntx, nty) {
+      z = soft(nz, 1, MAX_ZOOM);
+      const [mx, my] = limits(z);
+      tx = soft(ntx, -mx, mx); ty = soft(nty, -my, my);
+      const hit = nz <= 1 || nz >= MAX_ZOOM;
+      if (hit && !edge) haptic();
+      edge = hit;
+      setT(el, z, tx, ty);
+    },
+    /* settle inside the limits, animate there, keep it */
+    commit() {
+      el.classList.remove("zooming");
+      const fz = clamp(z, 1, MAX_ZOOM), [mx, my] = limits(fz);
+      p.crop = tCrop(fz, clamp(tx, -mx, mx), clamp(ty, -my, my), t.wc, t.hc);
+      if (isFit(p.crop)) p.crop = null;
+      saveCrop(p);
+      render();
+    },
+  };
+}
+
+/* ---------- gestures on photos ----------
+   Collage, one finger or the mouse: tap selects. Drag an unselected photo onto another to swap them;
+   drag the selected photo to move it inside its frame. Two fingers on a photo pinch-zoom it (and
+   select it). With a mouse or trackpad: scroll or pinch over a photo to zoom it.
+   Photos strip: swipe scrolls, hold 260ms then drag to swap. */
+function bindGestures() {
+  let st = null; // one pointer: { mode: "pending" | "drag" | "pan", ... }
+  let pz = null; // pinch: { ids: [a, b], pts: Map, s: cropSession, d0, u0, z0, tx0, ty0 }
   const findTarget = (x, y) => {
     const el = document.elementFromPoint(x, y)?.closest(".cell[data-id]:not(.skeleton), .thumb[data-id]");
     return el && el.dataset.id !== st.id ? el : null;
@@ -624,10 +691,12 @@ function bindDrag() {
   const marked = () => $$(".cell.target, .thumb.target");
   // on touch the picture rides above the finger, and the drop point is where the picture is
   const moveGhost = (x, y) => { st.ghost.style.transform = `translate(${x - 46}px, ${y - 46 - st.lift}px) rotate(-2deg)`; };
-  const start = () => {
-    st.started = true;
+  const unpress = () => st && st.el.classList.remove("pressing", "holding");
+
+  const startDrag = () => {
+    st.mode = "drag";
     clearTimeout(st.timer);
-    st.el.classList.remove("pressing", "holding");
+    unpress();
     try { st.el.setPointerCapture(st.pid); } catch {}
     const p = S.photos.find((q) => q.id === st.id);
     const g = document.createElement("div");
@@ -640,44 +709,101 @@ function bindDrag() {
     moveGhost(st.x, st.y);
     haptic();
   };
-  const finish = (drop) => {
-    if (!st) return;
-    clearTimeout(st.timer);
-    st.el.classList.remove("pressing", "holding");
-    if (st.started) {
-      const t = drop ? findTarget(st.x, st.y - st.lift) : null;
-      st.ghost.remove();
-      for (const el of $$(".lifted")) el.classList.remove("lifted");
-      for (const el of marked()) el.classList.remove("target");
-      if (t) {
-        const a = S.photos.findIndex((p) => p.id === st.id), b = S.photos.findIndex((p) => p.id === t.dataset.id);
-        [S.photos[a], S.photos[b]] = [S.photos[b], S.photos[a]];
-        haptic(true);
-        render();
-      }
+  const cancelDrag = () => {
+    if (!st || st.mode !== "drag") return;
+    st.ghost.remove();
+    for (const el of $$(".lifted")) el.classList.remove("lifted");
+    for (const el of marked()) el.classList.remove("target");
+  };
+  const endDrag = (drop) => {
+    const t = drop ? findTarget(st.x, st.y - st.lift) : null;
+    cancelDrag();
+    if (t) {
+      const a = S.photos.findIndex((p) => p.id === st.id), b = S.photos.findIndex((p) => p.id === t.dataset.id);
+      [S.photos[a], S.photos[b]] = [S.photos[b], S.photos[a]];
+      haptic(true);
+      render();
     }
+  };
+  const startPan = (x, y) => {
+    st.mode = "pan";
+    unpress();
+    try { st.el.setPointerCapture(st.pid); } catch {}
+    st.s = cropSession(st.el);
+    st.px = x; st.py = y; st.tx0 = st.s.tx; st.ty0 = st.s.ty;
+  };
+  const movePan = () => {
+    const r = st.el.getBoundingClientRect();
+    st.s.apply(st.s.z, st.tx0 + (st.x - st.px) / r.width, st.ty0 + (st.y - st.py) / r.height);
+  };
+
+  const startPinch = (e) => {
+    const el = st.el;
+    cancelDrag();
+    clearTimeout(st.timer);
+    unpress();
+    if (st.mode === "pan") st.s.commit();
+    const pts = new Map([[st.pid, { x: st.x, y: st.y }], [e.pointerId, { x: e.clientX, y: e.clientY }]]);
     st = null;
+    if (S.selected !== el.dataset.id) { S.selected = el.dataset.id; render(); }
+    const s = cropSession(el);
+    const [a, b] = [...pts.values()];
+    pz = { ids: [...pts.keys()], pts, s, d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, u0: s.at((a.x + b.x) / 2, (a.y + b.y) / 2), z0: s.z, tx0: s.tx, ty0: s.ty };
+    haptic();
+  };
+  const movePinch = () => {
+    const [a, b] = [...pz.pts.values()], s = pz.s;
+    const d = Math.hypot(a.x - b.x, a.y - b.y), u = s.at((a.x + b.x) / 2, (a.y + b.y) / 2);
+    const z = pz.z0 * (d / pz.d0);
+    // the photo point that was under the fingers stays under them
+    const qx = (pz.u0[0] - pz.tx0) / pz.z0, qy = (pz.u0[1] - pz.ty0) / pz.z0;
+    const vz = soft(z, 1, MAX_ZOOM);
+    s.apply(z, u[0] - vz * qx, u[1] - vz * qy);
+  };
+  const endPinch = (liftedId) => {
+    const rest = pz.ids.find((i) => i !== liftedId);
+    const s = pz.s, at = pz.pts.get(rest);
+    s.commit();
+    pz = null;
+    // the finger that's still down carries on moving the photo
+    if (at && S.selected === s.el.dataset.id) {
+      st = { id: s.el.dataset.id, el: s.el, pid: rest, x0: at.x, y0: at.y, x: at.x, y: at.y, touch: true, thumb: false, lift: 0, mode: "pending" };
+      startPan(at.x, at.y);
+    }
   };
 
   document.addEventListener("pointerdown", (e) => {
-    if (st || e.button > 0) return;
+    if (e.button > 0 || pz) return;
+    if (st) {
+      // a second finger on the collage while the first is on a photo: pinch that photo
+      if (e.pointerId !== st.pid && !st.thumb && e.pointerType !== "mouse" && stage.contains(e.target)) startPinch(e);
+      return;
+    }
     const el = e.target.closest(".cell[data-id]:not(.skeleton), .thumb[data-id]");
     if (!el) return;
     const touch = e.pointerType !== "mouse";
-    st = { id: el.dataset.id, el, pid: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, started: false, touch, thumb: el.classList.contains("thumb"), lift: 0 };
+    st = { id: el.dataset.id, el, pid: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, touch, thumb: el.classList.contains("thumb"), lift: 0, mode: "pending" };
     if (touch) el.classList.add(st.thumb ? "holding" : "pressing");
-    // In the tray a finger scrolls; holding it still for a moment picks the photo up.
-    if (touch && st.thumb) st.timer = setTimeout(() => st && !st.started && start(), 260);
+    // In the strip a finger scrolls; holding it still for a moment picks the photo up.
+    if (touch && st.thumb) st.timer = setTimeout(() => st && st.mode === "pending" && startDrag(), 260);
   });
   document.addEventListener("pointermove", (e) => {
+    if (pz) {
+      if (!pz.pts.has(e.pointerId)) return;
+      pz.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      movePinch();
+      return;
+    }
     if (!st || e.pointerId !== st.pid) return;
     st.x = e.clientX; st.y = e.clientY;
-    if (!st.started) {
+    if (st.mode === "pending") {
       const d = Math.hypot(st.x - st.x0, st.y - st.y0);
       if (d < (st.touch ? 8 : 5)) return;
-      if (st.touch && st.thumb) { finish(false); return; } // it's a scroll
-      start();
+      if (st.touch && st.thumb) { unpress(); clearTimeout(st.timer); st = null; return; } // it's a scroll
+      if (!st.thumb && st.id === S.selected) startPan(st.x0, st.y0);
+      else startDrag();
     }
+    if (st.mode === "pan") { movePan(); return; }
     moveGhost(st.x, st.y);
     const t = findTarget(st.x, st.y - st.lift);
     const prev = marked()[0];
@@ -687,32 +813,81 @@ function bindDrag() {
       if (t) haptic();
     }
   });
-  document.addEventListener("pointerup", (e) => {
+  const up = (e, cancel) => {
+    if (pz) { if (pz.pts.has(e.pointerId)) endPinch(e.pointerId); return; }
     if (!st || e.pointerId !== st.pid) return;
-    if (!st.started) {
-      const id = st.id;
-      clearTimeout(st.timer);
-      st.el.classList.remove("pressing", "holding");
-      st = null;
-      select(id);
-      return;
-    }
-    finish(true);
-  });
-  document.addEventListener("pointercancel", (e) => { if (st && e.pointerId === st.pid) finish(false); });
-  document.addEventListener("touchmove", (e) => { if (st && st.started) e.preventDefault(); }, { passive: false });
+    clearTimeout(st.timer);
+    unpress();
+    const s = st;
+    st = null;
+    if (s.mode === "pending") { if (!cancel) select(s.id); }
+    else if (s.mode === "pan") s.s.commit();
+    else { st = s; endDrag(!cancel); st = null; }
+  };
+  document.addEventListener("pointerup", (e) => up(e, false));
+  document.addEventListener("pointercancel", (e) => up(e, true));
+  document.addEventListener("touchmove", (e) => { if (pz || (st && st.mode !== "pending")) e.preventDefault(); }, { passive: false });
   document.addEventListener("dragstart", (e) => { if (e.target.closest?.(".cell, .thumb")) e.preventDefault(); });
   for (const el of [stage, thumbs]) el.addEventListener("contextmenu", (e) => e.preventDefault());
+
+  // Mouse wheel and trackpad pinch (which arrives as ctrl + wheel) zoom the photo under the pointer.
+  let wheel = null, wheelTimer = 0;
+  stage.addEventListener("wheel", (e) => {
+    const el = e.target.closest(".cell[data-id]:not(.skeleton)");
+    if (!el || pz || st) return;
+    e.preventDefault();
+    if (!wheel || wheel.el !== el) {
+      if (wheel) wheel.commit();
+      if (S.selected !== el.dataset.id) { S.selected = el.dataset.id; render(); hint(); }
+      wheel = cropSession(el);
+    }
+    const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+    const k = Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.0025));
+    const nz = clamp(wheel.z * k, 1, MAX_ZOOM);
+    const u = wheel.at(e.clientX, e.clientY);
+    const qx = (u[0] - wheel.tx) / wheel.z, qy = (u[1] - wheel.ty) / wheel.z;
+    wheel.apply(nz, u[0] - nz * qx, u[1] - nz * qy);
+    clearTimeout(wheelTimer);
+    wheelTimer = setTimeout(() => { wheel.commit(); wheel = null; }, 180);
+  }, { passive: false });
+
+  // Safari on a Mac sends trackpad pinches as gesture events instead.
+  if (!COARSE) {
+    let g = null;
+    stage.addEventListener("gesturestart", (e) => {
+      const el = e.target.closest?.(".cell[data-id]:not(.skeleton)");
+      if (!el || st || pz) return;
+      e.preventDefault();
+      if (S.selected !== el.dataset.id) { S.selected = el.dataset.id; render(); }
+      const s = cropSession(el);
+      g = { s, z0: s.z, tx0: s.tx, ty0: s.ty, u0: s.at(e.clientX, e.clientY) };
+    });
+    stage.addEventListener("gesturechange", (e) => {
+      if (!g) return;
+      e.preventDefault();
+      const z = g.z0 * e.scale, vz = soft(z, 1, MAX_ZOOM);
+      const qx = (g.u0[0] - g.tx0) / g.z0, qy = (g.u0[1] - g.ty0) / g.z0;
+      g.s.apply(z, g.u0[0] - vz * qx, g.u0[1] - vz * qy);
+    });
+    stage.addEventListener("gestureend", (e) => { if (!g) return; e.preventDefault(); g.s.commit(); g = null; });
+  }
+}
+
+/* The first time a photo is selected, say what it can do. */
+function hint() {
+  try { if (localStorage.getItem("collage.hint")) return; localStorage.setItem("collage.hint", "1"); } catch { return; }
+  toast(COARSE ? "Pinch to zoom. Drag to move it in its frame." : "Scroll to zoom. Drag to move it in its frame.", 3600);
 }
 
 /* ---------- export ---------- */
-/* Big downscales in one step alias; halve the photo until it's within 2x of the cell, then draw. */
-function drawCover(ctx, src, x, y, w, h) {
+/* Draw a photo into a cell with its crop. Big downscales in one step alias, so the photo is halved
+   until it's within 2x of the cell, then drawn. */
+function drawCover(ctx, src, x, y, w, h, crop) {
   const { w: iw, h: ih } = dims(src);
-  const ca = w / h, ia = iw / ih;
-  let sw = iw, sh = ih;
-  if (ia > ca) sw = ih * ca; else sh = iw / ca;
-  let sx = (iw - sw) / 2, sy = (ih - sh) / 2;
+  const t = cropT(crop, iw / ih, w / h);
+  const pw = w * t.z * t.wc, ph = h * t.z * t.hc; // the photo's drawn size
+  const left = w / 2 + t.tx * w - pw / 2, top = h / 2 + t.ty * h - ph / 2;
+  let sx = (-left / pw) * iw, sy = (-top / ph) * ih, sw = (w / pw) * iw, sh = (h / ph) * ih;
   let img = src, tmp = null;
   while (sw > w * 2 && sh > h * 2) {
     const nw = Math.round(sw / 2), nh = Math.round(sh / 2);
@@ -767,7 +942,7 @@ async function exportCollage() {
       const x0 = Math.round(c.x), y0 = Math.round(c.y), x1 = Math.round(c.x + c.w), y1 = Math.round(c.y + c.h);
       if (x1 - x0 < 1 || y1 - y0 < 1) continue;
       const src = await decode(S.photos[c.i].blob);
-      drawCover(ctx, src, x0, y0, x1 - x0, y1 - y0);
+      drawCover(ctx, src, x0, y0, x1 - x0, y1 - y0, S.photos[c.i].crop);
       release(src);
       if (S.look === "noir") noir(ctx, x0, y0, x1 - x0, y1 - y0);
     }
@@ -862,6 +1037,11 @@ function bind() {
   // the selection bar
   $("#doneBtn").addEventListener("click", (e) => { if (!inBody(e)) return; S.selected = null; haptic(); render(); });
   $("#removeBtn").addEventListener("click", (e) => { if (inBody(e) && S.selected) removePhoto(S.selected); });
+  $("#fitBtn").addEventListener("click", (e) => {
+    const p = S.photos.find((q) => q.id === S.selected);
+    if (!inBody(e) || !p) return;
+    p.crop = null; saveCrop(p); haptic(); render();
+  });
   $("#replaceBtn").addEventListener("click", (e) => { if (!inBody(e) || !S.selected) return; replaceIn.dataset.id = S.selected; replaceIn.click(); });
   $("#clearBtn").addEventListener("click", (e) => { if (inBody(e)) startOver(); });
 
@@ -921,7 +1101,7 @@ function bind() {
   if (document.fonts) document.fonts.ready.then(() => { refreshSegs(); syncSliders(); syncSheet(); });
 
   bindSliders();
-  bindDrag();
+  bindGestures();
 }
 
 readURL();

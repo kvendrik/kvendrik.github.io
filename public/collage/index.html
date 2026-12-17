@@ -33,7 +33,7 @@
 <meta name="twitter:image" content="https://kvendrik.com/collage/og.png">
 <link rel="preload" href="/bodega/fonts/InstrumentSerif-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/bodega/fonts/SpaceMono-Bold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/collage/collage.css?v=3">
+<link rel="stylesheet" href="/collage/collage.css?v=4">
 </head>
 <body class="booting">
 <div class="app" id="app">
@@ -147,6 +147,7 @@
 
     <div class="selbar" id="selbar" hidden>
       <span class="sel-n" id="selN"></span>
+      <button class="btn quiet" type="button" id="fitBtn" title="Show the whole photo again">Fit</button>
       <button class="btn quiet" type="button" id="replaceBtn">Replace</button>
       <button class="btn quiet" type="button" id="removeBtn">Remove</button>
       <button class="btn" type="button" id="doneBtn">Done</button>
@@ -182,6 +183,6 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="fileIn" accept="image/*" multiple hidden>
 <input type="file" id="replaceIn" accept="image/*" hidden>
-<script type="module" src="/collage/app.mjs?v=3"></script>
+<script type="module" src="/collage/app.mjs?v=4"></script>
 </body>
 </html>

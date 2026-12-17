@@ -19,7 +19,7 @@ The owner uses this on an iPhone. Two arrangements, switched by one media query,
 
 - Sheet (phones and tablets held upright): header, the collage, then a full-width tab bar at the bottom (Photos, Layout, Format, Style) within thumb reach. Tapping a tab opens its pane above the bar, tapping it again closes it. The pane area opens by height (--ease-drawer, 420ms) and a ResizeObserver re-fits the collage every frame, so the collage shrinks and grows with it instead of jumping. A pane never takes more than 40% of the screen; a taller one scrolls inside. Tapping around the collage closes the pane.
 - Sidebar (desktop, and phones held sideways): every pane stacked in a 360px column (300px on a sideways phone).
-- Selecting a photo (a tap) dims the others and swaps the tab bar for a selection bar: No. 03, Replace, Remove, Done. Done brings back the pane that was open.
+- Selecting a photo (a tap) dims the others and swaps the tab bar for a selection bar: No. 03, Fit, Replace, Remove, Done. Fit is greyed out until the photo is zoomed or moved. Done brings back the pane that was open.
 - Drag in the collage starts after 8px on touch; the picture rides 64px above the finger and drops where the picture is, not the finger. In the Photos strip a swipe scrolls; hold 260ms to pick a photo up.
 - Sliders are drag-only on touch (no keyboard popping up over the controls); with a mouse a click still opens the number for typing.
 - No page zoom, rubber band, callouts or text selection on the app; the export preview image keeps the iOS press-and-hold menu so it can be saved to Photos.
@@ -41,8 +41,10 @@ The tree is picked once per set of photos and settings (cached in app.mjs solve(
 ## Behaviour
 
 - Import: + button, the empty stage, drop anywhere (files or folders), or paste. Up to 30 photos. Each photo gets a 1600px working copy for the screen; export decodes the original again, one at a time. HEIC that the browser can't read is converted with heic2any, loaded from jsDelivr only when needed.
-- Rearrange: drag a photo (in the collage or the tray) onto another to swap them. With a mouse a drag starts after 6px. On touch a drag in the collage starts at once; in the tray, hold for 280ms (a quick swipe scrolls the tray).
+- Rearrange: drag a photo (in the collage or the tray) onto another to swap them. A drag starts after 5px with a mouse and 8px on touch. In the tray, hold for 260ms (a quick swipe scrolls the tray). Dragging the selected photo in the collage moves it inside its frame instead (see zoom below).
 - Select: tap a photo to select it in both the collage and the Photos strip. The selection bar replaces or removes it; Delete/Backspace removes it too. Esc clears the selection, closes the pane or closes the export sheet. Start over (in Photos) clears everything after a confirm.
+- Zoom and reposition inside a cell: pinch a photo in the collage to zoom it. This selects it, and it zooms around the point between your fingers. Lift one finger and the other keeps panning. Once a photo is selected, one finger drags it around inside its frame. Dragging a photo that isn't selected still swaps it. With a mouse, scroll or pinch on the trackpad (ctrl+wheel) over a photo to zoom, and drag the selected photo to move it. Safari's gesture events also work on a Mac. Zoom goes from 1× (cover) to 5×. Past either end, or past the photo's edge, it rubber-bands (moves a third as far) and springs back when you let go. Fit in the selection bar resets it. The first zoom shows a one-time hint.
+- Crop model: each photo stores crop {z, fx, fy}: the zoom, plus the point of the photo (0–1 on each axis) that sits at the centre of its cell. It's stored as a point on the photo, not an offset in the cell, so it carries over when the layout changes the cell's shape. On screen it's object-fit: cover plus transform translate(tx, ty) scale(z), with the offsets as fractions of the cell. They're clamped so no paper shows: |tx| ≤ (z·wc−1)/2, where wc = max(1, photo aspect / cell aspect), and the same for ty with hc. Export uses the same cropT() math to pick the source rectangle, so it matches the screen. A plain fit is stored as no crop. Crops are saved with the photo in IndexedDB.
 - Saved on the device: every photo (original, 1400px working copy, 200px thumbnail) and the order go to IndexedDB ("collage" database, stores photos and meta), so a reload or Safari unloading the tab while you're in another app loses nothing. The page asks for persistent storage after the first photos. Settings come back from the URL.
 - Style: Frame and Gutter (percent of the canvas width) use the brand slider. Paper is black, white or cream. Look is Color (URL value original) or Noir.
 - Noir is the same math in the preview and the export: CSS grayscale(1) contrast(1.25) brightness(.97) on screen, and the same luminance weights and curve per pixel in the export.
@@ -51,7 +53,7 @@ The tree is picked once per set of photos and settings (cached in app.mjs solve(
 
 ## Next phases (from the plan)
 
-2. Pan and zoom inside a cell, drag a gutter to resize, mark a hero, undo, copy a layout from a screenshot (detect the gutters, rebuild the split tree).
+2. Drag a gutter to resize, mark a hero, undo, copy a layout from a screenshot (detect the gutters, rebuild the split tree).
 3. Edit engine on WebGL2: light, black-and-white channel mixer, grain, vignette, saved Looks and presets, match tone across photos.
 4. Curves, HSL, split toning, .cube LUTs, clarity, crop and straighten.
 5. Cover layer: masthead, issue line, captions; templates.

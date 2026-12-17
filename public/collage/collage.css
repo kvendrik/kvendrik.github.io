@@ -175,6 +175,8 @@ button,a,input{touch-action:manipulation}
 .selbar{display:flex;align-items:center;gap:var(--s-2)}
 .selbar .sel-n{flex:1;font:400 24px/1 var(--f-display);color:var(--ink);white-space:nowrap}
 .selbar .btn{padding:10px 12px}
+.selbar .btn:disabled{opacity:.3}
+@media (max-width:429px){.selbar .sel-n{display:none}.selbar{justify-content:space-between}.selbar .btn{padding:10px 10px;letter-spacing:.08em}}
 .selbar.enter{animation:pane-in .32s var(--ease-drawer) both}
 
 /* ---------- the collage ---------- */
@@ -183,13 +185,17 @@ button,a,input{touch-action:manipulation}
 .cell img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none;transition:transform .2s var(--ease)}
 .cell.new{animation:cell-in .5s var(--ease) both}
 .cell.gone{opacity:0;pointer-events:none}
-.cell.pressing img{transform:scale(.97)}
+.cell.pressing img{opacity:.82}
+.cell img{transform-origin:50% 50%;will-change:transform}
+.cell.zooming img{transition:opacity .25s var(--ease)!important}
+.cell.zooming{z-index:3}
+.stage.has-sel .cell.selected{cursor:move}
 .cell.lifted{opacity:.25}
 .cell.target::after,.cell.selected::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 2px var(--ink);pointer-events:none}
 .cell.target::after{box-shadow:inset 0 0 0 3px var(--ink);background:rgba(242,238,229,.14)}
 .stage.light .cell.target::after,.stage.light .cell.selected::after{box-shadow:inset 0 0 0 3px #141312}
 .stage.has-sel .cell:not(.selected) img{opacity:.55}
-.cell img{transition:transform .2s var(--ease),opacity .25s var(--ease)}
+.cell img{transition:transform .38s var(--ease-drawer),opacity .25s var(--ease)}
 .cell.skeleton{cursor:pointer;background:var(--card);display:grid;place-items:center;transition:none}
 .cell.skeleton span{font:400 var(--t-mono)/1 var(--f-mono);letter-spacing:.1em;color:var(--down)}
 @keyframes cell-in{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
