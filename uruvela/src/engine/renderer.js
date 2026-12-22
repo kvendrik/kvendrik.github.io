@@ -182,7 +182,7 @@ export class Renderer {
     this.lastSun = z.clone();
   }
   fireShadows(scene) {
-    const k = this.fireCam, p = G.uFire.value; k.position.set(p.x, p.y, p.z); k.lookAt(p.x, p.y + .10, p.z - 1); k.updateMatrixWorld(true); this.r.setRenderTarget(this.fireRT); this.r.clear(true, true, false); this.r.render(scene, k); G.uFireM.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(k.projectionMatrix).multiply(k.matrixWorldInverse);
+    const k = this.fireCam, p = this.fireAt || G.uFire.value; k.position.set(p.x, p.y, p.z); k.lookAt(p.x, p.y + .10, p.z - 1); k.updateMatrixWorld(true); this.r.setRenderTarget(this.fireRT); this.r.clear(true, true, false); this.r.render(scene, k); G.uFireM.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(k.projectionMatrix).multiply(k.matrixWorldInverse);
   }
   render({ scene, casters, fireCasters, late, mirror, camera, sunOn, waterY, dt }) {
     const r = this.r, u = P; this.frame++; r.info.reset(); G.uFrame.value = this.frame; G.uRes.value.set(this.w, this.h); camera.updateMatrixWorld(true); camera.clearViewOffset?.(); camera.aspect = this.css[0] / this.css[1]; camera.updateProjectionMatrix(); G.uCam.value.setFromMatrixPosition(camera.matrixWorld); scene.updateMatrixWorld(); casters.updateMatrixWorld();

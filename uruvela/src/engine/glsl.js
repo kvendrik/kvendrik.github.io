@@ -75,7 +75,7 @@ vec4 shade(Surf s,vec2 px){                                        // rgb radian
       k+=s.trans*(sat(-nl*.8+.2)*.75+.55*pow(sat(dot(-V,L)),6.)*sat(1.-nl));
       dir+=k*uSunCol*sh;}
   }
-  if(uFire.w>.001){vec3 fl=uFire.xyz-s.p;float d2=dot(fl,fl);float at=uFire.w/(d2+.05);if(at>.0004){vec3 l=fl/sqrt(d2);float fs=fireShadow(s.p,ign(px,uFrame)*6.283);float n1=dot(s.n,l);vec3 H=normalize(l+V);
+  if(uFire.w>.001){vec3 fl=uFire.xyz-s.p;float d2=dot(fl,fl);float at=uFire.w/(d2+.20);if(at>.0004){vec3 l=fl/sqrt(d2);float fs=fireShadow(s.p,ign(px,uFrame)*6.283);float n1=dot(s.n,l);vec3 H=normalize(l+V);
     dir+=(s.alb*sat((n1+s.wrap+.08)/(1.08+s.wrap))+s.trans*sat(-n1)*.6+(s.f0+(1.-s.f0)*pow(1.-sat(dot(V,H)),5.))*ggx(sat(dot(s.n,H)),max(s.rough,.3))*vis1(max(n1,0.),nv,s.rough)*PI*max(n1,0.))*uFireCol*at*fs;}}
   vec3 am=(shE(s.n)*s.vis+uBounce*(.5-.5*s.n.y)*(.35+.65*s.vis))*s.alb;
   am+=s.trans*shE(-s.n)*s.vis*.55;

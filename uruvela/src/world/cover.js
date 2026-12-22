@@ -45,7 +45,7 @@ export function buildLitter(scene, casters, tx, H) {
   const m = new THREE.Mesh(g, lit({ side: THREE.DoubleSide, uniforms: u, vs: V + `out vec3 vP,vN;out vec2 vU;out vec4 vC;void main(){dead(vP,vN);vU=leafUV(position.xy);vC=aC;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
     fs: /* glsl */`in vec3 vP,vN;in vec2 vU;in vec4 vC;uniform sampler2D tDry,tData,tF;void main(){vec3 n=normalize(vN),V=normalize(uCam-vP);if(dot(n,V)<0.)n=-n;vec3 dt=texture(tData,vU).rgb;if(vC.w>.82&&dt.b>.62+.2*vC.x)discard;vec3 al=pow(texture(tDry,vU).rgb,vec3(2.2));float l=dot(al,LUM);
  al=mix(vec3(l)*vec3(1.22,1.04,.86),al,.55+.45*vC.y)*mix(.42,1.42,vC.z);if(vC.y>.93)al=mix(al,pow(texture(tF,vU).rgb,vec3(2.2))*vec3(2.6,1.7,.5),.75);
- vec3 dx=dFdx(vP),dy=dFdy(vP);float hx=dFdx(dt.r),hy=dFdy(dt.r);vec3 gx=cross(dy,n),gy=cross(n,dx);float de=dot(dx,gx);vec3 N=normalize(abs(de)*n-sign(de)*(hx*gx+hy*gy)*.012);
+ vec3 dx=dFdx(vP),dy=dFdy(vP);float hx=dFdx(dt.r),hy=dFdy(dt.r);vec3 gx=cross(dy,n),gy=cross(n,dx);float de=dot(dx,gx);vec3 N=normalize(abs(de)*n-sign(de)*(hx*gx+hy*gy)*.0014);
  Surf s=Surf(vP,N,n,al,al*vec3(1.1,.8,.5)*.42,.60,.04,groundVis(vP),mix(.55,1.,sat(vC.x+.3)),.05);vec4 k=shade(s,gl_FragCoord.xy);k.rgb=fwdFog(k.rgb,vP);emit(k,N,0.);}` }));
   const d = new THREE.Mesh(g, depthOnly({ uniforms: u, vs: V + `void main(){vec3 a,b;dead(a,b);gl_Position=projectionMatrix*viewMatrix*vec4(a,1.);}` })); d.onBeforeRender = (r, sc, cam) => { g.instanceCount = cam.cascade > 0 ? 0 : N; }; d.onAfterRender = () => { g.instanceCount = N; }; m.frustumCulled = d.frustumCulled = false; scene.add(m); casters.add(d);
   // twigs

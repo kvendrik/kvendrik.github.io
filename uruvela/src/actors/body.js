@@ -1,0 +1,36 @@
+// What he sees when he looks down: robe, crossed legs, the left hand resting in the lap, on a seat of cut kusha grass.
+import * as THREE from 'three';
+import { G, lit, depthOnly, quality } from '../engine/renderer.js';
+import { SEAT, height } from '../world/terrain.js';
+import { Arm } from './arm.js';
+const V3 = THREE.Vector3, v = (x, y, z) => new V3(x, y, z);
+export const SIT = SEAT.clone(); SIT.y = height(SEAT.x, SEAT.z) + .035;
+export const EYE = v(SIT.x - .024, SIT.y + .765, SIT.z - .085);            // where the head would be
+export class Body {
+  constructor(B, H, tx, handTx, scene, casters, fireCasters) {
+    const m = B.meta, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(B.p, 3, true)); g.setAttribute('aN', new THREE.BufferAttribute(B.n, 2, true)); g.setAttribute('aA', new THREE.BufferAttribute(B.a, 2, true)); g.setIndex(new THREE.BufferAttribute(B.i, 1)); g.boundingSphere = new THREE.Sphere(SIT.clone().add(v(0, .4, 0)), 1);
+    const U = { uLo: { value: v(...m.box.lo) }, uEx: { value: v(...m.box.ext) }, tL: { value: tx.linen }, tK: { value: tx.skinN }, uAt: { value: SIT } }, VS = /* glsl */`uniform vec3 uLo,uEx,uAt;vec3 bd(vec3 p){return p*uEx+uLo+uAt;}`;
+    const mesh = new THREE.Mesh(g, lit({ uniforms: U, side: THREE.DoubleSide, vs: VS + /* glsl */`in vec2 aN,aA;out vec3 vP,vN,vO;out vec2 vA;void main(){vec3 n=vec3(aN,1.-abs(aN.x)-abs(aN.y));float t=max(-n.z,0.);n.xy+=vec2(n.x>=0.?-t:t,n.y>=0.?-t:t);vP=bd(position);vO=position*uEx+uLo;vN=normalize(n);vA=aA;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
+      fs: /* glsl */`in vec3 vP,vN,vO;in vec2 vA;uniform sampler2D tL,tK;
+void main(){vec3 n=normalize(vN);vec3 b=pow(abs(n),vec3(6.));b/=b.x+b.y+b.z;float sk=smoothstep(.45,.7,vA.y);vec3 nx=vec3(0);float sc=.115;vec2 a=vO.zy/sc,c=vO.xy/sc,d=vO.xz/sc;float h=0.;
+ #define TL(W,UV,AX) if(W>.03){vec3 m=sk>.5?texture(tK,UV*2.6).xyz:texture(tL,UV).xyz;h+=W*m.z;vec2 w=(m.xy*2.-1.)*(sk>.5?.45:1.25);nx+=W*(AX);}
+ TL(b.x,a,vec3(0.,-w.y,w.x)) TL(b.z,c,vec3(w.x,-w.y,0.)) TL(b.y,d,vec3(w.x,0.,-w.y))
+ vec3 N=normalize(n+nx);float q=texture(uNoise,vO.xz*1.1+vO.y*.7).r,q2=texture(uNoise,vO.xy*3.7+vO.z*2.).g;
+ // a robe of sewn rags: each strip took the bark dye a little differently
+ float w=vO.x*.92+vO.z*.38+vO.y*.30+(q-.5)*.05,id=floor(w/.145),f=abs(fract(w/.145)-.5)*.145;float t=h11(id*7.13+3.);vec3 cl=mix(vec3(.300,.128,.040),vec3(.372,.186,.070),t)*(.80+.40*q)*(.90+.20*q2);cl*=1.-.40*smoothstep(.0045,.0015,.0725-f)*step(.02,vO.y);cl*=mix(.62,1.12,h);cl=mix(cl,vec3(.20,.15,.10),.35*smoothstep(.10,.0,vO.y));
+ vec3 al=mix(cl,vec3(.335,.175,.100)*(.8+.4*q2),sk);Surf s=Surf(vP,N,n,al,mix(al*vec3(.30,.22,.16),vec3(.20,.03,.01)*.15,sk),mix(.88,.55,sk),mix(.030,.028,sk),mix(.35,1.,vA.x),vA.x*vA.x*mix(.7,1.,h)+.02,mix(.16,.3,sk));vec4 k=shade(s,gl_FragCoord.xy);emit(k,N,.15);}` }));
+    const dm = depthOnly({ uniforms: U, vs: VS + `void main(){gl_Position=projectionMatrix*viewMatrix*vec4(bd(position),1.);}` }), dp = new THREE.Mesh(g, dm); scene.add(this.mesh = mesh); casters.add(this.d = dp);
+    // only the shadow has a head: plain, with the hair knotted
+    const hd = new THREE.SphereGeometry(1, 20, 14), sdm = depthOnly({ vs: `void main(){gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}` }); this.head = [[0, .80, .02, .078, .112, .098], [0, .925, .045, .034, .030, .034], [0, .66, .02, .055, .10, .055]].map(([x, y, z, a, b, c]) => { const q = new THREE.Mesh(hd, sdm); q.position.copy(SIT).add(v(x, y, z)); q.scale.set(a, b, c); casters.add(q); return q; });
+    this.left = new Arm(H, handTx, true).add(scene, casters); this.left.fingers('cup', null, 0, 1); this.breath = 0; this.seat(scene, casters); this.visible = false;
+  }
+  set visible(b) { this.vis = this.mesh.visible = this.d.visible = this.left.visible = b; this.head.forEach(h => h.visible = b); } get visible() { return this.vis; }
+  update() { if (!this.vis) return; const at = (x, y, z) => v(x, y, z).add(SIT), L = this.left; L.solve(at(-.098, .222 + this.breath * .003, -.112), L.aim(v(.90, -.10, -.36), v(.05, 1, -.12)), at(-.19, .58, .03), at(-.42, .18, .16)); }
+  seat(scene, casters) {
+    const n = Math.round(1700 * Math.max(.5, quality.grass)), g = new THREE.InstancedBufferGeometry(), S = 7, P = [], I = []; for (let i = 0; i <= S; i++) { P.push(-1, i / S, 0, 1, i / S, 0); if (i < S) { const a = i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } } g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I);
+    const A = new Float32Array(n * 4), B = new Float32Array(n * 4); let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < n; i++) { const lay = i / n, rr = Math.sqrt(r()) * .46, th = r() * 6.283, x = Math.cos(th) * rr * 1.05, z = Math.sin(th) * rr * .92, w = (i % 3 == 0 ? 1.45 : i % 3 == 1 ? .1 : r() * 3.14) + (r() - .5) * .5, l = .24 + r() * .30; A.set([SIT.x + x - Math.cos(w) * l * .5, lay * .036 * (1 - .6 * rr / .46), SIT.z - .04 + z - Math.sin(w) * l * .5, l], i * 4); B.set([w, (r() - .5) * .9, r(), .010 + r() * .02], i * 4); }
+    g.setAttribute('aA', new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute('aB', new THREE.InstancedBufferAttribute(B, 4)); g.instanceCount = n; g.boundingSphere = new THREE.Sphere(SIT, 1.2);
+    const bl = /* glsl */`in vec4 aA,aB;uniform float uGY;void bl(out vec3 p,out vec3 n){float t=position.y,b=aB.y*t*aA.w*.5,w=aB.x+aB.y*t;vec2 d=vec2(cos(aB.x),sin(aB.x)),e=vec2(-d.y,d.x);p=vec3(aA.x,uGY+.004+aA.y+sin(t*3.14159)*aB.w+.006*sin(t*9.+aB.z*30.),aA.z);p.xz+=d*t*aA.w+e*b*t;vec2 sd=vec2(-sin(w),cos(w));float hw=.0019*(1.-pow(t,3.))+.0002;p.xz+=sd*position.x*hw;p.y+=position.x*hw*(aB.z-.5)*1.2;n=normalize(vec3(sd.x*(aB.z-.5)*-1.4,1.,sd.y*(aB.z-.5)*-1.4));}`, gu = { uGY: { value: SIT.y - .035 } };
+    const m = new THREE.Mesh(g, lit({ side: THREE.DoubleSide, uniforms: gu, vs: bl + `out vec3 vP,vN;out vec3 vC;void main(){bl(vP,vN);vC=vec3(aB.z,position.y,aA.y/.036);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`, fs: /* glsl */`in vec3 vP,vN,vC;void main(){vec3 n=normalize(vN);vec3 c=mix(vec3(.30,.285,.105),vec3(.42,.335,.165),vC.x)*(.75+.35*vC.y);c*=mix(.42,1.,smoothstep(0.,.8,vC.z));Surf s=Surf(vP,n,n,c,c*.25,.62,.04,1.,mix(.5,1.,vC.z),.1);emit(shade(s,gl_FragCoord.xy),n,.15);}` })), d = new THREE.Mesh(g, depthOnly({ uniforms: gu, vs: bl + `void main(){vec3 p,n;bl(p,n);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}` })); scene.add(m); casters.add(d); this.mat = m;
+  }
+}
