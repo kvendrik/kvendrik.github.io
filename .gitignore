@@ -18,4 +18,5 @@ public/**/*.html
 !public/xp/index.html
 !public/collage/index.html
 !public/piping-hot/index.html
+!public/uruvela/index.html
 __pycache__/
