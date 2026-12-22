@@ -1,5 +1,6 @@
 import { sound } from "../shared/engine/sound";
 import { mixNode, mixParam, type MixGroup } from "../ours/mix";
+import { asset } from "../shared/assets"; // Port: files by id from the asset catalogue (ASSETS.md)
 
 // Every sound a portal makes, all but two synthesised: a deep whoomp as it is called up, a whoosh as it is thrown, a sub
 // drop and splat as it lands, a chord when the two link, the recorded cinematic whoosh as you walk through, its collapse,
@@ -66,7 +67,7 @@ function* buildHall(c: AudioContext, master: AudioNode): Generator<void, Hall> {
     convolver.buffer = buffer;
     yield;
     const g = c.createGain();
-    g.gain.value = name === roomNow ? SPACES[name].level : 0;
+    g.gain.value = name === roomNow ? SPACES[name].level * wetNow : 0;
     send.connect(g).connect(convolver).connect(tone);
     rooms[name] = g;
   }
@@ -110,14 +111,17 @@ function hallSoon(c: AudioContext, master: AudioNode) {
   return false;
 }
 // Which room's echo every sound goes into (the game sets it as it enters a room); crossfaded over a second.
-export function reverbRoom(name: string) {
+// Studio M5: `wet`, a factor on that echo's level (a level's sound zone says it; 1 as designed).
+let wetNow = 1;
+export function reverbRoom(name: string, wet = 1) {
   const want = name === "cistern" ? "cistern" : "hall";
-  if (want === roomNow) return;
+  if (want === roomNow && wet === wetNow) return;
   roomNow = want;
+  wetNow = wet;
   sound.custom((c) => {
     const h = halls.get(c);
     if (!h) return;
-    for (const [k, g] of Object.entries(h.rooms)) g.gain.setTargetAtTime(k === want ? SPACES[k as keyof typeof SPACES].level : 0, c.currentTime, 0.3);
+    for (const [k, g] of Object.entries(h.rooms)) g.gain.setTargetAtTime(k === want ? SPACES[k as keyof typeof SPACES].level * wet : 0, c.currentTime, 0.3);
   });
 }
 
@@ -138,7 +142,7 @@ function noise(c: BaseAudioContext) {
 // decoded the synthesised Whoomp versions play in their place.
 
 // Port: the original recordings are not in the repo; these are CC0 stand-ins from Freesound (see CREDITS in the artifact).
-const RECORDED = { whoosh: "sounds/whoosh.mp3", hum: "sounds/hum.mp3" };
+const RECORDED = { whoosh: asset("sound:portal-whoosh"), hum: asset("sound:portal-hum") };
 const recorded: { whoosh: AudioBuffer | null; hum: AudioBuffer | null } = { whoosh: null, hum: null };
 let recordingsAsked = false;
 
@@ -535,7 +539,7 @@ function loadSteps(c: BaseAudioContext) {
   stepsAsked = true;
   for (const bank of Object.keys(STEPS) as Bank[]) {
     for (let i = 1; i <= STEPS[bank]; i++) {
-      fetch(`sounds/steps/${bank}-${String(i).padStart(2, "0")}.mp3`)
+      fetch(asset("sound:steps", `${bank}-${String(i).padStart(2, "0")}`))
         .then((answer) => (answer.ok ? answer.arrayBuffer() : null))
         .then((data) => (data ? c.decodeAudioData(data) : null))
         .then((b) => void (b && banks[bank].push(b)))
@@ -653,8 +657,8 @@ function loadWade(c: BaseAudioContext) {
       .then((a) => (a.ok ? a.arrayBuffer() : null))
       .then((d) => (d ? c.decodeAudioData(d) : null))
       .catch((e) => (console.warn("Portals sound: a sound file did not load", e), null)); // Port (sound): said, not silent
-  for (let i = 1; i <= 15; i++) void get(`sounds/wade/wade-${String(i).padStart(2, "0")}.mp3`).then((b) => void (b && wades.push(b)));
-  void get("sounds/wade/stir.mp3").then((b) => (stirBuf = b ? seamless(b) : null));
+  for (let i = 1; i <= 15; i++) void get(asset("sound:wade", `wade-${String(i).padStart(2, "0")}`)).then((b) => void (b && wades.push(b)));
+  void get(asset("sound:wade", "stir")).then((b) => (stirBuf = b ? seamless(b) : null));
 }
 function drops(x: Ctx, g: number, from: number) {
   const n = 2 + Math.floor(Math.random() * 3);
@@ -764,7 +768,7 @@ const doorBufs: Record<string, AudioBuffer | null | undefined> = {};
 function doorBuf(c: BaseAudioContext, name: string) {
   if (doorBufs[name] === undefined) {
     doorBufs[name] = null;
-    void fetch(`sounds/door/${name}.mp3`)
+    void fetch(asset("sound:door", name))
       .then((r) => (r.ok ? r.arrayBuffer() : null))
       .then((d) => (d ? c.decodeAudioData(d) : null))
       .then((b) => void (doorBufs[name] = b))

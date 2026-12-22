@@ -9,10 +9,14 @@ import * as THREE from "three/webgpu";
 import { CISTERN, CISTERN_ROOM } from "../29-portal/world";
 import type { LevelFile, LevelLink, LevelTrigger, TriggerAction } from "./level";
 import { LIVE } from "./levelLive";
-import { doorLoop, SLAB, VOICE_WEIRD, type Doorway } from "./doorLoop";
-import { VOICE, voiceLine } from "./moments";
-import { VOICE_PLACE, VOICE_THAT } from "./intro";
+import { doorLoop, SLAB, type Doorway } from "./doorLoop";
+import { sayAction, voiceUrl } from "./moments";
+import { voiceLines } from "./voice.data";
 import { handsCtl, storyCtl } from "./handsRig";
+import { assetIds } from "../shared/assets";
+import { onTable } from "../shared/data/table";
+import { clipAfter, clipId, CLIP_DEFS, openingOf, placeOf, playsClip } from "./clipBind";
+import { clipEventAgo, playClip, resetClips, stepClips } from "./levelClips";
 
 type V3 = [number, number, number];
 const level = (): LevelFile => LIVE.level;
@@ -48,11 +52,11 @@ export function doorwayOf(name: string | undefined, l: LevelFile = level()): Doo
   if (q?.pos && q.normal && q.width && q.height) return { pos: q.pos, normal: q.normal, width: q.width, height: q.height };
   return undefined;
 }
-// The two doorways the game's loop uses (index.tsx cisternExtras): the link's, or the code's while there's no link.
+// The two doorways the game's loop uses (index.tsx cisternExtras): the link's. (The studio: a level with no door-loop
+// link has no loop, a new level's doorways are only doorways; before, the cistern's code doorways stood in for it.)
 export function loopDoors(): { exit?: Doorway; entry?: Doorway } {
   const k = doorLink();
-  const C = CISTERN as unknown as { exit?: Doorway; entry?: Doorway };
-  if (!k) return { exit: C.exit, entry: C.entry };
+  if (!k) return {};
   return { exit: doorwayOf(k.top), entry: doorwayOf(k.bottom) };
 }
 // The link's slab timing into SLAB (doorLoop.ts reads it), and its slab piece's boxes tagged as the slab.
@@ -63,13 +67,18 @@ export function applyLink(l: LevelFile = level()) {
 }
 
 // ---- what a trigger can do: say a line, or play a moment of the hands (a clip on the Animations page)
-export const SAY: Record<string, { url: string; label: string }> = {
-  weird: { url: VOICE_WEIRD, label: "“Huh. That's weird.”" },
-  place: { url: VOICE_PLACE, label: "“What is this place?”" },
-  that: { url: VOICE_THAT, label: "“…and what's that?”" },
-  discover: { url: VOICE.discover, label: "“Ugh… what was that?”" },
-  marvel: { url: VOICE.marvel, label: "“Oh… oh.”" }
-};
+// (Studio M5: the lines are the voice table's, data/voice.json; a `say` goes through its queue, moments.ts sayLine, so
+// two lines never sound over each other)
+const sayLabel = (id: string) => (voiceLines()[id] ? `“${voiceLines()[id].transcript}”` : id);
+// (made again when the voice table changes; a line whose file the catalogue doesn't have keeps no url and is skipped when
+// said, with a warning: moments.ts voiceUrl)
+export const SAY: Record<string, { url: string | undefined; label: string }> = {};
+function makeSay() {
+  for (const id of Object.keys(SAY)) delete SAY[id];
+  for (const [id, l] of Object.entries(voiceLines())) SAY[id] = { url: voiceUrl(id, l.file), get label() { return sayLabel(id); } };
+}
+makeSay();
+onTable("voice", makeSay);
 export const MOMENTS: Record<string, { label: string; clip?: string; play: () => void }> = {
   marvel: { label: "Marvel (the hands, at a portal)", play: () => handsCtl.playMarvel() },
   "what-is-a": { label: "What is this? (A, quiet)", play: () => void handsCtl.playWhatIs("A") },
@@ -81,21 +90,17 @@ export const MOMENTS: Record<string, { label: string; clip?: string; play: () =>
   power: { label: "The power is yours (skip the finding)", play: () => storyCtl.skip() }
 };
 // The Animations page's clips by id (src/timeline/clips), for "Open in Animations".
-export const CLIPS = ["intro", "close", "cast", "closeOpen", "knifeAll", "knifePickup", "knifeInspect", "knifeStow"];
+export const CLIPS = assetIds("clip").map((id) => id.slice("clip:".length)); // the asset catalogue's clip:<id>, in its order
 
 // What a trigger's actions did last (the Levels page shows it while you play).
 export const said = { last: "", at: 0, n: 0, log: [] as string[] };
 export function playAction(a: TriggerAction) {
   const run = () => {
-    if (a.say && SAY[a.say]) {
-      const o: { gain?: number; wet?: number; duckFor?: number } = {};
-      if (a.gain !== undefined) o.gain = a.gain;
-      if (a.wet !== undefined) o.wet = a.wet;
-      if (a.duckFor !== undefined) o.duckFor = a.duckFor;
-      voiceLine(SAY[a.say].url, () => undefined, o);
-    }
+    if (a.say && SAY[a.say]) sayAction(a); // (Studio M5: through the voice lines' queue)
     if (a.moment && MOMENTS[a.moment]) MOMENTS[a.moment].play();
-    said.last = a.say ? SAY[a.say]?.label ?? a.say : a.moment ? MOMENTS[a.moment]?.label ?? a.moment : "";
+    // (Studio M4: a clip with no line or moment beside it plays, on what its `bind` names: levelClips.ts)
+    const clip = playsClip(a) && playClip(a);
+    said.last = a.say ? sayLabel(a.say) : a.moment ? MOMENTS[a.moment]?.label ?? a.moment : clip ? CLIP_DEFS[clipId(a.clip)]?.label ?? String(a.clip) : "";
     said.at = performance.now();
     said.n++;
     said.log.push(said.last);
@@ -112,6 +117,8 @@ const storyT = { phase: "", since: 0, visit: 0, armed: false };
 // the room is set up have you at the Scene's first place, not the level's start.
 export function resetTriggers() {
   fired.clear();
+  lookWait.clear();
+  resetClips();
   storyT.phase = "";
   storyT.visit++;
   storyT.armed = true;
@@ -126,8 +133,11 @@ const loopKey = () => `${storyT.visit}:${doorLoop.loops}`;
 const inside = (t: LevelTrigger, f: THREE.Vector3) =>
   !t.min || !t.max || (f.x >= t.min[0] && f.x <= t.max[0] && f.y >= t.min[1] - 0.05 && f.y <= t.max[1] && f.z >= t.min[2] && f.z <= t.max[2]);
 // `after`: "door-loop:<phase>" (doorLoop.phase: arrived, back, closing, closed) or "story:<phase>" (seek, vanish,
-// discover, free); its time is how long it has been so.
+// discover, free); its time is how long it has been so. Or "clip:<clip>:<event>" (Studio M4, ours/clipBind.ts): how
+// long ago that event of that clip happened in this visit.
 function afterTime(after: string): number | null {
+  const ca = clipAfter(after);
+  if (ca) return clipEventAgo(ca.clip, ca.event);
   const [what, phase] = after.split(":");
   if (what === "door-loop") return doorLoop.phase === phase ? doorLoop.t : null;
   if (what === "story") return storyCtl.phase() === phase ? (performance.now() - storyT.since) / 1000 : null;
@@ -135,14 +145,19 @@ function afterTime(after: string): number | null {
 }
 const look = new THREE.Vector3();
 const toward = new THREE.Vector3();
+// (Studio M5) a look trigger with a `timeout`: since when everything but the look has held (by trigger id)
+const lookWait = new Map<string, number>();
+const held = new Set<string>();
 export function stepTriggers(feet: THREE.Vector3, camera: THREE.Camera, entry?: Doorway) {
   const list = level().triggers;
   if (!storyT.armed) return;
+  stepClips();
   if (storyCtl.phase() !== storyT.phase) {
     storyT.phase = storyCtl.phase();
     storyT.since = performance.now();
   }
   if (!list?.length) return;
+  held.clear();
   for (const t of list) {
     if (!t.do?.length) continue;
     // once: each time round the door loop (as doorLoop.ts's `said` latch was), or once a visit
@@ -152,6 +167,7 @@ export function stepTriggers(feet: THREE.Vector3, camera: THREE.Camera, entry?: 
       if (s === null || (t.within !== undefined && !(s < t.within))) continue;
     }
     if (!inside(t, feet)) continue;
+    let fallback = false;
     if (t.look) {
       const d = t.look.toward === "entry" || t.look.toward === "exit" ? (t.look.toward === "entry" ? entry : loopDoors().exit) : doorwayOf(t.look.toward);
       const spot = !d && (level().spots as Record<string, unknown> | undefined)?.[t.look.toward];
@@ -159,14 +175,45 @@ export function stepTriggers(feet: THREE.Vector3, camera: THREE.Camera, entry?: 
       else if (Array.isArray(spot)) toward.set(spot[0] - feet.x, 0, spot[2] - feet.z).normalize();
       else continue;
       look.set(0, 0, -1).applyQuaternion(camera.quaternion).setY(0).normalize();
-      if (!(look.dot(toward) > (t.look.dot ?? 0.6))) continue;
+      if (!(look.dot(toward) > (t.look.dot ?? 0.6))) {
+        if (t.look.timeout === undefined) continue;
+        // a player who never looks: after `timeout` s of the rest holding, the fallback plays instead
+        held.add(t.id);
+        const now = performance.now();
+        const since = lookWait.get(t.id) ?? (lookWait.set(t.id, now), now);
+        if ((now - since) / 1000 < t.look.timeout) continue;
+        fallback = true;
+      }
     }
     if (t.once === "loop") {
       doorLoop.said = true; // (as before, for the checks that read it: tools/qalog.js)
       fired.set(t.id, loopKey());
     } else if (t.once) fired.set(t.id, "play");
-    for (const a of t.do) playAction(a);
+    lookWait.delete(t.id);
+    for (const a of fallback ? t.look?.fallback ?? [] : t.do) playAction(a);
   }
+  for (const id of lookWait.keys()) if (!held.has(id)) lookWait.delete(id);
+}
+
+// ---- the opening (Studio M4): the clip the level names (`opening`, ours/clipBind.ts openingOf), its slots filled:
+// `wall` the doorway at his back (the cistern: its entry, the door loop's way in, the same object the loop uses) and
+// `look` where his look settles ("lure": the lure portal where it lies, as index.tsx always aimed). None: play at once.
+// (made once per level revision, LIVE.n: the game asks every frame while the opening plays)
+let opening: { l: LevelFile; n: number; o: ReturnType<typeof openingOf>; look: V3 | null } | null = null;
+function openingFor(l: LevelFile) {
+  if (opening?.l !== l || opening.n !== LIVE.n) {
+    const o = openingOf(l);
+    opening = { l, n: LIVE.n, o, look: !o?.bind.look || o.bind.look === "lure" ? null : placeOf(l, o.bind.look)?.at ?? null };
+  }
+  return opening;
+}
+export const openingNow = (l: LevelFile = level()) => openingFor(l).o;
+export function openingWall(l: LevelFile = level()): Doorway | undefined {
+  const o = openingFor(l).o;
+  return o ? doorwayOf(o.bind.wall, l) : undefined;
+}
+export function openingLook(l: LevelFile = level()): V3 | null {
+  return openingFor(l).look;
 }
 
 // The shipped level's spots and link, read when the game loads (the same numbers as the code's: test/level.ts).

@@ -1,0 +1,76 @@
+{
+  "format": "portals-data",
+  "table": "style-cistern",
+  "version": 1,
+  "rev": "a578f073",
+  "note": "The cistern style: a level that says style \"cistern\" gets this look (LEVELS.md \"Styles\"). Tuned on the Levels page's Style panel.",
+  "data": {
+    "label": "Cistern",
+    "about": "Dark weathered ashlar, a wet flagged floor with standing water, sun through holes in the roof, dust in the shafts, drips and a long dark echo.",
+    "light": {
+      "sun": { "colour": "#ffcf96", "intensity": 10, "soft": 0.55 },
+      "fill": { "sky": "#8aa4b4", "ground": "#5a4a36", "intensity": 0.74 },
+      "sky": { "low": "#ffd6a2", "high": "#88aedc", "glow": 2 },
+      "shafts": { "colour": "#ffd49a", "strength": 0.95 },
+      "air": { "tint": "#5f6a5c", "amount": 0.055 },
+      "wind": 0.03,
+      "exposure": 1.28,
+      "lamp": { "colour": "#ffc890", "intensity": 8 }
+    },
+    "water": {
+      "puddleRoughness": 0.16,
+      "holeSoft": 0.35,
+      "holeDisc": true,
+      "holeSky": { "r": 0.17, "g": 0.165, "b": 0.15 },
+      "ripples": 0.85,
+      "lampsInPuddles": false
+    },
+    "shafts": { "endOnLanding": true, "clearNear": 2.2, "softSides": 0.45 },
+    "dust": { "beamsOnly": true, "lensDiscs": 0, "lensDim": 0.4, "glints": 0, "inShade": 0 },
+    "sky": { "clouds": 0.5, "throughLeaf": 0.8 },
+    "sound": {
+      "reverb": "cistern",
+      "sounds": [
+        {
+          "id": "bed",
+          "kind": "zone",
+          "label": "The hall: its bed and echo",
+          "bed": "sound:cistern-ambience",
+          "gain": 0.4,
+          "group": "cisternBed",
+          "reverb": "cistern",
+          "wet": 1,
+          "fade": 2,
+          "priority": 0,
+          "note": "Everywhere in the level (no box): the stereo bed under the placed sounds (wind through the doorway, birds far outside; no water) at 0.4, and the cistern's long dark echo. Was index.tsx's CisternEars."
+        },
+        {
+          "id": "drips",
+          "kind": "emitter",
+          "label": "Drops from the roof",
+          "under": { "holes": ["collapse", "oculus"], "weights": [0.6, 0.4], "land": "floor" },
+          "files": ["sound:cistern-drips"],
+          "play": "random",
+          "interval": [0.7, 3.3],
+          "first": 0.8,
+          "again": { "chance": 0.2, "after": [0.12, 0.42] },
+          "gain": [0.16, 0.38],
+          "pitch": [0.8, 1.25],
+          "distance": { "ref": 1.2, "rolloff": 1.1, "max": 40 },
+          "wet": 0.75,
+          "group": "drips",
+          "fade": 2.5,
+          "note": "One drop at a time, only under the holes (most under the collapse, some through the oculus), landing in the water or on the wet walk; now and then a second just after. Was ours/cisternSound.ts."
+        }
+      ]
+    }
+  },
+  "notes": {
+    "light": "Was the cistern's room light in levels/cistern.level.json (sun colour, fill, sky, shafts, air, wind, exposure); its sun's direction, bounce, lamps and shadow reach stay the level's.",
+    "water": "Were the cistern's branches in room.tsx: puddle roughness 0.16 (0.1 elsewhere), the holes' soft edge 0.35, a round disc, their sky times (0.17, 0.165, 0.15), drops under the holes 0.85, no lamps in the water.",
+    "shafts": "Were fx.tsx's: a beam ends on what it lands on, no dust within 2.2 m of the lens, soft sides 0.45 (0.12 elsewhere).",
+    "dust": "Were fx.tsx's motes: real dust only in the beams, no lens discs (0.05 elsewhere), lens discs at 0.4, no glints (8 elsewhere), no glow in shade (0.025 elsewhere).",
+    "sky": "Were room.tsx's: clouds 0.5, sun through the leaves 0.8.",
+    "sound": "The echo its sounds go into (29-portal/sound.ts reverbRoom), and the sounds of a level in the style that has none of its own (the cistern's drips and bed; the cistern's own file has them too)."
+  }
+}

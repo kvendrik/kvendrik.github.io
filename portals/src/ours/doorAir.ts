@@ -8,7 +8,7 @@
 import * as THREE from "three/webgpu";
 import { abs, cameraPosition, exp, float, Fn, max, min, mx_noise_float, normalize, positionView, positionWorld, screenUV, smoothstep, step, texture, uniform, vec2, vec3, vec4 } from "three/tsl";
 import { clock, depthToNdc } from "../29-portal/look";
-import { CISTERN, CISTERN_ROOM, type Opening, type Room } from "../29-portal/world";
+import { CISTERN, CISTERN_ROOM, styleOf, type Opening, type Room } from "../29-portal/world";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- TSL's node types do not model every operator. */
 
@@ -60,9 +60,9 @@ function shafts(room: Room, depth: any, row: any, focal: any) {
         { f0: backAt(o), fd: backD, lo: 0, hi: 40 },
         { f0: at(o, ua).add(backAt(o).mul(sun.getComponent(ua))), fd: at(d, ua).add(backD.mul(sun.getComponent(ua))), lo: op.u[0], hi: op.u[1] },
         { f0: at(o, va).add(backAt(o).mul(sun.getComponent(va))), fd: at(d, va).add(backD.mul(sun.getComponent(va))), lo: op.v[0], hi: op.v[1] },
-        { f0: o.y, fd: d.y, lo: room.name === "cistern" ? Math.max(room.inside.min.y, landing(op)) : room.inside.min.y, hi: Math.min(room.inside.max.y, 30) }
+        { f0: o.y, fd: d.y, lo: styleOf(room) === "cistern" ? Math.max(room.inside.min.y, landing(op)) : room.inside.min.y, hi: Math.min(room.inside.max.y, 30) }
       ];
-      let enter: any = float(room.name === "cistern" ? 2.2 : 0);
+      let enter: any = float(styleOf(room) === "cistern" ? 2.2 : 0);
       let leave: any = tScene;
       // (Fix, as fx.tsx's: a divisor never under 1e-4, its sign kept, and the middle kept in reach, so no NaN line along the sun.)
       for (const m of measures) {
@@ -75,7 +75,7 @@ function shafts(room: Room, depth: any, row: any, focal: any) {
       const span = leave.sub(enter).max(0) as any;
       const middle = enter.add(leave).mul(0.5).clamp(0, 200) as any;
       const mid = o.add(d.mul(middle)) as any;
-      const edge = sunlit(mid, op, sun, float(room.name === "cistern" ? 0.45 : 0.12)) as any;
+      const edge = sunlit(mid, op, sun, float(styleOf(room) === "cistern" ? 0.45 : 0.12)) as any;
       const lit = span.mul(edge).mul(exp(backAt(mid).mul(-0.05))) as any;
       light = light.add(lit);
       weighted = weighted.add(lit.mul(middle));

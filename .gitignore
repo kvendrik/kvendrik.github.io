@@ -2,6 +2,7 @@
 **/.DS_Store
 node_modules/
 public/**/*.html
+!public/bodhi/storyboard/index.html
 !public/bodega/index.html
 !public/bodega/brand/index.html
 !public/v60/index.html
@@ -15,4 +16,6 @@ public/**/*.html
 !public/portals/workshop/index.html
 !public/portals/credits/index.html
 !public/xp/index.html
+!public/collage/index.html
+!public/piping-hot/index.html
 __pycache__/

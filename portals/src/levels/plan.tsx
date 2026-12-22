@@ -11,10 +11,23 @@ import { KitsOnPlan } from "./kitsUi";
 import * as L from "./store";
 import { useStore } from "./ui";
 import { PlanReview } from "./review";
-import { ExtrasOnPlan } from "./extras";
+import { ExtrasOnPlan, planTool } from "./extras";
+import { levelHas } from "../ours/levelLive";
+import { groupPickable, groupShown } from "./tools";
 import { planPaint } from "./paint";
 
-const FIT = { x: [-12.6, 23.2] as [number, number], z: [-11.4, 11.4] as [number, number] };
+// The plan's extent: the shipped cistern's own; another level's, its boxes with 3 m round them (the studio).
+const FIT = (() => {
+  if (L.SHIPPED.id === "cistern") return { x: [-12.6, 23.2] as [number, number], z: [-11.4, 11.4] as [number, number] };
+  const lo = [Infinity, Infinity], hi = [-Infinity, -Infinity];
+  for (const b of CISTERN_ROOM.boxes) {
+    if (b.kind === "hidden" || Math.abs(b.min.x) > 1000) continue;
+    lo[0] = Math.min(lo[0], b.min.x), lo[1] = Math.min(lo[1], b.min.z), hi[0] = Math.max(hi[0], b.max.x), hi[1] = Math.max(hi[1], b.max.z);
+  }
+  if (!Number.isFinite(lo[0])) return { x: [-15, 15] as [number, number], z: [-15, 15] as [number, number] };
+  const pad = 3 + 0.25 * Math.max(hi[0] - lo[0], hi[1] - lo[1]);
+  return { x: [lo[0] - pad, hi[0] + pad] as [number, number], z: [lo[1] - pad, hi[1] + pad] as [number, number] };
+})();
 const ROOF = CISTERN.roof - 0.1;
 
 // Pointer drag with capture: `move(dx, dz, ev)` in metres from where it went down.
@@ -55,7 +68,7 @@ export function Plan() {
   // every box's footprint, the biggest first (so a small one lies over the big one it stands on, and is the one picked)
   const rows = CISTERN_ROOM.boxes
     .map((b, i) => ({ b, i, id: L.ownerOf(i), area: (b.max.x - b.min.x) * (b.max.z - b.min.z) }))
-    .filter((r) => r.b.min.y < ROOF)
+    .filter((r) => r.b.min.y < ROOF && groupShown(L.piece(r.id)?.group))
     .sort((a, b) => b.area - a.area);
   const roofs = CISTERN_ROOM.boxes.filter((b) => b.min.y >= ROOF);
   // the top of what is under a point (where a new box stands)
@@ -76,7 +89,9 @@ export function Plan() {
   // a press on a piece: pick it (shift: add or take away), then drag the picked boxes
   const press = (id: string) => (e: React.PointerEvent) => {
     if (e.button !== 0 || !svg.current) return;
+    if (planTool(e, svg.current)) return; // (the studio's tools: Draw room, Doorway, the ruler: studio.tsx)
     if (planPaint(id, e)) return; // (the paint tool: paint.ts)
+    if (!groupPickable(L.piece(id)?.group)) return void (!e.shiftKey && L.select(null)); // (a locked group)
     if (e.shiftKey) L.select(id, true);
     else if (!sel.has(id)) L.select(id);
     if (!L.S.sel.includes(id)) return void e.stopPropagation();
@@ -109,6 +124,7 @@ export function Plan() {
   };
   const empty = (e: React.PointerEvent) => {
     if (e.button !== 0) return;
+    if (planTool(e, svg.current)) return;
     if (!e.shiftKey) L.select(null);
   };
   const one = s.sel.length === 1 ? L.piece(s.sel[0]) : undefined;
@@ -146,8 +162,12 @@ export function Plan() {
           );
         })}
         {CISTERN_ROOM.openings.filter((o) => o.axis === 1).map((o, i) => <rect key={"h" + i} className="lv-hole" x={o.u[0]} y={o.v[0]} width={o.u[1] - o.u[0]} height={o.v[1] - o.v[0]} />)}
-        {[CISTERN.exit, CISTERN.entry].map((d, i) => <line key={"d" + i} className="lv-door" x1={d.pos[0] - d.width / 2} y1={d.pos[2]} x2={d.pos[0] + d.width / 2} y2={d.pos[2]} />)}
-        <circle className="lv-lure" cx={lure[0]} cy={lure[2]} r={0.45}><title>the lure</title></circle>
+        {[CISTERN.exit, CISTERN.entry].map((d, i) => {
+          // (a doorway across x or across z: the studio's levels have them either way)
+          const w = (d.width ?? 1) / 2, across = Math.abs(d.normal?.[0] ?? 0) > 0.5;
+          return <line key={"d" + i} className="lv-door" x1={d.pos[0] - (across ? 0 : w)} y1={d.pos[2] - (across ? w : 0)} x2={d.pos[0] + (across ? 0 : w)} y2={d.pos[2] + (across ? w : 0)} />;
+        })}
+        {levelHas().lure && <circle className="lv-lure" cx={lure[0]} cy={lure[2]} r={0.45}><title>the lure</title></circle>}
         <path className="lv-start" d={`M${start[0]},${start[2] - 0.5} l0.35,0.7 l-0.7,0 z`}><title>the start</title></path>
         {/* ghosts: where moved pieces were, and removed ones */}
         {[...ch.of].filter(([, c]) => c === "moved").map(([id]) => {

@@ -1,0 +1,35 @@
+{
+  "format": "portals-data",
+  "table": "cast",
+  "version": 1,
+  "rev": "5ccabb26",
+  "note": "Cast and close timing (hands.js CAST_TIMING): seconds from the key or click. Animations › Cast, Close, Close open portal.",
+  "data": {
+    "summonWait": 0.06,
+    "summonSwell": 0.24,
+    "summonSpread": 0.11,
+    "summonClaw": 0.45,
+    "summonDur": 0.8,
+    "placePeak": 0.22,
+    "placeDur": 0.92,
+    "closeDur": 0.22,
+    "closeFist": 0.17,
+    "dismissDur": 0.62,
+    "closePlacedWait": 0.05,
+    "closePlacedSoundWait": 0.05
+  },
+  "notes": {
+    "summonWait": "Q: the portal starts to open this long after the press, so the hand moves first (portal.ts wait)",
+    "summonSwell": "Q: the summon sound swells to its peak as the portal is full open (sound.ts WHOOMP.summon)",
+    "summonSpread": "Q: the hand is up with the fingers spread (ACTIONS.summon)",
+    "summonClaw": "Q: it has clawed on, into the hold",
+    "summonDur": "Q: the gesture's end",
+    "placePeak": "click: the portal leaves the hand as the arm thrusts (ACTIONS.place peak)",
+    "placeDur": "click: the reach's follow-through ends",
+    "closeDur": "Q, let go: the portal is gone this long after the press, on the curve in portal.ts collapse; also the close sound's swell",
+    "closeFist": "Q, let go: the fist is shut (ACTIONS.dismiss)",
+    "dismissDur": "Q, let go: the hand's follow-through ends; nothing waits on it",
+    "closePlacedWait": "the portal starts to shut this long after the press, so the rising hand is seen to do it",
+    "closePlacedSoundWait": "its close sound, with it"
+  }
+}

@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Collage — Koen Vendrik</title>
+<meta name="description" content="Drop in your photos and get an editorial collage that lays itself out. Rearrange by dragging, pick a template, export full size. Nothing leaves your device.">
+<meta name="author" content="Koen Vendrik">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0F0E0D">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Collage">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="/collage/manifest.webmanifest">
+<link rel="canonical" href="https://kvendrik.com/collage/">
+<link rel="icon" href="/collage/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/collage/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/collage/apple-touch-icon.png">
+<!-- launch screens for the home screen app: the app's own dark, not a white flash -->
+<link rel="apple-touch-startup-image" href="/collage/launch/1320x2868.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="/collage/launch/1206x2622.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="/collage/launch/1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="/collage/launch/1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="/collage/launch/1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="/collage/launch/1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="/collage/launch/1242x2688.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="/collage/launch/1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="/collage/launch/828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="/collage/launch/750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="/collage/launch/1242x2208.png" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="kvendrik.com">
+<meta property="og:title" content="Collage">
+<meta property="og:description" content="Drop in your photos and get an editorial collage that lays itself out.">
+<meta property="og:url" content="https://kvendrik.com/collage/">
+<meta property="og:image" content="https://kvendrik.com/collage/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@kvendrik">
+<meta name="twitter:title" content="Collage">
+<meta name="twitter:description" content="Drop in your photos and get an editorial collage that lays itself out.">
+<meta name="twitter:image" content="https://kvendrik.com/collage/og.png">
+<link rel="preload" href="/bodega/fonts/InstrumentSerif-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/bodega/fonts/SpaceMono-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="alternate" type="text/markdown" href="/collage/llms.txt" title="How this app works, for agents">
+<link rel="stylesheet" href="/collage/collage.css?v=22">
+</head>
+<body class="booting">
+<div class="app is-empty" id="app">
+  <h1 class="sr">Collage</h1>
+  <p class="sr" id="issue" aria-live="polite"></p>
+
+  <main class="stage-wrap" id="stageWrap">
+    <div class="progress" id="progress" aria-hidden="true"></div>
+    <div class="stage" id="stage" role="group" aria-label="Collage">
+      <div class="empty" id="empty">
+        <p class="empty-title">Drop your photos.</p>
+        <button class="btn" type="button" id="emptyAdd">Add photos</button>
+        <p class="empty-note" id="emptyNote">Or paste them. Nothing leaves your device.</p>
+        <div class="empty-hist" id="emptyHist" hidden><button class="linkbtn" type="button" id="emptyUndo" hidden>Undo</button><button class="linkbtn" type="button" id="emptyRedo" hidden>Redo</button></div>
+      </div>
+    </div>
+  </main>
+  <button class="tool lib-btn off" type="button" id="libBtn" aria-label="All collages" title="All collages" inert><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg><span class="lib-word">Collages</span></button>
+
+  <aside class="panel" id="panel">
+    <div class="sheet-body" id="sheetBody">
+      <section class="pane" data-pane="adjust" id="adjustPane" aria-label="Adjust photo" hidden>
+        <div class="sliders">
+          <div class="slider" id="filterSlider" data-key="pfilter" data-min="0" data-max="5" data-step="1" data-words="Blue,Green,None,Yellow,Orange,Red">
+            <div class="slider-fill"></div><div class="slider-grip"></div>
+            <span class="slider-label">Filter</span>
+            <span class="slider-val"><input id="filterIn" autocomplete="off" aria-label="Colour filter"></span>
+          </div>
+          <div class="slider" data-key="plight" data-min="-100" data-max="100" data-step="1">
+            <div class="slider-fill"></div><div class="slider-grip"></div>
+            <span class="slider-label">Light</span>
+            <span class="slider-val"><input id="lightIn" inputmode="numeric" autocomplete="off" aria-label="Light"></span>
+          </div>
+        </div>
+        <div class="adjust-foot">
+          <button class="tool" type="button" id="fitBtn" title="Show the whole photo again" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/></svg>Fit</button>
+        </div>
+      </section>
+      <section class="pane" data-pane="layout" aria-label="Layout">
+        <div class="field">
+          <span class="label opt">Layout</span>
+          <div class="row">
+            <div class="seg" id="modeSeg">
+              <button type="button" data-v="auto">Auto</button>
+              <button type="button" data-v="strips">Strips</button>
+              <button type="button" data-v="mosaic">Mosaic</button>
+            </div>
+            <button class="btn quiet" type="button" id="shuffleBtn" title="Try another layout">Shuffle</button>
+            <button class="btn quiet" type="button" id="resetLayoutBtn" title="Back to the automatic layout" hidden>Reset</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="label opt">Format</span>
+          <div class="seg" id="formatSeg">
+            <button type="button" data-v="4:5">4:5</button>
+            <button type="button" data-v="3:4">3:4</button>
+            <button type="button" data-v="1:1">1:1</button>
+            <button type="button" data-v="9:16">9:16</button>
+            <button type="button" data-v="3:2">3:2</button>
+          </div>
+        </div>
+        <div class="field" id="rowsField" hidden>
+          <div class="label-row">
+            <span class="label">Photos per row</span>
+            <span class="label-links">
+              <button class="linkbtn" type="button" data-rows="add" id="addRowBtn">Add row</button>
+              <button class="linkbtn" type="button" data-rows="remove" id="lessRowBtn">Remove row</button>
+            </span>
+          </div>
+          <div class="rows" id="rows"></div>
+        </div>
+        <div class="field" id="yoursField" hidden>
+          <span class="label">Your layouts</span>
+          <div class="yours" id="yours"></div>
+        </div>
+      </section>
+
+      <section class="pane" data-pane="style" aria-label="Style">
+        <div class="sliders">
+          <div class="slider" data-key="frame" data-min="0" data-max="5" data-step="0.1">
+            <div class="slider-fill"></div><div class="slider-grip"></div>
+            <span class="slider-label">Frame</span>
+            <span class="slider-val"><input id="frameIn" inputmode="decimal" autocomplete="off" aria-label="Frame, percent of width"><span class="suf">%</span></span>
+          </div>
+          <div class="slider" data-key="gutter" data-min="0" data-max="8" data-step="0.05">
+            <div class="slider-fill"></div><div class="slider-grip"></div>
+            <span class="slider-label">Gutter</span>
+            <span class="slider-val"><input id="gutterIn" inputmode="decimal" autocomplete="off" aria-label="Gutter, percent of width"><span class="suf">%</span></span>
+          </div>
+        </div>
+        <div class="pair paper-cap">
+          <div class="field">
+            <span class="label opt">Paper</span>
+            <div class="seg" id="colorSeg">
+              <button type="button" data-v="black">Black</button>
+              <button type="button" data-v="white">White</button>
+              <button type="button" data-v="cream">Cream</button>
+            </div>
+          </div>
+          <button class="caption-row" type="button" id="captionRow" aria-label="Caption, written under the photos">
+            <span class="slider-label">Caption</span>
+            <span class="caption-val empty" id="captionVal">Write something</span>
+          </button>
+        </div>
+        <div class="field">
+          <span class="label opt">Look</span>
+          <div class="seg looks" id="lookSeg">
+            <button type="button" data-v="original">Color</button>
+            <button type="button" data-v="mono">Mono</button>
+            <button type="button" data-v="silver">Silver</button>
+            <button type="button" data-v="noir">Noir</button>
+            <button type="button" data-v="grit">Grit</button>
+          </div>
+        </div>
+        <div class="sliders" id="bwSliders">
+          <div class="slider" data-key="contrast" data-min="-100" data-max="100" data-step="1">
+            <div class="slider-fill"></div><div class="slider-grip"></div>
+            <span class="slider-label">Contrast</span>
+            <span class="slider-val"><input id="contrastIn" inputmode="numeric" autocomplete="off" aria-label="Contrast"></span>
+          </div>
+          <div class="slider" data-key="grain" data-min="0" data-max="100" data-step="1">
+            <div class="slider-fill"></div><div class="slider-grip"></div>
+            <span class="slider-label">Grain</span>
+            <span class="slider-val"><input id="grainIn" inputmode="numeric" autocomplete="off" aria-label="Grain"></span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <nav class="toolbar" id="toolbar" aria-label="Tools">
+      <button class="tool icon" type="button" id="undoBtn" aria-label="Undo" title="Undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15 4 10l5-5M4 10h10.5a5.5 5.5 0 0 1 0 11H10"/></svg></button>
+      <button class="tool icon" type="button" id="redoBtn" aria-label="Redo" title="Redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 15 5-5-5-5M20 10H9.5a5.5 5.5 0 0 0 0 11H14"/></svg></button>
+      <div class="tb-mid">
+        <div class="tb-set" id="mainSet">
+          <button class="tool icon" type="button" id="headAdd" aria-label="Add photos" title="Add photos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button>
+          <div class="seg tabs" id="tabs" aria-label="Controls">
+            <button type="button" data-v="layout">Layout</button>
+            <button type="button" data-v="style">Style</button>
+          </div>
+        </div>
+        <div class="tb-set off" id="selbar" inert>
+          <button class="tool icon" type="button" id="adjustBtn" aria-label="Adjust photo" title="Adjust photo" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16M15 5v6M9 13v6"/></svg></button>
+          <button class="tool icon" type="button" id="replaceBtn" aria-label="Replace photo" title="Replace photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5h3M21 16v3h-3M3 5l4.5 4.5M21 19l-4.5-4.5M10 4h10v10M4 10v10h10"/></svg></button>
+          <button class="tool icon" type="button" id="removeBtn" aria-label="Remove photo" title="Remove photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
+        </div>
+      </div>
+      <div class="tb-end">
+        <button class="btn" type="button" id="exportBtn" disabled>Export</button>
+        <button class="btn off" type="button" id="doneBtn" inert>Done</button>
+      </div>
+    </nav>
+  </aside>
+</div>
+
+<!-- the library (library.mjs): every collage on this device -->
+<section class="library" id="library" aria-labelledby="libTitle" hidden>
+  <header class="lib-head">
+    <h2 class="lib-title" id="libTitle">Collages</h2>
+    <button class="btn" type="button" id="libNew">New collage</button>
+  </header>
+  <div class="lib-grid" id="libGrid"></div>
+  <p class="lib-empty" id="libEmpty" hidden>Nothing here yet.</p>
+</section>
+
+<div class="drop" id="drop" aria-hidden="true"><p>Drop to add</p></div>
+
+<div class="sheet-back" id="sheetBack" hidden>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="sheetTitle">Ready.</h2>
+      <button class="btn quiet icon" type="button" id="sheetClose" aria-label="Close">×</button>
+    </div>
+    <div class="sheet-img"><img id="sheetImg" alt="Your collage"></div>
+    <div class="sheet-bar" aria-hidden="true"><span id="sheetBar"></span></div>
+    <div class="sheet-row">
+      <p class="sheet-meta" id="sheetMeta"></p>
+      <div class="seg" id="sizeSeg" aria-label="Width in pixels">
+        <button type="button" data-v="1080" aria-label="1080 pixels wide">1K</button>
+        <button type="button" data-v="2160" aria-label="2160 pixels wide">2K</button>
+        <button type="button" data-v="4320" aria-label="4320 pixels wide">4K</button>
+        <button type="button" data-v="8640" aria-label="8640 pixels wide">8K</button>
+      </div>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn" type="button" id="shareBtn" hidden>Save or share</button>
+      <a class="btn" id="downloadBtn" download>Download</a>
+    </div>
+    <div class="sheet-foot"><button class="linkbtn" type="button" id="newBtn">Start a new collage</button></div>
+  </div>
+</div>
+
+<div class="sheet-back" id="askBack" hidden>
+  <div class="sheet ask" role="alertdialog" aria-modal="true" aria-labelledby="askTitle" aria-describedby="askNote">
+    <h2 class="sheet-title" id="askTitle">Delete this collage?</h2>
+    <p class="sheet-meta" id="askNote"></p>
+    <div class="sheet-actions">
+      <button class="btn quiet" type="button" id="askNo">Keep it</button>
+      <button class="btn" type="button" id="askYes">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="tip" id="tip" role="status" aria-live="polite"></div>
+<input type="file" id="fileIn" accept="image/*" multiple hidden>
+<input type="file" id="replaceIn" accept="image/*" hidden>
+<script type="module" src="/collage/app.mjs?v=31"></script>
+</body>
+</html>

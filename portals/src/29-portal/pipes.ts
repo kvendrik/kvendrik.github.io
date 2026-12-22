@@ -265,7 +265,8 @@ export function buildPipes(room: RoomName, tier: "low" | "medium" | "high" | str
     seed = (seed * 16807) % 2147483647;
     return seed / 2147483647;
   };
-  for (const run of RUNS[room]) {
+  // (the studio: a level's room is named for the level: pipes are the game's own rooms')
+  for (const run of RUNS[room] ?? []) {
     const sides = run.r > 0.1 ? (tier === "low" ? 10 : 16) : run.r > 0.04 ? 10 : 7;
     const wall = v(run.wall);
     const pts = run.pts.map(v);

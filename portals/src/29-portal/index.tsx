@@ -1,7 +1,7 @@
 "use client";
 
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import * as THREE from "three/webgpu";
 import { cameraTaken } from "../shared/engine/controls";
 import { focusDistance, lensShade, lensSplit, rushAmount } from "../shared/engine/Post";
@@ -21,18 +21,21 @@ import { wadeFrame, wadePlunge, wadeSlow, wadeStride, waterDepth } from "../ours
 import { land, makeLoop, portalSound, reverbRoom, step, stoneDoor, warmDoor, warmSound } from "./sound";
 import { isTouch, stick, touchActions, TouchControls, touchState } from "./touch";
 import { CISTERN, CISTERN_ROOM, raycast, room, ROOMS, setRoom, type RoomName } from "./world";
-import { cisternListener, cisternSound } from "../ours/cisternSound";
-import { intro, INTRO, introWalk, locked as introLocked, stepIntro } from "../ours/intro";
+import { levelEcho, levelListener, levelSound } from "../ours/levelSound"; // Studio M5: the level's placed sounds, from its file
+import "../ours/captions"; // Studio M5: captions of the voice lines, off unless ?captions
+import { intro, INTRO, locked as introLocked, stepIntro } from "../ours/intro";
 import * as CisternLevel from "./world";
 import * as CisternBits from "./cistern";
-import { arrivedThroughDoor, canGoBack, DOOR_PAIR, doorShake, focusThroughDoor, placeDoorPortals, resetDoorLoop, slabMesh, stepDoorLoop, wentBackThroughDoor, type Doorway } from "../ours/doorLoop";
-import { CISTERN_AMBIENCE } from "./cistern";
+import { arrivedThroughDoor, canGoBack, DOOR_PAIR, doorLinkedAt, doorShake, focusThroughDoor, placeDoorPortals, resetDoorLoop, slabMesh, stepDoorLoop, wentBackThroughDoor, type Doorway } from "../ours/doorLoop";
+import { DoorCopies } from "../ours/doorCopies";
 import { STAIRHALL_ROOM } from "./world";
 import { fadeThrough, resetStairDoor, stairDoor, STAIRHALL_AMBIENCE, stepStairDoor, throughDoor } from "./stairhall";
 import { breathFrame, breathJump, breathLand, breathStep, CROUCH, crouchStep, feelFootfall, feelFrame, feelJump, feelLand, makeFeel } from "../ours/bodyFeel";
 import { breathSound, clothSound, kneeSound, warmBody } from "../ours/bodySound";
 import { mixElement } from "../ours/mix";
-import { loopDoors, resetTriggers, stepTriggers } from "../ours/levelStory";
+import { loopDoors, openingLook, openingNow, openingWall, resetTriggers, stepTriggers } from "../ours/levelStory";
+import { levelHas, LIVE } from "../ours/levelLive";
+import { LINKS, linkCrossing, LinkVeil, linkGen, subscribeLinkGen, takeArrival } from "../ours/linkCrossing";
 
 // Port: what the level gives for the cistern's door loop (optional until it does).
 const cisternExtras = () => {
@@ -43,9 +46,14 @@ const cisternExtras = () => {
   return { exit: C.exit, entry: C.entry, setEntryDoor: L.setEntryDoor ?? B.setEntryDoor };
 };
 // Port: the cistern is the first level and where the game starts; #hall in the address plays the old hall instead.
-export const playCistern = () => !/hall/.test(location.hash) && !new URLSearchParams(location.search).has("hall");
+// (The studio: the Levels page's `#level=<id>` is a level's name, never a room's: left out of these tests.)
+const roomTag = () => location.hash.replace(/(^#|&)(level|proposal)=[^&]*/g, "");
+export const playCistern = () => !/hall/.test(roomTag()) && !new URLSearchParams(location.search).has("hall");
 // Port: #stairhall in the address plays the next level, the Stair Hall (stairhall.ts), with the power already yours.
-export const playStairhall = () => /stairhall/.test(location.hash) || new URLSearchParams(location.search).has("stairhall");
+export const playStairhall = () => /stairhall/.test(roomTag()) || new URLSearchParams(location.search).has("stairhall");
+// The studio: Play on the Levels page sets these (play.tsx): a fall out of the level hands back to editing there, from
+// the last place you stood, instead of starting again from the level's start.
+export const playHooks = { fell: null as null | ((lastStood: THREE.Vector3) => boolean) };
 const EXTRA = playStairhall() ? [STAIRHALL_ROOM] : playCistern() ? [CISTERN_ROOM] : undefined;
 
 // Rooms to throw portals round. Press Q and a portal comes alive in front of you, a blob of loose jelly that never stops
@@ -53,16 +61,9 @@ const EXTRA = playStairhall() ? [STAIRHALL_ROOM] : playCistern() ? [CISTERN_ROOM
 // ceiling and it flies there and splats flat. The next one you call up is its twin; after that, a new pair. Walk through
 // one and out of the other, keeping your speed.
 
-const EYE = 1.62;
-const RADIUS = 0.3;
-const HEIGHT = 1.75;
-const WALK = 4.2;
-const RUN = 7;
-const GRAVITY = 13.5;
-const JUMP = 6.6;
-const STEP = 0.36;
-// A new portal's size: big enough to walk through without ducking.
-const START_SIZE = 1.6;
+// (The body's numbers, a new portal's size among them, live in movement.ts: the route checks and the Levels page's
+// solver move by the same ones.)
+import { EYE, GRAVITY, HEIGHT, JUMP, clearAtExit, RADIUS, RUN, START_SIZE, STEP, WALK } from "./movement";
 // Port (cast timing, 3 Dec): the cast and close timing lives in one place, hands.js CAST_TIMING. Let go by Q, the portal
 // is gone closeDur after the press, as the fist shuts; called up, it waits summonWait before it opens, so the hand moves first.
 // Workshop (the animation timeline, src/timeline): it may also set these on CAST_TIMING (seconds after the press; summonOpen
@@ -136,6 +137,19 @@ const useHeld = () =>
     () => held.value,
     () => -1
   );
+
+// The studio (links between levels, ours/linkCrossing.ts): the scene keyed by the level in the game's one slot, so
+// crossing into another level builds it again for that level (in a Suspense of its own from then on: the first is the
+// game's loader's, as before), with the dark that hides the swap beside it. No link followed: the scene, as it was.
+function SceneSlot() {
+  const gen = useSyncExternalStore(subscribeLinkGen, linkGen);
+  return (
+    <>
+      {gen === 0 ? <Scene key={0} /> : <Suspense fallback={null}><Scene key={gen} /></Suspense>}
+      {LINKS.enabled && <LinkVeil />}
+    </>
+  );
+}
 
 function Scene() {
   const { camera, gl } = useThree();
@@ -259,18 +273,42 @@ function Scene() {
       resetDoorLoop({ setEntryDoor: cisternExtras().setEntryDoor, boxes: room.current.boxes });
       resetTriggers();
       placeDoorPortals(portals, cisternExtras());
+      // (The studio, links: come in through a linked doorway where the last level's left you, the slab open behind you;
+      // your speed and keys back when the dark lifts: ours/linkCrossing.ts. Nothing to take when no link was crossed.)
+      const arrival = takeArrival(
+        (a) => {
+          state.feet.set(...a.feet);
+          state.yaw = a.yaw;
+          state.pitch = a.pitch;
+          const x = cisternExtras();
+          if (a.phase === "arrived" && levelHas().loop) arrivedThroughDoor({ exit: x.exit, entry: x.entry, setEntryDoor: x.setEntryDoor, boxes: room.current.boxes, closePortals: () => undefined });
+          if (a.power || !levelHas().lure) story.phase = "free";
+        },
+        (a) => {
+          state.vel.set(...a.vel);
+          for (const k of a.keys) state.keys.add(k);
+        }
+      );
+      if (arrival && story.phase === "free") return;
       // Port: the opening (ours/intro.ts), the first visit only: he starts with his back to the wall.
-      if (intro.phase === "waiting") {
+      // (Studio M4: in a level that names one, `opening`, its `wall` the doorway at his back (the cistern's: its entry,
+      // the door loop's way in); a level without one starts from its start.)
+      if (intro.phase === "waiting" && openingNow()) {
         intro.cinematic = true;
-        const entry = cisternExtras().entry;
+        const entry = openingWall() ?? cisternExtras().entry;
         if (entry) {
-          // right at the (sealed) doorway he will one day come back through, his back to it, facing the room (the opening
-          // walks him in from there: ours/intro.ts)
+          // 0.62 m in from the (sealed) doorway he will one day come back through, facing the room (INTRO.startFromWall)
           const n = Math.hypot(entry.normal[0], entry.normal[2]) || 1;
           state.feet.x = entry.pos[0] - (entry.normal[0] / n) * INTRO.startFromWall;
           state.feet.z = entry.pos[2] - (entry.normal[2] / n) * INTRO.startFromWall;
         }
       }
+    }
+    // (The studio: a level without a lure: the power is yours from the start, as in the stair hall.)
+    if (current === CISTERN_ROOM && !levelHas().lure) {
+      story.phase = "free";
+      window.setTimeout(() => window.dispatchEvent(new Event("portal:power")), 600);
+      return;
     }
     const lure = portals[0];
     const onAltar = current === CISTERN_ROOM;
@@ -802,6 +840,8 @@ function Scene() {
   // A portal's opening lets you into the box behind it, once its twin is down too.
   const body = useMemo(() => new THREE.Vector3(), []);
   const inPortal = useMemo(() => new THREE.Vector3(), []);
+  // (the studio: the last place the feet stood, for Play's fall back to editing, playHooks)
+  const lastStood = useMemo(() => new THREE.Vector3(), []);
   // Whether the body's middle (in a portal's frame) is over its opening, very generously: anywhere across its width plus
   // the body's own, from a little below its foot to just over its top, or anywhere within its wandering outline. The
   // same test lets the body into the wall and takes it through, so nothing can catch between the two.
@@ -820,10 +860,11 @@ function Scene() {
     if (Math.abs(p.normal.y) > 0.5) return Math.hypot(l.x / (hx + RADIUS), l.y / (hy + RADIUS)) < 1.1;
     return Math.abs(l.x) < hx * 1.05 + RADIUS && l.y > -hy - 0.7 && l.y < hy + 0.5;
   };
-  const passing = (box: number, standY = state.feet.y) => {
+  const passing = (box: number, standY = state.feet.y, flat = false) => {
     const b = room.current.boxes[box];
     for (const p of portals) {
       if (p.state !== "locked" || partner(p).state !== "locked") continue;
+      if (flat && Math.abs(p.normal.y) < 0.5) continue; // (only a floor or roof portal's)
       if (p.seamless && p.index === DOOR_PAIR[1] && !canGoBack()) continue; // Port: the bottom doorway, a door once its slab moves
       body.copy(state.feet).y += state.height / 2;
       local(p, body, inPortal);
@@ -842,7 +883,8 @@ function Scene() {
     if (delta === 0) return;
     // Port: what you stood on before the move (a slow frame's fall sinks the feet well into the floor at a doorway's mouth).
     const standY = axis === 1 ? Math.max(state.feet.y, state.feet.y + delta) : state.feet.y;
-    state.feet.setComponent(axis, state.feet.getComponent(axis) + delta);
+    const from = state.feet.getComponent(axis);
+    state.feet.setComponent(axis, from + delta);
     const lo = [state.feet.x - RADIUS, state.feet.y, state.feet.z - RADIUS];
     const hi = [state.feet.x + RADIUS, state.feet.y + state.height, state.feet.z + RADIUS];
     const boxes = room.current.boxes;
@@ -857,6 +899,20 @@ function Scene() {
         lo[1] = state.feet.y;
         hi[1] = state.feet.y + state.height;
         continue;
+      }
+      // Port (solver): sunk into the floor (or roof) beside a floor (or roof) portal's opening, which lets the body in all
+      // round its rim, a step that takes it out of the opening's reach is not taken (it goes on down through the portal),
+      // rather than putting it out of the floor sideways, metres in one frame (movement.ts, clearAtExit, says more).
+      if (axis !== 1 && rise > STEP) {
+        const to = state.feet.getComponent(axis);
+        state.feet.setComponent(axis, from);
+        if (passing(i, state.feet.y, true)) {
+          state.vel.setComponent(axis, 0);
+          lo[axis] = from - RADIUS;
+          hi[axis] = from + RADIUS;
+          continue;
+        }
+        state.feet.setComponent(axis, to);
       }
       const below = axis === 1 ? 0 : RADIUS;
       const above = axis === 1 ? state.height : RADIUS;
@@ -900,7 +956,8 @@ function Scene() {
       right: new THREE.Vector3(),
       toCam: new THREE.Vector3(),
       hang: new THREE.Vector3(),
-      shake: new THREE.Vector3()
+      shake: new THREE.Vector3(),
+      opening: new THREE.Vector3() // where the opening's look settles, when the level binds it (not the lure)
     }),
     []
   );
@@ -910,7 +967,9 @@ function Scene() {
     // Port: the opening (ours/intro.ts) has the look, and no keys are held while it plays.
     if (introLocked()) {
       state.keys.clear();
-      const lure = portals[0];
+      // (where the look settles: the lure on the floor, or what the level's opening binds as `look`)
+      const at = openingLook();
+      const lure = at ? { pos: tmp.opening.set(at[0], at[1], at[2]) } : portals[0];
       const eyeY = state.feet.y + EYE;
       const dx = lure.pos.x - state.feet.x, dz = lure.pos.z - state.feet.z;
       const look = stepIntro(Math.min(raw, 0.1), room.current.start.yaw, { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(lure.pos.y - eyeY, Math.hypot(dx, dz)) });
@@ -975,8 +1034,6 @@ function Scene() {
     else if (handsCtl.marveling) wish.multiplyScalar(0.4);
     // Port: knee-deep in water, the going is slower.
     wish.multiplyScalar(wadeSlow(waterDepth(room.current.name, state.feet.x, state.feet.z, state.feet.y)));
-    // Port: the opening walks him in a few slow steps from the back wall (ours/intro.ts); the keys aren't his yet.
-    if (introWalk.stride) wish.set(introWalk.x, 0, introWalk.z);
     // Coming to a halt after the lure vanishes is a slow drift, not a stop.
     const halting = story.phase === "vanish" || story.phase === "discover";
     // Full grip on the ground; in the air, only a little, so a fling out of a portal carries.
@@ -1028,7 +1085,7 @@ function Scene() {
       const speedNow = Math.hypot(state.vel.x, state.vel.z);
       // Port (body): crouched, short steps (0.72 m); when the length changes the stride keeps its proportion, so the
       // head bob and the footsteps never jump.
-      const len = introWalk.stride || (run ? 1.7 : 1.4 + (CROUCH.stride - 1.4) * feel.crouch); // Port: the opening's slow steps
+      const len = run ? 1.7 : 1.4 + (CROUCH.stride - 1.4) * feel.crouch;
       if (len !== state.strideLen) {
         state.stride *= len / state.strideLen;
         state.strideLen = len;
@@ -1055,7 +1112,8 @@ function Scene() {
       }
     }
     wadeFrame(room.current.name, state.feet.x, state.feet.z, state.feet.y, state.yaw, Math.hypot(state.vel.x, state.vel.z), state.grounded, dt);
-    if (state.feet.y < -8) {
+    if (state.grounded) lastStood.copy(state.feet);
+    if (state.feet.y < -8 && !playHooks.fell?.(lastStood)) {
       state.feet.set(...room.current.start.feet);
       state.vel.set(0, 0, 0);
     }
@@ -1094,9 +1152,14 @@ function Scene() {
     // Through a portal: the body's middle crossed its face over the opening (leniently, so walking, running, jumping or
     // falling in all go through).
     tmp.after.copy(state.feet).y += state.height / 2;
+    // (The studio, links: out through a doorway that leads to another level, that level is put in this one's place, and
+    // the door loop's pair doesn't take you round through that doorway: ours/linkCrossing.ts. No link followed: false.)
+    const linked = linkCrossing(tmp.before, tmp.after, state, camera, story.phase === "free");
     for (const p of portals) {
+      if (linked) break;
       if (p.state !== "locked") continue;
       if (p.seamless && p.index === DOOR_PAIR[1] && !canGoBack()) continue; // Port: back through the bottom doorway only until its slab starts (ours/doorLoop.ts)
+      if (p.seamless && doorLinkedAt(p.index)) continue;
       const other = partner(p);
       if (other.state !== "locked") continue;
       const a = local(p, tmp.before);
@@ -1117,6 +1180,8 @@ function Scene() {
       state.pitch = Math.max(-1.5, Math.min(1.5, Math.asin(Math.max(-1, Math.min(1, look.y)))));
       state.feet.copy(middleOut).y -= state.height / 2;
       if (state.feet.y < room.current.inside.min.y && Math.abs(other.normal.y) < 0.5) state.feet.y = room.current.inside.min.y;
+      // Port (solver): out of a wall portal onto the floor or ledge in front of it, or under the roof, not in it (movement.ts)
+      if (!p.seamless && Math.abs(other.normal.y) < 0.5) state.feet.y = clearAtExit(state.feet, state.height, other.pos, other.normal, HALF.y * extent(other), room.current.boxes);
       state.grounded = false;
       if (p.seamless) {
         // Port: out through the top door, in through the bottom one (or, while its slab stands open, back out through the
@@ -1152,7 +1217,7 @@ function Scene() {
 
     // Port (body): the head bob and the breathing, driven by the stride the footsteps keep (ours/bodyFeel.ts).
     const speedXZ = Math.hypot(state.vel.x, state.vel.z);
-    const feelIn = { dt, speed: speedXZ, walk: introWalk.gait || WALK, grounded: state.grounded, run: state.sprint, phase: state.stride / state.strideLen, running: state.sprint > 0.5 && state.grounded && speedXZ > WALK * 1.1 };
+    const feelIn = { dt, speed: speedXZ, walk: WALK, grounded: state.grounded, run: state.sprint, phase: state.stride / state.strideLen, running: state.sprint > 0.5 && state.grounded && speedXZ > WALK * 1.1 };
     const bob = feelFrame(feel, feelIn);
     breathFrame(feel, feelIn, breathSound);
     tmp.euler.set(Math.max(-1.55, Math.min(1.55, state.pitch + handsCtl.pitchOffset + bob.pitch)), state.yaw, bob.roll);
@@ -1272,8 +1337,11 @@ function Scene() {
           for every warm-up (theirs, and the views through the portals). Arriving late, their shaders for the portal views
           were built the first time a pair linked (eleven pipelines, a second-long freeze). */}
       <Rooms name={current.name} extra={EXTRA} />
-      {current === CISTERN_ROOM && <CisternEars />}
-      {current === CISTERN_ROOM && <SlabForTheEyeOnly />}
+      {/* (The studio: the level's own sounds, from its file (Studio M5); the slab and the door copies for a level with the door loop.) */}
+      {current === CISTERN_ROOM && <LevelEars />}
+      {current === CISTERN_ROOM && levelHas().loop && <SlabForTheEyeOnly />}
+      {/* Port (owner: "Do C"): the room beyond the door loop's doorways, drawn into the frame itself (ours/doorCopies.ts). */}
+      {current === CISTERN_ROOM && levelHas().loop && <DoorCopies />}
       {current === STAIRHALL_ROOM && <StairEars />}
       <Hands />
       <Swarm />
@@ -1321,28 +1389,22 @@ function SlabForTheEyeOnly() {
   return null;
 }
 
-function CisternEars() {
+// Studio M5: the level's placed sounds (its file's `sounds`: the cistern's drops from the roof and its bed of wind and
+// birds, its long dark echo; ours/levelSound.ts), from the first touch of a key or the mouse, heard from the camera.
+function LevelEars() {
   useEffect(() => {
-    // the room's stereo bed (wind through the doorway, birds far outside; no water), quiet, under the placed sounds
-    const bed = Object.assign(new Audio(CISTERN_AMBIENCE), { loop: true, volume: 0.4 });
-    const unmix = mixElement(bed, "cisternBed", 0.4); // the dev mixer
-    reverbRoom("cistern"); // Port (polish): the cistern's own longer, darker echo
-    const start = () => {
-      cisternSound(true);
-      bed.play().catch(() => undefined);
-    };
+    levelEcho(); // Port (polish): the cistern's own longer, darker echo (the zone you start in, or the style's)
+    const start = () => levelSound(true);
     window.addEventListener("pointerdown", start, { once: true });
     window.addEventListener("keydown", start, { once: true });
     return () => {
       window.removeEventListener("pointerdown", start);
       window.removeEventListener("keydown", start);
-      cisternSound(false);
+      levelSound(false);
       reverbRoom("hall");
-      unmix();
-      bed.pause();
     };
   }, []);
-  useFrame(({ camera }) => cisternListener(camera));
+  useFrame(({ camera }) => levelListener(camera));
   return null;
 }
 
@@ -1438,7 +1500,7 @@ const day: DayDefinition = {
       ]
     }
   ],
-  Scene
+  Scene: SceneSlot
 };
 
 export default day;

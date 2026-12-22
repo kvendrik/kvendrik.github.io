@@ -8,6 +8,8 @@ import { CISTERN, CISTERN_ROOM } from "./world";
 import { asCisternStone, envProps } from "./envprops";
 import { liveProps } from "../ours/levelLive";
 import type { Placing } from "../ours/propsFromCode";
+import { asset } from "../shared/assets"; // Port: files by id from the asset catalogue (ASSETS.md)
+import { drawnAsProp, modelOfProp, propUrl } from "../shared/modelImport"; // Port (Studio M3): a prop by its model's id too
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- TSL's node types do not model every operator. */
 
@@ -64,16 +66,19 @@ const C = CISTERN;
 const W = C.walk;
 // The props are the level's prop pieces (levels M7: kit "prop" in levels/cistern.level.json, the page's copy while it
 // edits; levelLive.ts), placed in the file's order. Their list as the code had it, frozen: src/ours/propsFromCode.ts.
-const props = () => liveProps().map((p) => p.params as unknown as Placing);
+// (Studio M3: not a prop of kind "hands", the knife where it lies: the hands draw it, levelClips.ts)
+const props = () => liveProps().filter(drawnAsProp).map((p) => p.params as unknown as Placing);
 
 // Loads the props and returns them placed, in one group (each prop's meshes casting and taking the sun's shadow).
-export async function cisternProps() {
+// (The studio: `dressing`, the cistern's own scanned debris and plants, envProps: for the cistern's hall alone; a new
+// level in its style has its props and no more.)
+export async function cisternProps(dressing = true) {
   const files = new Map<string, THREE.Group>();
   const PROPS = props();
   await Promise.all(
     [...new Set(PROPS.map((p) => p.file))].map(async (name) => {
       try {
-        const g = await loadGltfJson(`${ROOT}/${name}.gltf.json`); // Port: no data: fetches (ours/gltfLoad.ts)
+        const g = await loadGltfJson(propUrl(name)); // Port: no data: fetches (ours/gltfLoad.ts); M3: "model:<id>" or a stem in assets/cistern
         files.set(name, g.scene);
       } catch (e) {
         console.warn(`Cistern: ${name} not loaded`, e);
@@ -99,6 +104,10 @@ export async function cisternProps() {
       const g = m.geometry.clone().applyMatrix4(m.matrixWorld);
       object = new THREE.Mesh(g, m.material);
     } else object = source.clone(true);
+    // Port (Studio M3): turned to rest by its import record's `rot` (the Models page's), if it has one (the cistern's own
+    // props have none, so they are placed exactly as before)
+    const rot = modelOfProp(p.file)?.import?.rot;
+    if (rot && rot.some((v) => v)) object.quaternion.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(rot[0], rot[1], rot[2])));
     // Into a holder: centred over its base, set to size, turned, then put in place.
     const inner = new THREE.Group();
     inner.add(object);
@@ -131,12 +140,12 @@ export async function cisternProps() {
       }
       if (p.aged) m.material = aged(m, p.aged.seed, p.aged.broken ?? 0, p.at[1]);
       // Port (env: the scan is pink granite, and read pink and purple on the floor): drawn in the cistern's limestone.
-      if (p.file === "fallen_stone") m.material = asCisternStone(m.material as THREE.MeshStandardMaterial, p.wet ?? 0, true);
+      if (p.file === "fallen_stone" || p.file === "model:fallen-stone") m.material = asCisternStone(m.material as THREE.MeshStandardMaterial, p.wet ?? 0, true);
     });
   }
   // Scanned plants, moss, rubble, chips and twigs, placed by light and damp (env ideas 2, 5, 12, 19, 22).
   try {
-    group.add(await envProps());
+    if (dressing) group.add(await envProps());
   } catch (e) {
     console.warn("envProps not loaded", e);
   }
@@ -199,7 +208,7 @@ function aged(mesh: THREE.Mesh, seed: number, broken: number, floor: number) {
 
 // ---- Fire and daylight ----------------------------------------------------------------------------------------------
 
-// (No fountains now. Kept, empty, for the room's sound (ours/cisternSound.ts), which places a pour at each.)
+// (No fountains now. Kept, empty: the room's sound is its level file's now (ours/levelSound.ts).)
 export const spoutArcs: { points: THREE.Vector3[]; lands: THREE.Vector3 }[] = [];
 
 type Doorway = (typeof CISTERN)["exit"];
@@ -592,7 +601,7 @@ export function stepEntryDust(dt: number, camera: THREE.Camera) {
 // The room's sound: a quiet 48 s loop (wind moaning through the doorway, leaves and a bird outside), from CC0 recordings
 // on Freesound (CREDITS-cistern.txt). Port (body, 3 Dec): no water in it any more: the drips are placed
 // (ours/cisternSound.ts) and the lion heads' pouring, with no source left in the room, is gone.
-export const CISTERN_AMBIENCE = `${ROOT}/cistern_ambience.mp3`;
+export const CISTERN_AMBIENCE = asset("sound:cistern-ambience"); // assets/cistern/cistern_ambience.mp3
 
 // (The brazier is gone; its flicker kept for anything still asking.)
 export const flicker = (t: number) => 0.78 + 0.14 * Math.sin(t * 2.1) + 0.06 * Math.sin(t * 7.3 + 1.3) + 0.04 * Math.sin(t * 13.1 + 0.4);

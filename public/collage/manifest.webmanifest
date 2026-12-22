@@ -1,0 +1,16 @@
+{
+  "name": "Collage",
+  "short_name": "Collage",
+  "description": "Drop in your photos and get an editorial collage that lays itself out.",
+  "start_url": "/collage/",
+  "scope": "/collage/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0F0E0D",
+  "theme_color": "#0F0E0D",
+  "icons": [
+    { "src": "/collage/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/collage/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/collage/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

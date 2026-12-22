@@ -3,11 +3,19 @@
 import { sound } from "../shared/engine/sound";
 import { play, tone, hiss } from "../29-portal/sound";
 import type { MixGroup } from "./mix";
+import { asset } from "../shared/assets";
+import { WHAT_IS_TABLE } from "./whatIs.data";
+// Studio M5: the voice lines' table and queue (voice.data.ts, voiceQueue.ts): a level trigger's `say` goes through sayLine
+import { assetFiles } from "../shared/assets";
+import { voiceLines } from "./voice.data";
+import { onTable } from "../shared/data/table";
+import { VoiceQueue, type SayOpts } from "./voiceQueue";
 
+// The voice lines' files come from the asset catalogue (src/shared/assets.ts, assets/registry.json: id voice:<name>).
 export const VOICE = {
-  weird: "sounds/voice-weird.mp3", // "Huh. … That's weird." when the doorway behind him is gone (ours/doorLoop.ts)
-  discover: "sounds/voice-discover.mp3", // "Ugh… ugh… what was that?" (7.0 s)
-  marvel: "sounds/voice-marvel.mp3", // "Oh… oh." after the first portal lands (2.35 s)
+  weird: asset("voice:weird"), // "Huh. … That's weird." when the doorway behind him is gone (ours/doorLoop.ts)
+  discover: asset("voice:discover"), // "Ugh… ugh… what was that?" (7.0 s)
+  marvel: asset("voice:marvel"), // "Oh… oh." after the first portal lands (2.35 s)
 };
 
 // "What is this?" — two ways of finding the power quietly, for the workshop (hands.js whatA / whatB). The lure's embers
@@ -16,31 +24,46 @@ export const VOICE = {
 //   B, the pull: "[exhales] [whispers] What is this?" (exhale 0-0.64 s, "What" 1.12 s, "this" 1.6 s): the embers rush in
 //   and sting, he holds his breath, lets go, then asks.
 const W = (f: string) => `sounds/discover/${f}.mp3`;
-export const WHAT_IS = {
+// The files, item for item with the numbers in data/clips/whatIs.json (whatIs.data.ts; DATA.md): each line's time, level,
+// reverb and how long it ducks the rest, then each sound's time, level, reverb and fades. WHAT_IS joins the two each
+// time it is read, so the studio's overrides and an edited file play at once.
+const WHAT_IS_FILES = {
   A: {
-    voice: "sounds/voice-whatis-a.mp3", at: 8.26, gain: 0.95, wet: 0.06, end: 12.8,
+    voice: "sounds/voice-whatis-a.mp3",
     sfx: [
-      { url: W("glow_fireflies_875330"), at: 0.4, gain: 0.1, wet: 0.4, rampIn: 1.6, rampOut: 3.5 }, // the embers drifting in
-      { url: W("glow_orb_hum_670641"), at: 3.0, gain: 0.09, wet: 0.3, rampIn: 2.2, rampOut: 3.5 }, // warm on the skin
-      { url: W("pulse_heartbeat_21409"), at: 4.3, gain: 0.3, wet: 0.05, rampOut: 1.5 }, // the glow's pulse, faint
-      { url: W("turn_cloth_19291"), at: 6.5, gain: 0.15, wet: 0.08 }, // turning the hands over…
-      { url: W("turn_cloth_19291"), at: 8.3, gain: 0.1, wet: 0.08 }, // …and back
-      { url: W("fade_power_down_169994"), at: 11.2, gain: 0.16, wet: 0.2, rampOut: 1.2 }, // sinking in
+      W("glow_fireflies_875330"), // the embers drifting in
+      W("glow_orb_hum_670641"), // warm on the skin
+      W("pulse_heartbeat_21409"), // the glow's pulse, faint
+      W("turn_cloth_19291"), // turning the hands over…
+      W("turn_cloth_19291"), // …and back
+      W("fade_power_down_169994"), // sinking in
     ],
   },
   B: {
-    voice: "sounds/voice-whatis-b.mp3", at: 6.63, gain: 0.95, wet: 0.05, end: 12.0,
+    voice: "sounds/voice-whatis-b.mp3",
     sfx: [
-      { url: W("glow_fireflies_875330"), at: 0.3, gain: 0.08, wet: 0.4, rampIn: 0.9, rampOut: 1.6 }, // embers hanging in the air
-      { url: W("tremor_crackle_238597"), at: 1.2, gain: 0.3, wet: 0.2, rampIn: 1.5, rampOut: 0.5 }, // drawn in, crackling
-      { url: W("pulse_heartbeat_21409"), at: 1.5, gain: 0.6, wet: 0.05 }, // his pulse under it
-      { url: W("burst_mirror_blast_814051"), at: 2.15, gain: 0.42, wet: 0.35, rampOut: 1.6 }, // the rush, peaking as they sink in
-      { url: W("clench_knuckles_449608"), at: 2.75, gain: 0.4, wet: 0.12 }, // fists: the knuckles give
-      { url: W("glow_orb_hum_670641"), at: 3.6, gain: 0.12, wet: 0.3, rampIn: 0.6, rampOut: 3.0 }, // alive in his hands
-      { url: W("turn_cloth_19291"), at: 6.1, gain: 0.15, wet: 0.08 },
-      { url: W("turn_cloth_19291"), at: 6.85, gain: 0.1, wet: 0.08 },
-      { url: W("fade_power_down_169994"), at: 10.3, gain: 0.2, wet: 0.2, rampOut: 1.2 },
+      W("glow_fireflies_875330"), // embers hanging in the air
+      W("tremor_crackle_238597"), // drawn in, crackling
+      W("pulse_heartbeat_21409"), // his pulse under it
+      W("burst_mirror_blast_814051"), // the rush, peaking as they sink in
+      W("clench_knuckles_449608"), // fists: the knuckles give
+      W("glow_orb_hum_670641"), // alive in his hands
+      W("turn_cloth_19291"),
+      W("turn_cloth_19291"),
+      W("fade_power_down_169994"),
     ],
+  },
+};
+const whatIs = (k: "A" | "B") => {
+  const { sfx, ...line } = WHAT_IS_TABLE.live[k];
+  return { voice: WHAT_IS_FILES[k].voice, ...line, sfx: sfx.map((s, i) => ({ url: WHAT_IS_FILES[k].sfx[i], ...s })) };
+};
+export const WHAT_IS = {
+  get A() {
+    return whatIs("A");
+  },
+  get B() {
+    return whatIs("B");
   },
 };
 export function whatIsSound(which: "A" | "B") {
@@ -82,7 +105,7 @@ export const DISCOVER = {
 
 // The sound design under it: CC0 recordings from Freesound (sounds/discover/, credits in CREDITS-discover.txt), each
 // placed so its own peak lands on its beat, and a few synthesized layers tying it to the score.
-const D = (f: string) => `sounds/discover/${f}.mp3`;
+const D = (f: string) => asset("sound:discover", f); // sounds/discover/<f>.mp3, from the asset catalogue
 export const DISCOVER_SFX = [
   { url: D("clench_grip_704921"), at: 2.1, gain: 0.42, wet: 0.15 }, // spasm into fists: its peak (0.3) on 2.4
   { url: D("pulse_heartbeat_21409"), at: 3.35, gain: 0.7, wet: 0.05 }, // heartbeat under the tension, done by the burst
@@ -134,6 +157,7 @@ export function stopMoments() {
   }
   live.clear();
   duck.set(1, 0);
+  voiceQueue.clear(); // (Studio M5: and nothing is sounding or waiting)
 }
 
 // The host ducks its music with this: down to `level` of itself, held for `seconds`, then back.
@@ -179,7 +203,9 @@ export function warmVoices() {
 // Port (body): `presence` (dB) lets a line sit over a low sound (the portal's hum) without that sound stepping back: the
 // voice's low end, where the hum lives, thinned (high-pass 150 Hz), and its presence, where the hum is all but silent
 // (the hum is low-passed at 2.5 kHz), lifted by that much (a wide peak at 3 kHz).
-export function voiceLine(url: string, onStart: () => void, { wet = 0.16, gain = 1, pan = 0, duckFor = 0, presence = 0 } = {}) {
+// Studio M5: `queued` (sayLine's own call): the queue already counts it as sounding; any other line is `heard` by the
+// queue as it starts, so a trigger's line waits for it.
+export function voiceLine(url: string, onStart: () => void, { wet = 0.16, gain = 1, pan = 0, duckFor = 0, presence = 0, queued = false, started: told }: { wet?: number; gain?: number; pan?: number; duckFor?: number; presence?: number; queued?: boolean; started?: (stop: () => void) => void } = {}) {
   let started = false;
   const go = () => {
     if (started) return;
@@ -212,6 +238,13 @@ export function voiceLine(url: string, onStart: () => void, { wet = 0.16, gain =
           } else src.connect(g).connect(x.out);
           src.start(x.at);
           if (duckFor) duck.set(0.4, duckFor);
+          const stop = () => {
+            try {
+              src.stop();
+            } catch {}
+          };
+          if (!queued) heardVoice(url, buffer.duration, stop);
+          told?.(stop);
           go();
         },
         pan,
@@ -225,7 +258,7 @@ export function voiceLine(url: string, onStart: () => void, { wet = 0.16, gain =
     go();
     // Port (sound): audio was not running as the line came due (the browser still holding it, the tab just back): it is
     // said once audio runs, if that is within 3 s, rather than never.
-    sound.whenRunning(() => voiceLine(url, () => undefined, { wet, gain, pan, duckFor, presence }), 3000);
+    sound.whenRunning(() => voiceLine(url, () => undefined, { wet, gain, pan, duckFor, presence, queued, started: told }), 3000);
   }
 }
 
@@ -261,6 +294,8 @@ export function voiceSlices(url: string, slices: { at: number; from: number; to:
             src.start(t, s.from, len);
             if (i === 0) {
               if (duckFor) duck.set(0.4, duckFor);
+              // (Studio M5: the whole paced line counts as sounding, to its last slice's end)
+              heardVoice(url, Math.max(...slices.map((q) => 0.004 + q.at + Math.min(q.to, buffer.duration) - q.from)), () => undefined);
               go();
             }
           },
@@ -389,7 +424,7 @@ export function marvelSound(level = 1) {
 // ---- The found knife (hands.js knifePickup / knifeInspect). CC0 recordings from Freesound (sounds/knife/, credits in
 // CREDITS-knife.txt), cut, filtered and levelled offline (each cut's loudest 100 ms at -22 dBFS RMS), each placed so its
 // own peak lands on its animation beat. Low and close: under the voice and the portal sounds, about a footstep's level.
-const K = (f: string) => `sounds/knife/${f}.mp3`;
+const K = (f: string) => asset("sound:knife", f); // sounds/knife/<f>.mp3, from the asset catalogue
 type Sfx = { url: string; at: number; gain: number; wet?: number; pan?: number; rampIn?: number; rampOut?: number };
 export const KNIFE_SFX: { pickup: Sfx[]; inspect: Sfx[]; stow: Sfx[]; carry: Sfx[] } = {
   // (knife worker, the ceremonial knife) re-timed to the new beats (hands.js PICKUP_BEATS, INSPECT_BEATS, STOW_BEATS); the
@@ -452,4 +487,56 @@ export function knifeStepSound(side: number) {
   if (Math.random() > 0.14) return;
   const s = KNIFE_SFX.carry[Math.floor(Math.random() * KNIFE_SFX.carry.length)];
   sampleAt(s.url, s.at, { ...s, gain: s.gain * (0.7 + Math.random() * 0.6), pan: 0.15 + side * 0.03, group: "knife" });
+}
+
+// ---- Studio M5: the voice lines' table and queue (LEVELS.md "Voice lines")
+// A line's file, or none: a file id the asset catalogue doesn't have (an edit on the Levels page, a table sent) skips the
+// line with a warning, once, instead of throwing in the frame loop (tools/checks/45-level-sound.mjs refuses it in a release).
+const warned = new Set<string>();
+export function voiceUrl(id: string, file: string): string | undefined {
+  try {
+    return assetFiles(file)[0];
+  } catch {
+    if (!warned.has(file)) {
+      warned.add(file);
+      console.warn(`voice line "${id}": no asset "${file}"; the line is skipped`);
+    }
+    return undefined;
+  }
+}
+// A line by its id in the voice table (data/voice.json): said now, after the sounding one, or not, by its queue rules;
+// `over` is a trigger's own level, echo and duck (else the line's). The queue's clock is the page's.
+export const voiceQueue = new VoiceQueue(
+  { now: () => performance.now() / 1000, after: (sec, f) => setTimeout(f, sec * 1000) },
+  voiceLines,
+  (_id, line, o) => {
+    const h: { stop?: () => void } = {};
+    const url = voiceUrl(_id, line.file);
+    if (url) voiceLine(url, () => undefined, { gain: o.gain, wet: o.wet, duckFor: o.duckFor, queued: true, started: (stop) => (h.stop = stop) });
+    return h;
+  }
+);
+export const sayLine = (id: string, over: SayOpts = {}) => voiceQueue.say(id, over);
+// A trigger's `say` (levelStory.ts playAction): its own level, echo and duck where it gives them, else the line's.
+export function sayAction(a: { say?: string; gain?: number; wet?: number; duckFor?: number }) {
+  if (!a.say) return "unknown";
+  const o: SayOpts = {};
+  if (a.gain !== undefined) o.gain = a.gain;
+  if (a.wet !== undefined) o.wet = a.wet;
+  if (a.duckFor !== undefined) o.duckFor = a.duckFor;
+  return sayLine(a.say, o);
+}
+// A line said by the game's own code (voiceLine, voiceSlices): the queue hears it (and its caption shows).
+// (made again when the voice table changes: an edit on the Levels page, or one sent live from it)
+let byFile: Map<string, string> | null = null;
+onTable("voice", () => void (byFile = null));
+function heardVoice(url: string, duration: number, stop: () => void) {
+  if (!byFile) {
+    byFile = new Map();
+    for (const [id, l] of Object.entries(voiceLines())) {
+      const u = voiceUrl(id, l.file);
+      if (u) byFile.set(u, id);
+    }
+  }
+  voiceQueue.heard(byFile.get(url) ?? url, duration, stop);
 }

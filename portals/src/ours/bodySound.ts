@@ -11,8 +11,8 @@ import { sound } from "../shared/engine/sound";
 import { play, type Ctx } from "../29-portal/sound";
 import { feelSettings, type BreathEvent } from "./bodyFeel";
 import { momentsBusy } from "./moments";
+import { asset } from "../shared/assets";
 
-const DIR = "sounds/breath/";
 const FILES: Record<string, number> = { "soft-in": 5, "soft-out": 5, "heavy-in": 5, "heavy-out": 5, "deep-in": 3, "deep-out": 3, grunt: 4, cloth: 8, knee: 3 };
 const bufs: Record<string, AudioBuffer[]> = {};
 const last: Record<string, AudioBuffer | undefined> = {};
@@ -23,7 +23,7 @@ function load(c: BaseAudioContext) {
   for (const [name, n] of Object.entries(FILES)) {
     bufs[name] = [];
     for (let i = 1; i <= n; i++)
-      fetch(`${DIR}${name}-${String(i).padStart(2, "0")}.mp3`)
+      fetch(asset("sound:breath", `${name}-${String(i).padStart(2, "0")}`))
         .then((r) => (r.ok ? r.arrayBuffer() : null))
         .then((d) => (d ? c.decodeAudioData(d) : null))
         .then((b) => void (b && bufs[name].push(b)))

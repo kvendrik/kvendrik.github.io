@@ -1,0 +1,54 @@
+{
+  "format": "portals-data",
+  "table": "whatIs",
+  "version": 1,
+  "rev": "c59ed1e3",
+  "note": "“What is this?” A and B (moments.ts WHAT_IS; the files are there): the line's time and level, then each sound's time from the start, level, reverb and fades, in seconds.",
+  "data": {
+    "A": {
+      "at": 8.26,
+      "gain": 0.95,
+      "wet": 0.06,
+      "end": 12.8,
+      "sfx": [
+        { "at": 0.4, "gain": 0.1, "wet": 0.4, "rampIn": 1.6, "rampOut": 3.5 },
+        { "at": 3, "gain": 0.09, "wet": 0.3, "rampIn": 2.2, "rampOut": 3.5 },
+        { "at": 4.3, "gain": 0.3, "wet": 0.05, "rampOut": 1.5 },
+        { "at": 6.5, "gain": 0.15, "wet": 0.08 },
+        { "at": 8.3, "gain": 0.1, "wet": 0.08 },
+        { "at": 11.2, "gain": 0.16, "wet": 0.2, "rampOut": 1.2 }
+      ]
+    },
+    "B": {
+      "at": 6.63,
+      "gain": 0.95,
+      "wet": 0.05,
+      "end": 12,
+      "sfx": [
+        { "at": 0.3, "gain": 0.08, "wet": 0.4, "rampIn": 0.9, "rampOut": 1.6 },
+        { "at": 1.2, "gain": 0.3, "wet": 0.2, "rampIn": 1.5, "rampOut": 0.5 },
+        { "at": 1.5, "gain": 0.6, "wet": 0.05 },
+        { "at": 2.15, "gain": 0.42, "wet": 0.35, "rampOut": 1.6 },
+        { "at": 2.75, "gain": 0.4, "wet": 0.12 },
+        { "at": 3.6, "gain": 0.12, "wet": 0.3, "rampIn": 0.6, "rampOut": 3 },
+        { "at": 6.1, "gain": 0.15, "wet": 0.08 },
+        { "at": 6.85, "gain": 0.1, "wet": 0.08 },
+        { "at": 10.3, "gain": 0.2, "wet": 0.2, "rampOut": 1.2 }
+      ]
+    }
+  },
+  "notes": {
+    "A.sfx.0": "the embers drifting in",
+    "A.sfx.1": "warm on the skin",
+    "A.sfx.2": "the glow's pulse, faint",
+    "A.sfx.3": "turning the hands over…",
+    "A.sfx.4": "…and back",
+    "A.sfx.5": "sinking in",
+    "B.sfx.0": "embers hanging in the air",
+    "B.sfx.1": "drawn in, crackling",
+    "B.sfx.2": "his pulse under it",
+    "B.sfx.3": "the rush, peaking as they sink in",
+    "B.sfx.4": "fists: the knuckles give",
+    "B.sfx.5": "alive in his hands"
+  }
+}

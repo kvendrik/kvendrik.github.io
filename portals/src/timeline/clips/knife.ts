@@ -11,16 +11,26 @@ import { decodeAll, KNIFE_SFX, sampleAt } from "../../ours/moments";
 import { touchActions } from "../../29-portal/touch";
 import { FPS, type Clip, type Curve, type LayerDef, type Mark, type Runner, type Span } from "../clip";
 import { held } from "./common";
+import { boundPlace } from "../engine";
+import { knifeEvents, type KnifePart } from "../../ours/clipBind";
 
 const W = window as unknown as Record<string, any>;
 const H = () => handsCtl.hands as any;
 const ACTIONS = (): Record<string, any> => H()?._tune?.ACTIONS ?? {};
 
 // Where the knife lies (the workshop's view): on clear paving in the hall, he stands 0.8 m back from it at eye height,
-// looking down past it.
+// looking down past it. (Studio M4: opened in a level at a piece, `?level=<id>&bind=<prop>`, it lies where that prop is,
+// turned as it is, and he stands to it as here, turned with it.)
 const KNIFE_AT = { x: 2.0, y: 0, z: -3.3 };
 const KNIFE_YAW = -0.25;
 const STAND = { x: KNIFE_AT.x + 0.05, z: KNIFE_AT.z + 0.8, yaw: 0, pitch: -Math.atan2(1.62, 1.9) };
+function lies() {
+  const b = boundPlace("pickup");
+  if (!b) return { at: KNIFE_AT, yaw: KNIFE_YAW, stand: STAND, bound: false };
+  const at = { x: b.at[0], y: b.at[1], z: b.at[2] }, yaw = b.yaw ?? 0, a = yaw - KNIFE_YAW;
+  const dx = STAND.x - KNIFE_AT.x, dz = STAND.z - KNIFE_AT.z;
+  return { at, yaw, stand: { x: at.x + dx * Math.cos(a) + dz * Math.sin(a), z: at.z - dx * Math.sin(a) + dz * Math.cos(a), yaw: a, pitch: STAND.pitch }, bound: true };
+}
 
 type Name = "knifePickup" | "knifeInspect" | "knifeStow";
 const SFX: Record<Name, typeof KNIFE_SFX.pickup> = { knifePickup: KNIFE_SFX.pickup, knifeInspect: KNIFE_SFX.inspect, knifeStow: KNIFE_SFX.stow };
@@ -120,7 +130,14 @@ function layersFor(action: string, rows: string[]): LayerDef[] {
       return r.tracks.filter((x) => a[x.key]).map((x) => ({ values: sampled(a[x.key], a.dur, seconds, x.i ?? 1), until: Math.round(a.dur * FPS) + 1, range: r.range, color: x.color ?? "rgba(215,163,217,0.9)", faint: x.faint }));
     }
   }));
-  return [...partLayers, sounds, ...cam];
+  // its events (Studio M4, ours/clipBind.ts): what a level's trigger can wait on, `after: "clip:<clip>:<event>"`
+  const events: LayerDef = {
+    kind: "ticks", id: "events", name: "Events", color: "var(--tl-hint)", label: "Event",
+    note: `ours/clipBind.ts: the moments a level's trigger can wait on ("after": "clip:${action}:<event>"), read-only`,
+    from: () => knifeEvents(action, (H()?.knifeParts ?? []) as KnifePart[], ACTIONS()).map((x) => x.t),
+    labels: () => knifeEvents(action, (H()?.knifeParts ?? []) as KnifePart[], ACTIONS()).map((x) => `clip:${action}:${x.name} · ${x.label}`)
+  };
+  return [...partLayers, sounds, ...cam, events];
 }
 
 // ---- to the start: the knife where it lies (or in his hand), him standing over it, all of it settled
@@ -135,15 +152,17 @@ async function toStart(r: Runner, inHand: boolean) {
   h.setDebugPose?.(null);
   h.stop?.();
   handsCtl.knifeInput.knife = undefined;
+  const L = lies();
   h.knife.reset();
-  h.knife.place(new THREE.Vector3(KNIFE_AT.x, KNIFE_AT.y, KNIFE_AT.z), KNIFE_YAW);
+  h.knife.place(new THREE.Vector3(L.at.x, L.at.y, L.at.z), L.yaw);
   const s = W.__portalState?.state;
   if (s) {
-    s.feet.x = STAND.x;
-    s.feet.z = STAND.z;
+    s.feet.x = L.stand.x;
+    s.feet.z = L.stand.z;
+    if (L.bound) s.feet.y = L.at.y; // (on the floor the prop stands on)
     s.vel.set(0, 0, 0);
-    s.yaw = STAND.yaw;
-    s.pitch = STAND.pitch;
+    s.yaw = L.stand.yaw;
+    s.pitch = L.stand.pitch;
   }
   if (inHand) h.knife.take();
   await r.wait(2); // the camera's offsets back to nothing, the hands (and the carry) settled

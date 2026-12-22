@@ -1,0 +1,489 @@
+/* Collage. Night theme from the kvendrik.com brand system (/brand/llms.txt).
+   Two arrangements: a sidebar (desktop, tablets and phones held sideways) and a sheet (phones and
+   tablets held upright), where a tab bar at the bottom opens one pane at a time. */
+@font-face{font-family:"Instrument Serif";src:url("/bodega/fonts/InstrumentSerif-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Instrument Serif";src:url("/bodega/fonts/InstrumentSerif-Italic.woff2") format("woff2");font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:"Space Mono";src:url("/bodega/fonts/SpaceMono-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Space Mono";src:url("/bodega/fonts/SpaceMono-Bold.woff2") format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Allo";src:url("/bodega/fonts/AlloVariable.woff2") format("woff2");font-weight:100 900;font-display:swap}
+
+:root{
+  --paper:#0F0E0D; --card:#191816; --fill:#26241F; --band:#211F1C; --rule:#2E2B27; --down:#5E5950; --muted:#8F8A80; --ink-2:#CFCAC0; --ink:#F2EEE5;
+  --f-display:"Instrument Serif","Bodoni Moda",Didot,Georgia,serif;
+  --f-body:"Allo",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"Space Mono",ui-monospace,Menlo,monospace;
+  --ease:cubic-bezier(0.23,1,0.32,1); --ease-drawer:cubic-bezier(0.32,0.72,0,1);
+  --shadow:3px 3px 0 0 var(--ink); --shadow-lg:6px 6px 0 0 var(--ink);
+  --t-mono:11px; --t-sm:13px; --t-ui:15px; --t-lg:20px; --t-2xl:clamp(26px,3vw,30px);
+  --t-3xl:clamp(30px,4.6vw,42px); --t-display:clamp(44px,9vw,84px);
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:32px; --s-7:48px;
+  --sat:env(safe-area-inset-top); --sab:env(safe-area-inset-bottom); --sal:env(safe-area-inset-left); --sar:env(safe-area-inset-right);
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:var(--ink-2);overflow:hidden;overscroll-behavior:none}
+/* An app, not a page: no pinch zoom, no double-tap zoom, no rubber band. Lists that scroll say so themselves. */
+html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
+body{font:400 var(--t-ui)/1.5 var(--f-body);font-variation-settings:"ROND" 0;-webkit-font-smoothing:antialiased}
+.app,.drop,.sheet-back,.toast{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+button,a,input{touch-action:manipulation}
+:focus:not(:focus-visible){outline:none}
+[hidden]{display:none!important}
+
+/* ---------- the frame of the app (sidebar arrangement): no header, the collage gets the room ---------- */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
+.app{
+  position:fixed;inset:0;display:grid;background:var(--paper);transform-origin:50% 0;transition:transform .42s var(--ease-drawer);
+  grid-template-columns:minmax(0,1fr) 360px;
+  grid-template-rows:minmax(0,1fr);
+  grid-template-areas:"stage panel";
+  padding:var(--sat) var(--sar) 0 var(--sal);
+}
+
+.stage-wrap{grid-area:stage;position:relative;display:grid;place-items:center;padding:var(--s-6);min-height:0;padding-bottom:calc(var(--s-6) + var(--sab))}
+.stage{position:relative;background:#000;outline:1px solid var(--rule);transition:background-color .2s var(--ease);touch-action:none}
+.stage.morph{transition:background-color .2s var(--ease),width .45s var(--ease-drawer),height .45s var(--ease-drawer),margin .45s var(--ease-drawer)}
+.stage.is-empty{cursor:pointer}
+.progress{position:absolute;left:0;right:0;top:0;height:2px;background:var(--ink);transform-origin:left center;transform:scaleX(0);opacity:0;transition:transform .3s var(--ease),opacity .3s var(--ease)}
+.progress.on{opacity:1}
+
+.panel{--pp:var(--s-5);grid-area:panel;display:flex;flex-direction:column;gap:var(--s-5);min-width:0;min-height:0;overflow:auto;border-left:1px solid var(--rule);padding:0 var(--pp) calc(var(--pp) + var(--sab));transition:opacity .25s var(--ease)}
+.sheet-body{display:flex;flex-direction:column;gap:var(--s-6)}
+.pane{display:flex;flex-direction:column;gap:var(--s-5);min-width:0}
+.pane+.pane{padding-top:var(--s-6);border-top:1px solid var(--rule)}
+.pane[hidden]+.pane{padding-top:0;border-top:0} /* the first pane on show has no rule above it (Adjust is hidden until a photo is) */
+.app.is-empty{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage"}
+.app.is-empty .panel{display:none}
+
+/* ---------- the toolbar: the one place every control lives.
+   Undo and Redo on the left, never moving; the tools in the middle; the one thing to do next on
+   the right. Selecting a photo cross-fades the middle and the right to that photo's tools. ---------- */
+.toolbar{order:-1;position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:var(--s-1);min-height:64px;margin:0 calc(-1 * var(--pp));padding:var(--s-2) var(--s-4);background:var(--paper);border-bottom:1px solid var(--rule)}
+.toolbar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square;stroke-linejoin:miter}
+.toolbar .tool.icon{width:44px;flex-shrink:0}
+.toolbar>.tool,.tb-end{flex-shrink:0}
+.toolbar .tool:disabled{opacity:.28;cursor:default;transform:none}
+.tb-mid,.tb-end{display:grid}
+.tb-mid{flex:1;min-width:0;justify-items:center}
+.toolbar .tb-mid>*,.toolbar .tb-end>*{grid-area:1/1;transition:opacity .22s var(--ease),visibility .22s,transform .16s var(--ease),box-shadow .16s var(--ease)}
+.tb-set{display:flex;align-items:center;gap:var(--s-1)}
+.toolbar .tb-mid>.off,.toolbar .tb-end>.off{opacity:0;visibility:hidden;pointer-events:none;box-shadow:none}
+.tb-end{justify-items:end}
+.toolbar #adjustBtn[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+/* the photo's own pane: Filter and Light, then Fit */
+.adjust-foot{display:flex;margin:-4px 0 -8px}
+.adjust-foot .tool{gap:var(--s-2);padding:0 var(--s-2) 0 0;font-size:11px;letter-spacing:.1em}
+.adjust-foot .tool:disabled{opacity:.32;cursor:default;transform:none}
+.adjust-foot svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square;stroke-linejoin:miter}
+.toolbar .tabs{display:none}
+@media (hover:hover){.toolbar .tool:hover:not(:disabled){color:var(--ink);background:color-mix(in srgb,var(--ink) 8%,transparent)}}
+
+/* ---------- sheet arrangement: phones and tablets held upright ---------- */
+@media (max-width:899px) and (orientation:portrait){
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"stage" "panel"}
+  .stage-wrap{padding:var(--s-4) var(--s-3) var(--s-3)}
+  .panel{overflow:visible;border-left:0;border-top:1px solid var(--rule);gap:0;padding:0 var(--s-3) var(--sab)}
+  /* the pane area opens and closes by height, so the collage above shrinks and grows with it */
+  .sheet-body{display:block;height:0;overflow:hidden;margin:0 -6px 0 -4px;padding:0 calc(6px + var(--s-1)) 0 calc(4px + var(--s-1));transition:height .42s var(--ease-drawer)}
+  .pane{display:none;padding:14px 0 var(--s-4);gap:var(--s-4)}
+  /* the pane grows up from the toolbar, so the controls nearest the thumb come first and a row that comes and goes (Photos per row) is at the top: nothing jumps under the finger */
+  .pane[data-pane="layout"]{flex-direction:column-reverse}
+  .sheet-body.capped{overflow-y:auto;overscroll-behavior:contain;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 12px,#000 calc(100% - 12px),transparent);mask-image:linear-gradient(to bottom,transparent,#000 12px,#000 calc(100% - 12px),transparent)} /* soft edges say there's more */
+  .pair{flex-wrap:nowrap;justify-content:space-between;gap:var(--s-3)}
+  .pair .seg button{padding-left:9px;padding-right:calc(9px - .1em)}
+  .pane .rows{gap:var(--s-2);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -6px -6px 0;padding:0 6px 6px 0} /* one line however many rows, so the pane never changes height under the finger */
+  .pane .rows::-webkit-scrollbar{display:none}
+  .pane .rows.more-r{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}
+  .pane .rows.more-l{-webkit-mask-image:linear-gradient(to right,transparent,#000 28px);mask-image:linear-gradient(to right,transparent,#000 28px)}
+  .pane .rows.more-l.more-r{-webkit-mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
+  .step button{width:34px}
+  .pane+.pane{padding-top:var(--s-4);border-top:0}
+  /* the Style pane fits without scrolling, B&W sliders and all: shorter sliders (still past 44pt), tighter rows, and the Caption beside Paper */
+  .pane[data-pane="style"]{gap:var(--s-3);padding:10px 0 var(--s-3)}
+  .pane[data-pane="style"] .slider{height:52px}
+  .paper-cap{align-items:stretch}
+  .paper-cap .field{flex:none}
+  .paper-cap .caption-row{flex:1;min-width:0;height:auto;min-height:44px;padding:0 var(--s-3)}
+  .paper-cap .caption-row .slider-label{display:none}
+  .paper-cap .caption-val{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;font-size:min(25px,calc((100vw - 32px) * .055))} /* "Write something" fits beside Paper from 320px up */
+  .pane .paper-cap{flex-direction:row}
+  .pane #yoursField{order:-1} /* the Layout pane runs bottom-up: Your layouts comes in next to the toolbar, under the thumb */
+  .pane.on{display:flex}
+  .pane.on.enter{animation:pane-in .42s var(--ease-drawer) both}
+  .toolbar{order:0;position:static;min-height:0;height:60px;margin:0;padding:0;border:0;gap:0}
+  /* the two panes: a word each, the open one underlined; no frame */
+  .toolbar .tabs{display:flex;gap:0;height:44px;padding:0;border:0;background:none;box-shadow:none}
+  .toolbar .tabs button{display:flex;align-items:center;padding:0 9px;font-size:12px;letter-spacing:.12em;color:var(--muted)}
+  .toolbar .tabs button[aria-pressed="true"]{color:var(--ink)}
+  .toolbar .tabs .seg-thumb{top:auto;bottom:8px;height:2px;background:none}
+  .toolbar .tabs .seg-thumb::before{content:"";position:absolute;inset:0 9px;background:var(--ink)}
+  .tb-end .btn{min-height:40px;padding:8px 12px;position:relative}
+  .tb-end .btn::after{content:"";position:absolute;inset:-4px 0} /* a 44pt target round the 40pt button */
+  .label.opt{display:none}
+  /* carrying a photo to swap: the toolbar gets out of the way (a pan or pinch keeps it, like Photos) */
+  .app.lifting .panel{opacity:0;transition-delay:.12s}
+}
+/* the narrowest phones (320–374pt): the same toolbar, tighter */
+@media (max-width:374px) and (orientation:portrait){
+  .seg.looks button{padding-left:7px;padding-right:calc(7px - .1em)}
+  .slider{padding:0 var(--s-3)}
+  .slider[data-words] .slider-val{font-size:18px}
+  .slider[data-words] .slider-label{letter-spacing:.06em}
+  .toolbar .tabs button{padding:0 3px;font-size:11px;letter-spacing:.08em} /* the icons keep their 44pt */
+  .toolbar .tabs .seg-thumb::before{inset:0 3px}
+  .tb-end .btn{padding:8px 7px;font-size:11px;letter-spacing:.08em}
+}
+@keyframes pane-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* ---------- labels ---------- */
+.label{display:block;font:700 var(--t-mono)/16px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:var(--s-2)}
+.label .hint{font-weight:400;color:var(--down)}
+.field{min-width:0}
+.row{display:flex;align-items:center;gap:var(--s-3);flex-wrap:wrap}
+.pair{display:flex;gap:var(--s-4);flex-wrap:wrap}
+.label-row{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s-3);margin-bottom:var(--s-2)}
+.label-row .label{margin:0}
+.label-links{display:flex;gap:var(--s-4)}
+
+/* ---------- buttons ---------- */
+.btn{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;padding:10px 16px;min-height:40px;
+  font:700 12px/16px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;
+  background:var(--ink);color:var(--paper);border:2px solid var(--ink);box-shadow:var(--shadow);
+  transition:transform .16s var(--ease),box-shadow .16s var(--ease),opacity .2s var(--ease)}
+.btn.quiet{background:var(--paper);color:var(--ink)}
+.btn.icon{width:40px;padding:0;font:400 24px/1 var(--f-display);letter-spacing:0}
+.btn:disabled{opacity:.35;cursor:default;box-shadow:none}
+.btn:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+@media (hover:hover){.btn:hover:not(:disabled){transform:translate(-3px,-3px);box-shadow:var(--shadow-lg)}}
+.btn:active:not(:disabled){transform:translate(3px,3px);box-shadow:0 0 0 0 var(--ink);transition-duration:40ms}
+@media (pointer:coarse){.btn{min-height:44px}}
+
+.tool{all:unset;box-sizing:border-box;position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 var(--s-3);cursor:pointer;
+  font:700 12px/16px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink);transition:transform .16s var(--ease),opacity .2s var(--ease)}
+.tool:active{transform:scale(.94)}
+.tool:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.tool.icon{width:44px;padding:0;font:400 34px/1 var(--f-display);letter-spacing:0}
+.linkbtn{all:unset;position:relative;cursor:pointer;font:700 11px/16px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--down);padding:4px 2px}
+.linkbtn::after{content:"";position:absolute;inset:-14px -8px}
+.linkbtn:disabled{opacity:.3;cursor:default}
+.linkbtn:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+
+/* ---------- segmented control ---------- */
+.seg{--pad:3px;position:relative;isolation:isolate;display:inline-flex;padding:var(--pad);border:2px solid var(--ink);background:var(--paper);box-shadow:var(--shadow);max-width:100%}
+.seg button{all:unset;position:relative;z-index:1;cursor:pointer;padding:7px calc(12px - .1em) 7px 12px;font:700 11px/16px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;text-align:center;white-space:nowrap;color:var(--ink-2);transition:color .2s var(--ease),transform 160ms var(--ease)}
+.seg button::after{content:"";position:absolute;inset:-8px -2px}
+.seg button[aria-pressed="true"]{color:var(--paper)}
+@media (hover:hover){.seg button[aria-pressed="false"]:hover{color:var(--ink)}}
+.seg button:active{transform:scale(.95)}
+.seg button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.seg-thumb{position:absolute;z-index:0;top:var(--pad);bottom:var(--pad);left:0;width:0;background:var(--ink);pointer-events:none;transition:transform .38s var(--ease-drawer),width .38s var(--ease-drawer),opacity .2s var(--ease)}
+.seg-thumb.instant{transition:none}
+.seg-thumb.off{opacity:0}
+@media (pointer:coarse){.seg button{padding:12px calc(11px - .1em) 12px 11px}}
+
+/* ---------- slider (Control Center style; behaviour from /investing) ---------- */
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-4)}
+.slider{position:relative;display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);height:64px;padding:0 var(--s-4);overflow:hidden;
+  border:2px solid var(--ink);background:var(--paper);color:var(--ink);box-shadow:var(--shadow);cursor:ew-resize;touch-action:pan-y;
+  transition:transform .45s var(--ease-drawer),box-shadow .2s var(--ease)}
+.slider.pressed{transform:translate(2px,2px);box-shadow:1px 1px 0 0 var(--ink);transition-duration:80ms}
+.slider.dragging{transition:none;box-shadow:1px 1px 0 0 var(--ink)}
+.slider:focus-within{transform:translate(-3px,-3px);box-shadow:var(--shadow-lg)}
+.slider-fill{position:absolute;inset:0;background:var(--fill);clip-path:inset(0 100% 0 0);pointer-events:none}
+.slider.dragging .slider-fill{background:#302D27}
+.slider-grip{position:absolute;left:0;top:50%;width:3px;height:26px;margin:-13px 0 0 -9px;border-radius:2px;background:var(--ink);opacity:0;pointer-events:none;transition:opacity .16s var(--ease)}
+.slider.dragging .slider-grip{opacity:.8}
+.slider-label{position:relative;font:700 11px/16px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;pointer-events:none;white-space:nowrap}
+.slider-val{position:relative;display:flex;align-items:baseline;font-family:var(--f-display);font-size:var(--t-2xl);line-height:1;cursor:text}
+.slider-val .suf{font-size:var(--t-lg);color:var(--ink-2);margin-left:1px}
+.slider input{width:auto;field-sizing:content;min-width:1ch;margin:0;padding:6px 0;border:0;border-radius:0;outline:0;background:transparent;color:var(--ink);font:inherit;text-align:right;font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none;cursor:text}
+.slider:not(:focus-within) input{pointer-events:none}
+.slider input:focus{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:6px}
+@media (pointer:coarse){.slider-val{cursor:inherit}}
+
+/* ---------- rows editor ---------- */
+.rows{display:flex;gap:var(--s-3);flex-wrap:wrap;align-items:center}
+.step{display:inline-flex;align-items:center;border:2px solid var(--ink);background:var(--paper);box-shadow:var(--shadow);height:40px}
+.step button{all:unset;position:relative;cursor:pointer;width:30px;height:100%;display:grid;place-items:center;color:var(--ink);font:400 18px/1 var(--f-mono);transition:transform .16s var(--ease)}
+.step button::after{content:"";position:absolute;inset:-4px 0}
+.step button:active{transform:scale(.85)}
+.step button:disabled{opacity:.25;cursor:default}
+.step button:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
+.step output{min-width:18px;text-align:center;font:400 22px/1 var(--f-display);color:var(--ink)}
+@media (pointer:coarse){.step{height:44px}.step button{width:38px}}
+
+/* ---------- your layouts: one row, the same height whatever's in it ---------- */
+.yours{display:flex;align-items:center;gap:var(--s-3);min-height:44px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:-4px -8px -8px -4px;padding:4px 8px 8px 4px}
+.yours::-webkit-scrollbar{display:none}
+
+.yours-tile{all:unset;box-sizing:border-box;flex-shrink:0;position:relative;display:grid;place-items:center;height:44px;min-width:44px;padding:0 3px;cursor:pointer;
+  border:2px solid var(--ink);background:var(--paper);color:var(--down);box-shadow:var(--shadow);transition:transform .16s var(--ease),box-shadow .16s var(--ease),background-color .2s var(--ease),color .2s var(--ease)}
+.yours-tile svg{display:block;fill:currentColor}
+.yours-tile[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.yours-tile:active{transform:translate(3px,3px);box-shadow:0 0 0 0 var(--ink);transition-duration:40ms}
+.yours-tile:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+@media (hover:hover){.yours-tile:hover[aria-pressed="false"]{color:var(--muted)}}
+.yours-save{flex-shrink:0}
+
+/* ---------- the collage ---------- */
+.cell{position:absolute;overflow:hidden;background:#1d1c1a;cursor:grab;touch-action:none;
+  transition:left .42s var(--ease-drawer),top .42s var(--ease-drawer),width .42s var(--ease-drawer),height .42s var(--ease-drawer),opacity .2s var(--ease),transform .2s var(--ease)}
+.cell img,.cell .dev{position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;object-fit:cover;pointer-events:none;-webkit-user-drag:none;transition:transform .2s var(--ease)}
+.cell.new{animation:cell-in .5s var(--ease) both}
+.cell.gone{opacity:0;pointer-events:none}
+.cell.pressing img,.cell.pressing .dev{opacity:.82}
+.cell.holding{transform:scale(.965);transition:transform .35s var(--ease),opacity .2s var(--ease)} /* sinks while held, then lifts */
+.cell img,.cell .dev{transform-origin:50% 50%;will-change:transform}
+.cell.zooming img,.cell.zooming .dev{transition:opacity .25s var(--ease)!important}
+.cell.zooming{z-index:3}
+.cell:focus{outline:none}
+.cell:focus-visible{outline:3px solid var(--ink);outline-offset:-3px;z-index:2}
+.cell.fling img,.cell.fling .dev{transition:transform .75s cubic-bezier(.2,.6,.35,1),opacity .25s var(--ease)}
+.stage.live .cell{transition:opacity .2s var(--ease)}
+.stage.has-sel .cell.selected{cursor:move}
+.cell.lifted{opacity:.25}
+.stage.swapping .cell,.stage.swapping .cell img,.stage.swapping .cell .dev{transition:none!important}
+.cell.arrive{animation:arrive .3s var(--ease) both}
+@keyframes arrive{from{opacity:.25}to{opacity:1}}
+.cell.target::after,.cell.selected::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 2px var(--ink);pointer-events:none}
+.cell.target::after{box-shadow:inset 0 0 0 3px var(--ink);background:rgba(242,238,229,.14)}
+.stage.light .cell.target::after,.stage.light .cell.selected::after{box-shadow:inset 0 0 0 3px #141312}
+.stage.has-sel .cell:not(.selected) img,.stage.has-sel .cell:not(.selected) .dev{opacity:.55}
+.cell img,.cell .dev{transition:transform .38s var(--ease-drawer),opacity .25s var(--ease)}
+/* black and white (bw.mjs): the developed copy covers the img, which stays for gestures and Hold */
+.cell.dev-on img{visibility:hidden}
+.cell .grain{position:absolute;left:0;top:0;width:100%;height:100%;mix-blend-mode:overlay;pointer-events:none}
+.cell.grained{isolation:isolate}
+.cell.orig img{visibility:visible;filter:none!important}
+.cell.orig .dev,.cell.orig .grain{visibility:hidden}
+.cell.skeleton{cursor:pointer;background:var(--card);display:grid;place-items:center;transition:none}
+.cell.skeleton span{font:400 var(--t-mono)/1 var(--f-mono);letter-spacing:.1em;color:var(--down)}
+@keyframes cell-in{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+
+/* ---------- your own layout: a grabber on every line between photos (layout-edit.mjs).
+   On a phone they're there while the Layout pane is open and nothing is selected. They only show
+   where the lines are: the touches are read by the stage (44px across a line, even at a gutter of 0),
+   so a photo keeps its taps, holds and pinches right up to its edge. ---------- */
+.splits{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .22s var(--ease),visibility .22s}
+.splits.on{opacity:1;visibility:visible}
+.app.hands .splits{opacity:0;visibility:hidden}
+.split{position:absolute;display:grid;place-items:center;pointer-events:none;outline:0;transition:opacity .2s var(--ease)}
+.split.v{width:44px;margin-left:-22px}
+.split.h{height:44px;margin-top:-22px}
+/* the line itself shows while it's held, so it can be seen at a gutter of 0 */
+.split::before{content:"";position:absolute;background:var(--ink);opacity:0;transition:opacity .16s var(--ease)}
+.split.v::before{top:-14px;bottom:-14px;left:50%;width:2px;margin-left:-1px}
+.split.h::before{left:-14px;right:-14px;top:50%;height:2px;margin-top:-1px}
+.split.short i{display:none} /* no room for a grabber on a short line; it still drags */
+.split i{display:block;background:var(--ink);box-shadow:0 0 0 2px var(--paper);transition:transform .2s var(--ease),opacity .2s var(--ease)}
+.split.v i{width:4px;height:30px}
+.split.h i{width:30px;height:4px}
+.splits.on .split i{animation:grip-in .34s var(--ease)}
+.split.on::before{opacity:1}
+.split.on i{transform:scale(1.25)}
+.splits.drag .split:not(.on){opacity:0}
+.split:focus-visible i{outline:2px solid var(--ink);outline-offset:4px}
+@keyframes grip-in{from{transform:scale(.3)}}
+/* lined up with another line: a guide across the collage; at a half or a third: a tag */
+.split-guide{position:absolute;pointer-events:none;opacity:0;transition:opacity .12s var(--ease)}
+.split-guide.v{top:0;bottom:0;width:1px;margin-left:-.5px;background:linear-gradient(to bottom,var(--ink) 50%,transparent 0) 0 0/1px 6px repeat-y}
+.split-guide.h{left:0;right:0;height:1px;margin-top:-.5px;background:linear-gradient(to right,var(--ink) 50%,transparent 0) 0 0/6px 1px repeat-x}
+.split-guide.on{opacity:.85}
+.split-tag{position:absolute;left:0;top:0;pointer-events:none;padding:3px 6px;background:var(--ink);color:var(--paper);font:700 11px/14px var(--f-mono);letter-spacing:.06em;white-space:nowrap;
+  opacity:0;transform:translate(-50%,-52px) scale(.9);transition:opacity .14s var(--ease),transform .2s var(--ease)}
+.split-tag.on{opacity:1;transform:translate(-50%,-48px)}
+.split-tag.h{transform:translate(24px,-50%) scale(.9)}
+.split-tag.h.on{transform:translate(28px,-50%)}
+/* with a mouse the grabbers wait for the pointer: faint over the collage, full on the line under it */
+@media (hover:hover) and (pointer:fine){
+  .split i{opacity:0}
+  .stage:hover .split i{opacity:.6}
+  .stage:hover .split.hover i,.split.on i{opacity:1}
+  .split.hover::before{opacity:.45}
+}
+
+.noir .cell img,.ghost.noir img{filter:grayscale(1) contrast(1.25) brightness(.97)}
+
+.empty{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s-4);padding:var(--s-5);text-align:center;
+  background:linear-gradient(to bottom,rgba(15,14,13,.55),rgba(15,14,13,.82));pointer-events:none}
+.empty .btn,.empty .linkbtn{pointer-events:auto}
+.empty-title{margin:0;font:400 var(--t-3xl)/1.05 var(--f-display);color:var(--ink);text-wrap:balance}
+.empty-note{margin:0;font:400 var(--t-mono)/16px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-wrap:balance;max-width:28ch}
+.stage:not(.is-empty) .empty{display:none}
+
+/* ---------- the caption (caption.mjs): a handwritten line on the chin ----------
+   The canvas draws the writing; the input over it has invisible text, so the caret and selection are
+   the system's own. While writing, the stage area rises above the keyboard (.stage-wrap transform). */
+.chin{position:absolute;left:0;right:0;bottom:0;z-index:2;cursor:text;touch-action:manipulation;animation:chin-in .35s var(--ease) both}
+.chin .ink{position:absolute;left:0;top:0;width:100%;height:100%;display:block;pointer-events:none}
+.caption-in{position:absolute;z-index:3;box-sizing:content-box;margin:0;padding:0;border:0;border-radius:0;outline:0;background:transparent;
+  font-family:"Collage Hand",sans-serif;font-weight:400;font-kerning:normal;letter-spacing:0;text-align:center;white-space:pre;
+  color:transparent;-webkit-text-fill-color:transparent;-webkit-appearance:none;appearance:none;
+  -webkit-user-select:text;user-select:text;-webkit-touch-callout:default;pointer-events:none}
+.app.writing .caption-in{pointer-events:auto}
+.caption-in::selection{background:rgba(127,127,140,.32)}
+.cap-left{position:absolute;right:0;top:calc(100% + 3px);z-index:3;font:700 10px/10px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);pointer-events:none;white-space:nowrap}
+.cap-left.full{color:var(--ink)}
+.cap-left.side{top:auto;right:auto;left:calc(100% + 8px);bottom:0} /* no room under the collage (sideways): beside it */
+.cap-left.in{top:auto;right:6px;bottom:4px} /* nor beside it: in the chin's corner */
+.app.writing .split{opacity:0;pointer-events:none}
+.empty-hist{display:flex;gap:var(--s-5)}
+.empty-hist[hidden]{display:none}
+.cap-left.bump{animation:cap-bump .32s var(--ease)}
+@keyframes cap-bump{30%{transform:translateX(-3px)}65%{transform:translateX(3px)}}
+.stage-wrap{transition:transform .42s var(--ease-drawer)}
+@keyframes chin-in{from{opacity:0}to{opacity:1}}
+
+/* the Style pane's way in: the caption itself, in the hand it's written in */
+.caption-row{all:unset;box-sizing:border-box;position:relative;display:flex;align-items:center;justify-content:space-between;gap:var(--s-4);height:56px;padding:0 var(--s-4);
+  border:2px solid var(--ink);background:var(--paper);color:var(--ink);box-shadow:var(--shadow);cursor:text;transition:transform .16s var(--ease),box-shadow .16s var(--ease)}
+.caption-row:active{transform:translate(2px,2px);box-shadow:1px 1px 0 0 var(--ink);transition-duration:60ms}
+.caption-row:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.caption-val{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 25px/1.3 "Collage Hand",var(--f-display);color:var(--ink)}
+.caption-val.empty{color:var(--muted)}
+.paper-cap{flex-direction:column;align-items:stretch;min-width:0}
+.paper-cap .caption-row{min-width:0;max-width:100%} /* in the sidebar there's room: the caption gets its own line, label and all */
+
+/* ---------- the library (library.mjs): every collage on this device ----------
+   The way in is a back button in the stage's top-left corner (the toolbar has no room to spare at
+   320pt); the collage keeps clear of it (fitStage()). The library is a grid of covers, newest first,
+   like Photos' albums or Freeform's boards; a picture of the collage flies between the two. */
+.lib-btn{grid-area:stage;align-self:start;justify-self:start;z-index:3;width:44px;height:44px;padding:0;margin:0;gap:var(--s-1);
+  transition:opacity .25s var(--ease),visibility .25s,transform .16s var(--ease)}
+.lib-btn svg{width:24px;height:24px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square;stroke-linejoin:miter}
+.lib-word{display:none}
+.lib-btn.off,.app.lifting .lib-btn,.app.writing .lib-btn{opacity:0;visibility:hidden;pointer-events:none}
+@media (hover:hover){.lib-btn:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}}
+/* with a mouse and room to spare it says what it is */
+@media (min-width:900px) and (hover:hover){
+  .lib-btn{width:auto;margin:var(--s-3) 0 0 var(--s-3);padding:0 var(--s-3) 0 var(--s-1)}
+  .lib-word{display:inline}
+}
+
+.library{position:fixed;inset:0;z-index:40;overflow-y:auto;overscroll-behavior:contain;background:var(--paper);padding-bottom:calc(var(--s-7) + var(--sab));
+  opacity:0;transform-origin:50% 0;transition:opacity .3s var(--ease),transform .42s var(--ease-drawer);touch-action:pan-y;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.library.on{opacity:1}
+.lib-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:var(--s-4);
+  padding:calc(var(--sat) + var(--s-4)) calc(var(--sar) + var(--s-4)) var(--s-3) calc(var(--sal) + var(--s-4));
+  background:var(--paper);border-bottom:1px solid transparent;transition:border-color .2s var(--ease)}
+.library.scrolled .lib-head{border-bottom-color:var(--rule)}
+.lib-title{margin:0;font:400 var(--t-3xl)/1 var(--f-display);color:var(--ink)}
+.lib-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-6) var(--s-4);padding:var(--s-4) calc(var(--sar) + var(--s-4)) 0 calc(var(--sal) + var(--s-4))}
+@media (min-width:600px){.lib-grid{grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:var(--s-7) var(--s-5)}}
+@media (min-width:900px){
+  .lib-head{padding:calc(var(--sat) + var(--s-6)) var(--s-6) var(--s-4)}
+  .lib-grid{padding:var(--s-5) var(--s-6) 0;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+}
+.tile{all:unset;box-sizing:border-box;position:relative;display:flex;flex-direction:column;min-width:0;text-align:center;cursor:pointer;touch-action:pan-y} /* names centred under covers of any shape, like Files */
+.tile-art{position:relative;display:block;aspect-ratio:4/5;margin-bottom:var(--s-3);transition:transform .2s var(--ease)}
+/* the cover at its own shape, standing on the bottom of a 4:5 box, so names line up across a row */
+.tile-art img{position:absolute;left:0;right:0;bottom:0;display:block;margin:0 auto;width:100%;height:auto;outline:1px solid var(--rule);-webkit-user-drag:none;pointer-events:none;transition:outline-color .2s var(--ease)}
+.tile-art img.tall{width:auto;height:100%}
+.tile:active .tile-art,.tile.opening .tile-art{transform:scale(.97)}
+.tile.holding .tile-art{transform:scale(.94);transition:transform .5s var(--ease)} /* sinks while held, like a photo in the collage */
+.tile:focus-visible{outline:2px solid var(--ink);outline-offset:6px}
+@media (hover:hover){.tile:hover .tile-art img{outline-color:var(--muted)}}
+.tile-name{height:28px;font:400 var(--t-lg)/28px var(--f-display);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile-name.hand{font:400 24px/28px "Collage Hand",var(--f-display)} /* the caption, in the hand it's written in */
+.tile-meta{font:700 var(--t-mono)/16px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lib-empty{margin:var(--s-7) var(--s-4);font:400 var(--t-2xl)/1.2 var(--f-display);color:var(--muted);text-align:center}
+body.lib-up .app{visibility:hidden}
+.lib-fly{position:fixed;z-index:75;margin:0;transform-origin:0 0;pointer-events:none;outline:1px solid var(--rule);will-change:transform,opacity}
+
+/* ---------- drag ghost ---------- */
+.ghost{position:fixed;left:0;top:0;z-index:50;width:92px;height:92px;pointer-events:none;border:2px solid var(--ink);background:var(--card);overflow:hidden;
+  box-shadow:var(--shadow-lg);animation:ghost-in .2s var(--ease) both;will-change:transform}
+.ghost img{width:100%;height:100%;object-fit:cover;display:block}
+@keyframes ghost-in{from{opacity:0;scale:.7}to{opacity:1;scale:1}}
+
+/* ---------- file drop ---------- */
+.drop{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(15,14,13,.9);opacity:0;pointer-events:none;transition:opacity .2s var(--ease)}
+.drop p{margin:0;font:italic 400 var(--t-display)/1 var(--f-display);color:var(--ink);transform:translateY(14px);transition:transform .45s var(--ease-drawer)}
+.drop.on{opacity:1}
+.drop.on p{transform:none}
+.drop::before{content:"";position:absolute;inset:var(--s-5);border:2px dashed var(--down)}
+
+/* ---------- export sheet ---------- */
+.sheet-back{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(15,14,13,.7);opacity:0;transition:opacity .3s var(--ease)}
+.sheet-back.on{opacity:1}
+.sheet{width:min(560px,100%);max-height:100%;display:flex;flex-direction:column;gap:var(--s-4);padding:var(--s-5);
+  background:var(--card);border:1px solid var(--rule);transform:translateY(24px);transition:transform .42s var(--ease-drawer)}
+.sheet-back.on .sheet{transform:none}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:var(--s-4)}
+.sheet-title{margin:0;font:400 var(--t-3xl)/1 var(--f-display);color:var(--ink)}
+.sheet-img{display:grid;place-items:center;min-height:0;flex:1}
+.sheet-img img{display:block;max-width:100%;max-height:58dvh;outline:1px solid var(--rule);-webkit-touch-callout:none} /* a preview, not the file: saving goes through Save or share */
+.sheet-meta{font-variant-numeric:tabular-nums;margin:0;font:400 var(--t-mono)/16px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.sheet-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);flex-wrap:wrap}
+.sheet-bar{height:2px;margin-top:calc(-1 * var(--s-2));background:var(--rule);transition:opacity .3s var(--ease)}
+.sheet-bar span{display:block;height:100%;background:var(--ink);transform-origin:left center;transform:scaleX(0);transition:transform .3s var(--ease)}
+.sheet:not(.busy) .sheet-bar{opacity:0}
+.btn.off{opacity:.35;pointer-events:none;box-shadow:none}
+.btn:disabled{font-variant-numeric:tabular-nums}
+.sheet-foot{display:flex;justify-content:center;margin-top:calc(-1 * var(--s-1))}
+.sheet-actions{display:flex;gap:var(--s-4)}
+.sheet-actions .btn{flex:1}
+.sheet.ask{width:min(420px,100%)}
+@media (max-width:899px) and (orientation:portrait){
+  .sheet-back{align-items:flex-end;opacity:1;background:rgba(15,14,13,0);transition:background-color .3s var(--ease)} /* only the dimming fades; the sheet slides up solid, like iOS */
+  .sheet-back.on{background:rgba(15,14,13,.7)}
+  .sheet{border-width:1px 0 0;padding:var(--s-5) var(--s-4) calc(var(--s-4) + var(--sab));transform:translateY(100%);touch-action:none}
+  .sheet.ask{width:100%}
+  /* like an iOS sheet it never reaches the top: the collage stays in view behind it, a tap there closes it */
+  .sheet{max-height:calc(100% - var(--sat) - 44px)}
+  .sheet-img img{max-height:min(58dvh,calc(100dvh - var(--sat) - var(--sab) - 44px - 290px))} /* 290px: the rest of the sheet */
+  /* the collage recedes behind a sheet, like iOS, and comes forward as the sheet is pulled down */
+  body.pushed .app{transform:translateY(calc(var(--sat) * .4 + 10px)) scale(.94)}
+  body.pushed.pulling .app{transition:none;transform:translateY(calc((var(--sat) * .4 + 10px) * var(--push))) scale(calc(1 - .06 * var(--push)))}
+  body.pushed .library{transform:translateY(calc(var(--sat) * .4 + 10px)) scale(.94)}
+  body.pushed.pulling .library{transition:none;transform:translateY(calc((var(--sat) * .4 + 10px) * var(--push))) scale(calc(1 - .06 * var(--push)))}
+}
+
+/* ---------- toast ---------- */
+.toast{position:fixed;left:50%;bottom:calc(var(--s-6) + var(--sab));z-index:80;transform:translate(-50%,12px);width:max-content;max-width:min(340px,calc(100% - 32px));box-sizing:border-box;padding:10px 14px;
+  background:var(--ink);color:var(--paper);font:700 11px/16px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;opacity:0;pointer-events:none;text-align:center;
+  transition:opacity .2s var(--ease),transform .38s var(--ease-drawer)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+/* a tip: one small note, out of the way of what it's about (placed by placeTip) */
+.tip{position:fixed;left:50%;top:0;z-index:79;transform:translate(-50%,-4px);width:max-content;max-width:min(320px,calc(100% - 32px));box-sizing:border-box;padding:6px 12px;
+  background:rgba(38,36,31,.9);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);color:var(--ink);border:1px solid rgba(242,238,229,.14);box-shadow:0 6px 20px rgba(0,0,0,.35);
+  font:500 13px/16px var(--f-body);font-variation-settings:"ROND" 0;text-align:center;text-wrap:balance;opacity:0;pointer-events:none;-webkit-user-select:none;user-select:none;
+  transition:opacity .2s var(--ease),transform .3s var(--ease-drawer)}
+.tip.on{opacity:1;transform:translate(-50%,0)}
+.tip.low{top:auto;bottom:calc(var(--s-6) + var(--sab))}
+.toast.act{display:flex;align-items:center;gap:var(--s-4);padding:4px 4px 4px 14px;white-space:nowrap}
+.toast.act.on{pointer-events:auto}
+.toast-act{all:unset;position:relative;cursor:pointer;padding:8px 12px;border:2px solid var(--paper);font:inherit;letter-spacing:inherit;text-transform:inherit}
+.toast-act::after{content:"";position:absolute;inset:-8px}
+.toast-act:active{transform:scale(.95)}
+
+/* phones held sideways: a narrower sidebar */
+/* the landscape sidebar is 287pt wide: five looks need tighter buttons */
+@media (max-height:520px) and (orientation:landscape){.seg.looks button{padding-left:8px;padding-right:calc(8px - .1em)}}
+@media (max-height:520px) and (orientation:landscape){
+  .app{grid-template-columns:minmax(0,1fr) 320px}
+  .stage-wrap{padding:var(--s-3)}
+  .panel{--pp:var(--s-4)}
+  .toolbar{padding:var(--s-2)}
+  .tb-end .btn{padding:8px 12px}
+  .sliders{grid-template-columns:1fr}
+  /* the export sheet on a short screen: the preview on the left, the choices beside it, nothing on top of it */
+  .sheet:not(.ask){width:min(760px,100%);display:grid;grid-template-columns:auto minmax(280px,1fr);grid-template-rows:auto 1fr auto auto auto;column-gap:var(--s-5);row-gap:var(--s-3);padding:var(--s-4) var(--s-5)}
+  .sheet-img{grid-column:1;grid-row:1 / -1;align-self:center}
+  .sheet-img img{max-height:calc(100dvh - 2 * var(--s-4) - 8px);max-width:44vw}
+  .sheet-head{grid-column:2;grid-row:1}
+  .sheet-bar{grid-column:2;grid-row:2;align-self:end;margin:0}
+  .sheet-row{grid-column:2;grid-row:3}
+  .sheet-actions{grid-column:2;grid-row:4}
+  .sheet-foot{grid-column:2;grid-row:5;margin:0}
+  .sheet.ask{padding:var(--s-4) var(--s-5)} /* Start over stays one column: title, note, then the choices */
+}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+
+/* while saved photos load, don't flash the empty state */
+.booting .empty{visibility:hidden}
+

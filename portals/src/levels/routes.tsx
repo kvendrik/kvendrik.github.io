@@ -9,7 +9,7 @@ import { CISTERN, CISTERN_ROOM } from "../29-portal/world";
 import { HALF } from "../29-portal/portal";
 import * as L from "./store";
 import { routeChecks, type RouteCheck, type V3 } from "./routeSim";
-import { T } from "./tools";
+import { subscribeTools, T } from "./tools";
 
 const PORTAL_COL = ["#f39a4b", "#6ab0ff", "#c9c9c9", "#c9c9c9"];
 
@@ -36,10 +36,16 @@ export const useRoutes = () => {
   return R;
 };
 
+// The checks are the cistern's (its routes, by its spots and boxes): on another level there are none to run, and the badge
+// says so instead of a red count. (A level's own checks are its intent checks and recorded runs: checksUi.tsx.)
+export const ROUTES_LEVEL = "cistern";
+export const routesApply = () => L.S.level.id === ROUTES_LEVEL;
+
 // The spots the checks read: the level's (its lure, its start in room.start), else the code's.
 const spotsNow = () => ({ ...CISTERN, ...((L.S.level.spots ?? {}) as Partial<typeof CISTERN>) }) as typeof CISTERN;
 
-let job: { it: Generator<RouteCheck | null, RouteCheck[]>; timer: number } | null = null;
+// (`prev`: the last finished run's results, back in place when a run is stopped half way)
+let job: { it: Generator<RouteCheck | null, RouteCheck[]>; timer: number; prev: RouteCheck[] } | null = null;
 function stop() {
   if (!job) return;
   window.clearTimeout(job.timer);
@@ -48,12 +54,14 @@ function stop() {
   } catch {
     /* already done */
   }
+  R.results = job.prev;
   job = null;
   R.running = false;
 }
 export function runRoutes() {
   stop();
-  if (T.playing) return;
+  if (T.playing || !routesApply()) return emit();
+  const prev = R.results;
   const it = routeChecks({ room: CISTERN_ROOM, spots: spotsNow() });
   const got: RouteCheck[] = [];
   const rev = L.rev();
@@ -64,8 +72,6 @@ export function runRoutes() {
   emit();
   const slice = () => {
     if (!job) return;
-    // (held while Play runs: the game has the frame)
-    if (T.playing) return void (job.timer = window.setTimeout(slice, 300));
     // 40 ms a go, then the frame is drawn: about 1.5 s of checks in all, so a few seconds on a real GPU (each slice waits
     // for a frame, which under SwiftShader takes up to a second)
     const end = performance.now() + 40;
@@ -92,7 +98,7 @@ export function runRoutes() {
     emit();
     job.timer = window.setTimeout(slice, 0);
   };
-  job = { it, timer: window.setTimeout(slice, 0) };
+  job = { it, timer: window.setTimeout(slice, 0), prev };
 }
 // Stop a run (scripts; the results so far stay).
 export function stopRoutes() {
@@ -101,6 +107,22 @@ export function stopRoutes() {
   job = null;
   R.running = false;
   emit();
+}
+// Play has the frame: a run under way stops (the last results stay, marked edited since if they are), and starts again
+// a moment after you're back, when Auto is on and the level changed since.
+{
+  let was = false;
+  let timer = 0;
+  subscribeTools(() => {
+    if (T.playing === was) return;
+    was = T.playing;
+    window.clearTimeout(timer);
+    if (T.playing) {
+      if (job) (stop(), emit());
+      return;
+    }
+    if (R.auto && routesApply() && (routesStale() || !R.results.length)) timer = window.setTimeout(() => T.playing || job || runRoutes(), 1200);
+  });
 }
 // Auto: again 1.2 s after the level last changed (not mid-drag, not while playing).
 {
@@ -112,7 +134,7 @@ export function stopRoutes() {
     lastRev = rev;
     if (job) stop();
     window.clearTimeout(timer);
-    if (!R.auto) return;
+    if (!R.auto || !routesApply()) return;
     timer = window.setTimeout(function go() {
       if (T.playing || document.body.classList.contains("lv-dragging")) return void (timer = window.setTimeout(go, 600));
       runRoutes();
@@ -130,6 +152,14 @@ export const shownCheck = () => (R.shown === null ? null : R.results.find((r) =>
 export function RouteBadge() {
   const r = useRoutes();
   useSyncExternalStore(L.subscribe, L.version);
+  useSyncExternalStore(subscribeTools, () => T.playing);
+  if (T.playing) return null;
+  if (!routesApply())
+    return (
+      <span className="lv-route-badge lv-rb-none" title="The route checks (test/routes.ts) are the cistern's portal routes: there are none for this level. Its own checks are in the Checks and stage panel (intent checks, recorded runs).">
+        No route checks
+      </span>
+    );
   const fails = r.results.filter((x) => !x.ok).length;
   const done = !r.running && r.results.length > 0;
   const stale = done && routesStale();
@@ -152,7 +182,7 @@ export function RoutesPanel() {
     const t = window.setTimeout(() => R.results.length || R.running || runRoutes(), 2500);
     return () => window.clearTimeout(t);
   }, []);
-  if (!r.open || T.playing) return null;
+  if (!r.open || T.playing || !routesApply()) return null;
   const fails = r.results.filter((x) => !x.ok).length;
   const groups = new Map<string, RouteCheck[]>();
   for (const c of r.results) if (!onlyRed || !c.ok) groups.set(c.group, [...(groups.get(c.group) ?? []), c]);

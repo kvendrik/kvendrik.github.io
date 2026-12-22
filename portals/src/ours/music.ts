@@ -3,15 +3,19 @@
 // (duck) and comes back after. The workshop can pick the piece and the level of each layer.
 import { mix, mixFactor } from "./mix";
 import { duck } from "./moments";
+import { MUSIC } from "./music.data";
+import { onTable } from "../shared/data/table";
 // @ts-expect-error plain JS module
 import { Ambience, LAYERS, PIECES } from "./audio.js";
 
 export const MUSIC_LEVEL = 0.4;
-export const DEFAULT_PIECE = "hall";
+// The piece and the layers' levels are a data file (data/music.json; music.data.ts; DATA.md): the workshop's Music
+// section edits them through the studio's override layer, and the music follows (below).
+export const DEFAULT_PIECE = MUSIC.bundled.piece;
 export const MUSIC_PIECES = PIECES as { id: string; name: string; note?: string }[];
 export const MUSIC_LAYERS = LAYERS as string[];
 
-export const ambience = new Ambience({ volume: MUSIC_LEVEL * mixFactor("music"), piece: DEFAULT_PIECE }) as {
+export const ambience = new Ambience({ volume: MUSIC_LEVEL * mixFactor("music"), piece: MUSIC.live.piece }) as {
   volume: number;
   piece: string;
   ctx: AudioContext | null;
@@ -40,8 +44,8 @@ duck.set = (level, seconds) => {
   }, seconds * 1000);
 };
 
-// The layers' levels (1 = as written), kept here so they survive the music being started after they are set.
-const layers: Record<string, number> = Object.fromEntries(MUSIC_LAYERS.map((l) => [l, 1]));
+// The layers' levels (1 = as written: the table's live values), so they survive the music being started after they are set.
+const layers = MUSIC.live.layers;
 export const musicLayers = {
   get: (name: string) => layers[name] ?? 1,
   set(name: string, v: number) {
@@ -54,3 +58,13 @@ export const musicLayers = {
     for (const [k, v] of Object.entries(layers)) ambience.setLayer(k, v);
   }
 };
+
+// The table changed (the workshop, an override from another page): the piece (crossfading) and the layers follow.
+onTable("music", () => {
+  const live = MUSIC.live;
+  if (ambience.piece !== live.piece) {
+    ambience.setPiece(live.piece);
+    window.setTimeout(() => musicLayers.apply(), 50);
+  }
+  for (const [k, v] of Object.entries(live.layers)) if (ambience.ctx) ambience.setLayer(k, v);
+});

@@ -13,6 +13,9 @@ import { doorLoop } from "../ours/doorLoop";
 import type { LevelFile } from "../ours/level";
 import * as L from "./store";
 import { setTool, subscribeTools, T, toolsEmit, toolsVersion } from "./tools";
+import { runEnd } from "./hooks";
+import { orbitControls } from "../shared/engine/controls";
+import type { View } from "./view";
 
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 export const usePlaying = () => useSyncExternalStore(subscribeTools, () => T.playing);
@@ -29,10 +32,23 @@ const lock = () => {
   }
 };
 
+// The camera as it was when Play started, put back once you're editing again and the editor's room is built (before
+// that, the rebuild has the camera). index.tsx hands in its view setter.
+export const viewBack = { set: null as ((v: View) => void) | null };
+let before: Omit<View, "id"> | null = null;
+let backs = 0;
+function keepCamera() {
+  const c = orbitControls.current;
+  const cam = c?.object as { position: { toArray(): number[] }; fov?: number } | undefined;
+  before = c && cam ? { label: "Where you were", position: cam.position.toArray() as View["position"], target: c.target.toArray() as View["target"], fov: cam.fov } : null;
+}
+
 // Press Play: from the level's start, the opening skipped (ours/intro.ts), the lure where the level puts it. `power`:
 // the power already yours (no lure to find).
 export function startPlay(power = false) {
   if (T.playing) return;
+  keepCamera();
+  runEnd.power = power; // (the recorded run says so: hooks.ts)
   L.syncRoom(); // (the game's room is the page's working copy, every box as the level says)
   applySpots(L.S.level);
   applyLink(L.S.level);
@@ -66,14 +82,32 @@ export function stopPlay() {
   L.S.building = true;
   L.S.buildN++;
   L.emit();
-  // the camera back on the view you were on (the game had it): the view menu set again (index.tsx)
-  window.setTimeout(() => {
-    const sel = document.querySelector(".lv-views select") as HTMLSelectElement | null;
-    if (!sel) return;
-    const id = sel.value;
-    const other = [...sel.options].map((o) => o.value).find((v) => v !== id);
-    if (other) setView(sel, [other, id]);
-  }, 0);
+  // the camera back where it was (the game had it), once the room is built again: the view set to it (index.tsx), a
+  // couple of frames after, so nothing in the rebuild moves it after. Without a kept camera: the view menu set again.
+  const back = before;
+  before = null;
+  const t0 = performance.now();
+  let off = () => {};
+  const put = () => {
+    if (T.playing) return off();
+    if (L.S.building && performance.now() - t0 < 15000) return;
+    off();
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        if (T.playing) return;
+        if (back && viewBack.set) return viewBack.set({ ...back, id: `back@${++backs}` });
+        const sel = document.querySelector(".lv-views select") as HTMLSelectElement | null;
+        if (!sel) return;
+        const id = sel.value;
+        const other = [...sel.options].map((o) => o.value).find((v) => v !== id);
+        if (other) setView(sel, [other, id]);
+      })
+    );
+  };
+  off = L.subscribe(put);
+  const wait = window.setTimeout(put, 15000);
+  const was = off;
+  off = () => (was(), window.clearTimeout(wait));
 }
 
 // In the canvas while playing: the game.

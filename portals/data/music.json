@@ -1,0 +1,8 @@
+{
+  "format": "portals-data",
+  "table": "music",
+  "version": 1,
+  "rev": "e5bdded8",
+  "note": "The music: the piece the game plays and each layer's level (1 = as written). Workshop › Music.",
+  "data": { "piece": "hall", "layers": { "drone": 1, "pads": 1, "bells": 1, "wind": 1 } }
+}

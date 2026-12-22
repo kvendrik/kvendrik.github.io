@@ -15,6 +15,7 @@ import { sound } from "../shared/engine/sound";
 import { hall, hiss, play, tone } from "../29-portal/sound";
 import { DISCOVER } from "./moments";
 import { mixNode } from "./mix";
+import { asset } from "../shared/assets";
 
 export type SwarmSound = "A" | "B";
 const N = 90;
@@ -216,7 +217,7 @@ const get = (c: BaseAudioContext, url: string) => {
 };
 export function warmSwarm() {
   sound.custom((c) => {
-    for (const f of ["glow_fireflies_875330", "tremor_crackle_238597", "burst_cinematic_177242"]) void get(c, `sounds/discover/${f}.mp3`);
+    for (const f of ["glow_fireflies_875330", "tremor_crackle_238597", "burst_cinematic_177242"]) void get(c, asset("sound:discover", f));
   });
 }
 
@@ -328,8 +329,8 @@ function swarmSound(r: Run) {
     } else {
       // embers: a short flare of sparks as it goes, then a little crackle drifting toward you and dying
       air(c, v[0], t0, [[0.02, 0.07], [0.4, 0.04], [1.8, 0.01], [2.8, 0.0001]], [[0, 600], [0.5, 1400], [2.8, 1800]], 1.0);
-      texture(c, v[1], "sounds/discover/glow_fireflies_875330.mp3", t0, [[0.05, 0.35], [1.2, 0.22], [3.2, 0.0001]], 1.05);
-      texture(c, v[2], "sounds/discover/tremor_crackle_238597.mp3", t0, [[0.1, 0.18], [1.4, 0.1], [3.0, 0.0001]], 1.0);
+      texture(c, v[1], asset("sound:discover", "glow_fireflies_875330"), t0, [[0.05, 0.35], [1.2, 0.22], [3.2, 0.0001]], 1.05);
+      texture(c, v[2], asset("sound:discover", "tremor_crackle_238597"), t0, [[0.1, 0.18], [1.4, 0.1], [3.0, 0.0001]], 1.0);
     }
     // under both, as the portal goes: a soft low exhale of the room, felt more than heard
     play((x) => tone(x, { from: 58, to: 40, attack: 0.05, release: 1.6, gain: 0.08 }), 0, 0.5, "power");

@@ -1,0 +1,27 @@
+{
+  "format": "portals-data",
+  "table": "mix",
+  "version": 1,
+  "rev": "67d434e4",
+  "note": "The mixer: each group of sounds' level, a factor on the game's own (1 = as designed, 0 to 2). Workshop › Mixer.",
+  "data": {
+    "master": 1,
+    "music": 1,
+    "stairBed": 1,
+    "cisternBed": 1,
+    "drips": 1,
+    "portal": 1,
+    "hum": 1,
+    "steps": 1,
+    "land": 1,
+    "wade": 1,
+    "body": 1,
+    "door": 1,
+    "voice": 1,
+    "power": 1,
+    "marvel": 1,
+    "knife": 1,
+    "hint": 1,
+    "reverb": 1
+  }
+}

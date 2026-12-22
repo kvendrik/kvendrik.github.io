@@ -15,12 +15,18 @@
 // Comfort: translation carries most of it (the eyes stay on what you look at, as real eyes do), the rotations are a
 // fraction of a degree, and the dev panel can turn it down or off (Xbox Accessibility Guideline 117).
 
+import { BODY } from "./bodyFeel.data";
+import { onTable } from "../shared/data/table";
+
 // ---- settings (the dev panel's Body row), kept per browser ----------------------------------------------------------
+// How every player starts is a data file (data/body.json; bodyFeel.data.ts; DATA.md); each player's own choice is kept here.
+// The workshop's Body section edits the file's values through the studio's override layer, and they become this
+// browser's choice too (as the sidebar always did), so the game plays them.
 const KEY = "portal.bodyFeel";
 export const feelSettings = {
-  bob: true,
-  breath: true,
-  strength: 1,
+  bob: BODY.live.bob,
+  breath: BODY.live.breath,
+  strength: BODY.live.strength,
   listeners: new Set<() => void>(),
   set(patch: Partial<{ bob: boolean; breath: boolean; strength: number }>) {
     Object.assign(this, patch);
@@ -32,8 +38,9 @@ export const feelSettings = {
 };
 try {
   const saved = typeof window !== "undefined" ? JSON.parse(window.localStorage.getItem(KEY) || "null") : null;
-  if (saved) Object.assign(feelSettings, { bob: saved.bob !== false, breath: saved.breath !== false, strength: Math.max(0, Math.min(2, +saved.strength || 1)) });
+  if (saved) Object.assign(feelSettings, { bob: saved.bob !== false, breath: saved.breath !== false, strength: Math.max(0, Math.min(2, +saved.strength || BODY.bundled.strength)) });
 } catch {}
+onTable("body", () => feelSettings.set({ bob: BODY.live.bob, breath: BODY.live.breath, strength: BODY.live.strength }));
 
 // ---- the crouch ------------------------------------------------------------------------------------------------------
 // Down: the eye drops 0.58 m (1.62 -> 1.04, a squat-walk for a big man) over a quarter of a second; up a little slower.

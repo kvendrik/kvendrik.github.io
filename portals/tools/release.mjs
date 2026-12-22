@@ -38,6 +38,22 @@ function input(mine, staged) {
 const exclusions = input("release/exclude.json", "portals/release/exclude.json");
 const EXCLUDE = new Set(JSON.parse(exclusions ? fs.readFileSync(exclusions, "utf8") : "[]"));
 
+// 0. The asset catalogue (port/ASSETS.md), before anything is wiped: refs.json rebuilt from the levels, data and code; then
+// the check (tools/check.mjs: references, the registry against what is published, licences, credits.md generated from
+// the registry, and the checks other areas add in tools/checks/). Any error stops the release here, with the repository
+// untouched; check-report.json says what.
+if (fs.existsSync(path.join(S, "port/assets/registry.json"))) {
+  process.env.OUT_DIR = OUT;
+  process.env.WS_DIR = WS;
+  (await import("./refs.mjs")).writeRefs();
+  const rep = await (await import("./check.mjs")).runCheck();
+  if (!rep.ok) {
+    console.error("release stopped: the check found errors (check-report.json). Fix them, or run node tools/credits.mjs if only credits.md is stale.");
+    fs.rmSync(STAGE, { recursive: true, force: true });
+    process.exit(1);
+  }
+}
+
 const rm = (p) => fs.rmSync(p, { recursive: true, force: true });
 const mk = (p) => fs.mkdirSync(p, { recursive: true });
 let copied = 0;
@@ -70,12 +86,14 @@ mk(PUB);
 
 // 1. Shared assets: out/assets, plus models and sounds from both builds (the workshop's set is a superset).
 const excluded = (f) => [...EXCLUDE].some((e) => f.endsWith("/" + e.replace(/^port\//, "")));
-const assetOk = (f) => !excluded(f) && !/\.(py|txt|md|orig|bak)$/.test(f) || /CREDITS.*\.txt$/.test(f);
+// (CREDITS*.txt and LICENSE*.txt travel with their files: the fonts' OFL texts too. tools/assetlib.mjs shippedFiles() mirrors
+// this selection for the check: keep the two in step.)
+const assetOk = (f) => !excluded(f) && !/\.(py|txt|md|orig|bak)$/.test(f) || /(CREDITS|LICENSE).*\.txt$/.test(f);
 copy(path.join(OUT, "assets"), path.join(PUB, "assets"), assetOk);
 // A folder of ws/ can also be one of the workshop's pages (ws/models/ is the model viewer's, beside the models): its
 // page, script and style are published with the pages (3. below), not as assets.
 const pageFile = (f) => /\.(html|js|css)$/.test(f) && (fs.existsSync(path.join(path.dirname(f), "index.html")) || (path.dirname(path.dirname(f)) === WS && fs.existsSync(path.join(STAGE, "portals/pages/ws", path.basename(path.dirname(f)), "index.html"))));
-for (const b of [OUT, WS]) for (const d of ["models", "sounds"]) if (fs.existsSync(path.join(b, d))) copy(path.join(b, d), path.join(PUB, "assets", d), (f) => assetOk(f) && !pageFile(f));
+for (const b of [OUT, WS]) for (const d of ["models", "sounds"]) if (fs.existsSync(path.join(b, d))) copy(path.join(b, d), path.join(PUB, "assets", d), (f) => assetOk(f) && !pageFile(f) && path.basename(f) !== "refs.json");
 
 // 2. The game.
 fs.writeFileSync(path.join(PUB, "app.js"), rewrite(fs.readFileSync(path.join(OUT, "app.js"), "utf8")));
@@ -160,9 +178,12 @@ for (const d of fs.readdirSync(WS, { withFileTypes: true })) {
   fs.writeFileSync(path.join(to, "index.html"), page(noTitle(h), meta(title, desc, `https://kvendrik.com/portals/workshop/${d.name}/`)));
 }
 
+// The Models page's "Used in" (refs.json, written above; the page fetches it from beside its script).
+if (fs.existsSync(path.join(S, "port/assets/refs.json")) && fs.existsSync(path.join(PUB, "workshop/models"))) copy(path.join(S, "port/assets/refs.json"), path.join(PUB, "workshop/models/refs.json"));
+
 // 4. Docs for agents.
 copy(input("release/llms.md", "llms.md"), path.join(PUB, "llms.md"));
-const docs = { "SKILL.md": "SKILL.md", "RESEARCH.md": "RESEARCH.md", "MODELS-SKILL.md": "MODELS-SKILL.md", "DECISIONS.md": "DECISIONS.md", "port/LEVEL-STATUS.md": "LEVEL.md", "port/CHARACTER-FEEL.md": "CHARACTER-FEEL.md", "port/KNIFE-NOTES.md": "KNIFE-NOTES.md", "port/TIMELINE.md": "TIMELINE.md", "port/LEVELS.md": "LEVELS.md" };
+const docs = { "SKILL.md": "SKILL.md", "RESEARCH.md": "RESEARCH.md", "MODELS-SKILL.md": "MODELS-SKILL.md", "DECISIONS.md": "DECISIONS.md", "port/LEVEL-STATUS.md": "LEVEL.md", "port/CHARACTER-FEEL.md": "CHARACTER-FEEL.md", "port/KNIFE-NOTES.md": "KNIFE-NOTES.md", "port/TIMELINE.md": "TIMELINE.md", "port/LEVELS.md": "LEVELS.md", "port/ASSETS.md": "ASSETS.md", "port/DATA.md": "DATA.md" };
 const doc = (from) => input(from, "portals/" + path.basename(from)); // the notes: port/X.md and X.md are both portals/X.md
 for (const [from, to] of Object.entries(docs)) if (doc(from)) copy(doc(from), path.join(PUB, "llms", to));
 
@@ -172,7 +193,16 @@ copy(path.join(S, "port/src"), path.join(SRC, "src"), srcOk);
 copy(path.join(S, "port/test"), path.join(SRC, "test"), (f) => f.endsWith(".ts") && !/_dbg/.test(f));
 // The levels (levels/<id>.level.json): the game bundles them, and the Levels page edits them (LEVELS.md).
 if (fs.existsSync(path.join(S, "port/levels"))) copy(path.join(S, "port/levels"), path.join(SRC, "levels"), (f) => f.endsWith(".json"));
-// The agents' proposals (levels/proposals/<level>/<n>.changes.json, LEVELS.md "Change lists") are published too, with an
+// The studio data files (data/*.json, data/clips/*.json: DATA.md): the game bundles them, the workshop pages save into them.
+if (fs.existsSync(path.join(S, "port/data"))) copy(path.join(S, "port/data"), path.join(SRC, "data"), (f) => f.endsWith(".json"));
+// The studio research behind the Studio plan (research/studio/*.md), kept with the source. Only that folder: the rest of
+// research/ holds working notes that aren't for the repository.
+{
+  const studio = input("research/studio", "portals/research/studio");
+  if (studio) copy(studio, path.join(SRC, "research/studio"), (f) => f.endsWith(".md"));
+}
+// The agents' proposals (levels/proposals/<level>/<n>.changes.json, LEVELS.md "Change lists"; and whole new levels,
+// <n>.level-proposal.json, "Whole-level proposals") are published too, with an
 // index the Levels page reads (levels/proposals/index.json: same-origin, and v.js adds ?v=<hash> to every fetch). A file
 // that isn't a readable change list is left out, loudly.
 {
@@ -197,13 +227,31 @@ if (fs.existsSync(path.join(S, "port/levels"))) copy(path.join(S, "port/levels")
         copy(path.join(from, level, f), path.join(to, level, f));
         list.push({ level, n: String(parseInt(f)), file: `levels/proposals/${level}/${f}`, title: c.title, why: c.why, by: c.by, base: c.base, views: c.views, count: c.changes.length });
       }
+      // (Studio M7) whole new levels proposed by an agent: <n>.level-proposal.json (tools/proposeLevel.ts), listed with kind "level"
+      for (const f of fs.readdirSync(path.join(from, level)).filter((f) => /^\d+\.level-proposal\.json$/.test(f)).sort((a, b) => parseInt(a) - parseInt(b))) {
+        let c;
+        try {
+          c = JSON.parse(fs.readFileSync(path.join(from, level, f), "utf8"));
+        } catch (e) {
+          console.warn(`proposal ${level}/${f} left out: ${e.message}`);
+          continue;
+        }
+        if (c?.format !== "portals-level-proposal" || c.level !== level || !Array.isArray(c.variants) || !c.variants.length) {
+          console.warn(`proposal ${level}/${f} left out: not a level proposal for "${level}"`);
+          continue;
+        }
+        copy(path.join(from, level, f), path.join(to, level, f));
+        list.push({ level, n: String(parseInt(f)), kind: "level", file: `levels/proposals/${level}/${f}`, title: c.title, why: c.why, by: c.by, brief: c.brief, variants: c.variants.map((v) => ({ id: v.id, label: v.label, pairs: v.solver?.pairs ?? null })) });
+      }
     }
   mk(to);
   fs.writeFileSync(path.join(to, "index.json"), JSON.stringify({ format: "portals-level-proposals", version: 1, proposals: list }, null, 1) + "\n");
   console.log(`proposals: ${list.length} published`);
 }
 copy(path.join(S, "port/tools"), path.join(SRC, "tools/port"), srcOk);
-for (const f of ["package.json", "package-lock.json", "LICENSE-codevember.txt", "STATUS.md", "LEVEL-STATUS.md", "CHARACTER-FEEL.md", "KNIFE-NOTES.md", "TIMELINE.md", "LEVELS.md"]) {
+// The asset catalogue (registry.json, the credits template, refs.json): src/shared/assets.ts imports ../../assets/registry.json.
+if (fs.existsSync(path.join(S, "port/assets"))) copy(path.join(S, "port/assets"), path.join(SRC, "assets"), (f) => /\.(json|md)$/.test(f));
+for (const f of ["package.json", "package-lock.json", "LICENSE-codevember.txt", "STATUS.md", "LEVEL-STATUS.md", "CHARACTER-FEEL.md", "KNIFE-NOTES.md", "TIMELINE.md", "LEVELS.md", "ASSETS.md", "DATA.md"]) {
   const from = input(path.join("port", f), "portals/" + f);
   if (from) copy(from, path.join(SRC, f));
 }

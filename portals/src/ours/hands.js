@@ -10,6 +10,10 @@
 // seen through a scale.x = -1 node, so every pose value is shared and mirrored for free.
 
 import { createKnife, KNIFE_CREDIT } from './knife.js';
+// Studio 1b: the cast timing and the knife's sequences are data files the game bundles (data/cast.json,
+// data/clips/knife.json; DATA.md), read through their tables (their schemas sit beside them).
+import { CAST } from './cast.data';
+import { KNIFE } from './knife.data';
 
 const CREDIT = 'Rigged hand by Elena FF (sketchfab.com/elenaferfor), CC BY-SA 4.0';
 
@@ -99,23 +103,11 @@ const MARVEL_BEATS = [
   { t: 0.50, name: 'breath: fingers curl (pinky first), glow fades' }, { t: 1.00, name: 'pause: turn to the back' },
   { t: 1.40, name: 'oh-2' }, { t: 1.70, name: 'oh-2 peak: palm again, fingers open' }, { t: 2.10, name: 'lower out of view' }, { t: 3.20, name: 'end' },
 ];
-// Cast and close timing (cast timing, 3 Dec): seconds from the key or click. All of it is here, in one place: the
-// gestures below and the host (29-portal/index.tsx, through handsRig's re-export) read these, so a timeline can drive them.
-export const CAST_TIMING = {
-  summonWait: 0.06, // Q: the portal starts to open this long after the press, so the hand moves first (portal.ts wait)
-  summonSwell: 0.24, // Q: the summon sound swells to its peak as the portal is full open (sound.ts WHOOMP.summon)
-  summonSpread: 0.11, // Q: the hand is up with the fingers spread (ACTIONS.summon)
-  summonClaw: 0.45, // Q: it has clawed on, into the hold
-  summonDur: 0.8, // Q: the gesture's end
-  placePeak: 0.22, // click: the portal leaves the hand as the arm thrusts (ACTIONS.place peak)
-  placeDur: 0.92, // click: the reach's follow-through ends
-  closeDur: 0.22, // Q, let go: the portal is gone this long after the press, on the curve in portal.ts collapse; also the close sound's swell
-  closeFist: 0.17, // Q, let go: the fist is shut (ACTIONS.dismiss)
-  dismissDur: 0.62, // Q, let go: the hand's follow-through ends; nothing waits on it
-  // Q, let go from its wall (Q with the pair out, or Q held; tuned on the Animations page's "Close open portal", 5 Dec):
-  closePlacedWait: 0.05, // the portal starts to shut this long after the press, so the rising hand is seen to do it
-  closePlacedSoundWait: 0.05, // its close sound, with it
-};
+// Cast and close timing (cast timing, 3 Dec): seconds from the key or click. All of it is in one place, data/cast.json
+// (each field's meaning is in its schema, cast.data.ts): the gestures below and the host (29-portal/index.tsx, through
+// handsRig's re-export) read these as they play, so the timeline and the studio's overrides drive them. The table's live
+// values: never replaced, only written into.
+export const CAST_TIMING = CAST.live;
 const T = CAST_TIMING;
 const ACTIONS = {
   marvel: {
@@ -343,115 +335,13 @@ const KNIFE_SH = { // hand shapes for the knife, fitted to the scanned hand roun
   kLet: [0.06, 0.05, 0.10, 0.05, 0.12, 0.10, 0.40, 0.04, 0.50, 0.26, 0.46, 0.0, 0.56, 0.30, 0.52, -0.04, 0.62, 0.32, 0.58, -0.10, 0.66, 0.34],
 };
 for (const k in KNIFE_SH) SH[k] = Float32Array.from(KNIFE_SH[k]);
-const SEQ_D = (py, pz, rx, wf, wd, wp) => [0, py, pz, rx, 0, 0, wf || 0, wd || 0, wp || 0];
-const DXYZ = (px, py, pz) => [px, py, pz, 0, 0, 0, 0, 0, 0];
-// 1. Picking it up (from standing, looking down at it)
-const PICKUP_BEATS = [
-  { t: 0.00, name: 'standing: sees it' }, { t: 0.14, name: 'anticipation: breath in, a rise onto the toes' },
-  { t: 0.36, name: 'steps in and squats (cloth)' }, { t: 0.82, name: 'the right hand comes up into view' },
-  { t: 1.12, name: 'left fingertips on the floor' }, { t: 1.30, name: 'bottom of the squat: knee (creak), a dip and settle' },
-  { t: 1.34, name: 'over the handle, fingers spread' }, { t: 1.60, name: 'hand down round the handle' },
-  { t: 1.74, name: 'fingers close (the blade on the stone)' }, { t: 1.88, name: 'a squeeze' },
-  { t: 2.04, name: 'lift-off: weight check (tick)' }, { t: 2.18, name: 'it dips: heavier than it looked' },
-  { t: 2.32, name: 'left hand pushes off; rising (breath out)' }, { t: 3.05, name: 'standing; the grip settles' }, { t: 3.6, name: 'end' },
-];
-ACTIONS.knifePickup = {
-  dur: 3.6, busy: 3.3, fd: 0.035, knife: 'pickup', smooth: 1, stiff: 1.15, grab: 1.76, regrip: [2.0, 2.35], beats: PICKUP_BEATS,
-  crouch: { y: -0.9, z: 0.52 }, lookBias: 0.27, // looks a little above it: it sits in the lower half, the shoulder below the frame // the bottom of the squat, for choosing the reach (camY, camZ)
-  found: [[0, 1], [1.76, 1], [2.6, 0.8]],
-  cam: [[0, 0], [3.6, 0]],
-  look: [[0, 0.82], [0.2, 0.9], [0.9, 1], [2.1, 1], [2.9, 0.15], [3.6, 0]],
-  camY: [[0, 0], [0.14, 0.014], [0.36, 0.006], [0.82, -0.52], [1.22, -0.885], [1.32, -0.92], [1.52, -0.895], [1.95, -0.9], [2.16, -0.915], [2.4, -0.82], [2.95, -0.05], [3.12, 0.008], [3.45, 0]],
-  camZ: [[0, 0], [0.3, 0], [0.9, 0.4], [1.3, 0.52], [2.15, 0.52], [2.9, 0.07], [3.45, 0]],
-  roll: [[0, 0], [0.3, 0], [0.75, 0.032], [1.3, 0.012], [2.1, 0.015], [2.5, -0.012], [3.0, 0.004], [3.4, 0]],
-  R: [{ t: 0 },
-    { t: 0.36, d: SEQ_D(0.006, 0.004, 0.03) },                                // anticipation (still below the frame)
-    { t: 0.82, A: 'kApproach', S: 'relaxed' },                                // up into the lower right, accelerating
-    { t: 1.16, A: 'kHover', aw: 0.7, S: 'kOpen', sw: 0.7 },                   // passing on toward it, opening
-    { t: 1.36, A: 'kHover', S: 'kOpen' },                                     // over the handle, slowing: aims
-    { t: 1.48, A: 'kHover', d: DXYZ(0, -0.006, 0), S: 'kOpen' },
-    { t: 1.58, A: 'kGrab', S: 'kOpen', sw: 0.6 },                             // down round it
-    { t: 1.76, A: 'kGrab', S: 'kPinch', te: 0.35 },                           // fingers close
-    { t: 1.9, A: 'kGrab', S: 'kPinch', te: 0.6 },                             // squeeze (still a pinch: it lies on the floor)
-    { t: 2.04, A: 'kLift', S: 'kPinch', te: 0.45 },                           // lift-off: it slides into the palm (regrip)
-    { t: 2.18, A: 'kLift', d: SEQ_D(-0.014, 0, -0.03, 0.10), S: 'kLoose', te: 0.5 }, // it dips in the wrist: the weight; the fingers close round it
-    { t: 2.34, A: 'kLift', d: SEQ_D(0.004, 0, 0.01), S: 'knife', te: 0.35 },
-    { t: 2.62, A: 'kTurn', S: 'knife', sw: 0.6, te: 0.3 },                   // rising, the hand turning palm up
-    { t: 2.95, A: 'kRise', S: 'knife', te: 0.2 },                             // rising with it, the grip settling, palm toward him
-    { t: 3.6, only: 'solo' }],
-  L: [{ t: 0 },
-    { t: 0.5 },
-    { t: 0.92, A: 'kFloorUp', S: 'relaxed' },                                 // down along the line of the arm
-    { t: 1.12, A: 'kFloor', S: 'kPlant' },                                    // fingertips to the floor as he lands
-    { t: 1.3, A: 'kFloor', d: DXYZ(0, -0.004, 0), S: 'kPlant', te: 0.4 },     // taking weight
-    { t: 2.1, A: 'kFloor', S: 'kPlant', te: 0.4 },
-    { t: 2.3, A: 'kFloor', d: DXYZ(0, -0.006, 0.004), S: 'kPlant', te: 0.7 }, // pushes off
-    { t: 2.6, A: 'kFloorUp', S: 'relaxed' },                                  // back up the line of the arm, out of view
-    { t: 2.95 }, { t: 3.6 }],
-};
-// 2. Looking it over (from carrying it, or straight on from standing up with it)
-const INSPECT_BEATS = [
-  { t: 0.00, name: 'carrying' }, { t: 0.22, name: 'anticipation: dips' }, { t: 0.95, name: 'up before the eyes: one face (grip creaks)' },
-  { t: 1.25, name: 'thumb along the spine' }, { t: 1.75, name: 'turning it over at the wrist (sleeve)' }, { t: 2.3, name: 'half way: the spine' },
-  { t: 2.95, name: 'the other face' }, { t: 3.65, name: 'tipped: the edge to the light (glint)' },
-  { t: 4.15, name: 'the left hand steadies the blade' }, { t: 4.7, name: 'thumb tries the edge' }, { t: 5.0, name: 'and again' },
-  { t: 5.5, name: 'left hand away; turning to the pommel' }, { t: 6.05, name: 'the carved head: a long look' },
-  { t: 6.9, name: 'back down to carry' }, { t: 7.6, name: 'end' },
-];
-ACTIONS.knifeInspect = {
-  dur: 7.6, busy: 7.1, fd: 0.03, knife: 'held', smooth: 1, stiff: 1.1, beats: INSPECT_BEATS, left: [3.7, 5.75],
-  found: [[0, 0.8], [1.2, 0.7], [4.9, 0.35], [5.4, 0.3]],
-  cam: [[0, 0], [0.9, -0.03], [3.6, -0.03], [3.85, 0.02], [4.1, -0.05], [5.4, -0.05], [6.05, -0.07], [6.8, -0.07], [7.6, 0]],
-  aim: [[0, 0, -0.32], [0.9, 0.85, -0.32], [6.7, 0.85, -0.32], [7.6, 0, -0.32]],
-  roll: [[0, 0], [1.6, 0], [2.2, -0.01], [2.9, 0.008], [3.6, 0], [7.6, 0]],
-  R: [{ t: 0 },
-    { t: 0.22, d: SEQ_D(-0.012, 0.006, -0.05), only: 'solo' },               // anticipation
-    { t: 0.95, A: 'kInA', S: 'knife', te: 0.3 },                              // up, palm toward him: one face
-    { t: 1.25, A: 'kInA', d: SEQ_D(0.002, -0.002, 0.008), S: 'kThumb0' },    // the thumb onto the spine
-    { t: 1.6, A: 'kInA', d: SEQ_D(0.003, -0.003, 0.015, 0, 0, -0.04), S: 'kThumb1' }, // and along it
-    { t: 1.8, A: 'kInA', d: SEQ_D(0.003, -0.003, 0.015, 0, 0, -0.04), S: 'knife' }, // the grip closed again before it turns
-    { t: 2.3, A: 'kInS', S: 'knife' },                                        // turning it over at the wrist: the spine
-    { t: 3.2, A: 'kInB', S: 'knife' },                                        // the other face (the back of the hand toward him)
-    { t: 3.45, A: 'kInB', d: SEQ_D(0.002, 0, 0, 0, 0, 0.04), S: 'knife' },
-    { t: 3.85, A: 'kInE', S: 'knife', te: 0.25 },                             // the edge tipped to the light
-    { t: 4.15, A: 'kInL', S: 'knife' },                                       // lowered a touch, edge up: the left hand steadies it
-    { t: 5.4, A: 'kInL', d: SEQ_D(0.002, 0, 0, 0.02), S: 'knife' },
-    { t: 6.05, A: 'kInP', S: 'knife' },                                       // the pommel's carved head
-    { t: 6.75, A: 'kInP', d: SEQ_D(0.003, 0.004, 0.02, 0, 0, 0.05), S: 'knife' },
-    { t: 7.25, A: 'kCarry', S: 'knife' },                                     // back to carrying it, palm toward him
-    { t: 7.6 }],
-  L: [{ t: 0 }, { t: 3.7 },
-    { t: 3.95, A: 'kSup', aw: 0.5, S: 'relaxed' },
-    { t: 4.25, A: 'kSup', S: 'kSup' },                                        // up under the blade
-    { t: 4.55, A: 'kSup', S: 'kSup' },
-    { t: 4.72, A: 'kSup', S: 'kSupT' },                                       // thumb over the edge
-    { t: 4.86, A: 'kSup', S: 'kSup' },
-    { t: 5.02, A: 'kSup', S: 'kSupT' },                                       // and again
-    { t: 5.2, A: 'kSup', S: 'kSup' },
-    { t: 5.7, A: 'kSup', aw: 0.6, d: DXYZ(0.02, -0.08, 0.04), S: 'relaxed' }, { t: 6.4 }, { t: 7.6 }],
-};
-// 3. Putting it away (from carrying it, or straight on from looking it over)
-const STOW_BEATS = [
-  { t: 0.00, name: 'holding it' }, { t: 0.5, name: 'lowered, point turning down' }, { t: 0.95, name: 'at the pocket (glance down)' },
-  { t: 1.05, name: 'slides in (cloth)' }, { t: 1.3, name: 'pushed home: let go' }, { t: 1.5, name: 'a pat' },
-  { t: 2.4, name: 'hands at rest' }, { t: 2.7, name: 'end' },
-];
-ACTIONS.knifeStow = {
-  dur: 2.7, busy: 2.3, fd: 0.03, knife: 'stow', smooth: 1, stiff: 1.15, stow: 1.3, beats: STOW_BEATS,
-  found: [[0, 0.3], [2.7, 0.3]],
-  cam: [[0, 0], [2.7, 0]],
-  aim: [[0, 0, -0.32], [0.45, 0.85, -0.45], [0.95, 0.9, -0.72], [1.4, 0.9, -0.76], [1.8, 0.85, -0.6], [2.7, 0, -0.45]],
-  roll: [[0, 0], [0.9, 0.03], [1.5, 0.02], [2.6, 0]],
-  R: [{ t: 0 },
-    { t: 0.5, A: 'kDown', S: 'knife', te: 0.2 },                              // lowered, the point turning down
-    { t: 0.95, A: 'kPocket', S: 'knife' },                                    // at the pocket's mouth (below the frame)
-    { t: 1.3, A: 'kPush', S: 'knife', te: 0.4 },                              // slid home
-    { t: 1.42, A: 'kPush', d: DXYZ(0, 0.03, 0.01), S: 'kLet' },               // let go, the hand lifts
-    { t: 1.56, A: 'kPush', d: DXYZ(0, -0.004, 0), S: 'kLet', te: 0.2 },       // a pat
-    { t: 1.75, A: 'kPush', d: DXYZ(0, 0.01, 0.01), S: 'relaxed' },
-    { t: 2.7 }],
-  L: [{ t: 0 }, { t: 2.7 }],
-};
+// The knife's three sequences, from data/clips/knife.json (knife.data.ts; each key's note is in the file's `notes`):
+// 1. picking it up (from standing, looking down at it), 2. looking it over (from carrying it, or straight on from standing
+// up with it), 3. putting it away (from carrying it, or straight on from looking it over). Each has its beats.
+ACTIONS.knifePickup = KNIFE.live.pickup;
+ACTIONS.knifeInspect = KNIFE.live.inspect;
+ACTIONS.knifeStow = KNIFE.live.stow;
+const PICKUP_BEATS = ACTIONS.knifePickup.beats, INSPECT_BEATS = ACTIONS.knifeInspect.beats, STOW_BEATS = ACTIONS.knifeStow.beats;
 // The whole of it, one continuous sequence: the parts chained (the solo-only keys dropped, the joins kept smooth).
 const TRACK_REST = { cam: [0], look: [0], aim: [0, -0.32], camY: [0], camZ: [0], roll: [0] };
 function chainKnife(parts) {

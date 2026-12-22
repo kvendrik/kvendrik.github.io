@@ -1,5 +1,5 @@
 // Layer kind "span": a bar. Drag it to shift it, its right edge to stretch it, its left edge to trim the start (the end
-// kept). Optional: eased ends, shaded, each with a handle for its length (a walk's start and stop); a label of readouts;
+// kept). Optional: eased ends, shaded, each with a handle for its length (a move's start and stop); a label of readouts;
 // a value drawn on it; marks; a tail past its length (a release). Read-only (`derive`): shown for timing only, with a
 // value drawn on it (`graph`) if it has one.
 import type { SpanLayer } from "../clip";

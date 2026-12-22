@@ -1,0 +1,8 @@
+{
+  "format": "portals-data",
+  "table": "choices",
+  "version": 1,
+  "rev": "a4c6ba6c",
+  "note": "The A/B choices the game plays. Workshop › Choices.",
+  "data": { "powerSound": "A", "powerMoment": "discover" }
+}

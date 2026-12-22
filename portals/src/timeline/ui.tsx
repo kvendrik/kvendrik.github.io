@@ -6,6 +6,7 @@ import * as E from "./engine";
 import { FPS, type LayerDef } from "./clip";
 import { realSetTimeout } from "./clock";
 import { editable } from "./layers/model";
+import { FolderLine, SaveShown, useSave } from "../shared/data/saveUi";
 
 export const useTimeline = () => {
   useSyncExternalStore(E.subscribe, E.getVersion);
@@ -93,6 +94,19 @@ export function ClipSwitch() {
   );
 }
 
+// Where the clip plays when it is in a level (Studio M4): the level, and the pieces its slots are bound to.
+export function Where() {
+  const S = useTimeline();
+  const w = E.where;
+  if (!w.level || S.status === "booting") return null;
+  const b = Object.entries(w.bind);
+  return (
+    <span className="tl-where" title={`Played in the level "${w.level}"${b.length ? ", " + b.map(([k, v]) => `${k} bound to ${v}`).join(", ") : ""} (Studio M4: the level's own pieces)`}>
+      in {w.level}{b.length ? " at " + b.map(([, v]) => v).join(", ") : ""}
+    </span>
+  );
+}
+
 // The clip's variants (one portal or two, still or walking), if it has any: each a small segmented switch.
 export function Variants() {
   const S = useTimeline();
@@ -114,10 +128,13 @@ export function Variants() {
   );
 }
 
-// "N changed", Reset all, Copy edits (the workshop sidebar's header row), and the block once copied.
+// "N changed", Reset all, Export, Import, Copy edits and Save (the workshop sidebar's header row), and the block once
+// copied. Save (shared/data/saveUi.tsx) writes the edits that live in data files (the opening, the cast timing) into the
+// repo folder, or makes a change list; Copy edits still covers everything, the gestures' key times too.
 export function CopyRow() {
   useTimeline();
   const n = E.count();
+  const saver = useSave(E.dataWhy);
   const [shown, setShown] = useState<string | null>(null);
   const [label, setLabel] = useState("Copy edits");
   // the block shows at once (a browser can hold the clipboard's promise unanswered); "Copied" once it is on it
@@ -149,14 +166,17 @@ export function CopyRow() {
   return (
     <div className="tl-copy">
       <div className="tl-copy-row">
-        <span className={n ? "tw-count tw-count-on" : "tw-count"} aria-live="polite">{n ? `${n} changed` : "Nothing changed"}</span>
+        <span className={n ? "tw-count tw-count-on" : "tw-count"} aria-live="polite">{n ? `${n} changed` : "Nothing changed"}{saver.n ? ` · ${saver.n} unsaved` : ""}</span>
         <button className="tl-btn tl-quiet" disabled={!n} onClick={() => { E.resetAll(); setShown(null); }}>Reset all</button>
         <button className="tl-btn tl-quiet" onClick={exportFile} title="This animation's edits as a file">Export</button>
         <button className="tl-btn tl-quiet" onClick={() => file.current?.click()} title="Edits from a file exported here">Import</button>
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => { importFile(e.target.files?.[0]); e.target.value = ""; }} />
-        <button className="tw-primary tl-primary" onClick={copy}>{label}</button>
+        <button className="tl-btn tl-quiet" onClick={copy} title="Every change in words, the gestures' key times too">{label}</button>
+        <button className="tw-primary tl-primary" disabled={!saver.n} onClick={() => void saver.save()} title={saver.n ? "Into the repo folder, or a change list to send" : "Nothing unsaved"}>{saver.label ?? "Save"}</button>
       </div>
+      <FolderLine onExport={saver.exportList} exportLabel="Change list" />
       {shown && <pre className="tw-copied tl-block" onClick={() => setShown(null)} title="Click to hide">{shown}</pre>}
+      <SaveShown shown={saver.shown} hide={saver.hide} name="animations" />
     </div>
   );
 }

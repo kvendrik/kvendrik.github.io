@@ -1,0 +1,149 @@
+/* The level graph (graph.tsx): plan sketches of the levels, their links as arrows; a link's two doorways side by side. */
+.lv-graph-area {
+  position: relative;
+  margin-top: 8px;
+}
+.lv-graph-svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+.lv-graph-edge {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.lv-graph-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14px;
+}
+.lv-graph-line {
+  fill: none;
+  stroke-width: 2px;
+}
+.lv-graph-edge.lv-ok .lv-graph-line { stroke: var(--lv-good, #7fcf8f); }
+.lv-graph-edge.lv-test .lv-graph-line { stroke: var(--lv-orange, #f39a4b); stroke-dasharray: 6px 4px; }
+.lv-graph-edge.lv-bad .lv-graph-line { stroke: var(--lv-bad, #e0766a); }
+.lv-graph-edge.lv-picked .lv-graph-line,
+.lv-graph-edge:hover .lv-graph-line { stroke-width: 3px; }
+.lv-graph-head.lv-ok { fill: var(--lv-good, #7fcf8f); }
+.lv-graph-head.lv-test { fill: var(--lv-orange, #f39a4b); }
+.lv-graph-head.lv-bad { fill: var(--lv-bad, #e0766a); }
+.lv-graph-node {
+  position: absolute;
+  left: 0;
+  width: 214px;
+}
+.lv-graph-node.lv-on .lv-graph-sketch { outline: 1px solid var(--tw-accent); }
+.lv-graph-head-line {
+  font: 400 11px/16px var(--tw-font);
+  color: var(--tw-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  height: 20px;
+}
+.lv-graph-tag {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 4px;
+  border: 1px solid var(--tw-line);
+  border-radius: 3px;
+  color: var(--tw-text-2);
+  font-size: 10px;
+  line-height: 14px;
+}
+.lv-graph-open {
+  margin-left: 4px;
+  font: inherit;
+  font-size: 10px;
+  padding: 0 5px;
+  background: transparent;
+  color: var(--tw-accent);
+  border: 1px solid var(--tw-line);
+  border-radius: 3px;
+  cursor: pointer;
+}
+.lv-graph-sketch {
+  display: block;
+  background: #0b0b0b;
+  border-radius: 4px;
+}
+.lv-graph-floor { fill: #3a3833; }
+.lv-graph-solid { fill: #77736b; }
+.lv-graph-door line { stroke: var(--lv-view, #8fd3e8); stroke-width: 2px; }
+.lv-graph-door.lv-on line { stroke: var(--tw-accent); stroke-width: 3px; }
+.lv-graph-door text { fill: var(--tw-text-2); font: 400 10px var(--tw-font); text-anchor: middle; }
+.lv-graph-bars {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin-top: 4px;
+}
+.lv-graph-bar {
+  font: 400 9px/12px var(--tw-font);
+  color: var(--tw-text-3);
+}
+.lv-graph-bar i {
+  display: block;
+  height: 3px;
+  background: var(--tw-line);
+  position: relative;
+  overflow: hidden;
+  border-radius: 2px;
+}
+.lv-graph-bar i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--lv-good, #7fcf8f);
+  transform-origin: left;
+  transform: scaleX(var(--f));
+}
+.lv-graph-bar.lv-near i::after { background: var(--lv-orange, #f39a4b); }
+.lv-graph-bar.lv-over i::after { background: var(--lv-bad, #e0766a); }
+.lv-graph-bar.lv-over { color: var(--lv-bad, #e0766a); }
+.lv-graph-dialog { width: min(640px, 100%); max-height: 90vh; overflow: auto; }
+.lv-graph-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+@media (max-width: 560px) {
+  .lv-graph-pair { grid-template-columns: 1fr; }
+}
+.lv-graph-door-card h3 {
+  font: 600 12px/16px var(--tw-font);
+  color: var(--tw-text);
+  margin: 0 0 6px;
+}
+.lv-graph-door-card .lv-graph-sketch { width: 100%; height: auto; }
+.lv-graph-facts {
+  width: 100%;
+  margin-top: 6px;
+  border-collapse: collapse;
+  font: 400 11px/16px var(--tw-font);
+  color: var(--tw-text-2);
+}
+.lv-graph-facts th { text-align: left; font-weight: 400; color: var(--tw-text-3); padding-right: 8px; }
+.lv-graph-facts td { color: var(--tw-text); }
+.lv-graph-facts tr.lv-diff th,
+.lv-graph-facts tr.lv-diff td { color: var(--lv-bad, #e0766a); }
+.lv-graph-good { color: var(--lv-good, #7fcf8f); font: 400 12px/16px var(--tw-font); }
+.lv-graph-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  align-items: center;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+/* the graph's dialog (the right column is too narrow and shared: the panel opens it) */
+.lv-modal-box.lv-graph-box {
+  width: min(420px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+}
+.lv-graph-box .lv-graph-area { width: 300px; }

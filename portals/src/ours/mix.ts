@@ -1,44 +1,17 @@
-// The dev mixer: one level per group of sounds (1 = as designed, 0 to 2), and a master over all of them, remembered in
-// this browser. The game's own level constants stay the 100% point; these only scale them. Sounds in the engine's
+// The mixer: one level per group of sounds (1 = as designed, 0 to 2), and a master over all of them, from a data file
+// (below). The game's own level constants stay the 100% point; these only scale them. Sounds in the engine's
 // context pass through one shared GainNode per group and destination (`mixNode`), so a change is heard at once, even
 // on a sound already playing. The music (its own context, audio.js) and the room beds (audio elements) read `mixFactor`.
 
-export const MIX_GROUPS = [
-  { id: "master", label: "Master", note: "everything below" },
-  { id: "music", label: "Music", note: "the score (audio.js, The Hall)" },
-  { id: "stairBed", label: "Stair hall ambience", note: "its stereo bed" },
-  { id: "cisternBed", label: "Cistern ambience", note: "wind, a far wash" },
-  { id: "drips", label: "Cistern drips", note: "drops from the roof" },
-  { id: "portal", label: "Portal effects", note: "call, throw, land, link, through, close, peel" },
-  { id: "hum", label: "Portal hum", note: "while one is open" },
-  { id: "steps", label: "Footsteps", note: "" },
-  { id: "land", label: "Landing", note: "after a jump or a drop" },
-  { id: "wade", label: "Wading", note: "strides, plunge, stir" },
-  { id: "body", label: "Breathing and clothes", note: "breaths, crouch cloth, knee" },
-  { id: "door", label: "Stone door", note: "stair hall" },
-  { id: "voice", label: "Voice lines", note: "every spoken line" },
-  { id: "power", label: "Finding the power", note: "its sound design and the sparks" },
-  { id: "marvel", label: "“Oh” moment", note: "first portal: heartbeat, chord" },
-  { id: "knife", label: "Knife", note: "pick up, look over, stow, carry" },
-  { id: "hint", label: "Hint chime", note: "as each hint appears" },
-  { id: "reverb", label: "Reverb (wet)", note: "the hall and cistern echo" }
-] as const;
-export type MixGroup = (typeof MIX_GROUPS)[number]["id"];
+// The levels are a data file (data/mix.json, all 1 as designed; its schema, with every group, is mix.data.ts; DATA.md).
+// The workshop's Mixer edits them through the studio's override layer (shared/data/studio.ts), which keeps them in the
+// workshop's browser and sends them to any open game tab; the public game plays the file.
+import { MIX, MIX_GROUPS, type MixGroup } from "./mix.data";
+import { onTable } from "../shared/data/table";
+import { studio } from "../shared/data/studio";
+export { MIX_GROUPS, type MixGroup };
 
-// Remembered only in the workshop (mix.remember()): the public game always plays at 100%, whatever was tuned in the
-// workshop on the same site.
-const STORE = "portal-mix";
-const levels = {} as Record<MixGroup, number>;
-for (const g of MIX_GROUPS) levels[g.id] = 1;
-let remembering = false;
-const save = () => {
-  if (!remembering) return;
-  try {
-    localStorage.setItem(STORE, JSON.stringify(levels));
-  } catch {
-    /* not remembered */
-  }
-};
+const levels = MIX.live as Record<MixGroup, number>;
 
 // What a group's sounds are multiplied by: its own level times the master's (the reverb's send is fed from the groups,
 // so it has the master already).
@@ -54,36 +27,20 @@ function apply(id: MixGroup) {
   for (const b of bound.get(id) ?? []) b.param.setTargetAtTime(b.base * mixFactor(id), b.c.currentTime, 0.04);
 }
 
+// Whenever the levels change (the Mixer, an override from another page, a reset), every bound sound follows.
+onTable("mix", () => {
+  for (const g of MIX_GROUPS) apply(g.id);
+  for (const l of listeners) l();
+});
 export const mix = {
   get: (id: MixGroup) => levels[id],
   set(id: MixGroup, value: number) {
-    levels[id] = Math.max(0, Math.min(2, value));
-    if (id === "master") for (const g of MIX_GROUPS) apply(g.id);
-    else apply(id);
-    save();
-    for (const l of listeners) l();
+    studio.set("mix", id, Math.max(0, Math.min(2, value)));
   },
-  // The workshop: load what was saved, and save from now on.
-  remember() {
-    remembering = true;
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORE) ?? "{}") as Record<string, unknown>;
-      for (const g of MIX_GROUPS) {
-        const v = saved[g.id];
-        if (typeof v === "number" && isFinite(v)) levels[g.id] = Math.max(0, Math.min(2, v));
-      }
-    } catch {
-      /* nothing saved, or no storage */
-    }
-    for (const g of MIX_GROUPS) apply(g.id);
-    for (const l of listeners) l();
-  },
-  changed: () => MIX_GROUPS.filter((g) => levels[g.id] !== 1).map((g) => g.id),
+  // the groups that differ from the file (or from what Save last wrote into it)
+  changed: () => MIX_GROUPS.filter((g) => levels[g.id] !== studio.baseAt("mix", g.id)).map((g) => g.id),
   reset() {
-    for (const g of MIX_GROUPS) levels[g.id] = 1;
-    for (const g of MIX_GROUPS) apply(g.id);
-    save();
-    for (const l of listeners) l();
+    studio.reset("mix");
   },
   // Compact, for pasting back: percentages, only the ones moved from 100 (and the master always).
   json() {

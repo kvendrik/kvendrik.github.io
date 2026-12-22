@@ -17,13 +17,15 @@ export const CHANGES_VERSION = 1;
 export type SetChange = { id: string; op: "set"; piece?: string; path: string; from?: unknown; to?: unknown; why?: string };
 export type AddChange = { id: string; op: "add"; piece: Piece; after?: string; why?: string };
 export type RemoveChange = { id: string; op: "remove"; piece: string; was?: Piece; why?: string };
-export type CommentChange = { id: string; op: "comment"; reply?: string; on?: string; at?: V3; text: string; why?: string };
+export type CommentChange = { id: string; op: "comment"; reply?: string; on?: string; at?: V3; view?: PinView; text: string; why?: string };
 export type Change = SetChange | AddChange | RemoveChange | CommentChange;
 
 // A view to look from: an id of one of the level's views (cistern.ts CISTERN_VIEWS), or a camera of its own.
 export type ViewRef = string | { id: string; label: string; position: V3; target: V3; fov?: number };
 // A pin: a note dropped on a spot or a piece (the page keeps them; they travel in "Copy for Claude").
-export type Pin = { id: string; on?: string; at: V3; text: string; by?: string; resolved?: boolean; replies?: { by: string; text: string }[] };
+// (Studio M7) `view`: the camera it was dropped from (or an agent's), so "Look" opens the exact shot.
+export type PinView = { position: V3; target: V3; fov?: number };
+export type Pin = { id: string; on?: string; at: V3; view?: PinView; text: string; by?: string; resolved?: boolean; replies?: { by: string; text: string }[] };
 export type Variant = { id: string; label: string; drop: string[] };
 export type ChangeList = {
   format: typeof CHANGES_FORMAT;
@@ -250,7 +252,7 @@ export function readChanges(text: string): ChangeList | string {
 }
 
 // ---- the text: one change a line (diffable, and short to paste)
-const ORDER = ["id", "op", "piece", "path", "from", "to", "after", "was", "reply", "on", "at", "text", "by", "resolved", "replies", "label", "drop", "why"];
+const ORDER = ["id", "op", "piece", "path", "from", "to", "after", "was", "reply", "on", "at", "view", "text", "by", "resolved", "replies", "label", "drop", "why"];
 const num = (n: number) => (Object.is(n, -0) ? "0" : JSON.stringify(n));
 function flat(v: unknown, order: string[] = []): string {
   if (typeof v === "number") return num(v);

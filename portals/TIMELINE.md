@@ -3,7 +3,8 @@
 The Animations page, `ws/animations/` (published at /portals/workshop/animations/, which /portals/workshop/timeline/
 redirects to; linked from every workshop page's header nav, Workshop · Animations · Models · Levels: `src/ours/wsNav.tsx`). It
 shows an animation's parts as layers on one time axis, plays it in the real game frame by frame, lets you retime and
-reshape it, and writes the edits up (Copy edits) or out as a file (Export). Source: `src/timeline/`.
+reshape it, and saves the edits into the data files (Save: DATA.md), writes them up (Copy edits) or out as a file
+(Export). Source: `src/timeline/`.
 
 Build: `npx esbuild src/timeline/index.tsx --bundle --format=esm --outfile=ws/animations/animations.js --jsx=automatic --minify --target=es2022 --define:process.env.NODE_ENV='"production"'`
 
@@ -53,7 +54,7 @@ Every layer has `id`, `name`, `color`, `note` (where it lives in the game), opti
 | `curve` | `keys` (times), `kv` (per key: each channel's value, `ease`, `tan_<channel>`) | Its keys (drag in time) over its channels, faint. Picked, the inspector shows the graph: every channel against its value, the keys on it (across: time; up and down: value), and the picked key's tangent handles. `end`: a last key the game works out (where the portal is). | The picked key's time, each channel (`angle` channels in degrees), its ease (smooth, rest, ease in, ease out, linear, own tangents) and, with own tangents, each channel's slope |
 | `audio` | `delay`, `vals.gain` | A recorded line: its own `length` (not stretched), its `words`, and the `duck` after it, shaded. | Start, Gain |
 | `marker` | `delay` | One moment, dragged. | At |
-| `ticks` | none | Read-only moments worked out from other layers (`from(e)`): footsteps from the walk move and stretch with it. `labels(e)` names each (the knife's sounds). | none |
+| `ticks` | none | Read-only moments worked out from other layers (`from(e)`; footsteps worked out from a walk would move and stretch with it). `labels(e)` names each (the knife's sounds). | none |
 
 Curve eases (`ours/curve.ts`): **smooth** is Catmull-Rom through the neighbours (×`tension`, 0.8); **rest** has no
 speed through the key; **ease in** arrives with none; **ease out** leaves with none; **linear** goes straight to and from
@@ -68,7 +69,7 @@ A field's `path` is in the layer's edit: `delay`, `dur`, `vals.<name>`, or for t
 - `angle`: radians stored, degrees shown; `words` for − and + ("right", "left").
 - `toggle`: 1 or 0.
 - `select`: `options` of `{ value, label }`.
-- `readout`: `text(l, e)`, read-only (a walk's speed and steps).
+- `readout`: `text(l, e)`, read-only (a speed worked out from a length, a count).
 - `view` ("Set from view"): `paths` to fill, `read(ctx)` what the live view shows for them (the camera's yaw and
   pitch), `hold(v, ctx)` to show a held value while you aim (a drag on the game's view, `drag` per pixel, within
   `limits`). On the picked key's frame, paused: drag the view to aim, then the button writes it into the key.
@@ -85,12 +86,41 @@ A field's `path` is in the layer's edit: `delay`, `dur`, `vals.<name>`, or for t
 - `hint(e, t, ctx)`: the on-screen hint, if the clip changes it.
 - `readsLive`: the game reads the targets every frame (the opening), so an edit replays only from where it changes;
   otherwise (the portal's clips read their timings at the press) it replays from the trigger. A layer's `triggerVals`
-  are values the trigger itself reads (where he starts).
+  are values the trigger itself reads (where he starts: the Opening's Look layer holds it, so a curve layer may
+  have them too).
 - `setup()`: make what the targets write to before the defaults are read (a copy of a gesture).
 - `apply(e, ctx)`: anything beyond the bindings (rarely needed).
-- `room` ("cistern": its own page load) and `keepOpening` (the loader and the opening left alone, for the opening's own
+- `room` ("cistern": its own page load; Studio M4: an opening plays in the level that names it, and a clip with slots in
+  the level `?level=` names: "Clips in levels" above) and `keepOpening` (the loader and the opening left alone, for the opening's own
   clip). `knife`: the page builds the hands with the found knife (`handsOptions.knife`, ours/handsRig.tsx, set from
   `?clip=` before the game first draws them), so the knife's clips are a page of their own too.
+
+## Clips in levels: slots, events, the opening (Studio M4)
+
+A clip is an asset a level uses, the way a Level Sequence or a Valve scene is (research/studio/anim-models-sound.md §1).
+The declarations the game and the Levels page need live in `src/ours/clipBind.ts` (`CLIP_DEFS`), not in `clips/`: the
+game and the Levels page never import the timeline.
+
+- **Slots**: the things in a level a clip acts on, by name and kind (`doorway`, `prop`, `place`). The level fills them
+  with its own piece or spot ids where it uses the clip (`bind`). The knife's pick-up has `pickup` (a prop: the knife
+  lies at its `params.at`, turned by its `params.yaw`); the opening has `wall` (the doorway at his back, default the door
+  loop's way in) and `look` (where his look settles, default `lure`, the lure portal). Every other clip has none.
+- **Events**: named moments a level's trigger can wait on (`"after": "clip:<clip>:<event>"`, LEVELS.md). They are the
+  clip's marker layers and lines and the beats that matter, plus `end`, worked out from what plays (the edit on screen,
+  the live tables, the hands), so a retimed clip's events move with it. Each clip with events has a read-only **Events**
+  row (`ticks`) naming them as a trigger writes them. The list per clip is in LEVELS.md, "Clips in a level".
+- **Where a clip plays** (`engine.ts` `placeFor`): an opening in the level that names it (the cistern for `intro`, so a
+  hand-typed `?clip=intro` now goes there: QA finding 19); a clip with slots in the level the address names when
+  something there is bound to them (`?clip=knifeAll&level=<id>&bind=knife-1`: the Levels page's **Open in Animations**);
+  every other clip in its own `room` (the hall). A clip asked for in the wrong place loads the page again where it plays
+  (boot), and the switcher does the same. The bar says "in <level> at <piece>" when it is in a level.
+- **Bound on this page**: `engine.ts` reads `?bind=` against the level the game has (a bare piece id takes the level's
+  use of the clip that binds it; `slot:piece,…` names them); a piece only in the Levels page's working copy in this
+  browser (`portals-levels`) is found there. `boundPlace(slot)` is where a slot's piece is; the knife's clips lay the knife
+  there and stand him to it as in the hall, turned with it (unbound: the hall's spot, frame for frame as before). The
+  opening takes the level's own `opening` binds (what the game plays).
+- **Edits** go where they always went: the tables (`data/clips/*.json`, DATA.md) through Save and the live link. Opening
+  a clip in a level changes where it is previewed, not where its values live.
 
 ## How to add an animation
 
@@ -139,10 +169,10 @@ export const wave: Clip = {
 };
 ```
 
-The clips now: `close.ts` (50 lines), `cast.ts` (71), `closeOpen.ts` (108), `intro.ts` (177, with its map and its view
-field) and `knife.ts` (172, the Knife group's four clips: `knifeAll` "Whole sequence", `knifePickup` "Pick it up", `knifeInspect` "Look it over", `knifeStow` "Put it away"; read-only, so Copy edits never lists them: the beats (hands.js `PICKUP_BEATS`, `INSPECT_BEATS`, `STOW_BEATS`),
+The clips now: `close.ts` (50 lines), `cast.ts` (71), `closeOpen.ts` (108), `intro.ts` (143, the Opening: the black lift, the look with where he stands, the two lines, bars off and the
+hand-off; with its map and its view field; the walk and footsteps rows went with the walk-in on 5 Dec; its Events row) and `knife.ts` (191, the Knife group's four clips: `knifeAll` "Whole sequence", `knifePickup` "Pick it up", `knifeInspect` "Look it over", `knifeStow` "Put it away"; read-only, so Copy edits never lists them: the beats (hands.js `PICKUP_BEATS`, `INSPECT_BEATS`, `STOW_BEATS`),
 the sounds and the camera tracks, played through the hands' trigger with the KNIFE_SFX samples timed on the timeline's
-clock), with what the portals' clips share in `common.ts` (143, with `homePose()`, where each of them starts); the
+clock; its Events row; laid at the bound prop when opened in a level), with what the portals' clips share in `common.ts` (143, with `homePose()`, where each of them starts); the
 registry, `index.ts`, is 10.
 
 ## Edits as files
@@ -153,14 +183,22 @@ same layers, the same number of keys) and the page is on that clip. The page kee
 Copy edits is the other way out: text for every clip with changes, in the game's own names (file, table, old → new,
 unit). Script handle: `window.__timeline` (`setClip`, `setEdits`, `text`, `count`, `exportEdits`, `importEdits`).
 
+**Save** (the button beside Copy edits; `src/shared/data/saveUi.tsx`): the edits to values that live in data files
+(`CAST_TIMING` in `data/cast.json`, the opening in `data/clips/intro.json`; DATA.md) go into the owner's repo folder when
+one is connected, or into a change list ("Change list" beside the folder, or Save without one) that an agent applies
+with `tools/applyData.ts`. Which targets are data: `targets.ts` `num()` and `curveKeys()` give a target `data: { table,
+path }` when the value sits in a live data table (`locate()`, table.ts); `engine.ts` `dataOverrides()` turns the clips'
+changes into `table → path → value` and `dataWhy()` writes each one's words. Those overrides also go live to every open
+page (an open game plays the next cast or opening with them) and are what "N unsaved" counts. Gestures (`gestureTarget`,
+`ACTIONS`) aren't data yet: Copy edits still carries them. `test/clips.ts` checks each clip plays frame for frame.
+
 How the owner's Copy edits and Export reach the game's tables, the "Nothing changed" check after a rebuild, and how an agent proposes timing back as a file the owner Imports: SKILL.md, "Working with the owner through the workshop pages".
 
 ## Next steps, and where they plug in
 
-- **Tuning files the game loads**, so edits apply without copy-paste: the game would read an edits file at load and
-  run each binding's `set` with it (`applyOf` in `layers/model.ts` already does exactly this for the timeline). That
-  needs the clip declarations' bindings importable by the game without the timeline's UI: `targets.ts` and
-  `layers/model.ts` have no React and no engine, on purpose.
+- **Tuning files the game loads**: done for `CAST_TIMING` and the opening (Studio M1b, DATA.md: the game bundles
+  `data/*.json`, Save writes them). Next: the gestures (`ACTIONS.summon`, `place`, `dismiss`… in hands.js) into a data
+  table, so `gestureTarget` gets `data` like `num()` and Copy edits can go.
 - **Sequencing several clips** (the opening into the find into the first cast): each clip already has its own track and
   context in the engine (`track(id)`), so a sequence is a list of clips with offsets, prepared once and triggered in
   turn on the one clock. The game state is one world, so clips in a sequence share it rather than each preparing its

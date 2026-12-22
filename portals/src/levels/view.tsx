@@ -24,7 +24,8 @@ import { ViewReview } from "./review";
 import { ExtrasInCanvas } from "./extras";
 import { PlayInCanvas, playDpr, usePlaying } from "./play";
 import { faceColours } from "./paint";
-import { T as Tools } from "./tools";
+import { groupPickable, groupShown, T as Tools } from "./tools";
+import { onStyle, styleRev } from "../ours/styleLive"; // (Studio M5: a style tuned on the page builds the room again)
 
 extend(THREE as never);
 room.current = CISTERN_ROOM;
@@ -97,10 +98,11 @@ function Blockout({ show }: { show: boolean }) {
   const ch = L.changes();
   const sel = new Set(L.S.sel);
   const geo = useMemo(() => {
-    const list = CISTERN_ROOM.boxes.map((b, i) => {
+    const list = CISTERN_ROOM.boxes.flatMap((b, i) => {
       const id = L.ownerOf(i);
+      if (!groupShown(L.piece(id)?.group)) return []; // (the studio: a hidden group, or one not isolated)
       const c = sel.has(id) ? COL.sel : ch.of.get(id) === "added" ? COL.add : b.kind === "hidden" && b.refuse ? COL.hidden : b.refuse ? COL.dark : COL.pale;
-      return { b, c, fc: sel.has(id) ? undefined : faceColours(b, COL.pale, COL.dark) };
+      return [{ b, c, fc: sel.has(id) ? undefined : faceColours(b, COL.pale, COL.dark) }];
     });
     return boxesGeometry(list);
   }, [L.version()]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -225,14 +227,15 @@ function Picker() {
     const onDown = (e: PointerEvent) => (down = gizmo.current?.axis ? null : { x: e.clientX, y: e.clientY });
     const onUp = (e: PointerEvent) => {
       if (!down || dragging.current || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5 || e.button !== 0) return;
-      if (Tools.tool === "paint" || Tools.placing) return; // (the paint tool's click paints, paintView.tsx; placing a spot, storyView.tsx)
+      if (Tools.tool !== "select" || Tools.placing) return; // (the paint tool's click paints, paintView.tsx; placing a spot, storyView.tsx; the studio's tools, studio.tsx)
       down = null;
       const r = dom.getBoundingClientRect();
       ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
       const hit = raycast(ray.ray.origin, ray.ray.direction, 200);
       if (!hit) return L.select(null, e.shiftKey);
       L.S.cursor = [hit.point.x, hit.normal.y > 0.5 ? hit.point.y : CISTERN_ROOM.start.feet[1], hit.point.z];
-      L.select(L.ownerOf(hit.box) ?? null, e.shiftKey);
+      const id = L.ownerOf(hit.box) ?? null;
+      L.select(id && groupPickable(L.piece(id)?.group) ? id : null, e.shiftKey); // (a locked or hidden group: not picked)
     };
     dom.addEventListener("pointerdown", onDown);
     dom.addEventListener("pointerup", onUp);
@@ -245,13 +248,17 @@ function Picker() {
 }
 
 // The room as the game draws it, built again a moment after you stop editing (not mid-drag).
+let builtStyle = 0;
 function LookRebuild() {
   useStore();
+  const [sr, setSr] = useState(styleRev.n);
+  useEffect(() => onStyle(() => setSr(styleRev.n)), []);
   useEffect(() => {
-    if (!L.S.built || levelText(L.S.built) === L.text()) return;
+    if (!L.S.built || (levelText(L.S.built) === L.text() && builtStyle === styleRev.n)) return;
     const t = window.setTimeout(function tick() {
       if (dragging.current || L.S.building) return void (t2 = window.setTimeout(tick, 400));
       L.S.built = JSON.parse(JSON.stringify(L.S.level)) as LevelFile;
+      builtStyle = styleRev.n;
       L.S.building = true;
       L.S.buildN++;
       L.emit();
@@ -261,7 +268,7 @@ function LookRebuild() {
       window.clearTimeout(t);
       window.clearTimeout(t2);
     };
-  }, [L.version()]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [L.version(), sr]); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 }
 function Built() {

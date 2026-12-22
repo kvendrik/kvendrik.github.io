@@ -1,0 +1,33 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Piping hot stills</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700&family=Shrikhand">
+<canvas id="out"></canvas>
+<script src="/piping-hot/sim.js"></script><script src="/piping-hot/levels.js"></script><script src="/piping-hot/draw.js"></script><script src="film-scene.js"></script>
+<script>
+"use strict";
+const scarf = (x, y, n = 8) => Array.from({ length: n }, (_, i) => ({ x: x - .34 - i * .2, y: y - .42 - Math.sin(i * .75) * .1 - i * .015 }));
+function dumpling(S, soup, steam, served = false) {
+  for (const [dx, dy, r, a] of steam) { c.globalAlpha = a; c.fillStyle = "#fff"; Draw.ell(c, S.x + dx, S.y + dy, r, r); } c.globalAlpha = 1;
+  Draw.hero(c, S, { run: .9, sx: 1, sy: 1.04, low: 0, slosh: .06, served, scarf: scarf(S.x, S.y) }, soup, .4);
+}
+/* the still that every link preview shows */
+async function og() {
+  const cv = document.getElementById("out"), k = 2; W = 1200; H = 630; cv.width = W * k; cv.height = H * k; c = cv.getContext("2d");
+  await Promise.all(["400 80px Shrikhand", "600 40px Rubik"].map(f => document.fonts.load(f, "Piping")));
+  const o = LEVELS[0], w = buildLevel(Sim, 0), S = Sim.newState(w), tile = 118; Draw.prepare(tile * k); w.things = {}; /* chilies would sit behind the words */
+  Object.assign(S, { x: 20.05, y: Sim.BASE - 1.45, vx: 9, vy: -3, ground: false, dir: 1, pace: 1 });
+  const cam = { x: 16.55, y: Sim.BASE - 1.72 }; c.setTransform(k, 0, 0, k, 0, 0); Draw.backdrop(c, W, H, tile * .72, cam, o.pal, 3);
+  const ox = W / 2 / tile - cam.x, oy = H / 2 / tile - cam.y; c.setTransform(k * tile, 0, 0, k * tile, ox * k * tile, oy * k * tile);
+  Draw.world(c, { x0: -ox, x1: W / tile - ox, y0: -oy, y1: H / tile - oy }, w, S, o.pal, o.soup, 1, { bounce: () => 0, kind: o.kind, served: 0 });
+  c.translate(S.x, S.y); c.scale(1.55, 1.55); c.translate(-S.x, -S.y);
+  dumpling(S, o.soup, [[-.05, -1.72, .17, .85], [-.3, -1.86, .22, .75], [-.62, -1.95, .27, .62], [-.98, -1.94, .3, .5]]);
+  c.setTransform(k, 0, 0, k, 0, 0); type("Piping hot", 44, 158, 138, { rot: -.045 });
+  composer(48, 236, 716, 43, 0, 0); return cv.toDataURL("image/png");
+}
+/* app icon: the dumpling, close up */
+async function icon(px) {
+  const cv = document.getElementById("out"); cv.width = cv.height = px; c = cv.getContext("2d"); const tile = px / 2.25; Draw.prepare(tile);
+  c.fillStyle = "#58cfd0"; c.fillRect(0, 0, px, px); c.fillStyle = "#fff1b8"; Draw.ell(c, px * .5, px * .5, px * .4, px * .4);
+  const S = Sim.newState(buildLevel(Sim, 0)); Object.assign(S, { x: 0, y: 0, vy: -3, ground: false }); c.setTransform(tile, 0, 0, tile, px * .53, px * .88);
+  dumpling(S, LEVELS[0].soup, [], true); Draw.bowl(c, .03, -1.27, .56, LEVELS[0].soup, "#2b6cb0", .06); c.setTransform(1, 0, 0, 1, 0, 0); return cv.toDataURL("image/png");
+}
+</script>
