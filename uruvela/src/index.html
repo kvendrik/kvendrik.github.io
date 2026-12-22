@@ -23,6 +23,7 @@ button,a{font:inherit;color:inherit}button{background:none;border:0;padding:0;cu
 :focus-visible{outline:1px solid var(--ink);outline-offset:7px}
 .lay{position:fixed;inset:0;opacity:0;visibility:hidden;transition:opacity 1.2s ease,visibility 0s 1.2s;pointer-events:none}.lay.on{opacity:1;visibility:visible;transition:opacity 1.2s ease;pointer-events:auto}
 
+body.over :is(#title,#end,#say,#truth,#factor,#hint,#whis,#ring){opacity:0;transition:opacity .5s ease}
 #title{display:flex;flex-direction:column;justify-content:flex-end;padding:var(--pad);padding-bottom:max(var(--pad),env(safe-area-inset-bottom));background:linear-gradient(to top,rgba(12,7,4,.72),rgba(12,7,4,.30) 34%,rgba(12,7,4,0) 62%)}
 #title h1{font-weight:200;font-size:clamp(76px,14.2vw,224px);line-height:.86;letter-spacing:-.022em;margin-left:-.045em}
 #title .sub{font-size:clamp(19px,1.75vw,27px);line-height:1.35;margin:.95em 0 1.7em}
@@ -34,7 +35,6 @@ button,a{font:inherit;color:inherit}button{background:none;border:0;padding:0;cu
 .foot .ch{display:flex;gap:1.1em;align-items:baseline}
 
 #say,#truth,#hint,#factor{position:fixed;left:0;right:0;text-align:center;pointer-events:none;padding:0 var(--pad);text-shadow:0 0 .9em rgba(8,5,3,.72),0 0 .22em rgba(8,5,3,.42);text-wrap:balance}
-#shade{position:fixed;left:0;right:0;bottom:0;height:72vh;pointer-events:none;opacity:0;transition:opacity 1.8s ease;background:linear-gradient(to top,rgba(14,8,4,.62),rgba(14,8,4,.42) 32%,rgba(14,8,4,0))}#shade.on{opacity:1}#shade.on.soft{opacity:.55}
 #say{bottom:19vh;font-size:clamp(22px,2.15vw,34px);line-height:1.36}
 #truth{bottom:15vh}
 #truth b{display:block;font-weight:200;font-size:clamp(56px,7.6vw,118px);line-height:1;letter-spacing:-.012em}
@@ -49,9 +49,9 @@ button,a{font:inherit;color:inherit}button{background:none;border:0;padding:0;cu
 #whis span{position:fixed;font-style:italic;font-size:clamp(20px,2.5vw,38px);color:rgba(236,190,140,.86);opacity:0;filter:blur(9px);text-shadow:0 0 .6em rgba(6,4,3,.8);pointer-events:none;animation:whis 5.2s ease both}
 @keyframes whis{18%{opacity:.86;filter:blur(.4px)}55%{opacity:.7;filter:blur(1px)}100%{opacity:0;filter:blur(12px);transform:translateY(-14px)}}
 
-#pause{display:grid;place-content:center;background:var(--veil)}
+#pause{display:grid;place-content:safe center;background:var(--veil);overflow:auto;padding:16px 0}
 #pause>div{width:min(22em,84vw)}#pause h2,#credits h2,#end h2{font-weight:200;font-size:clamp(44px,5vw,68px);line-height:1;letter-spacing:-.012em}
-#pause ul{list-style:none;padding:0;margin:1.5em 0 0;border-top:1px solid var(--line)}#pause li{border-bottom:1px solid var(--line)}#pause li button{display:flex;justify-content:space-between;gap:1.5em;width:100%;padding:.72em 0 .78em;font-size:20px;line-height:1.3}#pause li button em{font-style:normal;color:var(--dim)}#pause li button:hover{color:#fff}
+#pause ul{list-style:none;padding:0;margin:1.5em 0 0;border-top:1px solid var(--line)}#pause li{border-bottom:1px solid var(--line)}#pause li button{display:flex;justify-content:space-between;gap:1.5em;width:calc(100% + 28px);margin:0 -14px;padding:.72em 14px .78em;font-size:20px;line-height:1.3}#pause li button:focus-visible{outline-offset:-4px}#pause li button em{font-style:normal;color:var(--dim)}#pause li button:hover{color:#fff}
 #end{display:flex;flex-direction:column;justify-content:flex-end;padding:var(--pad);padding-bottom:max(var(--pad),env(safe-area-inset-bottom));background:linear-gradient(to top,rgba(14,9,5,.74),rgba(14,9,5,.34) 38%,rgba(14,9,5,0) 68%)}
 #end h2{font-size:clamp(60px,9.6vw,150px);line-height:.9;letter-spacing:-.02em;margin-left:-.04em}#end p{max-width:34em;margin-top:1.1em;font-size:clamp(17px,1.25vw,20px)}#end .foot{margin-top:1.8em;font-size:19px;color:var(--ink)}
 #credits{background:rgba(12,8,5,.94);overflow:auto;-webkit-user-select:text;user-select:text;touch-action:auto;z-index:5}
@@ -60,7 +60,7 @@ button,a{font:inherit;color:inherit}button{background:none;border:0;padding:0;cu
 #gear{position:fixed;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));width:44px;height:44px;opacity:0;pointer-events:none;transition:opacity .8s;display:grid;place-items:center}body.play.touch #gear{opacity:.6;pointer-events:auto}#gear svg{width:18px;height:18px;stroke:var(--ink);stroke-width:1.4}
 body.play:not(.touch){cursor:none}
 @media (max-width:640px){#title h1{font-size:23vw}.foot{font-size:16px;margin-top:1.6em}.foot p{flex-basis:100%}#say,#truth,#factor{bottom:20vh}}
-@media (max-height:460px){#title h1{font-size:27vh}#title .sub{margin:.6em 0 .9em}.foot{margin-top:1em}#say,#truth,#factor{bottom:17vh}#truth b{font-size:15vh}#ring{display:none}}
+@media (max-height:460px){#title h1{font-size:27vh}#title .sub{margin:.6em 0 .9em}.foot{margin-top:1em}#title .foot{font-size:15px;column-gap:1.3em}#pause h2{font-size:30px}#pause ul{margin-top:.7em}#pause li button{padding:.40em 14px .48em;font-size:17px}#say,#truth,#factor{bottom:17vh}#truth b{font-size:15vh}#ring{display:none}}
 @media (prefers-reduced-motion:reduce){#say .w,#truth .w{filter:none}#whis span{animation-duration:6s}}
 </style>
 </head>
@@ -72,13 +72,12 @@ body.play:not(.touch){cursor:none}
   <p class="sub">One night beneath the pippala tree</p>
   <button id="begin" disabled><i></i><span>Loading</span></button>
   <div class="foot">
-    <p id="note">About eight minutes. Best with headphones.</p>
+    <p id="note">About six minutes. Best with headphones.</p>
     <div class="ch" id="chapters" hidden><button data-s="1">Dusk</button><button data-s="2">Fire</button><button data-s="3">Stillness</button><button data-s="4">Dawn</button></div>
-    <button id="set">Settings</button><button class="src">Sources</button>
+    <div class="ch"><button id="set">Settings</button><button class="src">Sources</button></div>
   </div>
 </main>
 
-<div id="shade" aria-hidden="true"></div>
 <div id="say" aria-live="polite"></div>
 <div id="truth" aria-live="polite"></div>
 <div id="factor" aria-live="polite"></div>

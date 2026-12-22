@@ -1,15 +1,15 @@
 // The pippala: fluted trunk and buttresses, and every leaf as geometry on its own long, restless stalk.
 import * as THREE from 'three';
-import { G, lit, depthOnly, quality } from '../engine/renderer.js';
-import { GROUNDMAP } from './terrain.js';
+import { G, lit, depthOnly, quality, CAST } from '../engine/renderer.js';
+import { split, merge, part } from '../engine/blocks.js';
 const S = THREE.Sphere, v3 = a => new THREE.Vector3(...a);
 export const LEAFUV = `vec2 leafUV(vec2 p){return vec2((p.x+.505)/1.01,(1.485-p.y)/1.55);}`;
 
 export function buildTree(T, tx, scene, casters) {
-  const { meta } = T, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(T.p, 3, true)); g.setAttribute('aN', new THREE.BufferAttribute(T.n, 2, true)); g.setAttribute('aL', new THREE.BufferAttribute(T.l, 2, true)); g.setIndex(new THREE.BufferAttribute(T.i, 1)); g.boundingSphere = new S(new THREE.Vector3(0, 8, 0), 22);
+  const { meta } = T, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(T.p, 3, true)); g.setAttribute('aN', new THREE.BufferAttribute(T.n, 2, true)); g.setAttribute('aL', new THREE.BufferAttribute(T.l, 2, true));
   const U = { uLo: { value: v3(meta.p.lo) }, uEx: { value: v3(meta.p.ext) }, tD: { value: tx.barkD }, tN: { value: tx.barkN }, tE: { value: tx.bark2D } };
   const sway = /* glsl */`uniform vec3 uLo,uEx;vec3 sway(vec3 p){float h=max(p.y-3.,0.)+max(length(p.xz)-2.,0.)*.6;float g=gust(p.xz)*uWind.z;p.xz+=uWind.xy*h*h*.0009*g*(.6+.4*sin(uTime*.9+p.x*.3));p.y+=sin(uTime*1.3+p.x*.7+p.z*.5)*.0016*h*g;return p;}`;
-  const wood = new THREE.Mesh(g, lit({ uniforms: U, vs: sway + /* glsl */`in vec2 aN,aL;out vec3 vP,vN,vO;out vec2 vL;void main(){vec3 n=vec3(aN,1.-abs(aN.x)-abs(aN.y));float t=max(-n.z,0.);n.xy+=vec2(n.x>=0.?-t:t,n.y>=0.?-t:t);vO=position*uEx+uLo;vP=sway(vO);vN=normalize(n);vL=aL;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
+  const wm = lit({ uniforms: U, vs: sway + /* glsl */`in vec2 aN,aL;out vec3 vP,vN,vO;out vec2 vL;void main(){vec3 n=vec3(aN,1.-abs(aN.x)-abs(aN.y));float t=max(-n.z,0.);n.xy+=vec2(n.x>=0.?-t:t,n.y>=0.?-t:t);vO=position*uEx+uLo;vP=sway(vO);vN=normalize(n);vL=aL;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
     fs: /* glsl */`in vec3 vP,vN,vO;in vec2 vL;uniform sampler2D tD,tN,tE;
 void main(){vec3 n=normalize(vN);float r=length(vO.xz);vec3 b=pow(abs(n),vec3(5.));b/=b.x+b.y+b.z;float sc=1.15;vec2 a=vec2(vO.z,-vO.y)/sc,c=vec2(vO.x,-vO.y)/sc,d=vO.xz/sc;if(r>3.4||vO.y>5.){a=a.yx*1.5;c=c.yx*1.5;}
  vec3 al=vec3(0),nx=vec3(0);float h=0.;
@@ -17,8 +17,14 @@ void main(){vec3 n=normalize(vN);float r=length(vO.xz);vec3 b=pow(abs(n),vec3(5.
  TRI(b.x,a,vec3(0.,w.y,w.x)) TRI(b.z,c,vec3(w.x,w.y,0.)) TRI(b.y,d,vec3(w.x,0.,-w.y))
  vec3 N=normalize(n+nx*1.05);float mac=texture(uNoise,vec2(vO.x+vO.z,vO.y)*.09).r,li=texture(uNoise,vec2(vO.x-vO.z,vO.y)*.33+.4).g;
  al*=mix(vec3(.60,.59,.60),vec3(.98,.90,.80),mac)*.86;al=mix(al,vec3(.27,.28,.22)*(.6+.6*h),smoothstep(.60,.78,li)*.55*smoothstep(.2,.7,vL.y));al*=mix(.42,1.,smoothstep(.0,.9,vL.y));al*=mix(vec3(.62,.54,.46),vec3(1),smoothstep(-.05,.5,vO.y-.12+mac*.3));
- Surf s=Surf(vP,N,n,al,vec3(0),.86,.035,vL.x,vL.y*mix(.55,1.,h),.0);vec4 k=shade(s,gl_FragCoord.xy);k.rgb=fwdFog(k.rgb,vP);emit(k,N,0.);}` }));
-  const woodD = new THREE.Mesh(g, depthOnly({ uniforms: U, vs: sway + `void main(){gl_Position=projectionMatrix*viewMatrix*vec4(sway(position*uEx+uLo),1.);}` })); scene.add(wood); casters.add(woodD);
+ Surf s=Surf(vP,N,n,al,vec3(0),.86,.035,vL.x,vL.y*mix(.55,1.,h),.0);vec4 k=shade(s,gl_FragCoord.xy);k.rgb=fwdFog(k.rgb,vP);emit(k,N,0.);}` });
+  const wd = depthOnly({ uniforms: U, vs: sway + `void main(){gl_Position=projectionMatrix*viewMatrix*vec4(sway(position*uEx+uLo),1.);}` });
+  // trunk and limbs in full close by and coarser from afar; twigs, a finger thick, only where they can be seen
+  const P = T.p, at = (i, o) => { for (let a = 0; a < 3; a++) o[a] = P[i * 3 + a] / 65535 * meta.p.ext[a] + meta.p.lo[a]; return o; }, A = [0, 0, 0], B = [0, 0, 0], d2 = (i, j) => { at(i, A); at(j, B); return (A[0] - B[0]) ** 2 + (A[1] - B[1]) ** 2 + (A[2] - B[2]) ** 2; }, core = (meta.parts[0] + meta.parts[1] + meta.parts[2]) * 3, limb = [], twig = [];
+  for (let t = core; t < T.i.length; t += 3) { const [a, b, c] = [T.i[t], T.i[t + 1], T.i[t + 2]]; (Math.min(d2(a, b), d2(b, c), d2(c, a)) > .0004 ? limb : twig).push(a, b, c); }
+  const FAR = 22, trunk = T.i.subarray(0, core), whole = index => ({ index, sphere: new S(new THREE.Vector3(0, 7, 0), 20) }), seen = [], close = () => Math.hypot(G.uCam.value.x, G.uCam.value.z) < FAR;
+  const put = (blocks, show, layer) => { for (const b of blocks) { const q = part(g, b), m = new THREE.Mesh(q, wm), d = new THREE.Mesh(q, wd); q.boundingSphere.radius += .4; d.layers.set(layer); scene.add(m); casters.add(d); if (show) seen.push(() => { m.visible = show(q.boundingSphere); }); } };
+  put(split(trunk, at, 2), close, CAST.near); put([whole(merge(trunk, at, .06))], () => !close(), CAST.far); put([whole(new Uint32Array(limb))], null, 0); put(split(twig, at, 5), s => s.center.distanceTo(G.uCam.value) < FAR, CAST.near);
 
   // leaves: random order, so a prefix is an even thinning
   const n = T.lp.length / 3, o = new Uint32Array(n); let seed = 7; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296; for (let i = 0; i < n; i++) o[i] = i; for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)), t = o[i]; o[i] = o[j]; o[j] = t; }
@@ -43,5 +49,5 @@ void leaf(out vec3 wp,out vec3 wn,out float rn){vec3 b=aP*uEx+uLo;rn=h12(b.xz*37
   const ld = depthOnly({ uniforms: { ...LU, uBig: { value: big * 1.25 } }, vs: LV + `void main(){vec3 a,b;float r;leaf(a,b,r);gl_Position=projectionMatrix*viewMatrix*vec4(a,1.);}` });
   const lnm = lm.clone(); lnm.uniforms = { ...lm.uniforms, uBig: { value: 1 } }; const lnd = ld.clone(); lnd.uniforms = { ...ld.uniforms, uBig: { value: 1 } }; const gn = mk(near, T.nearP, T.nearI, 1); scene.add(new THREE.Mesh(gn, lnm)); casters.add(new THREE.Mesh(gn, lnd));
   const LOD = [[.62, 1.25], [.36, 1.6], [.22, 2.0]]; for (const list of cells.values()) { const gg = mk(list, T.farP, T.farI, k), d = new THREE.Mesh(gg, ld); d.onBeforeRender = (r, sc, cam) => { const [f, z] = LOD[cam.cascade ?? 0]; gg.instanceCount = Math.ceil(gg.full * f); ld.uniforms.uBig.value = big * z; }; d.onAfterRender = () => { gg.instanceCount = gg.full; }; scene.add(new THREE.Mesh(gg, lm)); casters.add(d); }
-  return { wood, hero: { P: T.heroP, I: T.heroI } };
+  return { update() { for (const f of seen) f(); }, hero: { P: T.heroP, I: T.heroI } };
 }

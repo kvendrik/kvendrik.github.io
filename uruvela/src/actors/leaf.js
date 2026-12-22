@@ -1,6 +1,6 @@
 // The one leaf: green, yellow, brown, lace, dust.
 import * as THREE from 'three';
-import { G, lit, depthOnly, glow } from '../engine/renderer.js';
+import { G, lit, depthOnly, glow, CAST } from '../engine/renderer.js';
 import { LEAFUV } from '../world/tree.js';
 export const LEAF = .108;                       // metres per leaf unit
 const VS = LEAFUV + /* glsl */`in float aStalk;uniform mat4 uM;uniform float uLife,uFlut;out vec3 vP,vN;out vec2 vU,vL;out float vK;
@@ -28,7 +28,7 @@ void main(){vec3 D=texture(tX,vU).rgb;float g=gone(D);if(g>0.)discard;vec3 n=nor
  Surf s=Surf(vP,n,normalize(vN)*fc,al,tr*mix(1.,.55,smoothstep(1.6,2.6,L)),mix(.42,.72,smoothstep(.6,2.,L)),.045,1.,1.,.12);vec4 k=shade(s,gl_FragCoord.xy);emit(k,n,.7);}` }));
     this.depth = new THREE.Mesh(g, depthOnly({ uniforms: this.U, vs: VS, fs: CUT + `void main(){if(gone(texture(tX,vU).rgb)>0.)discard;}` })); this.mesh.frustumCulled = this.depth.frustumCulled = false; this.visible = false;
   }
-  add(scene, casters) { scene.add(this.mesh); casters.add(this.depth); return this; }
+  add(scene, casters) { scene.add(this.mesh); casters.add(this.depth); this.depth.layers.set(CAST.near); return this; }
   set visible(b) { this.mesh.visible = this.depth.visible = b; } get visible() { return this.mesh.visible; }
   // base of the blade at p, tip toward `tip`, upper face toward `face`
   place(p, tip, face, scale = LEAF) { const y = tip.clone().normalize(), z = face.clone().addScaledVector(y, -face.dot(y)).normalize(), x = y.clone().cross(z); this.M.makeBasis(x.multiplyScalar(scale), y.multiplyScalar(scale), z.multiplyScalar(scale)).setPosition(p); }

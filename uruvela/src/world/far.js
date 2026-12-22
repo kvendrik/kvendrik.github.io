@@ -1,6 +1,6 @@
 // Beyond the clearing: groves, palms, the village over the water, the hills to the north-east, and the river itself.
 import * as THREE from 'three';
-import { G, lit, depthOnly, quality } from '../engine/renderer.js';
+import { G, lit, depthOnly, quality, CAST } from '../engine/renderer.js';
 import { GROUNDMAP, height, fbm, noise, ss, WATER } from './terrain.js';
 import CARDS from './cards.json';
 const id = k => CARDS.findIndex(c => c.k == k);
@@ -26,7 +26,7 @@ export function buildFar(scene, casters, tA, tN) {
   const m = new THREE.Mesh(g, lit({ uniforms: U, defines: { NOSUNSHADOW: 1 }, side: THREE.DoubleSide, vs: V + `void main(){card();}`, fs: /* glsl */`in vec2 vU;in vec3 vP,vR,vF;in float vK,vH;uniform sampler2D tA,tN;uniform float uClipY;void main(){if(vP.y<uClipY)discard;vec4 c=texture(tA,vU);if(c.a<.18+.55*ign(gl_FragCoord.xy,uFrame))discard;vec3 q=texture(tN,vU).xyz;vec3 t;t.xy=q.xy*2.-1.;t.z=sqrt(max(1.-dot(t.xy,t.xy),.02));vec3 n=normalize(vR*t.x+vec3(0,1,0)*t.y+vF*t.z);
  vec3 al=pow(c.rgb,vec3(2.2))*mix(vec3(.80,.86,.80),vec3(1.12,1.0,.80),vK)*.92;float lf=q.z;float v=mix(.55,1.,smoothstep(0.,.55,vH));Surf s=Surf(vP,n,n,al,al*vec3(1.35,1.2,.5)*lf*.62,.8,.03,v,mix(.6,1.,smoothstep(0.,.3,vH)),.2);
  vec4 k=shade(s,gl_FragCoord.xy);k.rgb=fwdFog(k.rgb,vP);emit(k,n,0.);}` })); m.frustumCulled = false; m.layers.enable(1); scene.add(m);
-  const ng = g.clone(); ng.instanceCount = L.filter(l => Math.hypot(l[0], l[1]) < 88).length; const d = new THREE.Mesh(ng, depthOnly({ uniforms: U, vs: V + `void main(){card();}`, fs: `in vec2 vU;uniform sampler2D tA;void main(){if(textureLod(tA,vU,1.).a<.4)discard;}` })); d.frustumCulled = false; const c0 = ng.instanceCount; d.onBeforeRender = (r, s, cam) => { ng.instanceCount = cam.cascade == 2 ? c0 : 0; }; casters.add(d);
+  const ng = g.clone(); ng.instanceCount = L.filter(l => Math.hypot(l[0], l[1]) < 88).length; const d = new THREE.Mesh(ng, depthOnly({ uniforms: U, vs: V + `void main(){card();}`, fs: `in vec2 vU;uniform sampler2D tA;void main(){if(textureLod(tA,vU,1.).a<.4)discard;}` })); d.frustumCulled = false; d.layers.set(CAST.last); casters.add(d);
   scene.add(hills()); scene.add(village(casters)); return { trees: L };
 }
 

@@ -1,6 +1,6 @@
 // His right arm: a scanned hand on a small skeleton. Fingers blend between solved poses; the arm follows the hand by two-bone IK.
 import * as THREE from 'three';
-import { G, lit, depthOnly } from '../engine/renderer.js';
+import { G, lit, depthOnly, CAST } from '../engine/renderer.js';
 import { SKIN_VS, SKIN_FS } from './skin.js';
 import POSES from './poses.json';
 const { Vector3: V3, Quaternion: Q4, Matrix4: M4 } = THREE, v = (x, y, z) => new V3(x, y, z), Y = v(0, 1, 0), HAND = 2, NF = 19;
@@ -16,7 +16,7 @@ export class Arm {
     this.mesh = new THREE.Mesh(g, lit({ uniforms: this.U, vs: SKIN_VS, fs: SKIN_FS, defines: { NB: this.B.length }, side: mirror ? THREE.BackSide : THREE.FrontSide })); this.depth = new THREE.Mesh(g, depthOnly({ uniforms: this.U, vs: SKIN_VS, defines: { NB: this.B.length } })); this.mesh.frustumCulled = this.depth.frustumCulled = false; this.fire = this.depth.clone();
     this.hand = new M4(); this.pos = v(0, 0, 0); this.quat = new Q4(); this.fingers('loose', null, 0, 1);
   }
-  add(scene, casters, fireCasters) { scene.add(this.mesh); casters.add(this.depth); fireCasters?.add(this.fire); return this; }
+  add(scene, casters, fireCasters) { scene.add(this.mesh); casters.add(this.depth); this.depth.layers.set(CAST.clearing); fireCasters?.add(this.fire); return this; }
   set visible(b) { this.mesh.visible = this.depth.visible = this.fire.visible = b; } get visible() { return this.mesh.visible; }
   // blend of two named poses, approached smoothly
   fingers(a, b, t = 0, k = 1) { const A = pose[a], B = pose[b] || A; for (let i = 0; i < NF; i++) { this.ft[i].copy(A.q[i]).slerp(B.q[i], t); if (k >= 1) this.fq[i].copy(this.ft[i]); else this.fq[i].slerp(this.ft[i], k); } this.c = A.c.clone().lerp(B.c, t); this.a = A.a.clone().lerp(B.a, t).normalize(); }

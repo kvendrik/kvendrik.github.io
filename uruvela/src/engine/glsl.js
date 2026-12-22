@@ -63,7 +63,7 @@ float vis1(float nl,float nv,float r){float k=(r+1.)*(r+1.)/8.;return .25/((nl*(
 struct Surf{vec3 p,n,ng,alb,trans;float rough,f0,vis,ao,wrap;};   // trans: colour of light passing through
 vec3 touched(vec3 p,vec3 al){if(uTouch.w<0.)return vec3(0);float d=distance(p.xz,uTouch.xy),e=(d-uTouch.w)/(.16+uTouch.w*.10);e*=e>0.?1.9:.62;return (al+.03)*vec3(1.,.72,.38)*uTouch.z*exp(-e*e)*.24*exp(-max(p.y-.2,0.)*.9);} // the wave from his hand
 vec4 shade(Surf s,vec2 px){                                        // rgb radiance, a = share that is ambient
-  vec3 V=normalize(uCam-s.p);float nv=max(dot(s.n,V),.05);float sh=1.;vec3 dir=vec3(0),L=uSunDir;
+  vec3 V=normalize(uCam-s.p);float nv=clamp(dot(s.n,V),.05,1.);float sh=1.;vec3 dir=vec3(0),L=uSunDir;
   float nl=dot(s.n,L),lit=dot(uSunCol,vec3(1));
   if(lit>1e-4){
     float need=max(nl,s.trans.g>0.?1.:0.);if(need>0.){
@@ -86,4 +86,4 @@ vec4 shade(Surf s,vec2 px){                                        // rgb radian
 vec3 fwdFog(vec3 c,vec3 p){if(uFwdFog<.5)return c;vec3 v=p-uCam;float d=length(v);v/=d;float t=exp(-d*uFogP.x*.6);return mix(skyLow(normalize(vec3(v.x,.06,v.z)),3.)+uFogSun*pow(sat(dot(v,uSunDir)),8.),c,t);}
 `;
 export const OUT = /* glsl */`layout(location=0) out vec4 oCol;layout(location=1) out vec4 oAux;
-void emit(vec4 c,vec3 n,float react){oCol=vec4(min(c.rgb,vec3(400.)),c.a);oAux=vec4(octE(n),react,1.);}`;
+void emit(vec4 c,vec3 n,float react){if(isnan(dot(c.rgb,vec3(1))))c.rgb=vec3(0);oCol=vec4(min(c.rgb,vec3(400.)),c.a);oAux=vec4(octE(n),react,1.);}`;

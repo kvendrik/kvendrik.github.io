@@ -1,6 +1,7 @@
 // The west bank of the river: height, ground cover maps, and the layered ground itself.
 import * as THREE from 'three';
-import { G, lit, depthOnly } from '../engine/renderer.js';
+import { G, lit } from '../engine/renderer.js';
+import { part } from '../engine/blocks.js';
 export const WATER = -1.1, SEAT = new THREE.Vector3(-.7, 0, -2.05);
 const fr = x => x - Math.floor(x), hsh = (x, y) => { let a = fr(x * .1031), b = fr(y * .1031), c = a; const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); a += d; b += d; c += d; return fr((a + b) * c); };
 export function noise(x, y) { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * f * (f * (f * 6 - 15) + 10), v = g * g * g * (g * (g * 6 - 15) + 10), a = hsh(i, j), b = hsh(i + 1, j), c = hsh(i, j + 1), d = hsh(i + 1, j + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }
@@ -32,11 +33,10 @@ export const GROUNDMAP = /* glsl */`uniform sampler2D uGroundMap;vec4 gmap(vec2 
 vec3 gnorm(vec2 p){float e=.25;return normalize(vec3(gmap(p-vec2(e,0)).r-gmap(p+vec2(e,0)).r,2.*e,gmap(p-vec2(0,e)).r-gmap(p+vec2(0,e)).r));}
 `;
 export function buildTerrain(tD, tN) {
-  const n = 340, P = new Float32Array((n + 1) ** 2 * 3), N = new Float32Array(P.length), I = new Uint32Array(n * n * 6); let k = 0;
+  const n = 340, P = new Float32Array((n + 1) ** 2 * 3), N = new Float32Array(P.length), M = 5; let k = 0;
   const wx = u => 30 * u + 1300 * u ** 7, wz = v => -19 + 42 * v + 1300 * v ** 7; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++, k += 3) { const x = wx(i / n * 2 - 1), z = wz(j / n * 2 - 1), h = height(x, z), q = normal(x, z, Math.max(.12, Math.hypot(x, z + 19) * .02)); P[k] = x; P[k + 1] = h; P[k + 2] = z; N[k] = q.x; N[k + 1] = q.y; N[k + 2] = q.z; }
-  k = 0; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1; I.set([a, c, b, b, c, d], k); k += 6; }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setIndex(new THREE.BufferAttribute(I, 1));
-  const m = new THREE.Mesh(g, lit({ uniforms: { tD: { value: tD }, tN: { value: tN } },
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+  const m = lit({ uniforms: { tD: { value: tD }, tN: { value: tN } },
     vs: /* glsl */`out vec3 vP,vN;void main(){vP=position;vN=normal;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
     fs: GROUNDMAP + /* glsl */`in vec3 vP,vN;uniform sampler2DArray tD,tN;uniform float uClipY,uPathK;
 void lay(int l,vec2 u,float s,out vec3 c,out vec3 n){float a=float(l);vec2 p=u/s;vec2 q=rot2(.91+a)*u/(s*2.63)+.37;float k=smoothstep(.36,.64,texture(uNoise,u*.071+a*.13).r);c=mix(pow(texture(tD,vec3(p,a)).rgb,vec3(2.2)),pow(texture(tD,vec3(q,a)).rgb,vec3(2.2)),k*.75);vec3 x=texture(tN,vec3(p,a)).xyz,y=texture(tN,vec3(q,a)).xyz;y.xy=(y.xy-.5)*rot2(-(.91+a))+.5;n=mix(x,y,k*.75);}
@@ -56,6 +56,8 @@ void main(){if(vP.y<uClipY)discard;vec2 u=vP.xz;float ds=distance(vP,uCam);vec4 
  float wet=smoothstep(${(WATER + .20).toFixed(2)},${(WATER + .02).toFixed(2)},vP.y+(mic-.5)*.12)*step(u.y,-20.);al*=mix(1.,.58,wet);float ro=mix(.93,.26,wet*.85);
  if(uPathK>.01&&ds<16.&&g.b+g.a>.2){float e=.006,f0=prints(u);vec2 gf=vec2(prints(u+vec2(e,0.))-f0,prints(u+vec2(0.,e))-f0);float fk=uPathK*(1.-smoothstep(9.,16.,ds));N=normalize(N+vec3(gf.x,0.,gf.y)*fk*1.15);al*=1.-.30*f0*fk;}
  float vis=groundVis(vP);vec3 tr=gd*gc*vec3(1.05,1.,.6)*1.15;
- Surf s=Surf(vP,N,ng,al,tr,ro,mix(.03,.035,wet),vis,mix(.62,1.,hh)*mix(1.,.72,g.g*(1.-gd)),.0);vec4 c=shade(s,gl_FragCoord.xy);c.rgb=fwdFog(c.rgb,vP);emit(c,N,0.);}` }));
-  m.frustumCulled = false; m.layers.enable(1); return m;
+ Surf s=Surf(vP,N,ng,al,tr,ro,mix(.03,.035,wet),vis,mix(.62,1.,hh)*mix(1.,.72,g.g*(1.-gd)),.0);vec4 c=shade(s,gl_FragCoord.xy);c.rgb=fwdFog(c.rgb,vP);emit(c,N,0.);}` });
+  // in squares, so that only what is in view is drawn; the river mirrors the far bank alone
+  const all = new THREE.Group(), w = n / M / 4; for (let q = 0; q < M * 4; q++) for (let p = 0; p < M; p++) { const I = [], B = new THREE.Box3(), v = new THREE.Vector3(); for (let j = q * w; j < (q + 1) * w; j++) for (let i = p * n / M; i < (p + 1) * n / M; i++) { const a = j * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1; I.push(a, c, b, b, c, d); for (const e of [a, d]) B.expandByPoint(v.fromArray(P, e * 3)); }
+    const o = new THREE.Mesh(part(g, { index: new Uint32Array(I), sphere: B.getBoundingSphere(new THREE.Sphere()) }), m); if (B.min.z < -52) o.layers.enable(1); all.add(o); } return all;
 }

@@ -9,9 +9,9 @@ import { height, pathX, ss } from './world/terrain.js';
 import { dirOf } from './world/sky.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), D = Math.PI / 180, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t), damp = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt);
 const UP = V(0, 1, 0);
-// green, yellow and brown go quickly; the lace is worth looking at; the end is sudden
 // first light, then colour, then the sun itself over the trees at the fifth and sixth breath
 const RISE = b => { const K = [0, .035, .10, .22, .46, .82, 1], i = Math.min(5, Math.floor(b)); return lerp(K[i], K[i + 1], clamp(b - i)); };
+// green, yellow and brown go quickly; the lace is worth looking at; the end is sudden
 const leafLife = u => { const K = [[0, 0], [.24, 1], [.44, 2.1], [.60, 2.55], [.90, 3.25], [1, 4.1]]; let i = 0; while (i < K.length - 2 && u > K[i + 1][0]) i++; const [a, x] = K[i], [b, y] = K[i + 1]; return lerp(x, y, clamp((u - a) / (b - a))); };
 export const TRUTH = [
   ['Dukkha', 'There is suffering. Nothing held can stay.'],
@@ -21,9 +21,9 @@ export const TRUTH = [
 ];
 export const PATH = ['Right view', 'Right thinking', 'Right speech', 'Right action', 'Right livelihood', 'Right diligence', 'Right mindfulness', 'Right concentration'];
 const SOUNDS = {
-  1: ['river', 'leaves', 'dusk', 'flute0', 'flute1', 'koel0', 'koel1', 'koel2', 'peacock', 'step0', 'step1', 'step2', 'step3', 'step4', 'step5', 'crumble0', 'crumble1', 'cloth0', 'cloth1', 'low0', 'wings', 'truth0'],
+  1: ['river', 'leaves', 'dusk', 'flute0', 'flute1', 'koel0', 'koel1', 'koel2', 'peacock', 'step0', 'step1', 'step2', 'step3', 'step4', 'step5', 'crumble0', 'crumble1', 'cloth0', 'cloth2', 'low0', 'wings', 'truth0'],
   2: ['river', 'leaves', 'night', 'fire', 'blaze', 'storm', 'whisper', 'dread0', 'dread1', 'dread2', 'drum', 'twig0', 'twig1', 'twig2', 'twig3', 'flare', 'thunder0', 'thunder1', 'thunder2', 'swell0', 'swell1', 'swell2', 'jackals', 'cloth1', 'cloth2', 'truth1'],
-  3: ['river', 'leaves', 'night', 'fire', 'storm', 'whisper', 'still0', 'still1', 'still2', 'drink', 'truth2', 'earth', 'cloth2'],
+  3: ['river', 'leaves', 'night', 'fire', 'storm', 'whisper', 'still0', 'still1', 'still2', 'drink', 'truth2', 'earth', 'cloth0', 'cloth2'],
   4: ['river', 'leaves', 'dawn', ...[0, 1, 2, 3, 4, 5, 6, 7].flatMap(i => [`pad${i}`, `harp${i}`]), 'step0', 'step1', 'step2', 'step3', 'step4', 'step5', 'song', 'dawnsong', 'rooster', 'low0', 'low1', 'snort', 'splash', 'wings', 'koel0', 'koel2', 'truth3'],
 };
 
@@ -37,13 +37,13 @@ export class Game {
   *until(fn, max = 1e9) { let t = 0; while (!fn() && t < max) { yield; t += this.dt; } }
   go(n) { this.next = n; }
   stopAll() { for (const t of this.tasks) t.stop(); this.tasks = []; }
-  start(n, cut = true) { this.stopAll(); this.act = n; const gen = [this.title, this.dukkha, this.samudaya, this.nirodha, this.magga][n].call(this, cut); if (n) { this.snd.keep([...SOUNDS[n], ...(SOUNDS[n + 1] || [])]); this.snd.prep(SOUNDS[n]); } this.run(gen); }
+  start(n) { this.stopAll(); this.act = n; const gen = [this.title, this.dukkha, this.samudaya, this.nirodha, this.magga][n].call(this); if (n) { this.snd.keep([...SOUNDS[n], ...(SOUNDS[n + 1] || [])]); this.snd.prep(SOUNDS[n]); } this.run(gen); }
   // the coming act's sounds are decoded ahead of time
   ahead(n) { this.snd.prep(SOUNDS[n]); }
   update(dt, I) {
     this.dt = dt; this.I = I; this.clock += dt; if (this.next != null) { const n = this.next; this.next = null; this.start(n); }
-    for (const t of [...this.tasks]) if (!t.dead) { const r = t.gen.next(); if (r.done) t.dead = true; } this.tasks = this.tasks.filter(t => !t.dead); if (this.next != null && !this.tasks.length) { const n = this.next; this.next = null; this.start(n); }
-    this.rig.update(dt, I); const f = post.uFocus.value; f.x = Math.exp(damp(Math.log(f.x || 9), Math.log(this.focus[0]), 3.2, dt)); f.y = damp(f.y, this.focus[1], 3, dt); f.z = this.focus[2]; post.uPulse.value.x = this.lid; post.uFade.value.w = this.dark; this.snd.listen(this.camera.position, this.rig.sy, this.rig.sp);
+    for (const t of [...this.tasks]) if (!t.dead) { const r = t.gen.next(); if (r.done) t.dead = true; } this.tasks = this.tasks.filter(t => !t.dead);
+    this.rig.update(dt, I); const f = post.uFocus.value; f.x = Math.exp(damp(Math.log(f.x || 9), Math.log(this.focus[0]), 3.2, dt)); f.y = damp(f.y, this.focus[1], 3, dt); f.z = this.focus[2]; post.uShade.value = damp(post.uShade.value, this.ui.dim, 1.8, dt); post.uPulse.value.x = this.lid; post.uFade.value.w = this.dark; this.snd.listen(this.camera.position, this.rig.sy, this.rig.sp);
   }
 
   // ---- sound beds: name -> level. Anything not named fades out.
@@ -80,7 +80,7 @@ export class Game {
 
   // ---- who is present
   stage(o = {}) {
-    const W = this.W; W.body.visible = !!o.body; W.arm.visible = !!o.body; W.leaf.visible = false; W.fire.visible = !!o.fire; W.fire.on = o.fire ? 1 : 0; W.fire.embers = 1; W.fire.jig = 0; W.fire.straw(o.fire ? 0 : 1); this.rig.lean = 0; W.fire.mist.material.uniforms.uK.value = 0; W.herd.forEach(h => { h.visible = false; h.goal = null; }); W.night.U.uK.value = W.night.V.uK.value = W.night.F.uK.value = W.night.M.uK.value = 0; this.sky.moon.on = 0; this.sky.over = {}; post.uFlash.value = 0; this.rig.shake = 0; this.rig.breath = 0; this.rate = 1; W.river.U.uRip.value = 1; G.uTouch.value.w = -1; G.uPathK.value = 0; this.show(this.flying, false); W.dust.clear(); W.lotus.open(0); W.lotus.visible = !!o.dawn; W.smoke.K.value = 0; W.birds.visible = false; if (o.body) this.seated('lap', 'lap', 0); this.snd.breathe(0); this.ui.breath(null); this.ui.ring(null); this.ui.hint(null); this.snd.duck(20000, .2);
+    const W = this.W; W.body.visible = !!o.body; W.arm.visible = !!o.body; W.leaf.visible = false; W.fire.visible = !!o.fire; W.fire.on = o.fire ? 1 : 0; W.fire.embers = 1; W.fire.jig = 0; W.fire.straw(o.fire ? 0 : 1); this.rig.lean = 0; W.fire.mist.material.uniforms.uK.value = 0; W.herd.forEach(h => { h.visible = false; h.goal = null; }); W.night.U.uK.value = W.night.V.uK.value = W.night.F.uK.value = W.night.M.uK.value = 0; this.sky.moon.on = 0; this.sky.over = {}; post.uFlash.value = 0; this.rig.shake = 0; this.rig.breath = 0; this.rate = 1; W.river.U.uRip.value = 1; G.uTouch.value.w = -1; W.river.U.uRing.value[0].z = -1; G.uPathK.value = 0; this.now = null; this.show(this.flying, false); W.dust.clear(); W.lotus.open(0); W.lotus.visible = !!o.dawn; W.smoke.K.value = 0; W.birds.visible = false; if (o.body) this.seated('lap', 'lap', 0); this.snd.breathe(0); this.ui.breath(null); this.ui.ring(null); this.ui.hint(null); this.snd.duck(20000, .2);
   }
   evening() { // the bank at sunset, with a boy, a buffalo and a flute further down
     const { W } = this; this.stage(); this.sky.set('sunset'); W.buffalo.place(24, -35.5, 60, 1).goal = null; W.buffalo.speed = .8; W.boy.place(22.2, -33.8, 110, 1); W.birds.fly('evening'); W.night.M.uK.value = 1; this.focus = [14, 1.6, 8];
@@ -88,10 +88,10 @@ export class Game {
   breathing() { const e = Math.sin(this.clock * 1.35); this.rig.breath = e; this.W.body.breath = e; }
 
   // ==== title: the river bank at sunset
-  *title() { this.evening(); this.rig.stand(-38.4, 176, 5.5); this.rig.fov = 50; this.lid = 0; this.dark = 0; this.mix({}, 1.5); for (; ;) { const w = innerWidth / innerHeight; this.rig.sy = this.rig.yaw = (176 + 11.5 * ss(1.15, 1.7, w) + 1.1 * Math.sin(this.clock * .07)) * D; this.rig.sp = this.rig.pitch = lerp(1.5, 6.5, ss(.8, 1.4, w)) * D; yield; } }
+  *title() { this.evening(); this.rig.stand(-38.4, 176, 5.5); this.rig.fov = 50; this.lid = 0; this.dark = 0; this.mix({}, 1.5); for (; ;) { const w = innerWidth / innerHeight; this.rig.sy = this.rig.yaw = (176 + 11.5 * ss(1.15, 1.7, w) + 1.1 * Math.sin(this.clock * .07)) * D; this.rig.sp = this.rig.pitch = lerp(-4.5, 6.5, ss(.7, 1.4, w)) * D; yield; } }
 
   // ==== I. Hold on to one leaf.
-  *dukkha(cut) {
+  *dukkha() {
     const { W, ui, rig, snd, sky } = this, L = W.leaf; if (!this.fromTitle) { this.evening(); rig.stand(-38.4, 176, 5.5); } this.fromTitle = false; rig.fov = 50; this.dark = 0; this.lid = 0; this.mix({ river: .34, leaves: .13, dusk: .22 }, 3.5); this.ahead(1);
     const boy = V(22.2, .6, -33.8); this.run(this.calls([['koel0', 5, 9, 120], ['koel1', 13, 21, 200], ['peacock', 24, 34, 60], ['koel2', 30, 24, 150], ['low0', 17, 0, 0, V(24, .8, -35.5)], ['wings', 38, 5, 170]])); this.run((function* (g) { yield* g.wait(2.6); g.flute = snd.play('flute0', { at: boy, ref: 9, gain: .62, bus: 'mus' }); })(this));
     // walk to the tree
@@ -109,7 +109,7 @@ export class Game {
     this.focus = [1.2, 2.2, 9]; this.ahead(2); yield* this.wait(.5); spawn(); let wait = 0, flute1 = false, done = 0;
     while (!done) {
       yield; const dt = this.dt, I = this.I, cam = this.camera; rig.guide(168, 5.5, .9, dt, this.input.idle); this.breathing();
-      const down = I.press || (I.f > 0 && false); h = damp(h, down && st != 'gone' ? 1 : 0, down ? 4.6 : 3.4, dt); if (h < .002) h = 0; pin = damp(pin, st == 'held' || st == 'dust' ? 1 : .0, 9, dt);
+      const down = I.press; h = damp(h, down && st != 'gone' ? 1 : 0, down ? 4.6 : 3.4, dt); if (h < .002) h = 0; pin = damp(pin, st == 'held' || st == 'dust' ? 1 : .0, 9, dt);
       const T = { c: OLD.c, f: HOLD.f.map((v, i) => lerp(v, OLD.f[i], ease(A))), n: HOLD.n.map((v, i) => lerp(v, OLD.n[i], ease(A))) }, C = this.handCam(REST, T, ease(clamp(h)), ['loose', 'pinch'], pin, ease(A));
       // time passes whether or not you hold on; faster when you do
       A = clamp(A + dt / (st == 'held' && k >= .6 ? 15.5 : 150)); if (A < 1 || st == 'held') this.rate = damp(this.rate, st == 'held' ? 2.6 : 1, 1.5, dt);
@@ -128,8 +128,8 @@ export class Game {
       this.now = { st, A, h, life, held, falls, y: p.y - cam.position.y }; if (A >= 1 && st != 'held' && st != 'fall' && st != 'drop') done = 1; if (this.every(.4)) this.mix({ river: .20, leaves: .24 * (1 - .5 * A), dusk: .22 + .16 * A }, 1.2);
     }
     // what is left: an old hand, and dust
-    ui.hint(null); snd.play('crumble1', { gain: .30, rate: .8 }); L.visible = false; let hold = 1; this.run((function* (g) { let q = pin; while (hold > .001) { hold = damp(hold, g.relax ? 0 : 1, 1.6, g.dt); q = damp(q, .25, 1.3, g.dt); g.handCam(REST, { c: [0, -.075, -.41], f: OLD.f, n: OLD.n }, ease(clamp(Math.min(h, 1) * hold)), ['loose', 'pinch'], q, 1); yield; } W.arm.visible = false; })(this)); this.relax = false; if (h < .5) h = 0;
-    this.run(this.over(4, () => { this.rate = damp(this.rate, 1, 2, this.dt); })); this.focus = [5, 2, 8]; yield* this.wait(2.6); snd.play('truth0', { gain: .42, bus: 'mus' }); yield* this.wait(.7); ui.truth(...TRUTH[0], 8.2); yield* this.wait(3.6); this.relax = true; yield* this.wait(6.2);
+    ui.hint(null); snd.play('crumble1', { gain: .30, rate: .8 }); L.visible = false; let hold = 1, relax = false; this.run((function* (g) { let q = pin; while (hold > .001) { hold = damp(hold, relax ? 0 : 1, 1.6, g.dt); q = damp(q, .25, 1.3, g.dt); g.handCam(REST, { c: [0, -.075, -.41], f: OLD.f, n: OLD.n }, ease(clamp(Math.min(h, 1) * hold)), ['loose', 'pinch'], q, 1); yield; } W.arm.visible = false; })(this)); if (h < .5) h = 0;
+    this.run(this.over(4, () => { this.rate = damp(this.rate, 1, 2, this.dt); })); this.focus = [5, 2, 8]; yield* this.wait(2.6); snd.play('truth0', { gain: .42, bus: 'mus' }); yield* this.wait(.7); ui.truth(...TRUTH[0], 8.2); yield* this.wait(3.6); relax = true; yield* this.wait(6.2);
     // he goes to the seat of grass
     yield* this.over(2.8, e => { this.lid = e; }); this.dark = 1; this.flute?.stop(4); this.mix({ river: .13, leaves: .10, dusk: .10, night: .15 }, 4); for (let i = 0; i < 6; i++) { this.foot(1 - i * .06); yield* this.wait(.66); } snd.play('cloth0', { gain: .5 }); yield* this.wait(1.7); snd.play('cloth2', { gain: .3 }); yield* this.wait(1.4); this.go(2);
   }
@@ -152,7 +152,7 @@ export class Game {
       let next = 7, jackal = 14; for (; ;) {
         const dt = g.dt; t += dt; since += dt; F.fuel = Math.max(0, F.fuel - dt * (.0125 + .010 * F.level)); S = damp(S, ss(.50, 1.45, F.level), 1.1, dt); F.jig = S * 1.05; mu.uK.value = .004 + .092 * ss(.03, .85, S); rig.shake = damp(rig.shake, S * .55, 2, dt); const gust = .5 + .5 * Math.sin(t * .7) * Math.sin(t * .31 + 1); sky.over = { wind: .22 + S * (.62 + .28 * gust), mist: [.03 + .024 * S, 0, 1.9, 1] };
         next -= dt * (S > .3 ? .5 + S : 0); if (next < 0) { next = 6 + Math.random() * 7; g.run(g.lightning(S)); } flash = post.uFlash.value; if (flash > .001) sky.over.sun = [.0035 + .035 * flash, .0042 + .042 * flash, .0056 + .062 * flash]; if (t > jackal) { jackal = 1e9; const d = V(-30, 2, -34); snd.play('jackals', { at: d, ref: 9, gain: .42, lp: 3200 }); }
-        if (g.every(.25)) { const L = F.level; g.mix({ river: .12, leaves: .10 + .16 * S, night: .16 * (1 - S), fire: .55 * ss(.02, .5, L), blaze: .62 * ss(.55, 1.5, L), storm: .06 + .50 * S, whisper: .34 * ss(.22, .95, S), dread0: .34 * ss(.06, .4, S), dread1: .36 * ss(.35, .7, S), dread2: .38 * ss(.65, 1, S), drum: .44 * ss(.5, .95, S) }, .8); } yield;
+        g.now = { S, feeds, level: F.level, since }; if (g.every(.25)) { const L = F.level; g.mix({ river: .12, leaves: .10 + .16 * S, night: .16 * (1 - S), fire: .55 * ss(.02, .5, L), blaze: .62 * ss(.55, 1.5, L), storm: .06 + .50 * S, whisper: .34 * ss(.22, .95, S), dread0: .34 * ss(.06, .4, S), dread1: .36 * ss(.35, .7, S), dread2: .38 * ss(.65, 1, S), drum: .44 * ss(.5, .95, S) }, .8); } yield;
       }
     })(this));
     yield* this.wait(.4); this.dark = 0; yield* this.over(3.2, e => { this.lid = 1 - e; }); yield* this.wait(1.2); if (!feeds) ui.say('The fire is low.', 3.8); yield* this.until(() => feeds, 4.6); if (!feeds) ui.hint('feed'); yield* this.until(() => feeds, 26); ui.hint(null); this.ahead(3);
@@ -171,17 +171,17 @@ export class Game {
   // ==== III. Do nothing.
   *nirodha() {
     const { W, ui, rig, snd, sky } = this, F = W.fire, N = W.night, mu = F.mist.material.uniforms, cont = this.carry; this.carry = null; if (!cont) { this.stage({ body: 1, fire: 1 }); rig.sit(0, -12); rig.fov = 56; F.fuel = F.level = .95; sky.set('storm'); this.lid = 1; this.dark = 0; this.run(this.over(2.6, e => { this.lid = 1 - e; })); this.sticks.forEach(s => this.show(s, true)); }
-    this.ahead(3); let S = 0, t = 0, still = 0, dawn = 0, wind = sky.over.wind ?? .8, k0 = mu.uK.value, sh = rig.shake, asked = false, end = false, earth = false; const f0 = F.fuel; this.seated('lap', 'lap', 0); W.deer.place(1.9, -10.2, 128, .80); W.deer.t = 1.4; W.deer.goal = 1.5; W.deer.speed = 1.1; sky.moon = { b: 246, e: 11.5, on: .9 };
+    this.ahead(3); let S = 0, t = 0, still = 0, dawn = 0, wind = sky.over.wind ?? .8, k0 = mu.uK.value, sh = rig.shake, end = false, earth = false, drank = false; const f0 = F.fuel; this.seated('lap', 'lap', 0); W.deer.place(1.9, -10.2, 128, .80); W.deer.t = 1.4; W.deer.goal = 1.5; W.deer.speed = 1.1; sky.moon = { b: 246, e: 11.5, on: .9 };
     this.run((function* (g) {
       for (; ;) {
         const dt = g.dt; t += dt; const out = ss(0, 11, t), eyes = ss(5, 19, t); F.straw(eyes); F.fuel = f0 * (1 - out) ** 1.5; F.embers = lerp(1, .10, ss(9, 34, t)); F.jig = damp(F.jig, .1, .5, dt); mu.uK.value = k0 * (1 - ss(1, 9, t)); rig.shake = sh * (1 - ss(0, 6, t)); post.uFlash.value = damp(post.uFlash.value, 0, 4, dt);
         const quiet = !g.I.press && rig.turn < 4.2 && !earth; if (t > 9 && !end) still = clamp(still + dt * (quiet ? 1 / 34 : -1 / 9)); S = damp(S, still, 1.2, dt);
-        if (dawn <= 0) sky.mix('storm', 'moon', eyes); else if (dawn < 1) sky.mix('moon', 'first', dawn); wind = lerp(.8, .07, ss(0, 13, t)); sky.over = { wind: dawn > 0 ? lerp(.07, .09, dawn) : wind, ...(dawn > 0 ? {} : { mist: [lerp(.05, lerp(.020, .010, S), eyes), 0, 1.4, 1] }) }; W.river.U.uRip.value = lerp(1, .06, ease(S)); N.U.uK.value = .17 * eyes * (1 - .9 * dawn); N.F.uK.value = .050 * ss(.06, .3, S) * (1 - dawn); N.F.uNum.value = S; N.F.uSync.value = ss(.45, .95, S); N.V.uK.value = .10 * ss(.66, .98, S) * (1 + dawn * 2.6); N.V.uDir.value.copy(dirOf(100, 13 + 2 * dawn)); W.deer.goal = quiet && S > .22 ? 3.95 : 1.5; g.breathing();
+        if (dawn <= 0) sky.mix('storm', 'moon', eyes); else if (dawn < 1) sky.mix('moon', 'first', dawn); wind = lerp(.8, .07, ss(0, 13, t)); sky.over = { wind: dawn > 0 ? lerp(.07, .09, dawn) : wind, ...(dawn > 0 ? {} : { mist: [lerp(.05, lerp(.020, .010, S), eyes), 0, 1.4, 1] }) }; W.river.U.uRip.value = lerp(1, .06, ease(S)); N.U.uK.value = .17 * eyes * (1 - .9 * dawn); N.F.uK.value = .050 * ss(.06, .3, S) * (1 - dawn); N.F.uNum.value = S; N.F.uSync.value = ss(.45, .95, S); N.V.uK.value = .10 * ss(.66, .98, S) * (1 + dawn * 2.6); N.V.uDir.value.copy(dirOf(100, 13 + 2 * dawn)); W.deer.goal = quiet && S > .22 ? 3.95 : 1.5; g.breathing(); g.now = { S, still, dawn, t };
         if (g.every(.4)) g.mix({ river: .13 + .10 * eyes, leaves: .09 * (1 - eyes) + .03, night: .26 * eyes * (1 - .6 * dawn), storm: .5 * (1 - ss(0, 8, t)), whisper: .25 * (1 - ss(0, 3, t)), fire: .5 * (1 - ss(3, 14, t)), still0: .62 * ss(.02, .35, S), still1: .62 * ss(.32, .65, S), still2: .66 * ss(.62, .95, S) }, 1.2); yield;
       }
     })(this));
-    this.focus = [1.7, 2.6, 8]; yield* this.until(() => t > 10.5); this.focus = [16, .9, 8]; if (still < .12) { ui.hint('Be still.'); asked = true; yield* this.wait(5.5); ui.hint(null); }
-    let nag = 0; yield* this.until(() => { nag = still < .15 ? nag + this.dt : 0; if (nag > 16) { nag = 0; ui.hint('Be still.'); this.run((function* (g) { yield* g.wait(5); ui.hint(null); })(this)); } if (still > .5 && !this.drank) { this.drank = true; snd.play('drink', { at: V(1.9, .3, -10.2), ref: 3, gain: .4 }); } return still >= .995; }, 150); this.drank = false; end = true; still = 1;
+    this.focus = [1.7, 2.6, 8]; yield* this.until(() => t > 10.5); this.focus = [16, .9, 8]; if (still < .12) { ui.hint('Be still.'); yield* this.wait(5.5); ui.hint(null); }
+    let nag = 0; yield* this.until(() => { nag = still < .15 ? nag + this.dt : 0; if (nag > 16) { nag = 0; ui.hint('Be still.'); this.run((function* (g) { yield* g.wait(5); ui.hint(null); })(this)); } if (still > .5 && !drank) { drank = true; snd.play('drink', { at: V(1.9, .3, -10.2), ref: 3, gain: .4 }); } return still >= .995; }, 150); end = true; still = 1;
     yield* this.wait(3.2); snd.play('truth2', { gain: .42, bus: 'mus' }); yield* this.wait(.7); ui.truth(...TRUTH[2], 8.2); yield* this.wait(11.2);
     // he asks the earth to be his witness
     this.ahead(4); let q = 0; ui.hint('earth'); earth = true; while (q < 1) { yield; const dt = this.dt; q = clamp(q + dt * (this.I.press ? 1 / 2.3 : -1 / 1.4)); if (q > .02) rig.guide(-27, -42, 1.3 * q, dt, 9); const e = ease(q); rig.lean = e; if (q < .45) this.seated('lap', 'knee', ease(q / .45)); else this.seated('knee', 'earth', ease((q - .45) / .55)); if (q > .1) ui.hint(null); else if (!this.I.press) ui.hint('earth'); this.focus = q > .3 ? [.85, 2.6, 8] : [16, .9, 8]; }
@@ -196,7 +196,7 @@ export class Game {
   *magga() {
     const { W, ui, rig, snd, sky } = this, N = W.night; this.stage({ dawn: 1 }); this.sticks.forEach(s => this.show(s, true)); W.body.visible = false; W.arm.visible = false; rig.stand(-3.9, 2, -3); rig.fov = 54; this.dark = 1; this.lid = 1; sky.set('first'); this.focus = [9, 1.8, 8]; W.fire.visible = false; W.fire.on = 1; W.fire.embers = 0; W.fire.fuel = W.fire.level = 0; this.ahead(4);
     const Z0 = -3.9, STEP = 4.18, boyAt = V(-3.2, 0, -56), C = this.shore; W.deer.place(pathX(-18.5) + 2.9, -18.5, 40, .80); W.deer.goal = 3.95; W.deer.t = 3.9; W.deer2.place(pathX(-20) + 5.6, -21.5, -30, .74); W.deer2.goal = null; W.deer2.speed = .8; for (const [k, a] of Object.entries(C)) { W[k].place(...a.p); if (a.t != null) W[k].goal = a.t; if (a.speed) W[k].speed = a.speed; } boyAt.copy(W.boy.pos).setY(W.boy.pos.y + 1.1); W.birds.fly('dawn');
-    let lung = 0, n = 0, full = false, frac = 0, D8 = 0, open = 0, smoke = 0, prints = 0, pad = null, prev = null, end = false, t = 0, idle = 0, played = false, gaveIn = false; const z = i => Z0 - STEP * i; this.now = { n: 0 };
+    let lung = 0, n = 0, full = false, frac = 0, D8 = 0, open = 0, smoke = 0, prints = 0, pad = null, prev = null, end = false, t = 0, idle = 0, played = false, was = false; const z = i => Z0 - STEP * i; this.now = { n: 0 };
     // the world follows the breath
     this.run((function* (g) {
       for (; ;) {
@@ -209,7 +209,7 @@ export class Game {
     this.run(this.dawnCalls(() => n)); yield* this.wait(.6); this.dark = 0; yield* this.over(3.4, e => { this.lid = 1 - e; }); yield* this.wait(.8); ui.hint('breathe'); let v = 0;
     // hold: in. release: out. eight times.
     while (n < 8) {
-      yield; const dt = this.dt, inn = this.I.press, l0 = lung; idle = inn ? 0 : idle + dt; if (idle > 24 && n == 0) { ui.hint('breathe'); idle = 0; }
+      yield; const dt = this.dt, inn = this.I.press, l0 = lung; idle = inn == was ? idle + dt : 0; was = inn; if (idle > 9) ui.hint('breathe'); // held or waited too long: say it again
       const vin = (1 - lung) * .55 + .10, vout = lung * .42 + .085; lung = clamp(lung + (inn ? vin : -vout) * dt); const dl = (lung - l0) / dt; rig.breath = lung * 1.8; rig.lift = lung * .012; ui.breath(lung); this.snd.breathe(Math.abs(dl) < .01 ? 0 : clamp(dl * 2.1, -1, 1), lung);
       if (inn && !pad && lung > .05) { prev?.to(0, 5); pad = snd.play('pad' + n, { gain: .10, bus: 'mus', fade: 1.6 }); } if (pad) pad.to(.10 + .20 * lung, .5); if (lung > .62 && !full) { full = true; ui.factor(PATH[n], 4.6); if (n >= 1) ui.hint(null); }
       if (full && !inn && !played) { played = true; snd.play('harp' + n, { gain: .26, bus: 'mus' }); } frac = full ? .35 + .65 * (inn ? 0 : clamp(1 - lung / .9)) : lung * .56 * .62; const goal = z(n) - STEP * frac, want = clamp((rig.z - goal) * 1.5, 0, 1.05); v = damp(v, want, 2.6, dt); if (rig.walk(v, 0, -1, Z0, z(n + 1), dt, 1)) this.foot(.55); rig.guide(Math.atan2(rig.x - pathX(rig.z - 5), 5) / D + 1.5, -2.5, .7, dt, this.input.idle);
