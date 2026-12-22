@@ -14,6 +14,9 @@ export class Input {
     this.pts = new Map();
     this.src = new Set();
     this.idle = 0;
+    this.at = null; // where a mouse is that could not be locked, -1 to 1
+    this.still = 0;
+    this.away = false;
     this.lastKind = matchMedia('(pointer:coarse)').matches ? 'touch' : 'mouse';
     const down = (id, x, y) => {
       const p = { x, y, x0: x, y0: y, t: performance.now(), look: false, act: false };
@@ -60,22 +63,30 @@ export class Input {
     el.addEventListener('pointerdown', (e) => {
       if (!live()) return;
       this.lastKind = e.pointerType == 'touch' ? 'touch' : 'mouse';
-      if (document.pointerLockElement == el) {
+      if (!this.locked) el.setPointerCapture?.(e.pointerId);
+      if (e.pointerType == 'mouse') {
         if (e.button == 0) this.set('mouse', true);
         return;
       }
-      if (e.pointerType == 'mouse' && e.button != 0) return;
-      el.setPointerCapture?.(e.pointerId);
       down(e.pointerId, e.clientX, e.clientY);
     });
     el.addEventListener('pointermove', (e) => {
       if (!live()) return;
-      if (document.pointerLockElement == el) {
-        if (Math.abs(e.movementX) < 400 && Math.abs(e.movementY) < 400)
+      if (e.pointerType == 'mouse') {
+        if (!this.away && Math.abs(e.movementX) < 400 && Math.abs(e.movementY) < 400)
           this.turn(-e.movementX, -e.movementY);
+        this.away = false;
+        this.still = 0;
+        this.at = this.locked
+          ? null
+          : [(e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1];
         return;
       }
       move(e.pointerId, e.clientX, e.clientY);
+    });
+    el.addEventListener('pointerleave', () => {
+      this.away = true;
+      this.at = null;
     });
     for (const n of ['pointerup', 'pointercancel'])
       el.addEventListener(n, (e) => {
@@ -120,6 +131,7 @@ export class Input {
     this.pts.clear();
     this.press = this.hit = false;
     this.lx = this.ly = 0;
+    this.at = null;
   }
   turn(x, y, k = 1) {
     this.lx += x * 0.0019 * this.sens * k;
@@ -146,6 +158,13 @@ export class Input {
       f = d('KeyW', 'KeyS'),
       s = d('KeyD', 'KeyA');
     this.lx = this.ly = 0;
+    this.still += dt;
+    if (this.at && this.still < 3) {
+      // at the edge of the window the mouse cannot go on, so the view does
+      const edge = (v) => Math.sign(v) * Math.max(0, (Math.abs(v) - 0.84) / 0.16) ** 1.5;
+      yaw -= edge(this.at[0]) * dt * 1.5;
+      pitch -= edge(this.at[1]) * dt * 0.8;
+    }
     const g = navigator.getGamepads ? [...navigator.getGamepads()].find(Boolean) : null;
     if (g && this.on) {
       const z = (v) => (Math.abs(v || 0) < 0.16 ? 0 : v - Math.sign(v) * 0.16),
