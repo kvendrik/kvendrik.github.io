@@ -22,9 +22,10 @@ export function cover(x, z) { // grass, bare path, sand
 }
 const MS = 160, MN = 640; export const MAP = { size: MS, cz: -20 };
 export function buildGroundMap() {
-  const a = new Uint16Array(MN * MN * 4), H = THREE.DataUtils.toHalfFloat; for (let j = 0; j < MN; j++) for (let i = 0; i < MN; i++) { const x = ((i + .5) / MN - .5) * MS, z = ((j + .5) / MN - .5) * MS + MAP.cz, c = cover(x, z), k = (j * MN + i) * 4; a[k] = H(height(x, z)); a[k + 1] = H(c[0]); a[k + 2] = H(c[1]); a[k + 3] = H(c[2]); }
+  MAP.n = MN; MAP.h = new Float32Array(MN * MN); MAP.g = new Float32Array(MN * MN); const a = new Uint16Array(MN * MN * 4), H = THREE.DataUtils.toHalfFloat; for (let j = 0; j < MN; j++) for (let i = 0; i < MN; i++) { const x = ((i + .5) / MN - .5) * MS, z = ((j + .5) / MN - .5) * MS + MAP.cz, c = cover(x, z), k = (j * MN + i) * 4; a[k] = H(MAP.h[k / 4] = height(x, z)); a[k + 1] = H(MAP.g[k / 4] = c[0]); a[k + 2] = H(c[1]); a[k + 3] = H(c[2]); }
   const t = new THREE.DataTexture(a, MN, MN, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; G.uGroundMap.value = t; return t;
 }
+export const ground = (x, z, k = 'h') => { const c = v => Math.min(MN - 1, Math.max(0, Math.floor((v / MS + .5) * MN))); return MAP[k][c(z - MAP.cz) * MN + c(x)]; }; // quick lookup in the baked map
 export const GROUNDMAP = /* glsl */`uniform sampler2D uGroundMap;vec4 gmap(vec2 p){return textureLod(uGroundMap,(p-vec2(0.,${MAP.cz.toFixed(1)}))/${MS.toFixed(1)}+.5,0.);}
 vec3 gnorm(vec2 p){float e=.25;return normalize(vec3(gmap(p-vec2(e,0)).r-gmap(p+vec2(e,0)).r,2.*e,gmap(p-vec2(0,e)).r-gmap(p+vec2(0,e)).r));}
 `;
