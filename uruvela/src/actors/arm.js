@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { G, lit, depthOnly, CAST } from '../engine/renderer.js';
 import { SKIN_VS, SKIN_FS } from './skin.js';
+import { merge, part } from '../engine/blocks.js';
 import POSES from './poses.json';
 const { Vector3: V3, Quaternion: Q4, Matrix4: M4 } = THREE, v = (x, y, z) => new V3(x, y, z), Y = v(0, 1, 0), HAND = 2, NF = 19;
 const pose = Object.fromEntries(Object.entries(POSES).map(([k, p]) => [k, { q: p.q.map(q => new Q4(...q)), c: v(...p.c), a: v(...p.a) }]));
@@ -13,7 +14,7 @@ export class Arm {
     this.l1 = this.rp[0].distanceTo(this.rp[1]); this.l2 = this.rp[1].distanceTo(this.rp[2]); this.up = 1.42;   // upper arm is stretched a little to a man's proportions
     const g = new THREE.BufferGeometry(), at = (k, a, n, norm) => g.setAttribute(k, new THREE.BufferAttribute(a, n, !!norm)); at('position', H.p, 3, 1); at('aN', H.n, 2, 1); at('aT', H.t, 4, 0); at('aUV', H.uv, 2, 1); at('aJ', H.j, 4, 0); at('aW', H.w, 4, 1); g.setIndex(new THREE.BufferAttribute(H.i, 1)); this.g = g;
     this.U = { uB: { value: this.B }, uLo: { value: v(...m.box.lo) }, uEx: { value: v(...m.box.ext) }, uAge: { value: 0 }, uFade: { value: 0 }, tS: { value: tx.handD }, tO: { value: tx.handO }, tR: { value: tx.handN }, uFlip: { value: mirror ? -1 : 1 } };
-    this.mesh = new THREE.Mesh(g, lit({ uniforms: this.U, vs: SKIN_VS, fs: SKIN_FS, defines: { NB: this.B.length }, side: mirror ? THREE.BackSide : THREE.FrontSide })); this.depth = new THREE.Mesh(g, depthOnly({ uniforms: this.U, vs: SKIN_VS, defines: { NB: this.B.length } })); this.mesh.frustumCulled = this.depth.frustumCulled = false; this.fire = this.depth.clone();
+    this.mesh = new THREE.Mesh(g, lit({ uniforms: this.U, vs: SKIN_VS, fs: SKIN_FS, defines: { NB: this.B.length }, side: mirror ? THREE.BackSide : THREE.FrontSide })); this.depth = new THREE.Mesh(part(g, { index: merge(H.i, (i, o) => { for (let a = 0; a < 3; a++) o[a] = H.p[i * 3 + a] / 65535 * m.box.ext[a]; return o; }, .005), sphere: null }), depthOnly({ uniforms: this.U, vs: SKIN_VS, defines: { NB: this.B.length } })); this.mesh.frustumCulled = this.depth.frustumCulled = false; this.fire = this.depth.clone();
     this.hand = new M4(); this.pos = v(0, 0, 0); this.quat = new Q4(); this.fingers('loose', null, 0, 1);
   }
   add(scene, casters, fireCasters) { scene.add(this.mesh); casters.add(this.depth); this.depth.layers.set(CAST.clearing); fireCasters?.add(this.fire); return this; }

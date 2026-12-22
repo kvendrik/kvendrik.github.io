@@ -1,6 +1,7 @@
 // What he sees when he looks down: robe, crossed legs, the left hand resting in the lap, on a seat of cut kusha grass.
 import * as THREE from 'three';
 import { G, lit, depthOnly, quality, CAST } from '../engine/renderer.js';
+import { merge, part } from '../engine/blocks.js';
 import { SEAT, height } from '../world/terrain.js';
 import { Arm } from './arm.js';
 const V3 = THREE.Vector3, v = (x, y, z) => new V3(x, y, z);
@@ -19,7 +20,7 @@ void main(){vec3 n=normalize(vN);vec3 b=pow(abs(n),vec3(6.));b/=b.x+b.y+b.z;floa
  // a robe of sewn rags: each strip took the bark dye a little differently
  float w=vO.x*.92+vO.z*.38+vO.y*.30+(q-.5)*.05,id=floor(w/.145),f=abs(fract(w/.145)-.5)*.145;float t=h11(id*7.13+3.);vec3 cl=mix(vec3(.300,.128,.040),vec3(.372,.186,.070),t)*(.80+.40*q)*(.90+.20*q2);cl*=1.-.40*smoothstep(.0045,.0015,.0725-f)*step(.02,vO.y);cl*=mix(.62,1.12,h);cl=mix(cl,vec3(.20,.15,.10),.35*smoothstep(.10,.0,vO.y));
  vec3 al=mix(cl,vec3(.335,.175,.100)*(.8+.4*q2),sk);Surf s=Surf(vP,N,n,al,mix(al*vec3(.30,.22,.16),vec3(.20,.03,.01)*.15,sk),mix(.88,.55,sk),mix(.030,.028,sk),mix(.35,1.,vA.x),vA.x*vA.x*mix(.7,1.,h)+.02,mix(.16,.3,sk));vec4 k=shade(s,gl_FragCoord.xy);emit(k,N,.15);}` }));
-    const dm = depthOnly({ uniforms: U, vs: VS + `void main(){gl_Position=projectionMatrix*viewMatrix*vec4(bd(position),1.);}` }), dp = new THREE.Mesh(g, dm); scene.add(this.mesh = mesh); casters.add(this.d = dp); dp.layers.set(CAST.clearing);
+    const dm = depthOnly({ uniforms: U, vs: VS + `void main(){gl_Position=projectionMatrix*viewMatrix*vec4(bd(position),1.);}` }), dp = new THREE.Mesh(part(g, { index: merge(B.i, (i, o) => { for (let a = 0; a < 3; a++) o[a] = B.p[i * 3 + a] / 65535 * m.box.ext[a]; return o; }, .011), sphere: g.boundingSphere }), dm); scene.add(this.mesh = mesh); casters.add(this.d = dp); dp.layers.set(CAST.clearing);
     // only the shadow has a head: plain, with the hair knotted
     const hd = new THREE.SphereGeometry(1, 20, 14), sdm = depthOnly({ vs: `void main(){gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}` }); this.head = [[0, .80, .02, .078, .112, .098], [0, .925, .045, .034, .030, .034], [0, .66, .02, .055, .10, .055]].map(([x, y, z, a, b, c]) => { const q = new THREE.Mesh(hd, sdm); q.position.copy(SIT).add(v(x, y, z)); q.scale.set(a, b, c); q.layers.set(CAST.clearing); casters.add(q); return q; });
     this.left = new Arm(H, handTx, true).add(scene, casters); this.left.fingers('cup', null, 0, 1); this.breath = 0; this.seat(scene, casters); this.visible = false;

@@ -77,6 +77,10 @@ if KIND == 'boy':
         if nm == 'Object_18': cloth = y < .50+.02*np.sin(F[0][:, 0]*40); new[g & cloth] = [.74, .66, .52]; new[g & (y < .36)] = [.60, .50, .37]
         if nm == 'Object_16': new[g & (y > .40)] = [.72, .64, .50]
     C = new; tr = lambda p: ((np.array([p.x, p.z, -p.y])@rot.T)-org)*s; P, I = tube(tr(fl0), tr(fl1), .0095, .0085, 8); add(P, I, [.66, .52, .30])
+def swamp_deer(C, p):                                   # the model has a pale face; a swamp deer's is brown, darker at the muzzle
+    st = lambda a, b, x: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b-a), 0, 1)); y, z = p[:, 1], p[:, 2]; L = C.mean(1); coat = np.median(C[(z < .2) & (y > .75)], 0); k = st(.24, .46, z)*st(1.0, .93, y)*.85*(L > .16)
+    return C*(1-k[:, None])+k[:, None]*coat*np.clip(L/coat.mean(), .55, 1.12)[:, None]*(1-.42*st(.60, .72, z))[:, None]
+if KIND == 'deer': C = swamp_deer(C, F[0])
 if KIND == 'woman':
     y = F[0][:, 1]; L = C.mean(1, keepdims=True); new = np.array([.62, .27, .17])*(.70+.75*L)      # madder-dyed cotton
     for j in range(len(obs)):

@@ -43,7 +43,7 @@ export class Game {
   update(dt, I) {
     this.dt = dt; this.I = I; this.clock += dt; if (this.next != null) { const n = this.next; this.next = null; this.start(n); }
     for (const t of [...this.tasks]) if (!t.dead) { const r = t.gen.next(); if (r.done) t.dead = true; } this.tasks = this.tasks.filter(t => !t.dead);
-    this.rig.update(dt, I); const f = post.uFocus.value; f.x = Math.exp(damp(Math.log(f.x || 9), Math.log(this.focus[0]), 3.2, dt)); f.y = damp(f.y, this.focus[1], 3, dt); f.z = this.focus[2]; post.uShade.value = damp(post.uShade.value, this.ui.dim, 1.8, dt); post.uPulse.value.x = this.lid; post.uFade.value.w = this.dark; this.snd.listen(this.camera.position, this.rig.sy, this.rig.sp);
+    this.rig.update(dt, I); if (this.act < 2) G.uPathK.value = Math.max(G.uPathK.value, this.rig.z - .45); const f = post.uFocus.value; f.x = Math.exp(damp(Math.log(f.x || 9), Math.log(this.focus[0]), 3.2, dt)); f.y = damp(f.y, this.focus[1], 3, dt); f.z = this.focus[2]; post.uShade.value = damp(post.uShade.value, this.ui.dim, 1.8, dt); post.uPulse.value.x = this.lid; post.uFade.value.w = this.dark; this.snd.listen(this.camera.position, this.rig.sy, this.rig.sp);
   }
 
   // ---- sound beds: name -> level. Anything not named fades out.
@@ -83,7 +83,7 @@ export class Game {
     const W = this.W; W.body.visible = !!o.body; W.arm.visible = !!o.body; W.leaf.visible = false; W.fire.visible = !!o.fire; W.fire.on = o.fire ? 1 : 0; W.fire.embers = 1; W.fire.jig = 0; W.fire.straw(o.fire ? 0 : 1); this.rig.lean = 0; W.fire.mist.material.uniforms.uK.value = 0; W.herd.forEach(h => { h.visible = false; h.goal = null; }); W.night.U.uK.value = W.night.V.uK.value = W.night.F.uK.value = W.night.M.uK.value = 0; this.sky.moon.on = 0; this.sky.over = {}; post.uFlash.value = 0; this.rig.shake = 0; this.rig.breath = 0; this.rate = 1; W.river.U.uRip.value = 1; G.uTouch.value.w = -1; W.river.U.uRing.value[0].z = -1; G.uPathK.value = 0; this.now = null; this.show(this.flying, false); W.dust.clear(); W.lotus.open(0); W.lotus.visible = !!o.dawn; W.smoke.K.value = 0; W.birds.visible = false; if (o.body) this.seated('lap', 'lap', 0); this.snd.breathe(0); this.ui.breath(null); this.ui.ring(null); this.ui.hint(null); this.snd.duck(20000, .2);
   }
   evening() { // the bank at sunset, with a boy, a buffalo and a flute further down
-    const { W } = this; this.stage(); this.sky.set('sunset'); W.buffalo.place(24, -35.5, 60, 1).goal = null; W.buffalo.speed = .8; W.boy.place(22.2, -33.8, 110, 1); W.birds.fly('evening'); W.night.M.uK.value = 1; this.focus = [14, 1.6, 8];
+    const { W } = this; this.stage(); G.uPathK.value = -99; this.sky.set('sunset'); W.buffalo.place(24, -35.5, 60, 1).goal = null; W.buffalo.speed = .8; W.boy.place(22.2, -33.8, 110, 1); W.birds.fly('evening'); W.night.M.uK.value = 1; this.focus = [14, 1.6, 8];
   }
   breathing() { const e = Math.sin(this.clock * 1.35); this.rig.breath = e; this.W.body.breath = e; }
 
@@ -196,13 +196,13 @@ export class Game {
   *magga() {
     const { W, ui, rig, snd, sky } = this, N = W.night; this.stage({ dawn: 1 }); this.sticks.forEach(s => this.show(s, true)); W.body.visible = false; W.arm.visible = false; rig.stand(-3.9, 2, -3); rig.fov = 54; this.dark = 1; this.lid = 1; sky.set('first'); this.focus = [9, 1.8, 8]; W.fire.visible = false; W.fire.on = 1; W.fire.embers = 0; W.fire.fuel = W.fire.level = 0; this.ahead(4);
     const Z0 = -3.9, STEP = 4.18, boyAt = V(-3.2, 0, -56), C = this.shore; W.deer.place(pathX(-18.5) + 2.9, -18.5, 40, .80); W.deer.goal = 3.95; W.deer.t = 3.9; W.deer2.place(pathX(-20) + 5.6, -21.5, -30, .74); W.deer2.goal = null; W.deer2.speed = .8; for (const [k, a] of Object.entries(C)) { W[k].place(...a.p); if (a.t != null) W[k].goal = a.t; if (a.speed) W[k].speed = a.speed; } boyAt.copy(W.boy.pos).setY(W.boy.pos.y + 1.1); W.birds.fly('dawn');
-    let lung = 0, n = 0, full = false, frac = 0, D8 = 0, open = 0, smoke = 0, prints = 0, pad = null, prev = null, end = false, t = 0, idle = 0, played = false, was = false; const z = i => Z0 - STEP * i; this.now = { n: 0 };
+    let lung = 0, n = 0, full = false, frac = 0, D8 = 0, open = 0, smoke = 0, pad = null, prev = null, end = false, t = 0, idle = 0, played = false, was = false; const z = i => Z0 - STEP * i; this.now = { n: 0 };
     // the world follows the breath
     this.run((function* (g) {
       for (; ;) {
         const dt = g.dt; t += dt; D8 = damp(D8, end ? 8 : n + frac * .9, 1.1, dt); const a = D8 / 8; g.day = end ? Math.min(1, (g.day || 0) + dt / 13) : 0; if (D8 < 6) sky.mix('first', 'dawn', RISE(D8)); else sky.mix('dawn', 'morning', ease(clamp(.10 * ss(6, 8, D8) + .90 * g.day)));
         const veil = 1 - ss(0, 1.1, D8), air = sky.cur.mist; sky.over = { mist: [air[0] * (1 + 1.9 * veil), air[1] * (1 + 1.4 * veil), air[2], 1], fog: [sky.cur.fog[0] * (1 + 3.4 * veil), .05], wind: D8 < 2 ? lerp(.30, .06, ss(.9, 2, D8)) : sky.cur.wind }; N.V.uK.value = .30 * (1 - ss(1, 5.2, D8)); N.V.uDir.value.copy(dirOf(101, 16 + D8)); N.U.uK.value = .0045 * (1 - ss(0, 2, D8)); N.M.uK.value = end ? 1 : 0; W.river.U.uRip.value = .30 + .20 * (end ? g.day : 0);
-        open = damp(open, n >= 5 ? 1 : 0, .35, dt); W.lotus.open(open); smoke = damp(smoke, n >= 4 ? 1 : 0, .25, dt); W.smoke.K.value = smoke; prints = damp(prints, n >= 6 ? 1 : 0, .8, dt); G.uPathK.value = prints; const dz = rig.z + 18.5; W.deer.goal = Math.abs(dz) < 6.5 ? 1.5 : 3.95;
+        open = damp(open, n >= 5 ? 1 : 0, .35, dt); W.lotus.open(open); smoke = damp(smoke, n >= 4 ? 1 : 0, .25, dt); W.smoke.K.value = smoke; const dz = rig.z + 18.5; W.deer.goal = Math.abs(dz) < 6.5 ? 1.5 : 3.95;
         if (g.every(.4)) g.mix({ river: .20 + .16 * a, leaves: .05 + .06 * a, night: .12 * (1 - ss(.5, 3, D8)), dawn: .34 * ss(1.7, 3.2, D8), storm: 0 }, 1.6); yield;
       }
     })(this));

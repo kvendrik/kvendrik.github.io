@@ -46,12 +46,18 @@ export class Birds {
   update(dt) { if (!this.visible) return; this.t += dt; this.U.uTb.value += dt; const s = 8.6 * this.t, o = this.U.uO.value; if (this.k == 'evening') { o.set(58 - s, 21 + s * .03, 44 + s * .10); this.U.uH.value.set(-.995, .10); if (s > 150) this.t = -9; } else { o.set(-95 + s, 11 + Math.sin(s * .02) * 2, -84 - s * .05); this.U.uH.value.set(.999, -.05); if (s > 230) this.t = -34; } this.mesh.visible = true; }
 }
 
-// Thin columns over the village roofs, bending where the air stops rising.
+// Thin columns over the village roofs, bending where the cold air ends. Drawn into the scene, so the haze lies over them too.
 export class Smoke {
-  constructor(late) {
-    const spots = [[-26, -124, 1], [-17, -121, .8], [-9.5, -127, .9], [-36, -128, .7]], P = [], A = [], I = []; for (const [x, z, k] of spots) { const b = P.length / 3; for (let j = 0; j <= 16; j++) for (const u of [-1, 1]) { P.push(u, j / 16, 0); A.push(x, z, k); } for (let j = 0; j < 16; j++) { const a = b + j * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aA', new THREE.Float32BufferAttribute(A, 3)); g.setIndex(I); this.K = { value: 0 }; const m = this.mesh = new THREE.Mesh(g, glow({ side: THREE.DoubleSide, uniforms: { uK: this.K }, vs: /* glsl */`in vec3 aA;out vec3 vQ;out vec3 vP;out float vZ;void main(){float t=position.y,h=t*46.*aA.z;vec3 r=normalize(cross(vec3(0,1,0),uCam-vec3(aA.x,uCam.y,aA.y)));vec3 p=vec3(aA.x,1.8+h*(1.-.38*t),aA.y);p+=r*(position.x*(.34+5.2*t*t)+sin(t*6.-uTime*.16+aA.x)*t*1.5);p.x-=15.*t*t*t;vP=p;vQ=vec3(position.xy,aA.x);vec4 v=viewMatrix*vec4(p,1.);vZ=-v.z;gl_Position=projectionMatrix*v;}`,
-      fs: /* glsl */`in vec3 vQ,vP;in float vZ;uniform float uK;void main(){if(textureLod(uHalfZ,gl_FragCoord.xy/uRes,0.).r<vZ-1.)discard;float t=vQ.y;vec2 q=vec2(vQ.x*.10*(.4+t)+vQ.z*.31,t*.42-uTime*.020);float n=textureLod(uNoise,q,0.).r*.6+textureLod(uNoise,q*2.7+.3,0.).g*.4;float d=smoothstep(1.,.0,abs(vQ.x)+(n-.5)*1.1)*smoothstep(0.,.03,t)*(1.-smoothstep(.45,1.,t))*smoothstep(.26,.66,n+.30*(1.-t));float a=d*uK*mix(.62,.34,t);float m=dot(normalize(vP-uCam),uSunDir);vec3 c=(shE(vec3(0,.6,.8))*.34+uSunCol*(.05+.32*pow(sat(m),5.)))*vec3(.92,.96,1.05);oCol=vec4(c*a,a);}` })); m.frustumCulled = false; m.renderOrder = -1; late.add(m);
+  constructor(veils) {
+    const spots = [[-3, -123, 1], [-39, -124, .95], [-21, -121, .8], [-11.5, -126, .7]], P = [], A = [], I = [];
+    for (const [x, z, k] of spots) { const b = P.length / 3; for (let j = 0; j <= 20; j++) for (const u of [-1, 1]) { P.push(u, j / 20, 0); A.push(x, z, k); } for (let j = 0; j < 20; j++) { const a = b + j * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aA', new THREE.Float32BufferAttribute(A, 3)); g.setIndex(I); this.K = { value: 0 };
+    const m = this.mesh = new THREE.Mesh(g, lit({ side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uK: this.K }, vs: /* glsl */`in vec3 aA;out vec3 vQ,vP;
+vec3 way(float t){float r=fract(aA.x*.377+.21);return vec3(aA.x-mix(3.,15.,r)*pow(t,1.8)+(sin(t*7.-uTime*.23+r*40.)*.8+sin(t*17.-uTime*.41+r*70.)*.3)*(.15+t)*1.7,1.8+(16.+10.*r)*aA.z*t*(1.3-.3*t),aA.y);} // each its own height and lean
+void main(){float t=position.y;vP=way(t);vP.x+=position.x*(.5+5.2*pow(t,1.3));vQ=vec3(position.xy,aA.x);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
+      fs: /* glsl */`in vec3 vQ,vP;uniform float uK;void main(){float t=vQ.y;vec2 q=vec2(vQ.x*(.5+5.2*pow(t,1.3))*.045+vQ.z*.31,t*.95-uTime*.020);float n=textureLod(uNoise,q,0.).r*.6+textureLod(uNoise,q*2.7+.3,0.).g*.4;
+ float a=smoothstep(1.,.0,abs(vQ.x)+(n-.5)*(.6+1.5*t))*smoothstep(0.,.04,t)*pow(1.-t,.9)*smoothstep(.02,.62,n+.30*(1.-t))*uK*.86;
+ float m=sat(dot(normalize(vP-uCam),uSunDir));vec3 c=(shE(vec3(0,.6,.8))*.50+uSunCol*(.05+.40*pow(m,5.)+1.2*pow(m,40.)))*vec3(.90,.96,1.06);oCol=vec4(c*a,a);oAux=vec4(0);}` })); m.frustumCulled = false; veils.add(m);
   }
   update() { this.mesh.visible = this.K.value > .004; }
 }

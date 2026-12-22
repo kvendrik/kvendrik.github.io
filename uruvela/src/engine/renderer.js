@@ -7,7 +7,7 @@ const T = v => ({ value: v });
 // Uniforms every material shares by reference.
 export const G = {
   uTime: T(0), uFrame: T(0), uCam: T(new V3()), uRes: T(new V2(1, 1)), uNoise: T(null), uWind: T(new V4(.8, .6, .4, 0)),
-  uSunDir: T(new V3(0, 1, 0)), uSunCol: T(new V3()), uSH: T(Array.from({ length: 9 }, () => new V3())), uBounce: T(new V3()), uSoft: T(.013), uWet: T(0), uTouch: T(new V4(0, 0, 0, -1)), uDawn: T(0), uPathK: T(0),
+  uSunDir: T(new V3(0, 1, 0)), uSunCol: T(new V3()), uSH: T(Array.from({ length: 9 }, () => new V3())), uBounce: T(new V3()), uSoft: T(.013), uWet: T(0), uTouch: T(new V4(0, 0, 0, -1)), uDawn: T(0), uPathK: T(-99),
   uCsm0: T(null), uCsm1: T(null), uCsm2: T(null), uCsmM0: T(new M4()), uCsmM1: T(new M4()), uCsmM2: T(new M4()), uCsmP0: T(new V4()), uCsmP1: T(new V4()), uCsmP2: T(new V4()),
   uGroundVis: T(null), uGroundMap: T(null), uFire: T(new V4(0, .3, -3.3, 0)), uFireCol: T(new V3(1, .42, .11)), uFireMap: T(null), uFireM: T(new M4()),
   uSkyA: T(null), uSkyB: T(null), uLowA: T(null), uLowB: T(null), uSkyPA: T(new V4()), uSkyPB: T(new V4()), uSkyMix: T(0), uNightTop: T(new V3()), uNightHor: T(new V3()),
@@ -191,7 +191,7 @@ export class Renderer {
   fireShadows(scene) {
     const k = this.fireCam, p = this.fireAt || G.uFire.value; k.position.set(p.x, p.y, p.z); k.lookAt(p.x, p.y + .10, p.z - 1); k.updateMatrixWorld(true); this.r.setRenderTarget(this.fireRT); this.r.clear(true, true, false); this.r.render(scene, k); G.uFireM.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(k.projectionMatrix).multiply(k.matrixWorldInverse);
   }
-  render({ scene, casters, fireCasters, late, mirror, camera, sunOn, waterY, dt }) {
+  render({ scene, casters, fireCasters, veils, late, mirror, camera, sunOn, waterY, dt }) {
     const r = this.r, u = P; this.frame++; r.info.reset(); G.uFrame.value = this.frame; G.uRes.value.set(this.w, this.h); camera.updateMatrixWorld(true); camera.clearViewOffset?.(); camera.aspect = this.css[0] / this.css[1]; camera.updateProjectionMatrix(); G.uCam.value.setFromMatrixPosition(camera.matrixWorld); scene.updateMatrixWorld(); casters.updateMatrixWorld();
     const VP = new M4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), tan = Math.tan(camera.fov * Math.PI / 360);
     this.shadows(casters, camera, G.uSunDir.value, sunOn); if (G.uFire.value.w > .001 && fireCasters) { fireCasters.updateMatrixWorld(); this.fireShadows(fireCasters); }
@@ -202,7 +202,7 @@ export class Renderer {
     }
     u.uVI.value.copy(camera.matrixWorld);
     const i = this.frame % 16 + 1, jx = halton(i, 2) - .5, jy = halton(i, 3) - .5; u.uJit.value.set(jx, jy, 0, 0); camera.projectionMatrix.elements[8] += 2 * jx / this.w; camera.projectionMatrix.elements[9] += 2 * jy / this.h; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-    r.setRenderTarget(this.gb); r.clear(true, true, false); r.render(scene, camera); this.fsMesh.material = this.m.sky; r.render(this.fs, this.fsCam);
+    r.setRenderTarget(this.gb); r.clear(true, true, false); r.render(scene, camera); this.fsMesh.material = this.m.sky; r.render(this.fs, this.fsCam); if (veils.children.some(c => c.visible)) r.render(veils, camera); // seen through, but behind the haze
     u.tDepth.value = this.gb.depthTexture; u.tAux.value = this.gb.textures[1]; u.uPx.value.set(1 / this.w, 1 / this.h);
     this.q(this.m.halfz, this.hz); u.uHalfZ.value = this.hz.texture; this.q(this.m.ao, this.aoA); u.tAO.value = this.aoA.texture; this.q(this.m.blur, this.aoB); u.tAO.value = this.aoB.texture; this.q(this.m.vol, this.vol); u.tVol.value = this.vol.texture; u.tCol.value = this.gb.textures[0]; this.q(this.m.comp, this.hdr);
     if (late && late.children.some(c => c.visible)) { this.q(this.m.depth, this.hdr); late.updateMatrixWorld(); r.render(late, camera); }
