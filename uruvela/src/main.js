@@ -80,6 +80,7 @@ const scene = new THREE.Scene(),
   casters = new THREE.Scene(),
   veils = new THREE.Scene(),
   late = new THREE.Scene(),
+  air = new THREE.Scene(),
   fireCasters = new THREE.Scene(),
   camera = new THREE.PerspectiveCamera(50, 1, 0.05, 4200);
 camera.rotation.order = 'YXZ';
@@ -247,7 +248,7 @@ async function boot() {
   arm.visible = false;
   const body = new Body(B, H, tx, ht, scene, casters, fireCasters),
     fire = new Fire(tx, scene, casters, fireCasters, late),
-    night = new Night(ST, late);
+    night = new Night(ST, late, air);
   const leaf = new Leaf(tree.hero, tx).add(scene, casters);
   const mk = (k, b, o) => new Creature(k, b, scene, casters, o),
     deer = mk('deer', dB),
@@ -256,7 +257,7 @@ async function boot() {
     buffalo2 = mk('buffalo', bB, { tint: [0.8, 0.74, 0.7] }),
     woman = mk('woman', wB),
     boy = mk('boy', yB);
-  const dust = new Dust(late),
+  const dust = new Dust(air),
     lotus = new Lotus(scene, casters),
     birds = new Birds(scene),
     smoke = new Smoke(veils);
@@ -336,6 +337,7 @@ function draw(dt) {
     fireCasters,
     veils,
     late,
+    air,
     camera,
     sunOn: sky.sunOn,
     waterY: WATER,
@@ -546,7 +548,8 @@ addEventListener('resize', size);
   night.F.uNum.value = 1;
   W.dust.mesh.visible = true;
   if (!dev)
-    for (const s of [scene, veils, late, casters, fireCasters]) await R.r.compileAsync(s, camera);
+    for (const s of [scene, veils, late, air, casters, fireCasters])
+      await R.r.compileAsync(s, camera);
   game.start(0);
   game.update(0.001, input.poll(0));
   all.forEach((o) => {
@@ -604,6 +607,7 @@ globalThis.U = {
   SIT,
   EYE,
   late,
+  air,
   fireCasters,
   R,
   G,
@@ -619,6 +623,7 @@ globalThis.U = {
   play,
   pause,
   frame,
+  draw,
   tick,
   world,
   sim(sec, I = {}, dt = 1 / 30) {

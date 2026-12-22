@@ -213,7 +213,8 @@ export function buildTree(T, tx, scene, casters) {
       tr *= mix(vec3(.75, .85, .7), vec3(1.15, 1.05, .9), y2);
       al = mix(al, al.ggg * vec3(1.35, .72, .42), young * .8);
       tr = mix(tr, tr.ggg * vec3(1.25, .55, .22), young * .8);
-      Surf s = Surf(vP, n, n, al * .95, tr * .62, .46, .045, vV, mix(.55, 1., vV), .15);
+      float vis = sat(vV); // on a leaf seen edge-on it can run out of its range
+      Surf s = Surf(vP, n, n, al * .95, tr * .62, .46, .045, vis, mix(.55, 1., vis), .15);
       vec4 k = shade(s, gl_FragCoord.xy);
       k.rgb = fwdFog(k.rgb, vP);
       emit(k, n, .12);

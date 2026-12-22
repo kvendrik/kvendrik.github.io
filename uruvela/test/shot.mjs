@@ -1,4 +1,4 @@
-// Headless stills. node test/shot.mjs OUT.jpg [--q=high --w=960 --h=540 --frames=6] "js that returns before the frames; ..." ["next shot js"]
+// Headless stills. node test/shot.mjs OUT.jpg [--q=high --w=960 --h=540 --scale=1 --frames=6] "js that returns before the frames; ..." ["next shot js"]
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { launch, options, serve } from './browser.mjs';
@@ -10,7 +10,7 @@ const args = process.argv.slice(2),
   b = await launch(),
   pg = await b.newPage({
     viewport: { width: +(opt.w || 960), height: +(opt.h || 540) },
-    deviceScaleFactor: 1,
+    deviceScaleFactor: +(opt.scale || 1),
   });
 let errs = 0,
   up = false,
@@ -29,7 +29,7 @@ pg.on('console', (m) => {
   }
 });
 const t0 = Date.now();
-await pg.goto(`${srv.url}?dev&silent&q=${opt.q || 'high'}&dpr=1${opt.url || ''}`);
+await pg.goto(`${srv.url}?dev&silent&q=${opt.q || 'high'}&dpr=${opt.scale || 1}${opt.url || ''}`);
 {
   const r = await Promise.race([
     pg.waitForFunction('window.U&&U.ready', null, { timeout: 90000 }),

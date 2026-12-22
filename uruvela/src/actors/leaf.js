@@ -193,7 +193,7 @@ export class Leaf {
 
 // what the leaf becomes: flecks that keep its shape for a moment, then belong to the wind
 export class Dust {
-  constructor(late) {
+  constructor(air) {
     this.N = 260;
     this.i = 0;
     this.acc = 0;
@@ -223,13 +223,18 @@ export class Dust {
           in float aL;
           out vec2 vU;
           out vec3 vP;
-          out float vA;
+          out float vA, vB, vD, vS;
           void main() {
             vP = aA.xyz;
             vec4 v = viewMatrix * vec4(aA.xyz, 1.);
-            float w = aA.w * 61. + uTime * (3. + 5. * fract(aA.w * 17.)),
-              r = max(.0007 + .0016 * fract(aA.w * 7.3), -v.z * .0008), c = cos(w), s = sin(w);
-            vec2 q = mat2(c, -s, s, c) * (position.xy * vec2(1., .35 + .6 * abs(sin(w * 1.3))));
+            float w = aA.w * 61. + uTime * (3. + 5. * fract(aA.w * 17.)), z = -v.z,
+              a = max(.0007 + .0016 * fract(aA.w * 7.3), z * .0008), b = smear(z), r = a + b,
+              c = cos(w), s = sin(w);
+            vB = b / r;
+            vD = a / r;
+            vS = aA.w * 40.;
+            vec2 q = mat2(c, -s, s, c)
+              * (position.xy * vec2(1., mix(.35 + .6 * abs(sin(w * 1.3)), 1., vB)));
             v.xy += q * r;
             vU = position.xy;
             vA = aL;
@@ -239,14 +244,15 @@ export class Dust {
         fs: /* glsl */ `
           in vec2 vU;
           in vec3 vP;
-          in float vA;
+          in float vA, vB, vD, vS;
           void main() {
-            float r = max(abs(vU.x), abs(vU.y));
+            float q = atan(vU.y, vU.x), torn = .66 + .2 * sin(q * 2. + vS) + .14 * sin(q * 5. - vS * 3.),
+              r = length(vU) / mix(torn, 1., vB);
             if (r > 1.) discard;
             float m = dot(normalize(vP - uCam), uSunDir);
             vec3 c = vec3(.42, .25, .11)
-              * (shE(vec3(0, 1, 0)) * .55 + uSunCol * (.10 + 1.6 * pow(sat(m), 6.)));
-            float a = smoothstep(0., .25, vA) * (1. - smoothstep(.75, 1., r));
+              * (shE(vec3(0, 1, 0)) * .55 + uSunCol * (.10 + .9 * pow(sat(m), 6.)));
+            float a = smoothstep(0., .25, vA) * (1. - smoothstep(.75, 1., r)) * vD * vD;
             oCol = vec4(c * a, a * .9);
           }
         `,
@@ -254,7 +260,7 @@ export class Dust {
     );
     this.mesh.frustumCulled = false;
     this.mesh.visible = false;
-    late.add(this.mesh);
+    air.add(this.mesh);
   }
   shed(M, n) {
     this.acc += n;

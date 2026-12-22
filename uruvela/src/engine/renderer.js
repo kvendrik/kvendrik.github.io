@@ -144,7 +144,7 @@ export function glow({ vs, fs, uniforms = {}, defines = {}, ...o }) {
   // drawn over the finished image, HDR
   return new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3,
-    uniforms: { ...G, uHalfZ: P.uHalfZ, ...uniforms },
+    uniforms: { ...G, uHalfZ: P.uHalfZ, uLens: P.uLens, uTan: P.uTan, ...uniforms },
     defines: { ...defs(), ...defines },
     transparent: true,
     depthWrite: false,
@@ -154,7 +154,9 @@ export function glow({ vs, fs, uniforms = {}, defines = {}, ...o }) {
     vertexShader:
       COMMON +
       WIND +
-      `uniform vec3 uCam;uniform float uFrame;uniform vec4 uFire;uniform vec2 uRes;\n` +
+      `uniform vec3 uCam;uniform float uFrame;uniform vec4 uFire,uLens;uniform vec2 uRes,uTan;
+      // for what floats in the air: how far the lens smears a point at distance z, as a radius in metres there
+      float smear(float z){return min(abs(1./uLens.x-1./z)*uLens.y,uLens.z)*4.*uTan.y*z/uRes.y;}\n` +
       vs,
     fragmentShader:
       COMMON +
@@ -185,7 +187,8 @@ const P = {
   uVI: T(new M4()),
   uPrevVP: T(new M4()),
   uJit: T(new V4()),
-  uFocus: T(new V4(10, 0, 14, 0)),
+  uFocus: T(new V4(10, 0, 14, 0)), // distance, aperture, largest blur: for a picture 1080 high
+  uLens: T(new V4(10, 0, 14, 0)), // the same for this picture
   uExpo: T(1),
   uBloomK: T(0.06),
   uGrade: T(new V4(1, 1, 1, 0)),
@@ -563,11 +566,11 @@ const S = {
     DEP +
     /* glsl */ `
       uniform sampler2D tCol;
-      uniform vec4 uFocus;
+      uniform vec4 uLens;
       uniform float uFrame;
       out vec4 o; // focus distance, aperture (px at half res), max radius
       float coc(float z) {
-        return clamp((1. / uFocus.x - 1. / z) * uFocus.y, -uFocus.z, uFocus.z);
+        return clamp((1. / uLens.x - 1. / z) * uLens.y, -uLens.z, uLens.z);
       }
       void main() {
         float zc = zAt(vUv + uPx * .5), cs = abs(coc(zc));
@@ -576,7 +579,7 @@ const S = {
         float t = 1., nr = 0., r = 1., a = ign(gl_FragCoord.xy, uFrame) * 6.283;
         vec2 px = uPx * 2.;
         for (int i = 0; i < DOF_N; i++) {
-          if (r > uFocus.z) break;
+          if (r > uLens.z) break;
           vec2 u = vUv + vec2(cos(a), sin(a)) * px * r;
           float z = zAt(u), k = coc(z), s = abs(k);
           if (z > zc) s = min(s, cs * 2.);
@@ -587,7 +590,7 @@ const S = {
           t += 1.;
           if (k < 0.) nr += m;
           a += 2.39996323;
-          r += 1. / r * uFocus.z * uFocus.z / float(DOF_N) * .5;
+          r += 1. / r * uLens.z * uLens.z / float(DOF_N) * .5;
         }
         c /= t;
         c = c / max(1. - dot(c, LUM) * .08, .02);
@@ -600,11 +603,11 @@ const S = {
     DEP +
     /* glsl */ `
       uniform sampler2D tCol, tDof, uHalfZ;
-      uniform vec4 uFocus;
+      uniform vec4 uLens;
       out vec4 o;
       void main() {
         vec3 c = textureLod(tCol, vUv, 0.).rgb;
-        float z = zAt(vUv), s = abs((1. / uFocus.x - 1. / z) * uFocus.y), w = 0.;
+        float z = zAt(vUv), s = abs((1. / uLens.x - 1. / z) * uLens.y), w = 0.;
         vec2 hs = vec2(textureSize(tDof, 0)), b = floor(vUv * hs - .5) + .5, f = vUv * hs - b;
         vec4 d = vec4(0);
         for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) {
@@ -913,7 +916,7 @@ export class Renderer {
     this.vol = rt(hw, hh);
     this.hist = [rt(w, h), rt(w, h)];
     this.dofT = rt(hw, hh);
-    this.lens = rt(w, h);
+    this.lens = rt(w, h, { depthBuffer: true });
     this.mips = [];
     let mw = hw,
       mh = hh;
@@ -1009,7 +1012,7 @@ export class Renderer {
       .multiply(k.projectionMatrix)
       .multiply(k.matrixWorldInverse);
   }
-  render({ scene, casters, fireCasters, veils, late, mirror, camera, sunOn, waterY, dt }) {
+  render({ scene, casters, fireCasters, veils, late, air, mirror, camera, sunOn, waterY, dt }) {
     const r = this.r,
       u = P;
     this.frame++;
@@ -1032,6 +1035,9 @@ export class Renderer {
     }
     u.uNF.value.set(camera.near, camera.far);
     u.uTan.value.set(tan * camera.aspect, tan);
+    const f = u.uFocus.value,
+      px = (this.h / 1080) * (0.488 / tan); // one lens, whatever the size of the picture
+    u.uLens.value.set(f.x, f.y * px, f.z * px, 0);
     if (mirror) {
       // planar reflection of sky and far bank
       const c = (this.mc ||= new THREE.PerspectiveCamera()),
@@ -1088,19 +1094,22 @@ export class Renderer {
     u.tVol.value = this.vol.texture;
     u.tCol.value = this.gb.textures[0];
     this.q(this.m.comp, this.hdr);
-    if (late && late.children.some((c) => c.visible)) {
-      this.q(this.m.depth, this.hdr);
-      late.updateMatrixWorld();
-      r.render(late, camera);
-    }
-    camera.updateProjectionMatrix();
+    const over = (target, s) => {
+      if (!s.children.some((c) => c.visible)) return;
+      this.q(this.m.depth, target);
+      s.updateMatrixWorld();
+      r.render(s, camera);
+    };
+    over(this.hdr, late);
     u.tCol.value = this.hdr.texture;
     let img = this.hdr;
-    if (u.uFocus.value.y > 0.01) {
+    if (u.uLens.value.y > 0.01) {
       this.q(this.m.dof, this.dofT);
       u.tDof.value = this.dofT.texture;
       this.q(this.m.lens, (img = this.lens));
     }
+    over(img, air); // flecks too small for the blur above: each brings its own
+    camera.updateProjectionMatrix();
     const [a, b] = this.hist;
     u.tCol.value = img.texture;
     u.tHist.value = a.texture;

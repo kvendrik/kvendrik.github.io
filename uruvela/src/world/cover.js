@@ -503,7 +503,9 @@ export function buildLitter(scene, casters, tx, H) {
         void main() {
           vec3 n = normalize(vN);
           float t = texture(uNoise, vP.xz * 2.7).r;
-          vec3 al = mix(vec3(.20, .155, .115), vec3(.34, .29, .235), vK) * (.55 + .9 * t);
+          float bark = texture(uNoise, vP.xz * 21. + vK * 7.).g; // patches where it has flaked off
+          vec3 al = mix(vec3(.150, .110, .078), vec3(.235, .192, .150), vK)
+            * (.45 + .6 * t) * mix(.55, 1.35, smoothstep(.35, .65, bark));
           Surf s = Surf(vP, n, n, al, vec3(0), .85, .03, groundVis(vP), .8, .0);
           vec4 k = shade(s, gl_FragCoord.xy);
           emit(k, n, 0.);

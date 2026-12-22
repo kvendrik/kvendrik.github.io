@@ -50,7 +50,11 @@ export const woodMat = (tx, o = {}) =>
         float d = length(vP.xz - uCtr.xz), q = texture(uNoise, vP.xz * 3.1 + vP.y * 2.).r;
         float ch = uChar * (1. - smoothstep(.13, .27, d + (q - .5) * .10));
         float cr = texture(uNoise, vec2(vU.x * 1.3 + vP.x * 4., vU.y * .55)).g;
-#ifndef WEED
+#ifdef WEED
+        // each blade its own shade; brown and dim down in the tuft
+        b *= mix(.62, 1.28, fract(floor(vU.x + .01) * .618))
+          * mix(vec3(.40, .34, .28), vec3(1), smoothstep(-.005, .075, vP.y - uCtr.y));
+#else
         b *= .45 + 1.1 * texture(uNoise, vec2(vU.x * .6, vU.y * 1.9)).b; // weathered in streaks
 #endif
         b = mix(b, vec3(.012, .011, .011) + .05 * smoothstep(.55, .9, q) * vec3(1, .97, .93), ch);

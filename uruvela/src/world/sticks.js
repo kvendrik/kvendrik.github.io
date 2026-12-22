@@ -103,9 +103,15 @@ export function stick(len, r, seed) {
 // Each part is drawn in the light's own view (u = across, v = up, both as tangents) and pushed out to its own distance d.
 export const LAMP = 0.124;
 export function weeds() {
+  let id = 0;
   const o = blank(),
     P = (u, v, d) => [u * d, LAMP + v * d, -d],
-    t = (p, r, s = 1, n = 6) => tube(o, p, r, n, 0.16, s);
+    t = (p, r, s = 1, n = 6) => {
+      const k = o.u.length,
+        c = id++ % 16;
+      tube(o, p, r, n, 0.16, s);
+      for (let i = k; i < o.u.length; i += 3) o.u[i] += c; // whole numbers tell the blades apart
+    };
   const stem = (u, v, d, r = 0.0021, lean = 0.03) => {
     const [x, y, z] = P(u, v, d);
     t(
@@ -153,41 +159,70 @@ export function weeds() {
       );
     }
   };
-  // a tussock of dry sedge that fills an outline given as [v, half width]
+  // a tussock of dry sedge, as deep as it is wide, that fills an outline given as [v, half width]
   const leaf = (u, d, prof, bend, s) => {
-    const N = 34,
+    const N = 44,
       n = prof.length - 1,
       rnd = (i) => {
         const x = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453;
         return x - Math.floor(x);
       },
-      at = (h, q) => {
+      // e: nearer or farther along the light's ray, which leaves the outline as it is
+      at = (h, q, e = 0) => {
         const f = h * n,
           k = Math.min(Math.floor(f), n - 1),
           v = prof[k][0] + (prof[k + 1][0] - prof[k][0]) * (f - k),
           w = prof[k][1] + (prof[k + 1][1] - prof[k][1]) * (f - k);
-        return P(u + w * q + bend * Math.sin(v * 9), v, d);
-      };
+        return P(u + w * q + bend * Math.sin(v * 9), v, d * (1 + w * e));
+      },
+      foot = [u * d, -d],
+      wide = prof[0][1] * d * 0.62;
     for (let i = 0; i < N; i++) {
       const q = ((i + 0.5) / N) * 2 - 1,
         long = rnd(i + 20) > 0.62,
         top = long ? 1 : 0.55 + 0.42 * rnd(i) - 0.1 * q * q,
-        z = (rnd(i + 50) - 0.5) * 0.07,
+        e = (rnd(i + 50) * 2 - 1) * Math.sqrt(1 - q * q),
         lx = (rnd(i + 70) - 0.5) * (long ? 0.1 : 0.035),
         pts = [0, 0.25, 0.5, 0.75, 1].map((h, k) => {
-          const [x, y, zz] = at(
-            Math.min(1, h * top),
-            q * (0.62 + 0.38 * Math.min(1, h * 2.2)) * (1 + (rnd(i + 90 + k) - 0.5) * 0.14),
-          );
+          const g = 0.62 + 0.38 * Math.min(1, h * 2.2),
+            [x, y, z] = at(
+              Math.min(1, h * top),
+              q * g * (1 + (rnd(i + 90 + k) - 0.5) * 0.14),
+              e * g,
+            );
           return [
             x + lx * h * h,
             k == 0
               ? -0.012
               : y * (long && h > 0.9 ? 1.1 : 1) - (long ? Math.abs(lx) * h * h * 0.5 : 0),
-            zz + z * h,
+            z,
           ];
         });
       t(pts, [0.0014, 0.0021, 0.0023, 0.0018, 0.0004], i + s * 40, 4);
+    }
+    // last year's blades, bent over and lying around its foot
+    for (let i = 0; i < 30; i++) {
+      const a = i * 2.39996 + s,
+        c = Math.cos(a),
+        b = Math.sin(a),
+        l = 0.024 + 0.05 * rnd(i + 300) ** 2,
+        y = 0.006 + 0.03 * rnd(i + 330),
+        w = (rnd(i + 360) - 0.5) * 0.02;
+      t(
+        [
+          [foot[0] + c * wide * 0.75, -0.01, foot[1] + b * wide * 0.75],
+          [foot[0] + c * (wide + l * 0.3), y, foot[1] + b * (wide + l * 0.3)],
+          [
+            foot[0] + c * (wide + l * 0.72) - b * w,
+            y * 0.62,
+            foot[1] + b * (wide + l * 0.72) + c * w,
+          ],
+          [foot[0] + c * (wide + l) - b * w * 2, 0.002, foot[1] + b * (wide + l) + c * w * 2],
+        ],
+        [0.0018, 0.0019, 0.0014, 0.0003],
+        i + 3,
+        4,
+      );
     }
     for (let i = 0; i < 9; i++) {
       const q = rnd(i + 200) * 2 - 1,

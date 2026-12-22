@@ -5,7 +5,7 @@ import { height } from './terrain.js';
 import { dirOf } from './sky.js';
 const V3 = THREE.Vector3;
 export class Night {
-  constructor(S, late) {
+  constructor(S, late, air) {
     const n = S.m.length,
       g = new THREE.BufferGeometry(),
       p = new Float32Array(n * 3);
@@ -164,7 +164,7 @@ export class Night {
     const m = new THREE.InstancedBufferGeometry();
     m.setAttribute('position', f.attributes.position);
     m.setIndex(f.index);
-    const M = quality.name == 'low' ? 160 : 420,
+    const M = quality.name == 'low' ? 420 : 1100,
       C = new Float32Array(M * 4);
     for (let i = 0; i < M; i++)
       C.set([Math.random(), Math.random(), Math.random(), Math.random()], i * 4);
@@ -179,7 +179,7 @@ export class Night {
           in vec4 aA;
           out vec2 vU;
           out vec3 vP;
-          out float vA;
+          out float vA, vB;
           void main() {
             vec3 B = vec3(9., 4.5, 9.),
               d = vec3(uTime * .05 * uWind.x + .25 * sin(uTime * .21 + aA.w * 40.), -uTime * .018
@@ -188,9 +188,10 @@ export class Night {
             vec3 p = uCam + (fract(aA.xyz + d / B - uCam / B) - .5) * B;
             vP = p;
             vec4 v = viewMatrix * vec4(p, 1.);
-            float z = -v.z, r = max(.0016 + .0022 * pow(aA.w, 6.), z * .0011);
-            vA = smoothstep(.35, .9, z) * (1. - smoothstep(3., 4.5, z))
-              * pow((.0016 + .0022 * pow(aA.w, 6.)) / r, 2.);
+            float z = -v.z, a = .0016 + .0022 * pow(aA.w, 6.), b = smear(z),
+              r = max(a, z * .0011) + b;
+            vA = smoothstep(.35, .9, z) * (1. - smoothstep(3., 4.5, z)) * pow(a / r, 1.6);
+            vB = b / r; // out of focus a speck becomes a disc
             v.xy += position.xy * r;
             vU = position.xy;
             gl_Position = projectionMatrix * v;
@@ -199,20 +200,20 @@ export class Night {
         fs: /* glsl */ `
           in vec2 vU;
           in vec3 vP;
-          in float vA;
+          in float vA, vB;
           uniform float uK;
           void main() {
             float r = dot(vU, vU);
-            if (r > 1. || vA < .01 || uK < .001) discard;
+            if (r > 1. || vA < .0002 || uK < .001) discard;
             float s = csmFast(vP), m = dot(normalize(vP - uCam), uSunDir);
-            oCol = vec4(uSunCol * s * (.06 + 1.5 * pow(sat(m), 10.) + .3 * pow(sat(m), 2.))
-              * pow(1. - r, 1.5) * vA * uK, 0.);
+            oCol = vec4(uSunCol * s * (.08 + 4.2 * pow(sat(m), 10.) + .6 * pow(sat(m), 2.))
+              * mix(pow(1. - r, 1.5), .44 * smoothstep(1., .75, r), vB) * vA * uK, 0.);
           }
         `,
       }),
     );
     this.motes.frustumCulled = false;
-    late.add(this.motes);
+    air.add(this.motes);
   }
   update(expo, camera, h) {
     this.U.uPx.value = Math.max(1, h / 900);

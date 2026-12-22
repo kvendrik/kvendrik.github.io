@@ -253,7 +253,7 @@ export const OUT = /* glsl */ `
   layout(location = 1) out vec4 oAux;
   void emit(vec4 c, vec3 n, float react) {
     if (isnan(dot(c.rgb, vec3(1)))) c.rgb = vec3(0);
-    oCol = vec4(min(c.rgb, vec3(400.)), c.a);
+    oCol = vec4(clamp(c.rgb, vec3(0), vec3(400)), c.a); // one bad pixel would become a cluster in the lens blur
     oAux = vec4(octE(n), react, 1.);
   }
 `;
