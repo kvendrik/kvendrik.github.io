@@ -157,6 +157,8 @@ export class Game {
     this.lid = 0;
     this.dark = 0;
     this.focus = [9, 2, 8];
+    this.pupil = 1;
+    this.wide = 0;
     this.I = { press: 0, hit: 0, yaw: 0, pitch: 0, f: 0, s: 0 };
     this.onEnd = null;
     this.mixT = 0;
@@ -244,13 +246,32 @@ export class Game {
     this.rig.update(dt, I);
     if (this.act < 2) G.uPathK.value = Math.max(G.uPathK.value, this.rig.z - 0.45);
     const f = post.uFocus.value;
-    f.x = Math.exp(damp(Math.log(f.x || 9), Math.log(this.focus[0]), 3.2, dt));
+    f.x = Math.exp(
+      damp(Math.log(f.x || 9), Math.log(Math.min(this.focus[0], this.gaze())), 3.2, dt),
+    );
     f.y = damp(f.y, this.focus[1], 3, dt);
     f.z = this.focus[2];
+    // in the dark of his lap his eyes open further
+    this.pupil = damp(this.pupil, 1 + this.wide * ss(-42, -62, this.rig.sp / D), 1.1, dt);
     post.uShade.value = damp(post.uShade.value, this.ui.dim, 1.8, dt);
     post.uPulse.value.x = this.lid;
     post.uFade.value.w = this.dark;
     this.snd.listen(this.camera.position, this.rig.sy, this.rig.sp);
+  }
+
+  // how far it is to what he looks down at: the ground, or his own hand
+  gaze() {
+    const e = this.camera.position,
+      d = this.camera.getWorldDirection(V()),
+      k = ss(0.35, 0.6, -d.y);
+    if (!k) return 1e3;
+    let near = (k * -d.y) / Math.max(e.y - height(e.x, e.z), 0.2);
+    if (this.rig.seated) {
+      const h = V(0, 0.07, 0).applyQuaternion(this.h.q).add(this.h.p).sub(e),
+        l = h.length();
+      near = lerp(near, 1 / l, ss(0.8, 0.94, h.dot(d) / l) * ss(0.5, 0.7, -d.y));
+    }
+    return 1 / near;
   }
 
   // ---- sound beds: name -> level. Anything not named fades out.
@@ -330,42 +351,51 @@ export class Game {
     A.U.uAge.value = age;
     return C;
   }
-  // seated: the hand travels between key poses given from the seat
+  // seated: the hand travels between key poses given from the seat. p, f, n: wrist, fingers, palm; g: grip; e: where the
+  // elbow points; b: how far he bends for it; s: how far the shoulder follows on its own
   static SEATED = {
     lap: {
-      p: [0.085, 0.245, -0.115],
-      f: [-0.9, -0.12, -0.36],
-      n: [-0.05, 1, -0.12],
+      p: [0.0928, 0.2522, -0.0777],
+      f: [-0.935, -0.11, -0.338],
+      n: [-0.212, 0.936, 0.281],
       g: 'cup',
-      e: [0.42, 0.18, 0.16],
+      e: [0.45, 0.25, 0.25],
     },
     reach: {
-      p: [0.4, 0.2, -0.2],
-      f: [0.34, -0.52, -0.78],
-      n: [-0.52, -0.8, 0.25],
+      p: [0.46, 0.21, -0.165],
+      f: [0.46, -0.5, -0.72],
+      n: [-0.5, -0.82, 0.25],
       g: 'loose',
       e: [0.62, 0.3, 0.2],
+      b: [0.02, -0.018, -0.02],
+      s: [0.01, -0.012, -0.01],
     },
     grab: {
-      p: [0.43, 0.115, -0.235],
-      f: [0.3, -0.6, -0.74],
-      n: [-0.5, -0.76, 0.32],
+      p: [0.491, 0.127, -0.191],
+      f: [0.5, -0.6, -0.62],
+      n: [-0.5, -0.78, 0.35],
       g: 'grip',
       e: [0.66, 0.24, 0.18],
+      b: [0.03, -0.03, -0.032],
+      s: [0.014, -0.022, -0.014],
     },
     swing: {
-      p: [0.3, 0.37, -0.4],
+      p: [0.31, 0.42, -0.4],
       f: [-0.3, 0.1, -0.95],
       n: [-0.8, -0.56, 0.1],
       g: 'grip',
       e: [0.6, 0.12, 0.1],
+      b: [0.004, -0.006, -0.022],
+      s: [0, 0, -0.018],
     },
     toss: {
-      p: [0.13, 0.31, -0.63],
-      f: [-0.18, -0.22, -0.96],
-      n: [-0.52, -0.83, 0.16],
+      p: [0.15, 0.43, -0.56],
+      f: [-0.16, -0.04, -0.98],
+      n: [-0.52, -0.85, 0.12],
       g: 'loose',
       e: [0.5, 0.04, -0.05],
+      b: [-0.01, -0.016, -0.055],
+      s: [-0.008, -0.008, -0.055],
     },
     knee: {
       p: [0.31, 0.28, -0.34],
@@ -373,47 +403,49 @@ export class Game {
       n: [-0.12, -0.98, 0.1],
       g: 'drape',
       e: [0.62, 0.24, 0.12],
+      s: [0, 0, -0.015],
     },
     earth: {
-      p: [0.36, 0.03, -0.5],
+      p: [0.36, 0.034, -0.5],
       f: [-0.12, -0.34, -0.93],
       n: [-0.05, -0.93, 0.34],
       g: 'flat',
       e: [0.66, 0.3, 0.02],
+      s: [0.022, -0.05, -0.066],
     },
   };
   seated(a, b, t) {
     const S = Game.SEATED,
       A = this.W.arm,
+      B = this.W.body,
       x = S[a],
       y = S[b] || x,
-      at = (p) => V(...p).add(SIT);
+      no = [0, 0, 0],
+      at = (p) => V(...p).add(SIT),
+      mid = (k) => V(...(x[k] || no)).lerp(V(...(y[k] || no)), t);
     A.visible = true;
     A.U.uAge.value = 0;
     A.fingers(x.g, y.g, t, 1);
     const q = A.aim(V(...x.f), V(...x.n)).slerp(A.aim(V(...y.f), V(...y.n)), t),
-      p = at(x.p).lerp(at(y.p), t);
-    p.y += Math.sin(t * Math.PI) * 0.012 + (x == y ? this.rig.breath * 0.002 : 0);
-    const sh = this.rig.breath * 0.004,
+      p = at(x.p).lerp(at(y.p), t),
       l = this.rig.lean;
-    A.solve(
-      p,
-      q,
-      at([0.19 + 0.07 * l, 0.58 + sh - 0.125 * l, 0.03 - 0.17 * l]),
-      at(x.e).lerp(at(y.e), t),
-    );
+    p.y += Math.sin(t * Math.PI) * 0.012 + (x == y ? this.rig.breath * 0.002 : 0);
+    B.lean.copy(mid('b')).add(V(0.065 * l, -0.1 * l, -0.13 * l));
+    const s = B.shoulder.clone().add(SIT).add(B.lean).add(mid('s'));
+    s.y += this.rig.breath * 0.003;
+    A.solve(p, q, s, mid('e').add(SIT));
     this.h.p.copy(p);
     this.h.q.copy(q);
   }
   bundle() {
-    // sticks within reach of the right hand
+    // sticks within reach of the right hand, clear of where it touches the earth
     const g = [];
     for (let i = 0; i < 9; i++) {
-      const L = 0.34 + 0.12 * Math.sin(i * 5.1),
+      const L = 0.31 + 0.07 * Math.sin(i * 5.1),
         m = this.W.fire.piece(toGeo(stick(L, 0.0075 + 0.0035 * ((i * 0.37) % 1), i + 40))),
-        x = SIT.x + 0.54 + 0.032 * (i % 4) - 0.02 * Math.floor(i / 4),
-        z = SIT.z - 0.1 - 0.012 * i,
-        a = -0.35 + 0.16 * Math.sin(i * 2.3);
+        a = -0.45 + 0.16 * Math.sin(i * 2.3),
+        x = SIT.x + 0.54 + 0.032 * (i % 4) - 0.02 * Math.floor(i / 4) - 0.05 * Math.sin(a),
+        z = SIT.z - 0.1 - 0.012 * i + 0.05 * Math.cos(a);
       this.W.fire.lay(
         m,
         V(x, height(x, z) + 0.014 + 0.017 * Math.floor(i / 4) + 0.004 * (i % 3), z),
@@ -436,7 +468,7 @@ export class Game {
   stage(o = {}) {
     const W = this.W;
     W.body.visible = !!o.body;
-    W.arm.visible = !!o.body;
+    W.arm.visible = W.arm.worn = !!o.body;
     W.leaf.visible = false;
     W.fire.visible = !!o.fire;
     W.fire.on = o.fire ? 1 : 0;
@@ -456,8 +488,10 @@ export class Game {
     this.rig.shake = 0;
     this.rig.breath = 0;
     this.rate = 1;
+    this.wide = 0;
     W.river.U.uRip.value = 1;
     G.uTouch.value.w = -1;
+    G.uPalm.value.w = 0;
     W.river.U.uRing.value[0].z = -1;
     G.uPathK.value = 0;
     this.now = null;
@@ -1190,6 +1224,7 @@ export class Game {
           };
           W.river.U.uRip.value = lerp(1, 0.06, ease(S));
           N.U.uK.value = 0.17 * eyes * (1 - 0.9 * dawn);
+          g.wide = earth ? 0 : 1.3 * eyes;
           N.F.uK.value = 0.05 * ss(0.06, 0.3, S) * (1 - dawn);
           N.F.uNum.value = S;
           N.F.uSync.value = ss(0.45, 0.95, S);
@@ -1254,6 +1289,7 @@ export class Game {
     // he asks the earth to be his witness
     this.ahead(4);
     let q = 0;
+    const c = V();
     ui.hint('earth');
     earth = true;
     while (q < 1) {
@@ -1268,9 +1304,12 @@ export class Game {
       if (q > 0.1) ui.hint(null);
       else if (!this.I.press) ui.hint('earth');
       this.focus = q > 0.3 ? [0.85, 2.6, 8] : [16, 0.9, 8];
+      // the ground begins to answer before he touches it
+      c.copy(this.h.p).add(V(-0.02, 0, -0.13));
+      c.y = height(c.x, c.z) + 0.015;
+      G.uPalm.value.set(c.x, c.y, c.z, 0.13 * ss(0.5, 1, q) ** 2);
     }
     ui.hint(null);
-    const c = this.h.p.clone().add(V(-0.02, 0, -0.13));
     snd.play('earth', { gain: 0.62, bus: 'fx' });
     snd.play('cloth2', { gain: 0.15 });
     let w = 0;
@@ -1280,6 +1319,8 @@ export class Game {
         const R = W.river.U.uRing.value[0];
         while (w < 9.5) {
           w += g.dt;
+          G.uPalm.value.w =
+            (0.13 + 0.09 * ss(0, 0.16, w)) * (1 - 0.6 * ss(0.3, 1.9, w)) * (1 - ss(3.3, 4.4, w));
           G.uTouch.value.set(
             c.x,
             c.z,

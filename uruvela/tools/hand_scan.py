@@ -1,34 +1,55 @@
-"""Read the hand scan: centre it, weld it, and keep a height map seen from the back of the hand (5 px per mm) for hand_fit.py.
-usage: hand_scan.py HAND.glb WORKDIR"""
+"""Read the scanned arm: turn the left arm into a right one, bring it to a man's average size, weld it, mark the places the scanner stitched badly.
+usage: hand_scan.py ARM.glb WORKDIR"""
 
-import sys, numpy as np, trimesh, cv2
+import sys, numpy as np, trimesh
+from scipy.sparse import coo_matrix, diags
 
 SRC, D = sys.argv[1:3]
-S = 5
+SIZE = 1.07  # hand length 187 mm
 m = trimesh.load(SRC, force='mesh', process=False)
-v = np.asarray(m.vertices)
-v = v - (v.min(0) + v.max(0)) / 2
-m = trimesh.Trimesh(v, np.asarray(m.faces), process=False)
-m.merge_vertices()
-V, n = np.asarray(m.vertices), m.vertex_normals
+v = np.asarray(m.vertices, float)
+f = np.asarray(m.faces)[:, ::-1]
+v = (v - (v.min(0) + v.max(0)) / 2) * [-1, 1, 1]
+_, first, inv = np.unique(
+    np.round(v * 1e3).astype(np.int64), axis=0, return_index=True, return_inverse=True
+)
+v = v[first] * SIZE
+f = inv.ravel()[f]
+f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 2] != f[:, 0])]
+N = len(v)
+
+
+def normals(v):
+    fn = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+    n = np.stack([sum(np.bincount(f[:, i], fn[:, a], N) for i in range(3)) for a in range(3)], 1)
+    return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+
+
+e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
+A = coo_matrix((np.ones(len(e) * 2), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), (N, N))
+A = A.tocsr()
+A.data[:] = 1
+A = diags(1 / np.maximum(np.asarray(A.sum(1)).ravel(), 1)) @ A
+n = normals(v)
+s = n.copy()
+for _ in range(12):
+    s = A @ s
+s /= np.maximum(np.linalg.norm(s, axis=1, keepdims=True), 1e-9)
+rough = 1 - (n * s).sum(1)
+bad = (rough > 0.12).astype(float)
+for _ in range(10):
+    bad = np.maximum(bad * 0.9, A @ bad)
+bad = np.clip(bad * 1.5, 0, 1)
+# height above the skin around it, in mm: c1 fine folds, c2 veins, tendons, knuckles
+c1 = v.copy()
+for _ in range(14):
+    c1 = A @ c1
+c2 = c1.copy()
+for _ in range(170):
+    c2 = A @ c2
+h1, h2 = ((v - c1) * s).sum(1), ((c1 - c2) * s).sum(1)
+print('scan', v.shape, f.shape, 'size', np.ptp(v, axis=0).round(0), 'badly stitched %.1f%%' % (100 * (bad > 0.5).mean()))
 np.savez(
-    D + '/scan.npz',
-    v=np.asarray(V, np.float32),
-    f=np.asarray(m.faces, np.int32),
-    n=np.asarray(n, np.float32),
+    D + '/scan.npz', v=v.astype(np.float32), f=f.astype(np.int32), n=n.astype(np.float32), bad=bad.astype(np.float32),
+    h1=h1.astype(np.float32), h2=h2.astype(np.float32),
 )
-W = int((v[:, 0].max() - v[:, 0].min()) * S) + 40
-H = int((v[:, 1].max() - v[:, 1].min()) * S) + 40
-x = ((V[:, 0] - V[:, 0].min()) * S + 20).astype(int)
-y = ((V[:, 1].max() - V[:, 1]) * S + 20).astype(int)
-o = np.argsort(V[:, 2])
-z = np.full((H, W), np.nan, np.float32)
-z[y[o], x[o]] = V[o, 2]
-np.savez(D + '/z.npz', z=z, ox=V[:, 0].min(), oy=V[:, 1].max(), S=S)
-a = np.zeros((H, W), np.float32)
-a[y[o], x[o]] = np.clip((n @ np.array([0.5, 0.45, 0.74]))[o] * 0.8 + 0.15, 0, 1)
-cv2.imwrite(
-    D + '/scan.png',
-    cv2.cvtColor((cv2.dilate(a, np.ones((3, 3))) * 255).astype(np.uint8), cv2.COLOR_GRAY2BGR),
-)
-print('scan', V.shape, z.shape)

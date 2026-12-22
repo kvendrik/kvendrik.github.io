@@ -1,13 +1,14 @@
-// His right arm: a scanned hand on a small skeleton. Fingers blend between solved poses; the arm follows the hand by two-bone IK.
+// His right arm: a scanned arm on a skeleton. Fingers blend between solved poses; the arm follows the hand by two-bone IK.
 import * as THREE from 'three';
-import { G, lit, depthOnly, CAST } from '../engine/renderer.js';
+import { lit, depthOnly, CAST } from '../engine/renderer.js';
 import { SKIN_VS, SKIN_FS } from './skin.js';
 import { merge, part } from '../engine/blocks.js';
 import POSES from './poses.json';
 const { Vector3: V3, Quaternion: Q4, Matrix4: M4 } = THREE,
   v = (x, y, z) => new V3(x, y, z),
   Y = v(0, 1, 0),
-  HAND = 2,
+  ONE = v(1, 1, 1),
+  [UPPER, FORE, HAND] = [0, 1, 2],
   NF = 19;
 const pose = Object.fromEntries(
   Object.entries(POSES).map(([k, p]) => [
@@ -16,25 +17,48 @@ const pose = Object.fromEntries(
   ]),
 );
 
-export class Arm {
-  constructor(H, tx, mirror = false) {
-    const m = H.meta;
-    this.rest = m.rest.map((a) => new M4().fromArray(a));
-    this.inv = this.rest.map((a) => a.clone().invert());
-    this.par = m.par;
-    this.local = this.rest.map((a, i) =>
-      this.par[i] < 0 ? a.clone() : this.inv[this.par[i]].clone().multiply(a),
+// triangles beyond a point on the arm go last, so that they can be left out where a shoulder or a sleeve takes over
+const last = (index, hid) => {
+  const a = [],
+    b = [];
+  for (let t = 0; t < index.length; t += 3)
+    (hid[index[t]] && hid[index[t + 1]] && hid[index[t + 2]] ? b : a).push(
+      index[t],
+      index[t + 1],
+      index[t + 2],
     );
-    this.rq = this.rest.map((a) => new Q4().setFromRotationMatrix(a));
-    this.rp = this.rest.map((a) => new V3().setFromMatrixPosition(a));
-    this.W = this.rest.map((a) => a.clone());
-    this.B = this.rest.map(() => new M4());
+  return [index.constructor.from(a.concat(b)), a.length];
+};
+
+export class Arm {
+  // from: [bone, metres along it] where the arm comes out of the body
+  constructor(H, tx, from, mirror = false) {
+    const m = H.meta,
+      rest = m.rest.map((a) => new M4().fromArray(a));
+    this.par = m.par;
+    this.half = m.half; // these bones turn half as far as the joint between two others, so bent fingers stay round
+    this.nb = m.bones; // the last three of the others share out the turn of the forearm
+    this.inv = rest.map((a) => a.clone().invert());
+    this.rq = rest.map((a) => new Q4().setFromRotationMatrix(a));
+    this.rp = rest.map((a) => new V3().setFromMatrixPosition(a));
+    this.iq = this.rq.map((q) => q.clone().invert());
+    // each bone as seen from the one it hangs on
+    this.lq = this.rq.map((q, i) =>
+      this.par[i] < 0 ? q.clone() : this.iq[this.par[i]].clone().multiply(q),
+    );
+    this.lp = this.rp.map((p, i) =>
+      this.par[i] < 0
+        ? p.clone()
+        : p.clone().sub(this.rp[this.par[i]]).applyQuaternion(this.iq[this.par[i]]),
+    );
+    this.p = this.rp.map((p) => p.clone());
+    this.q = this.rq.map((q) => q.clone());
+    this.B = rest.map(() => new M4());
     this.fq = Array.from({ length: NF }, () => new Q4());
     this.ft = this.fq.map((q) => q.clone());
     this.mirror = mirror;
-    this.l1 = this.rp[0].distanceTo(this.rp[1]);
-    this.l2 = this.rp[1].distanceTo(this.rp[2]);
-    this.up = 1.42; // upper arm is stretched a little to a man's proportions
+    this.l1 = this.rp[UPPER].distanceTo(this.rp[FORE]);
+    this.l2 = this.rp[FORE].distanceTo(this.rp[HAND]);
     const g = new THREE.BufferGeometry(),
       at = (k, a, n, norm) => g.setAttribute(k, new THREE.BufferAttribute(a, n, !!norm));
     at('position', H.p, 3, 1);
@@ -43,12 +67,23 @@ export class Arm {
     at('aUV', H.uv, 2, 1);
     at('aJ', H.j, 4, 0);
     at('aW', H.w, 4, 1);
-    g.setIndex(new THREE.BufferAttribute(H.i, 1));
-    this.g = g;
+    const { lo, ext } = m.box,
+      spot = (i, o) => {
+        for (let a = 0; a < 3; a++) o[a] = (H.p[i * 3 + a] / 65535) * ext[a] + lo[a];
+        return o;
+      },
+      hid = Uint8Array.from(
+        { length: H.p.length / 3 },
+        (_, i) => +(v(...spot(i, [])).applyMatrix4(this.inv[from[0]]).y < from[1]),
+      ),
+      [index, n] = last(H.i, hid),
+      [index2, n2] = last(merge(H.i, spot, 0.005), hid);
+    g.setIndex(new THREE.BufferAttribute(index, 1));
     this.U = {
       uB: { value: this.B },
-      uLo: { value: v(...m.box.lo) },
-      uEx: { value: v(...m.box.ext) },
+      uLo: { value: v(...lo) },
+      uEx: { value: v(...ext) },
+      uUp: { value: new THREE.Vector4(...[1, 5, 9, 13].map((k) => this.inv[UPPER].elements[k])) },
       uAge: { value: 0 },
       uFade: { value: 0 },
       tS: { value: tx.handD },
@@ -67,24 +102,16 @@ export class Arm {
       }),
     );
     this.depth = new THREE.Mesh(
-      part(g, {
-        index: merge(
-          H.i,
-          (i, o) => {
-            for (let a = 0; a < 3; a++) o[a] = (H.p[i * 3 + a] / 65535) * m.box.ext[a];
-            return o;
-          },
-          0.005,
-        ),
-        sphere: null,
-      }),
+      part(g, { index: index2, sphere: null }),
       depthOnly({ uniforms: this.U, vs: SKIN_VS, defines: { NB: this.B.length } }),
     );
     this.mesh.frustumCulled = this.depth.frustumCulled = false;
     this.fire = this.depth.clone();
+    this.ends = [
+      [g, n],
+      [this.depth.geometry, n2],
+    ];
     this.hand = new M4();
-    this.pos = v(0, 0, 0);
-    this.quat = new Q4();
     this.fingers('loose', null, 0, 1);
   }
   add(scene, casters, fireCasters) {
@@ -93,6 +120,10 @@ export class Arm {
     this.depth.layers.set(CAST.clearing);
     fireCasters?.add(this.fire);
     return this;
+  }
+  // worn: only what comes out of the body or the sleeve is drawn
+  set worn(b) {
+    for (const [g, n] of this.ends) g.setDrawRange(0, b ? n : Infinity);
   }
   set visible(b) {
     this.mesh.visible = this.depth.visible = this.fire.visible = b;
@@ -130,12 +161,11 @@ export class Arm {
       P = pos.clone(),
       S = shoulder.clone(),
       E0 = pole.clone();
-    const q = quat.clone();
     if (mir) for (const p of [P, S, E0]) p.x *= -1;
-    const a = this.l1 * this.up,
+    const a = this.l1,
       b = this.l2,
-      d = P.clone().sub(S);
-    let L = Math.min(d.length(), (a + b) * 0.999);
+      d = P.clone().sub(S),
+      L = Math.min(d.length(), (a + b) * 0.999);
     d.normalize();
     const S2 = P.clone().addScaledVector(d, -L),
       c = (a * a + L * L - b * b) / (2 * a * L),
@@ -145,62 +175,58 @@ export class Arm {
     const E = S2.clone()
       .addScaledVector(d, a * c)
       .addScaledVector(pd, h);
-    const W = this.W,
-      set = (i, p, r) => W[i].compose(p, r, new V3(1, 1, 1)),
-      up = (i, from, to) => {
-        const y0 = Y.clone().applyQuaternion(this.rq[i]),
-          dir = to.clone().sub(from).normalize();
-        return new Q4().setFromUnitVectors(y0, dir).multiply(this.rq[i]);
+    const set = (i, p, q) => {
+        this.p[i].copy(p);
+        this.q[i].copy(q);
+      },
+      // bone i laid from one point to another, turned so that the elbow folds toward n
+      lay = (i, from, to, n) => {
+        const dir = to.clone().sub(from).normalize(),
+          q = new Q4()
+            .setFromUnitVectors(Y.clone().applyQuaternion(this.rq[i]), dir)
+            .multiply(this.rq[i]),
+          s = v(1, 0, 0).applyQuaternion(q),
+          t = n.clone().addScaledVector(dir, -n.dot(dir)).normalize();
+        const an = Math.atan2(s.clone().cross(t).dot(dir), s.dot(t));
+        return new Q4().setFromAxisAngle(dir, an).multiply(q);
       };
-    // upper arm and forearm: least twist from rest, but turned so the elbow hinge matches the bend
-    const hinge = (q0, dir, n) => {
-      const x = v(1, 0, 0).applyQuaternion(q0),
-        t = n.clone().addScaledVector(dir, -n.dot(dir)).normalize(),
-        s = x.clone().addScaledVector(dir, -x.dot(dir)).normalize();
-      let an = Math.acos(THREE.MathUtils.clamp(s.dot(t), -1, 1));
-      if (s.clone().cross(t).dot(dir) < 0) an = -an;
-      return new Q4().setFromAxisAngle(dir, an).multiply(q0);
-    };
     const d1 = E.clone().sub(S2).normalize(),
       d2 = P.clone().sub(E).normalize(),
       inside = d2.clone().sub(d1).normalize();
-    let q1 = hinge(up(0, S2, E), d1, inside),
-      q2 = hinge(up(1, E, P), d2, inside.clone().sub(d1.clone().multiplyScalar(0.2)));
-    set(0, S2, q1);
-    W[0].multiply(new M4().makeScale(1, this.up, 1));
-    set(1, E, q2);
-    set(HAND, P, q);
+    const q1 = lay(UPPER, S2, E, inside),
+      q2 = lay(FORE, E, P, inside.clone().addScaledVector(d1, -0.2));
+    set(UPPER, S2, q1);
+    set(FORE, E, q2);
+    set(HAND, P, quat);
     // forearm twist follows the hand
-    const rel = q2
-      .clone()
-      .invert()
-      .multiply(q)
-      .multiply(this.rq[1].clone().invert().multiply(this.rq[HAND]).invert());
+    const rel = q2.clone().invert().multiply(quat).multiply(this.lq[HAND].clone().invert());
     let tw = 2 * Math.atan2(rel.y, rel.w);
     if (tw > Math.PI) tw -= 2 * Math.PI;
     if (tw < -Math.PI) tw += 2 * Math.PI;
     this.twist = tw;
-    const n = W.length;
-    for (let k = 0; k < 3; k++) {
-      const f = (k + 1) / 3;
+    for (let k = 1; k <= 3; k++)
       set(
-        n - 3 + k,
-        E.clone().lerp(P, f),
-        q2.clone().multiply(new Q4().setFromAxisAngle(Y, tw * f)),
+        this.nb - 4 + k,
+        E.clone().lerp(P, k / 3),
+        q2.clone().multiply(new Q4().setFromAxisAngle(Y, (tw * k) / 3)),
       );
-    }
     for (let i = 0; i < NF; i++) {
-      const j = HAND + 1 + i;
-      W[j]
-        .multiplyMatrices(W[this.par[j]], this.local[j])
-        .multiply(new M4().makeRotationFromQuaternion(this.fq[i]));
+      const j = HAND + 1 + i,
+        o = this.par[j];
+      this.p[j].copy(this.lp[j]).applyQuaternion(this.q[o]).add(this.p[o]);
+      this.q[j].copy(this.q[o]).multiply(this.lq[j]).multiply(this.fq[i]);
     }
+    this.half.forEach(([o, j], i) => {
+      const k = this.nb + i;
+      this.p[k].copy(this.p[j]);
+      this.q[k].copy(this.q[o]).multiply(this.iq[o]).multiply(this.rq[j]).slerp(this.q[j], 0.5);
+    });
     const F = new M4().makeScale(mir ? -1 : 1, 1, 1);
-    for (let i = 0; i < n; i++) {
-      this.B[i].multiplyMatrices(W[i], this.inv[i]);
+    for (let i = 0; i < this.B.length; i++) {
+      this.B[i].compose(this.p[i], this.q[i], ONE).multiply(this.inv[i]);
       if (mir) this.B[i].premultiply(F);
     }
-    this.hand.copy(W[HAND]);
+    this.hand.compose(this.p[HAND], this.q[HAND], ONE);
     if (mir) this.hand.premultiply(F);
     this.elbow = E;
     if (mir) this.elbow.x *= -1;

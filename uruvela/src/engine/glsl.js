@@ -95,7 +95,7 @@ export const SKY = /* glsl */ `
 export const LIGHT = /* glsl */ `
   uniform vec3 uCam, uSunDir, uSunCol, uSH[9], uBounce;
   uniform float uFrame, uSoft, uFwdFog, uWet;
-  uniform vec4 uTouch;
+  uniform vec4 uTouch, uPalm;
   uniform sampler2D uCsm0, uCsm1, uCsm2, uGroundVis, uFireMap;
   uniform mat4 uCsmM0, uCsmM1, uCsmM2, uFireM;
   uniform vec4 uCsmP0, uCsmP1, uCsmP2; // uv per metre, metres of depth, texel uv, on
@@ -183,16 +183,26 @@ export const LIGHT = /* glsl */ `
     vec3 p, n, ng, alb, trans;
     float rough, f0, vis, ao, wrap;
   }; // trans: colour of light passing through
+  // the earth's answer: light welling up under his palm, and the wave that goes out from it
   vec3 touched(vec3 p, vec3 n, vec3 al) {
-    if (uTouch.w < 0.) return vec3(0);
-    vec2 q = p.xz - uTouch.xy;
-    float d = length(q), f = uTouch.w - d, e = -f / (.16 + uTouch.w * .10);
-    e *= e > 0. ? 1.9 : .62;
-    // it shines from the crest, a hand above the ground
-    vec3 l = normalize(vec3(q.x / max(d, .01) * f, max(.13 - p.y * .2, .03), q.y / max(d, .01) * f));
-    return (al + .03) * vec3(1., .72, .38) * uTouch.z * exp(-e * e) * .34
-      * (.2 + .8 * sat((dot(n, l) + .25) / 1.25)) * exp(-max(p.y - .2, 0.) * .9);
-  } // the wave from his hand
+    float k = 0.;
+    if (uPalm.w > 0.) {
+      vec3 q = p - uPalm.xyz; // a soft pool, brightest just above the ground
+      float r = length(q.xz);
+      k += uPalm.w * exp(-r * r / .085 - max(q.y, 0.) * 3.)
+        * (.2 + .8 * sat((dot(n, normalize(vec3(q.x, .09 + r, q.z))) + .3) / 1.3));
+    }
+    if (uTouch.w >= 0.) {
+      vec2 q = p.xz - uTouch.xy;
+      float d = length(q), f = uTouch.w - d, e = -f / (.16 + uTouch.w * .10);
+      e *= e > 0. ? 1.9 : .62;
+      // it shines from the crest, a hand above the ground
+      vec3 l = normalize(vec3(q.x / max(d, .01) * f, max(.13 - p.y * .2, .03), q.y / max(d, .01) * f));
+      k += uTouch.z * exp(-e * e) * .34 * (.2 + .8 * sat((dot(n, l) + .25) / 1.25))
+        * exp(-max(p.y - .2, 0.) * .9);
+    }
+    return (al + .03) * vec3(1., .72, .38) * k;
+  }
   vec4 shade(Surf s, vec2 px) { // rgb radiance, a = share that is ambient
     vec3 V = normalize(uCam - s.p);
     float nv = clamp(dot(s.n, V), .05, 1.);
@@ -223,9 +233,11 @@ export const LIGHT = /* glsl */ `
         float fs = fireShadow(s.p, ign(px, uFrame) * 6.283);
         float n1 = dot(s.n, l);
         vec3 H = normalize(l + V);
+        // flames are no point: the nearer they are, the wider and softer their glint
+        float wide = sqrt(min(max(s.rough * s.rough, .09) + .08 / sqrt(d2 + .01), 1.));
         dir += (s.alb * sat((n1 + s.wrap + .08) / (1.08 + s.wrap)) + s.trans * sat(-n1) * .6
-          + (s.f0 + (1. - s.f0) * pow(1. - sat(dot(V, H)), 5.))
-          * ggx(sat(dot(s.n, H)), max(s.rough, .3)) * vis1(max(n1, 0.), nv, s.rough) * PI
+          + (s.f0 + (max(1. - s.rough, s.f0) - s.f0) * pow(1. - sat(dot(V, H)), 5.))
+          * ggx(sat(dot(s.n, H)), wide) * vis1(max(n1, 0.), nv, s.rough) * PI
           * max(n1, 0.)) * uFireCol * at * fs + s.alb * vec3(1., .74, .52) * uFireCol * at
           * mix(.085, .04, sat(s.n.y)) * s.ao;
       }

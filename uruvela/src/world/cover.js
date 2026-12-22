@@ -220,6 +220,7 @@ export function buildLitter(scene, casters, tx, H) {
     Q2 = new THREE.Quaternion(),
     Y = new THREE.Vector3(0, 0, 1),
     U = new THREE.Vector3();
+  let pressed = 0;
   for (let i = 0, t = 0; i < N && t < N * 12; t++) {
     const r = 1.2 + 15 * Math.pow(R(), 1.1),
       a = R() * 6.2832,
@@ -243,10 +244,19 @@ export function buildLitter(scene, casters, tx, H) {
     Q.setFromUnitVectors(Y, U);
     Q2.setFromAxisAngle(Y, R() * 6.2832);
     Q.multiply(Q2);
-    const sz = 0.075 + 0.085 * R();
-    p.set([x, height(x, z) + 0.006 + 0.02 * tilt * R(), z, sz], i * 4);
+    const sz = 0.075 + 0.085 * R(),
+      up = 0.006 + 0.02 * tilt * R(),
+      form = [R(), R(), R(), R()];
+    let lift = up;
+    if (Math.hypot(x - SEAT.x - 0.345, z - SEAT.z + 0.62) < 0.21) {
+      // here he will touch the earth: these lie flat, or they would cut through his fingers
+      Q.setFromUnitVectors(Y, U.set(n.x, n.y, n.z)).multiply(Q2);
+      form.splice(0, 3, 0.36 + 0.12 * form[0], 0.33 + 0.1 * form[1], 0.5);
+      lift = 0.002 + 0.0013 * pressed++;
+    }
+    p.set([x, height(x, z) + lift, z, sz], i * 4);
     q.set([Q.x, Q.y, Q.z, Q.w], i * 4);
-    c.set([R(), R(), R(), R()], i * 4);
+    c.set(form, i * 4);
     i++;
   }
   // a 7x9 lattice trimmed to the outline
@@ -348,7 +358,7 @@ export function buildLitter(scene, casters, tx, H) {
         if (uTouch.w >= 0.) {
           float d = distance(aP.xz, uTouch.xy);
           wp.y += .05 * uTouch.z * exp(-pow((d - uTouch.w) / (.3 + uTouch.w * .08), 2.))
-            * (.4 + aC.w);
+            * (.4 + aC.w) * smoothstep(.14, .5, d); // his hand holds down the nearest
         }
       }
     `;

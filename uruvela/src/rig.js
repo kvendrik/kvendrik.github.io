@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { height, pathX } from './world/terrain.js';
 import { EYE } from './actors/body.js';
-const D = Math.PI / 180,
+const { smoothstep } = THREE.MathUtils,
+  D = Math.PI / 180,
   clamp = (x, a, b) => Math.min(b, Math.max(a, x)),
   damp = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt);
 export class Rig {
@@ -50,7 +51,8 @@ export class Rig {
     this.seated = true;
     this.v = 0;
     this.look(yaw, pitch);
-    this.lim = { lo: -66, hi: 78, mid: 0, half: 128 };
+    // he can look down at his own hands, but with the head turned the chin meets the shoulder
+    this.lim = { lo: -78, side: -42, hi: 78, mid: 0, half: 128 };
   }
   // walk along the old path: f forward (toward dz), s sideways. Returns true when a foot falls.
   walk(f, s, dir, z0, z1, dt, speed = 1.22) {
@@ -83,8 +85,12 @@ export class Rig {
     this.pitch += look.pitch;
     const L = this.lim;
     if (L) {
-      this.pitch = clamp(this.pitch, L.lo * D, L.hi * D);
-      if (L.half) this.yaw = clamp(this.yaw, (L.mid - L.half) * D, (L.mid + L.half) * D);
+      let lo = L.lo;
+      if (L.half) {
+        this.yaw = clamp(this.yaw, (L.mid - L.half) * D, (L.mid + L.half) * D);
+        lo += (L.side - L.lo) * smoothstep(Math.abs(this.yaw / D - L.mid), 35, 105);
+      }
+      this.pitch = clamp(this.pitch, lo * D, L.hi * D);
     }
     // how fast the head turns, in degrees a second (the measure of stillness)
     const w =

@@ -31,7 +31,7 @@ This writes `public/uruvela/game.js` and `index.html`; the pictures, models and 
 npm test
 ```
 
-This plays the whole night in a headless browser, with a real mouse and the game's own clock, and checks that every scene can be finished, that every line appears, and that no file is missing. It then checks that the picture finds the right size by itself on fast, slow and battery-saving machines, which are simulated. All of it takes about half a minute and needs Playwright. `node test/shot.mjs` takes still pictures without a graphics card.
+This plays the whole night in a headless browser, with a real mouse and the game's own clock, and checks that every scene can be finished, that every line appears, that every model's surface faces the way it is shaped, and that no file is missing. It then checks that the picture finds the right size by itself on fast, slow and battery-saving machines, which are simulated. All of it takes about half a minute and needs Playwright. `node test/shot.mjs` takes still pictures without a graphics card.
 
 Settings for the address bar:
 
@@ -81,7 +81,7 @@ Nothing is quoted from the book, and the game is not connected with its publishe
 
 **Models**, all changed for the game ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)):
 
-- [Human Hand](https://sketchfab.com/3d-models/human-hand-b95eb3ba043541eea03e5a8e08049fbe) by thunk3d.scanner
+- [Hand-arm](https://sketchfab.com/3d-models/hand-arm-199e194fb33846e29e9f5a1a58f0b94b) by Diana Liu
 - [FREE GameReady [FPS Female Arms]](https://sketchfab.com/3d-models/free-gameready-fps-female-arms-007f5dd998ad4376943ed6fb3dfa2e15) by BAMEN
 - [Seated Buddhist monk in orange robe](https://sketchfab.com/3d-models/seated-buddhist-monk-in-orange-robe-113c19315d7a43d296253129f65410ae) by Moji
 - [Animated Deer](https://sketchfab.com/3d-models/animated-deer-4cff1e63f4e941198b3d56300b3393b9) by igor-lir
@@ -105,7 +105,7 @@ Nothing is quoted from the book, and the game is not connected with its publishe
 Only needed to change them. The scripts need Python 3.13 and, for the sounds, ffmpeg:
 
 ```bash
-pip install numpy scipy opencv-python-headless pillow numba trimesh embreex fast-simplification pygltflib OpenEXR bpy
+pip install numpy scipy opencv-python-headless pillow numba trimesh embreex fast-simplification pymeshlab pygltflib OpenEXR bpy
 ```
 
 Each script says at the top what it reads and writes. `OUT` is `public/uruvela/assets`, `B` is any working folder.
@@ -116,8 +116,8 @@ Each script says at the top what it reads and writes. `OUT` is `public/uruvela/a
 | The leaf and the ground | `leaf.py B`, then `textures.py TEXTURES B/leaf.npz OUT`. Poly Haven at 2k: dry_decay_leaves, forest_ground_06, forrest_ground_03, sand_01, japanese_zelkova_bark, bark_platanus                                                                |
 | Distant trees           | `palms.py B`; `cards.py MODEL B/NAME ANGLE` for each; `atlas.py B OUT`. Poly Haven: jacaranda_tree (jacaranda, 0), island_tree_01 (isl1, 0), island_tree_02 (isl2, 60), tree_small_02 (small, 0), searsia_lucida (bush, 0), and the four palms |
 | Skies                   | `skies.py HDR OUT`. Poly Haven: industrial_sunset_02_puresky and kloppenheim_06_puresky at 8k, qwantani_dusk_2_puresky at 4k                                                                                                                   |
-| Hand and arm            | `hand_scan.py HAND.glb B`, `hand_fit.py B ARMS.glb`, `hand_nicp.py B ARMS.glb`, `hand.py B ARMS.glb OUT`, `poses.py B src/actors/poses.json`                                                                                                   |
-| His body                | `body_seg.py MONK.glb B/seg.npz`, then `body.py B/seg.npz OUT/body.bin`                                                                                                                                                                        |
+| Hand and arm            | `hand_scan.py ARM.glb B`, `hand_fit.py B RIG.glb`, `hand_bake.py B RIG.glb`, `hand.py B OUT`, `poses.py B src/actors/poses.json`. ARM is Hand-arm, RIG the FPS arms                                                                            |
+| His body                | after the hand: `body_seg.py MONK.glb B/seg.npz`, then `body.py B/seg.npz B OUT/body.bin`                                                                                                                                                      |
 | Animals and people      | `creatures.py deer\|buffalo\|woman\|boy MODEL.glb OUT/NAME.bin`                                                                                                                                                                                |
 | The fire                | `fire.py OUT/fire.jpg preview.jpg 84 64`, a small simulation of burning gas                                                                                                                                                                    |
 | Stars                   | `stars.py stars.6.json OUT/stars.bin`, with the file from d3-celestial                                                                                                                                                                         |

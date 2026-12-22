@@ -185,6 +185,45 @@ if (!opt.act) {
     !lost.length,
   );
 }
+{
+  // light falls right only if every surface is stored facing the way its triangles do
+  const facing = await ev(async () => {
+    const out = {},
+      V3 = U.THREE.Vector3;
+    for (const name of ['tree', 'body', 'hand', 'deer', 'buffalo', 'woman', 'boy']) {
+      const { p, n, i, meta } = await U.bin(name),
+        N = p.length / 3,
+        { ext } = meta.box || meta.p,
+        two = n.length == N * 2,
+        at = (k) => new V3(p[k * 3] * ext[0], p[k * 3 + 1] * ext[1], p[k * 3 + 2] * ext[2]),
+        sum = Array.from({ length: N }, () => new V3());
+      for (let t = 0; t < i.length; t += 3) {
+        const [a, b, c] = [i[t], i[t + 1], i[t + 2]].map(at),
+          f = b.sub(a).cross(c.sub(a));
+        for (let k = 0; k < 3; k++) sum[i[t + k]].add(f);
+      }
+      const off = sum.map((s, k) => {
+        const m = new V3(...n.subarray(k * (two ? 2 : 3), k * (two ? 2 : 3) + (two ? 2 : 3)));
+        if (two) {
+          m.divideScalar(127);
+          m.z = 1 - Math.abs(m.x) - Math.abs(m.y);
+          const u = Math.max(-m.z, 0);
+          m.x += m.x >= 0 ? -u : u;
+          m.y += m.y >= 0 ? -u : u;
+        }
+        return (m.angleTo(s) * 180) / Math.PI;
+      });
+      out[name] = Math.round(off.sort((a, b) => a - b)[N >> 1]);
+    }
+    return out;
+  });
+  check(
+    `surfaces face the way they are shaped (degrees off: ${Object.entries(facing)
+      .map((x) => x.join(' '))
+      .join(', ')})`,
+    Object.values(facing).every((x) => x < 15),
+  );
+}
 check(
   'nothing missing from the server ' + missing.filter((x) => !/favicon/.test(x)).join(' '),
   !missing.filter((x) => !/favicon/.test(x)).length,

@@ -244,9 +244,9 @@ async function boot() {
   const river = buildRiver(scene);
   Object.assign(tx, { skinN, linen, fire: fireT });
   const ht = { handD: hD, handO: hO, handN: hN },
-    arm = new Arm(H, ht).add(scene, casters, fireCasters);
+    arm = new Arm(H, ht, [0, B.meta.join - 0.012]).add(scene, casters, fireCasters);
   arm.visible = false;
-  const body = new Body(B, H, tx, ht, scene, casters, fireCasters),
+  const body = new Body(B, H, tx, ht, arm, scene, casters),
     fire = new Fire(tx, scene, casters, fireCasters, late),
     night = new Night(ST, late, air);
   const leaf = new Leaf(tree.hero, tx).add(scene, casters);
@@ -313,7 +313,7 @@ function world(dt) {
   G.uTime.value += dt * game.rate;
   G.uWind.value.w = G.uTime.value;
   sky.apply(R);
-  const expo = post.uExpo.value;
+  const expo = (post.uExpo.value *= game.pupil);
   fire.update(dt, expo);
   R.fireAt = fire.proj;
   body.update();
@@ -618,6 +618,7 @@ globalThis.U = {
   THREE,
   height,
   pathX,
+  bin,
   quality,
   pace,
   play,

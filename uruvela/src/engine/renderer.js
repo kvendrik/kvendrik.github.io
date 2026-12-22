@@ -19,6 +19,7 @@ export const G = {
   uSoft: T(0.013),
   uWet: T(0),
   uTouch: T(new V4(0, 0, 0, -1)),
+  uPalm: T(new V4()),
   uDawn: T(0),
   uPathK: T(-99),
   uCsm0: T(null),
