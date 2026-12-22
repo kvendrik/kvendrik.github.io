@@ -8,11 +8,13 @@ export const fbm = (x, y, o = 4) => { let a = 0, k = .5, n = 0; for (let i = 0; 
 export const ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 export const pathX = z => { const t = Math.min(1, Math.max(0, (-z - 3.2) / 36)); return -.75 + 3.6 * t + 1.15 * Math.sin(t * 5.2) * Math.sin(t * Math.PI) ** .6; };
 export const pathD = (x, z) => { const e = .2, s = (pathX(z + e) - pathX(z - e)) / (2 * e); let d = Math.abs(x - pathX(z)) / Math.hypot(1, s); if (z > -3.2) d = Math.hypot(d, z + 3.2); if (z < -41) d = Math.hypot(d, z + 41); return d; };
+export const fordX = z => 2.85 + (z + 41) * .30; // where the path crosses under the water, toward the village
 export function height(x, z) {
   const m = z + (fbm(x * .045 + 3, 7.7, 3) - .5) * 9 + (fbm(x * .3, z * .3 + 5, 2) - .5) * 1.6, m2 = z + (fbm(x * .03 + 40, 1.7, 3) - .5) * 14, r = Math.hypot(x, z);
   const bank = ss(-29, -47, m), far = ss(-75, -87, m2), bar = ss(.56, .74, fbm(x * .035 + 9, z * .075 + 3, 3)) * bank * (1 - far);
   let h = (fbm(x * .16, z * .16, 4) - .5) * .42 * (1 - bank * .7) + (fbm(x * 1.1 + 5, z * 1.1, 2) - .5) * .05 + .34 * Math.exp(-r * r / 46) - bank * 1.72 * (1 - far) + far * .5 + bar * .62;
-  const d = pathD(x, z); h -= .055 * Math.exp(-d * d / .12) * (1 - bank * .6); const s = Math.hypot(x - SEAT.x, z - SEAT.z); h += (.3 - h) * (1 - ss(.7, 2.0, s)) * .92; return h;
+  const d = pathD(x, z); h -= .055 * Math.exp(-d * d / .12) * (1 - bank * .6); const s = Math.hypot(x - SEAT.x, z - SEAT.z); h += (.3 - h) * (1 - ss(.7, 2.0, s)) * .92;
+  if (z < -40 && z > -90) { const q = (x - fordX(z)) / (2.3 + .5 * noise(z * .3, 4)); h += (WATER - .12 - .07 * noise(x * .8, z * .5) - h) * Math.exp(-q * q) * ss(-40.5, -43, z) * (1 - ss(-79, -86, z)); } return h;
 }
 export const normal = (x, z, e = .12) => new THREE.Vector3(height(x - e, z) - height(x + e, z), 2 * e, height(x, z - e) - height(x, z + e)).normalize();
 export function cover(x, z) { // grass, bare path, sand
@@ -34,10 +36,15 @@ export function buildTerrain(tD, tN) {
   const wx = u => 30 * u + 1300 * u ** 7, wz = v => -19 + 42 * v + 1300 * v ** 7; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++, k += 3) { const x = wx(i / n * 2 - 1), z = wz(j / n * 2 - 1), h = height(x, z), q = normal(x, z, Math.max(.12, Math.hypot(x, z + 19) * .02)); P[k] = x; P[k + 1] = h; P[k + 2] = z; N[k] = q.x; N[k + 1] = q.y; N[k + 2] = q.z; }
   k = 0; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1; I.set([a, c, b, b, c, d], k); k += 6; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setIndex(new THREE.BufferAttribute(I, 1));
-  const m = new THREE.Mesh(g, lit({ uniforms: { tD: { value: tD }, tN: { value: tN }, uDawn: G.uDawn ||= { value: 0 }, uPathK: G.uPathK ||= { value: 0 }, uTouch: G.uTouch ||= { value: new THREE.Vector4(0, 0, 0, -1) } },
+  const m = new THREE.Mesh(g, lit({ uniforms: { tD: { value: tD }, tN: { value: tN } },
     vs: /* glsl */`out vec3 vP,vN;void main(){vP=position;vN=normal;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
-    fs: GROUNDMAP + /* glsl */`in vec3 vP,vN;uniform sampler2DArray tD,tN;uniform float uClipY,uPathK;uniform vec4 uTouch;
+    fs: GROUNDMAP + /* glsl */`in vec3 vP,vN;uniform sampler2DArray tD,tN;uniform float uClipY,uPathK;
 void lay(int l,vec2 u,float s,out vec3 c,out vec3 n){float a=float(l);vec2 p=u/s;vec2 q=rot2(.91+a)*u/(s*2.63)+.37;float k=smoothstep(.36,.64,texture(uNoise,u*.071+a*.13).r);c=mix(pow(texture(tD,vec3(p,a)).rgb,vec3(2.2)),pow(texture(tD,vec3(q,a)).rgb,vec3(2.2)),k*.75);vec3 x=texture(tN,vec3(p,a)).xyz,y=texture(tN,vec3(q,a)).xyz;y.xy=(y.xy-.5)*rot2(-(.91+a))+.5;n=mix(x,y,k*.75);}
+// one print: heel, outer edge, ball, toes. p in metres, y toward the toes, x away from the big toe
+float el(vec2 p,vec2 c,vec2 r){return length((p-c)/r)-1.;}
+float foot(vec2 p){float d=min(el(p,vec2(0.,-.086),vec2(.029,.035)),el(p,vec2(.002,.048),vec2(.043,.040)));d=min(d,el(p,vec2(.013,-.02),vec2(.019,.055)));d=min(d,el(p,vec2(-.030,.108),vec2(.014,.018)));d=min(d,el(p,vec2(-.008,.113),vec2(.009,.012)));d=min(d,el(p,vec2(.010,.108),vec2(.008,.011)));d=min(d,el(p,vec2(.026,.099),vec2(.008,.010)));d=min(d,el(p,vec2(.039,.087),vec2(.007,.009)));return d;}
+float pX(float z){float t=clamp((-z-3.2)/36.,0.,1.);return -.75+3.6*t+1.15*sin(t*5.2)*pow(sin(t*PI)+1e-5,.6);}
+float prints(vec2 u){float s=.60,k=floor(-u.y/s),h=0.;for(float i=-1.;i<2.;i++){float n=k+i,z=-(n+.5)*s;if(z>-4.4||z<-40.6)continue;float sl=(pX(z+.2)-pX(z-.2))/.4,sd=mod(n,2.)<.5?1.:-1.,r=fract(sin(n*37.7)*917.);vec2 d=u-vec2(pX(z)+sd*(.085+.02*r),z+(r-.5)*.07);float a=atan(sl)+sd*.10+(r-.5)*.14,c=cos(a),q=sin(a);d=vec2(c*d.x-q*d.y,q*d.x+c*d.y);d.x*=sd;h=max(h,1.-smoothstep(-.35,.28,foot(d)));}return h;}
 void main(){if(vP.y<uClipY)discard;vec2 u=vP.xz;float ds=distance(vP,uCam);vec4 g=gmap(u);bool far=max(abs(u.x),abs(u.y+20.))>79.;if(far)g=vec4(vP.y,.75,0.,smoothstep(-.35,-.7,vP.y));float r=length(u),mac=texture(uNoise,u*.013).g,mic=texture(uNoise,u*.11).r;
  vec3 c0,c1,c2,c3,n0,n1,n2,n3;lay(0,u,2.,c0,n0);lay(1,u,2.1,c1,n1);lay(2,u,2.,c2,n2);lay(3,u,1.7,c3,n3);
  float lit0=exp(-r*r/150.)*smoothstep(.24,.6,mic+.18*mac)*(1.-g.b*.85)*(1.-g.a);vec4 w=vec4(lit0*1.5,(.42+.55*g.b)*(1.-g.a),sat(g.g*1.3+.15)*(1.-g.b*.9)*(1.-g.a),g.a);
@@ -47,8 +54,8 @@ void main(){if(vP.y<uClipY)discard;vec2 u=vP.xz;float ds=distance(vP,uCam);vec4 
  float gd=smoothstep(7.,34.,ds)*g.g;vec3 gc=mix(vec3(.20,.165,.070),vec3(.105,.120,.036),smoothstep(.35,.7,mac))*mix(.75,1.25,mic);al=mix(al,gc*.8,gd*.86);
  vec3 ng=normalize(vN),N=normalize(vec3(ng.x+nx.x*.95,ng.y,ng.z-nx.y*.95));
  float wet=smoothstep(${(WATER + .20).toFixed(2)},${(WATER + .02).toFixed(2)},vP.y+(mic-.5)*.12)*step(u.y,-20.);al*=mix(1.,.58,wet);float ro=mix(.93,.26,wet*.85);
+ if(uPathK>.01&&ds<16.&&g.b+g.a>.2){float e=.006,f0=prints(u);vec2 gf=vec2(prints(u+vec2(e,0.))-f0,prints(u+vec2(0.,e))-f0);float fk=uPathK*(1.-smoothstep(9.,16.,ds));N=normalize(N+vec3(gf.x,0.,gf.y)*fk*1.15);al*=1.-.30*f0*fk;}
  float vis=groundVis(vP);vec3 tr=gd*gc*vec3(1.05,1.,.6)*1.15;
- if(uTouch.w>=0.){float d=distance(vP.xz,uTouch.xy);al+=vec3(.9,.62,.28)*.35*exp(-pow((d-uTouch.w)/(.25+uTouch.w*.09),2.))*uTouch.z;}
  Surf s=Surf(vP,N,ng,al,tr,ro,mix(.03,.035,wet),vis,mix(.62,1.,hh)*mix(1.,.72,g.g*(1.-gd)),.0);vec4 c=shade(s,gl_FragCoord.xy);c.rgb=fwdFog(c.rgb,vP);emit(c,N,0.);}` }));
   m.frustumCulled = false; m.layers.enable(1); return m;
 }

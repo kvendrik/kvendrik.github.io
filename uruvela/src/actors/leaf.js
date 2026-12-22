@@ -1,6 +1,6 @@
 // The one leaf: green, yellow, brown, lace, dust.
 import * as THREE from 'three';
-import { G, lit, depthOnly } from '../engine/renderer.js';
+import { G, lit, depthOnly, glow } from '../engine/renderer.js';
 import { LEAFUV } from '../world/tree.js';
 export const LEAF = .108;                       // metres per leaf unit
 const VS = LEAFUV + /* glsl */`in float aStalk;uniform mat4 uM;uniform float uLife,uFlut;out vec3 vP,vN;out vec2 vU,vL;out float vK;
@@ -32,4 +32,15 @@ void main(){vec3 D=texture(tX,vU).rgb;float g=gone(D);if(g>0.)discard;vec3 n=nor
   set visible(b) { this.mesh.visible = this.depth.visible = b; } get visible() { return this.mesh.visible; }
   // base of the blade at p, tip toward `tip`, upper face toward `face`
   place(p, tip, face, scale = LEAF) { const y = tip.clone().normalize(), z = face.clone().addScaledVector(y, -face.dot(y)).normalize(), x = y.clone().cross(z); this.M.makeBasis(x.multiplyScalar(scale), y.multiplyScalar(scale), z.multiplyScalar(scale)).setPosition(p); }
+}
+
+// what the leaf becomes: flecks that keep its shape for a moment, then belong to the wind
+export class Dust {
+  constructor(late) {
+    this.N = 260; this.i = 0; this.acc = 0; this.s = Array.from({ length: this.N }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), l: 0, m: 1, r: 1 })); const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3)); g.setIndex([0, 1, 2, 1, 3, 2]); this.a = new Float32Array(this.N * 4); this.b = new Float32Array(this.N); g.setAttribute('aA', this.at = new THREE.InstancedBufferAttribute(this.a, 4)); g.setAttribute('aL', this.bt = new THREE.InstancedBufferAttribute(this.b, 1)); g.instanceCount = this.N;
+    this.mesh = new THREE.Mesh(g, glow({ vs: /* glsl */`in vec4 aA;in float aL;out vec2 vU;out vec3 vP;out float vA;void main(){vP=aA.xyz;vec4 v=viewMatrix*vec4(aA.xyz,1.);float w=aA.w*61.+uTime*(3.+5.*fract(aA.w*17.)),r=max(.0007+.0016*fract(aA.w*7.3),-v.z*.0008),c=cos(w),s=sin(w);vec2 q=mat2(c,-s,s,c)*(position.xy*vec2(1.,.35+.6*abs(sin(w*1.3))));v.xy+=q*r;vU=position.xy;vA=aL;gl_Position=aL<=0.?vec4(2):projectionMatrix*v;}`, fs: /* glsl */`in vec2 vU;in vec3 vP;in float vA;void main(){float r=max(abs(vU.x),abs(vU.y));if(r>1.)discard;float m=dot(normalize(vP-uCam),uSunDir);vec3 c=vec3(.42,.25,.11)*(shE(vec3(0,1,0))*.55+uSunCol*(.10+1.6*pow(sat(m),6.)));float a=smoothstep(0.,.25,vA)*(1.-smoothstep(.75,1.,r));oCol=vec4(c*a,a*.9);}` })); this.mesh.frustumCulled = false; this.mesh.visible = false; late.add(this.mesh);
+  }
+  shed(M, n) { this.acc += n; while (this.acc > 1) { this.acc--; const s = this.s[this.i = (this.i + 1) % this.N], y = Math.random() * .95, x = (Math.random() - .5) * .95 * Math.sqrt(Math.max(0, 1 - y)) * (y < .1 ? .6 : 1); s.p.set(x, y, Math.abs(x) * .2).applyMatrix4(M); s.v.set((Math.random() - .5) * .06, .02 + Math.random() * .07, (Math.random() - .5) * .06); s.m = s.l = 1.6 + Math.random() * 2.8; s.r = Math.random(); } this.mesh.visible = true; }
+  clear() { for (const s of this.s) s.l = 0; this.mesh.visible = false; }
+  update(dt) { if (!this.mesh.visible) return; const W = G.uWind.value, t = G.uTime.value; let any = false; this.s.forEach((s, i) => { if (s.l > 0) { any = true; s.l -= dt; const a = s.m - s.l, k = Math.min(1, a * .7); s.v.x += dt * k * (W.x * .30 + .45 * Math.sin(t * 1.7 + s.r * 40 + s.p.y * 9)); s.v.z += dt * k * (W.y * .30 + .45 * Math.cos(t * 1.4 + s.r * 60 + s.p.x * 9)); s.v.y += dt * (.05 - .12 * a * .3); s.v.multiplyScalar(1 - dt * .9); s.p.addScaledVector(s.v, dt); } this.a.set([s.p.x, s.p.y, s.p.z, s.r], i * 4); this.b[i] = Math.max(0, s.l / s.m); }); this.at.needsUpdate = this.bt.needsUpdate = true; if (!any) this.mesh.visible = false; }
 }

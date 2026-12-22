@@ -30,7 +30,7 @@ vec3 skyLow(vec3 d,float lod){d.y=max(d.y,.0);vec3 a=uSkyPA.y>0.?textureLod(uLow
 `;
 
 export const LIGHT = /* glsl */`
-uniform vec3 uCam,uSunDir,uSunCol,uSH[9],uBounce;uniform float uFrame,uSoft,uFwdFog,uWet;
+uniform vec3 uCam,uSunDir,uSunCol,uSH[9],uBounce;uniform float uFrame,uSoft,uFwdFog,uWet;uniform vec4 uTouch;
 uniform sampler2D uCsm0,uCsm1,uCsm2,uGroundVis,uFireMap;uniform mat4 uCsmM0,uCsmM1,uCsmM2,uFireM;uniform vec4 uCsmP0,uCsmP1,uCsmP2; // uv per metre, metres of depth, texel uv, on
 uniform vec4 uFire;uniform vec3 uFireCol;uniform vec4 uFogP;uniform vec3 uFogSun;
 vec3 shE(vec3 n){return max(vec3(0),uSH[0]*.282095+.488603*(uSH[1]*n.y+uSH[2]*n.z+uSH[3]*n.x)+1.092548*(uSH[4]*n.x*n.y+uSH[5]*n.y*n.z+uSH[7]*n.x*n.z)+uSH[6]*.315392*(3.*n.y*n.y-1.)+uSH[8]*.546274*(n.x*n.x-n.z*n.z));}
@@ -61,6 +61,7 @@ float groundVis(vec3 p){vec2 u=p.xz/64.+.5;vec2 e=abs(u-.5);float v=texture(uGro
 float ggx(float nh,float r){float a=r*r;a*=a;float d=nh*nh*(a-1.)+1.;return a/(PI*d*d);}
 float vis1(float nl,float nv,float r){float k=(r+1.)*(r+1.)/8.;return .25/((nl*(1.-k)+k)*(nv*(1.-k)+k));}
 struct Surf{vec3 p,n,ng,alb,trans;float rough,f0,vis,ao,wrap;};   // trans: colour of light passing through
+vec3 touched(vec3 p,vec3 al){if(uTouch.w<0.)return vec3(0);float d=distance(p.xz,uTouch.xy),e=(d-uTouch.w)/(.16+uTouch.w*.10);e*=e>0.?1.9:.62;return (al+.03)*vec3(1.,.72,.38)*uTouch.z*exp(-e*e)*.24*exp(-max(p.y-.2,0.)*.9);} // the wave from his hand
 vec4 shade(Surf s,vec2 px){                                        // rgb radiance, a = share that is ambient
   vec3 V=normalize(uCam-s.p);float nv=max(dot(s.n,V),.05);float sh=1.;vec3 dir=vec3(0),L=uSunDir;
   float nl=dot(s.n,L),lit=dot(uSunCol,vec3(1));
@@ -80,7 +81,7 @@ vec4 shade(Surf s,vec2 px){                                        // rgb radian
   vec3 am=(shE(s.n)*s.vis+uBounce*(.5-.5*s.n.y)*(.35+.65*s.vis))*s.alb;
   am+=s.trans*shE(-s.n)*s.vis*.55;
   float fa=s.f0+(max(1.-s.rough,s.f0)-s.f0)*pow(1.-nv,5.);am+=skyLow(reflect(-V,s.n),1.+s.rough*5.)*fa*s.vis*(1.-.75*s.rough);
-  am*=s.ao;vec3 c=dir+am;return vec4(c,sat(dot(am,LUM)/max(dot(c,LUM),1e-5)));
+  am*=s.ao;vec3 c=dir+am+touched(s.p,s.alb);return vec4(c,sat(dot(am,LUM)/max(dot(c,LUM),1e-5)));
 }
 vec3 fwdFog(vec3 c,vec3 p){if(uFwdFog<.5)return c;vec3 v=p-uCam;float d=length(v);v/=d;float t=exp(-d*uFogP.x*.6);return mix(skyLow(normalize(vec3(v.x,.06,v.z)),3.)+uFogSun*pow(sat(dot(v,uSunDir)),8.),c,t);}
 `;

@@ -7,7 +7,7 @@ const T = v => ({ value: v });
 // Uniforms every material shares by reference.
 export const G = {
   uTime: T(0), uFrame: T(0), uCam: T(new V3()), uRes: T(new V2(1, 1)), uNoise: T(null), uWind: T(new V4(.8, .6, .4, 0)),
-  uSunDir: T(new V3(0, 1, 0)), uSunCol: T(new V3()), uSH: T(Array.from({ length: 9 }, () => new V3())), uBounce: T(new V3()), uSoft: T(.013), uWet: T(0),
+  uSunDir: T(new V3(0, 1, 0)), uSunCol: T(new V3()), uSH: T(Array.from({ length: 9 }, () => new V3())), uBounce: T(new V3()), uSoft: T(.013), uWet: T(0), uTouch: T(new V4(0, 0, 0, -1)), uDawn: T(0), uPathK: T(0),
   uCsm0: T(null), uCsm1: T(null), uCsm2: T(null), uCsmM0: T(new M4()), uCsmM1: T(new M4()), uCsmM2: T(new M4()), uCsmP0: T(new V4()), uCsmP1: T(new V4()), uCsmP2: T(new V4()),
   uGroundVis: T(null), uGroundMap: T(null), uFire: T(new V4(0, .3, -3.3, 0)), uFireCol: T(new V3(1, .42, .11)), uFireMap: T(null), uFireM: T(new M4()),
   uSkyA: T(null), uSkyB: T(null), uLowA: T(null), uLowB: T(null), uSkyPA: T(new V4()), uSkyPB: T(new V4()), uSkyMix: T(0), uNightTop: T(new V3()), uNightHor: T(new V3()),
@@ -134,6 +134,7 @@ void main(){vec2 u=vUv,q=u-.5;float as=uTan.x/uTan.y,r2=dot(q*vec2(as,1.),q*vec2
  c=agx(c);float l=dot(c,LUM);c=mix(vec3(l),c,uGrade.x);c=pow(max(c,0.),vec3(uGrade.z));c=mix(c,c*c*(3.-2.*c),uGrade.y);
  c=c*(1.-uLift.rgb)+uLift.rgb*(1.-c)*(1.-c);c+=vec3(.018,.004,-.016)*smoothstep(.35,.9,l)*uLift.w;c=agxO(c);
  c=pow(max(c,0.),vec3(1./2.2));vec2 gp=gl_FragCoord.xy;float g=h12(gp+fract(uTime*vec2(7.3,3.1))*917.)+h12(gp+31.7+fract(uTime*vec2(5.1,9.7))*613.)-1.;c+=g*uGrain*(1.-.6*l)*sqrt(max(l,.02));
+ if(uPulse.x>.001){float o=1.-uPulse.x,y=abs(q.y+.035*(1.-o))*2.+q.x*q.x*.55*(1.-o),e=o*1.45;c*=1.-smoothstep(e-.42,e+.02,y)*(1.-step(.999,o));c*=mix(1.,smoothstep(0.,.5,o),.85);}
  c=mix(c,uFade.rgb,uFade.a);c+=(h12(gp+uFrame)-.5)/255.;o=vec4(c,1.);}`,
 };
 
