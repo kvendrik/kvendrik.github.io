@@ -6,7 +6,8 @@ import gzip, json, struct, numpy as np
 
 def _enc(a, delta):
     a = np.ascontiguousarray(a)
-    if delta and a.dtype.kind in 'ui' and a.dtype.itemsize > 1 or delta and a.dtype == np.uint8:
+    if delta:
+        assert a.dtype.kind in 'ui', 'only whole numbers can be delta coded'
         u = a.view(a.dtype.str.replace('i', 'u'))
         d = u.copy()
         d[1:] = u[1:] - u[:-1]
