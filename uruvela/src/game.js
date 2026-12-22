@@ -1163,7 +1163,7 @@ export class Game {
     W.deer.t = 1.4;
     W.deer.goal = 1.5;
     W.deer.speed = 1.1;
-    sky.moon = { b: 246, e: 11.5, on: 0.9 };
+    sky.moon = { b: 233, e: 11.5, on: 0.9 };
     this.run(
       (function* (g) {
         for (;;) {

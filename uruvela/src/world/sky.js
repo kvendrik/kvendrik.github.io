@@ -110,7 +110,7 @@ const K = {
     mix: 0,
     ga: 0,
     gb: 0,
-    sb: 246,
+    sb: 233,
     se: 11.5,
     sun: [0.03, 0.035, 0.043],
     disc: 0,
@@ -121,6 +121,7 @@ const K = {
     expo: 21,
     grade: [0.74, 0.18, 1.0, 0],
     tint: [0.98, 1, 1.03],
+    dim: 0.42,
     lift: [0.003, 0.006, 0.016, 0.2],
     wind: 0.12,
     top: [0.00022, 0.00045, 0.0014],
@@ -199,6 +200,7 @@ const K = {
     soft: 0.015,
   },
 };
+const none = (v) => (typeof v == 'number' ? 0 : [0, 0, 0]);
 const lerp = (a, b, t) =>
   typeof a == 'number'
     ? a + (b - a) * t
@@ -225,7 +227,7 @@ export class Sky {
       B = K[b],
       o = {};
     for (const k of new Set([...Object.keys(A), ...Object.keys(B)]))
-      o[k] = lerp(A[k] ?? [0, 0, 0], B[k] ?? [0, 0, 0], t);
+      o[k] = lerp(A[k] ?? none(B[k]), B[k] ?? none(A[k]), t);
     if (A.a == B.a && A.b == B.b) {
       o.a = A.a;
       o.b = A.b;
@@ -236,6 +238,15 @@ export class Sky {
       o.mix = s.mix;
       o.ga = s.ga * (t < 0.5 ? 1 - t * 2 : t * 2 - 1);
       o.gb = s.gb * (t < 0.5 ? 1 - t * 2 : t * 2 - 1);
+    }
+    if (Math.abs(A.sb - B.sb) > 40) {
+      // moon in the west, sun in the east: the one fades where it stands before the other comes
+      const s = t < 0.64 ? A : B,
+        k = t < 0.64 ? 1 - THREE.MathUtils.smoothstep(t, 0.12, 0.64) : (t - 0.64) / 0.36;
+      o.sb = s.sb;
+      o.se = s.se;
+      o.sun = s.sun.map((v) => v * k);
+      o.fs = s.fs.map((v) => v * k);
     }
     this.cur = o;
   }
@@ -308,7 +319,7 @@ export class Sky {
     G.uWind.value.z = e.wind;
     post.uExpo.value = e.expo;
     post.uGrade.value.set(...e.grade);
-    post.uTint.value.set(...e.tint, 0);
+    post.uTint.value.set(...e.tint, e.dim || 0);
     post.uLift.value.set(...e.lift);
     R.sceneU.uSunDisc.value.x = e.disc;
     R.sceneU.uMoon.value.set(0, 1, 0, this.moon.on);

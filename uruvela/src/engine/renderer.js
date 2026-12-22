@@ -716,8 +716,12 @@ const S = {
         c *= uExpo * ev;
         c *= 1. - uVig * smoothstep(.12, .95, r2 * 1.25);
         c *= uTint.rgb * mix(1., .20, uShade * smoothstep(.82, .30, u.y)); // darker under the words
+        // in moonlight the eye keeps the light and loses the colour, except in what glows
+        float dim = uTint.w * smoothstep(.3, .1, max(c.r, max(c.g, c.b)))
+          * smoothstep(.06, .24, c.g / max(c.r, 1e-4));
         c = agx(c);
         float l = dot(c, LUM);
+        c = mix(c, l * vec3(.9, .99, 1.14), dim);
         c = mix(vec3(l), c, uGrade.x);
         c = pow(max(c, 0.), vec3(uGrade.z));
         c = mix(c, c * c * (3. - 2. * c), uGrade.y);

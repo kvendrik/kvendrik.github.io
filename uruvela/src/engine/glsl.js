@@ -183,12 +183,15 @@ export const LIGHT = /* glsl */ `
     vec3 p, n, ng, alb, trans;
     float rough, f0, vis, ao, wrap;
   }; // trans: colour of light passing through
-  vec3 touched(vec3 p, vec3 al) {
+  vec3 touched(vec3 p, vec3 n, vec3 al) {
     if (uTouch.w < 0.) return vec3(0);
-    float d = distance(p.xz, uTouch.xy), e = (d - uTouch.w) / (.16 + uTouch.w * .10);
+    vec2 q = p.xz - uTouch.xy;
+    float d = length(q), f = uTouch.w - d, e = -f / (.16 + uTouch.w * .10);
     e *= e > 0. ? 1.9 : .62;
-    return (al + .03) * vec3(1., .72, .38) * uTouch.z * exp(-e * e) * .24
-      * exp(-max(p.y - .2, 0.) * .9);
+    // it shines from the crest, a hand above the ground
+    vec3 l = normalize(vec3(q.x / max(d, .01) * f, max(.13 - p.y * .2, .03), q.y / max(d, .01) * f));
+    return (al + .03) * vec3(1., .72, .38) * uTouch.z * exp(-e * e) * .34
+      * (.2 + .8 * sat((dot(n, l) + .25) / 1.25)) * exp(-max(p.y - .2, 0.) * .9);
   } // the wave from his hand
   vec4 shade(Surf s, vec2 px) { // rgb radiance, a = share that is ambient
     vec3 V = normalize(uCam - s.p);
@@ -232,8 +235,8 @@ export const LIGHT = /* glsl */ `
     float fa = s.f0 + (max(1. - s.rough, s.f0) - s.f0) * pow(1. - nv, 5.);
     am += skyLow(reflect(-V, s.n), 1. + s.rough * 5.) * fa * s.vis * (1. - .75 * s.rough);
     am *= s.ao;
-    vec3 c = dir + am + touched(s.p, s.alb);
-    return vec4(c, sat(dot(am, LUM) / max(dot(c, LUM), 1e-5)));
+    vec3 w = touched(s.p, s.n, s.alb) * s.ao, c = dir + am + w;
+    return vec4(c, sat(dot(am + w * .6, LUM) / max(dot(c, LUM), 1e-5)));
   }
   vec3 fwdFog(vec3 c, vec3 p) {
     if (uFwdFog < .5) return c;
