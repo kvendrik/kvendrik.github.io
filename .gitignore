@@ -17,4 +17,5 @@ public/**/*.html
 !public/portals/credits/index.html
 !public/xp/index.html
 !public/collage/index.html
+!public/piping-hot/index.html
 __pycache__/

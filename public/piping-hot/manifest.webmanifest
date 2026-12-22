@@ -1,0 +1,14 @@
+{
+  "name": "Piping hot",
+  "short_name": "Piping hot",
+  "description": "Get the soup across the rooftops before it goes cold.",
+  "start_url": "/piping-hot/",
+  "scope": "/piping-hot/",
+  "display": "standalone",
+  "background_color": "#58cfd0",
+  "theme_color": "#58cfd0",
+  "icons": [
+    { "src": "/piping-hot/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/piping-hot/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
