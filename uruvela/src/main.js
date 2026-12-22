@@ -5,6 +5,7 @@ import { buildTerrain, buildGroundMap, height, WATER } from './world/terrain.js'
 import { buildTree } from './world/tree.js';
 import { buildGrass, buildLitter } from './world/cover.js';
 import { Sky } from './world/sky.js';
+import { buildFar, buildRiver } from './world/far.js';
 
 const qs = new URLSearchParams(location.search), dev = qs.has('dev'); if (qs.get('q')) setQuality(qs.get('q'));
 const canvas = document.querySelector('canvas'), R = new Renderer(canvas), scene = new THREE.Scene(), casters = new THREE.Scene(), late = new THREE.Scene(), fireCasters = new THREE.Scene();
@@ -15,14 +16,14 @@ function noiseTex() { const n = 256, a = new Uint8Array(n * n * 4); const oct = 
 
 async function boot() {
   G.uNoise.value = noiseTex(); const w = quality.name == 'low' ? 4096 : undefined;
-  const [T, K, tD, tN, barkD, barkN, bark2D, leafF, leafT, leafD, leafX, s1, s2, s3] = await Promise.all([bin('tree'), bin('skies'), texArray([0, 1, 2, 3].map(i => `g${i}_d.jpg`), 2048), texArray([0, 1, 2, 3].map(i => `g${i}_n.jpg`), 2048), tex('bark_d.jpg', { repeat: 1 }), tex('bark_n.jpg', { repeat: 1 }), tex('bark2_d.jpg', { repeat: 1 }), tex('leaf_fresh.jpg'), tex('leaf_trans.jpg'), tex('leaf_dry.jpg'), tex('leaf_data.jpg'), ...['sunset', 'dusk', 'day'].map(k => tex(`sky_${k}.jpg`, { mips: false, wrapS: 1, ...(w ? { w, h: w / 4 } : {}) }))]);
+  const [T, K, tD, tN, barkD, barkN, bark2D, leafF, leafT, leafD, leafX, cA, cN, s1, s2, s3] = await Promise.all([bin('tree'), bin('skies'), texArray([0, 1, 2, 3].map(i => `g${i}_d.jpg`), 2048), texArray([0, 1, 2, 3].map(i => `g${i}_n.jpg`), 2048), tex('bark_d.jpg', { repeat: 1 }), tex('bark_n.jpg', { repeat: 1 }), tex('bark2_d.jpg', { repeat: 1 }), tex('leaf_fresh.jpg'), tex('leaf_trans.jpg'), tex('leaf_dry.jpg'), tex('leaf_data.jpg'), tex('cards_a.webp', { aniso: 4 }), tex('cards_n.jpg', { aniso: 4 }), ...['sunset', 'dusk', 'day'].map(k => tex(`sky_${k}.jpg`, { mips: false, wrapS: 1, ...(w ? { w, h: w / 4 } : {}) }))]);
   const low = k => { const [h, w] = K[k].shape, t = new THREE.DataTexture(K[k], w, h, THREE.RGBAFormat, THREE.HalfFloatType); t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; };
   const sky = new Sky(K.meta, { sunset: { img: s1, low: low('sunset') }, dusk: { img: s2, low: low('dusk') }, day: { img: s3, low: low('day') } });
   { const t = new THREE.DataTexture(T.ground, 128, 128, THREE.RedFormat, THREE.UnsignedByteType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; G.uGroundVis.value = t; }
-  buildGroundMap(); scene.add(buildTerrain(tD, tN)); const tx = { barkD, barkN, bark2D, leafF, leafT, leafD, leafX }; buildTree(T, tx, scene, casters); buildGrass(scene); buildLitter(scene, casters, tx);
-  return { sky };
+  buildGroundMap(); scene.add(buildTerrain(tD, tN)); const tx = { barkD, barkN, bark2D, leafF, leafT, leafD, leafX }; buildTree(T, tx, scene, casters); buildGrass(scene); buildLitter(scene, casters, tx); buildFar(scene, casters, cA, cN); const river = buildRiver(scene);
+  return { sky, river };
 }
-const W = await boot(); const { sky } = W; const size = () => R.size(innerWidth, innerHeight, +(qs.get('dpr') || devicePixelRatio)); size(); addEventListener('resize', size);
-function frame(dt) { G.uTime.value += dt; G.uWind.value.w = G.uTime.value; sky.apply(R); R.render({ scene, casters, fireCasters, late, camera, sunOn: sky.sunOn, waterY: WATER, dt }); }
+const W = await boot(); const { sky, river } = W; const size = () => R.size(innerWidth, innerHeight, +(qs.get('dpr') || devicePixelRatio)); size(); addEventListener('resize', size);
+function frame(dt) { G.uTime.value += dt; G.uWind.value.w = G.uTime.value; sky.apply(R); river.U.tR.value = R.refl.textures[0]; river.mesh.visible = true; R.render({ scene, mirror: camera.position.z < 3 || true, casters, fireCasters, late, camera, sunOn: sky.sunOn, waterY: WATER, dt }); }
 window.U = { R, G, post, sky, camera, scene, casters, THREE, height, quality, frame, look(x, y, z, yaw, pitch, fov = 50) { camera.position.set(x, y, z); camera.rotation.set(pitch * Math.PI / 180, yaw * Math.PI / 180, 0); camera.fov = fov; R.reset = 1; }, ready: 1 };
 if (!dev) { let t0 = performance.now(); const loop = t => { const dt = Math.min(.05, (t - t0) / 1000); t0 = t; frame(dt); requestAnimationFrame(loop); }; requestAnimationFrame(loop); }

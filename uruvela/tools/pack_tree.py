@@ -3,9 +3,15 @@ import sys, numpy as np
 from scipy.spatial import Delaunay
 from pack import *
 d = np.load(sys.argv[1]); v, n, f = d['v'], d['n'], d['f'].astype(np.int64)
-f, o = reorder(f, v, d['parts']); v, n = v[o], n[o]; q, qm = quant(v)
+# break the crown into clumps with sky between them: carve twigs and leaves by a smooth 3-D noise
+from scipy.ndimage import gaussian_filter, map_coordinates
+rng = np.random.default_rng(4); N = 64; vol = sum(w*(lambda g: (g-g.mean())/g.std())(gaussian_filter(rng.normal(size=(N, N, N)), sg, mode='wrap')) for sg, w in ((3.4, 1.), (1.5, .55))); vol /= vol.std()
+C0 = np.array([0, 9.2, 0]); field = lambda p: map_coordinates(vol, ((p*[1, 1.25, 1])/.5).T % N, order=1, mode='grid-wrap')
+def keep(p, bias): e = np.linalg.norm((p-C0)/[12.4, 8.4, 12.4], axis=1); return field(p) + bias > np.interp(e, [.35, .75, .92, 1.05], [-1.6, -.95, -.18, .75])
+PT = list(d['parts']); s3 = sum(PT[:3]); tw = f[s3:]; tw = tw[keep(v[tw].mean(1), .28) | (np.abs(v[tw].mean(1)[:, 1]-3.2) < 1.2)]; f = np.vstack([f[:s3], tw]); PT[3] = len(tw); lk = keep(d['lp'], 0) | ((d['lp'][:, 1] < 4.2) & (np.hypot(d['lp'][:, 0], d['lp'][:, 2]) < 9)); L0 = {k: d[k][lk] for k in ('lp', 'lq', 'ls', 'lv')}; L0['lv'] = np.clip(L0['lv']*1.12, 0, 1); print('kept leaves', lk.mean(), 'twigs', len(tw)/d['parts'][3])
+f, o = reorder(f, v, PT); v, n = v[o], n[o]; q, qm = quant(v)
 light = np.stack([np.clip(d['vis'][o], 0, 1), np.clip(d['ao'][o], 0, 1)], 1)
-s = np.argsort(morton(d['lp'])); lp, lm = quant(d['lp'][s]); lq = d['lq'][s]; lq = lq/np.linalg.norm(lq, axis=1, keepdims=True); size = d['ls'][s]
+s = np.argsort(morton(L0['lp'])); lp, lm = quant(L0['lp'][s]); lq = L0['lq'][s]; lq = lq/np.linalg.norm(lq, axis=1, keepdims=True); size = L0['ls'][s]
 # leaf outlines (leaf space, +y to the tip)
 half = np.array([(0, 0), (.055, -.030), (.13, -.050), (.25, -.040), (.375, .035), (.455, .15), (.478, .28), (.450, .42), (.378, .56), (.272, .69), (.168, .80), (.092, .89), (.049, .97), (.030, 1.06), (.019, 1.18), (.011, 1.32), (0, 1.47)])
 from scipy.interpolate import CubicSpline
@@ -22,6 +28,6 @@ g = np.array([(x, y + (i % 2)*.02) for i, x in enumerate(np.arange(-.48, .481, .
 from scipy.spatial import cKDTree; g = g[cKDTree(out).query(g)[0] > .014]; P = np.vstack([out, mr, g]); T = Delaunay(P).simplices; T = T[ph.contains_points(P[T].mean(1))]
 a = P[T]; cr = (a[:, 1, 0]-a[:, 0, 0])*(a[:, 2, 1]-a[:, 0, 1]) - (a[:, 1, 1]-a[:, 0, 1])*(a[:, 2, 0]-a[:, 0, 0]); T = T[np.abs(cr) > 1e-7]; cr = cr[np.abs(cr) > 1e-7]; T[cr < 0] = T[cr < 0][:, ::-1]; hero = (P, T)
 print('leaf tris', [len(x[1]) for x in (far, near, hero)], 'wood', len(f), 'verts', len(v), 'leaves', len(lp))
-arr = dict(p=q, n=oct8(n), l=np.round(light*255).astype(np.uint8), i=f.reshape(-1), lp=lp, lq=np.round(lq*127).astype(np.int8), ls=np.round(np.clip(size/.25, 0, 1)*255).astype(np.uint8), lv=np.round(np.clip(d['lv'][s], 0, 1)*255).astype(np.uint8), ground=np.round(np.clip(d['ground'], 0, 1)*255).astype(np.uint8))
+arr = dict(p=q, n=oct8(n), l=np.round(light*255).astype(np.uint8), i=f.reshape(-1), lp=lp, lq=np.round(lq*127).astype(np.int8), ls=np.round(np.clip(size/.25, 0, 1)*255).astype(np.uint8), lv=np.round(np.clip(L0['lv'][s], 0, 1)*255).astype(np.uint8), ground=np.round(np.clip(d['ground'], 0, 1)*255).astype(np.uint8))
 for k, (P, T) in dict(far=far, near=near, hero=hero).items(): arr[k+'P'] = P.astype(np.float32); arr[k+'I'] = T.astype(np.uint16).reshape(-1)
-pack(sys.argv[2], arr, dict(p=qm, lp=lm, parts=[int(x) for x in d['parts']], groundSize=64), delta=('p', 'i', 'lp', 'l', 'n', 'lv'))
+pack(sys.argv[2], arr, dict(p=qm, lp=lm, parts=[int(x) for x in PT], groundSize=64), delta=('p', 'i', 'lp', 'l', 'n', 'lv'))

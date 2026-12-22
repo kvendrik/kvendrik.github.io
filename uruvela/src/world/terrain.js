@@ -17,7 +17,7 @@ export function height(x, z) {
 export const normal = (x, z, e = .12) => new THREE.Vector3(height(x - e, z) - height(x + e, z), 2 * e, height(x, z - e) - height(x, z + e)).normalize();
 export function cover(x, z) { // grass, bare path, sand
   const r = Math.hypot(x, z), d = pathD(x, z), n = fbm(x * .22 + 11, z * .22, 4), h = height(x, z), sand = ss(-.42, -.80, h + (n - .5) * .5) * (z < -20 ? 1 : 0) , w = .34 + .22 * noise(x * .7, z * .7);
-  const path = 1 - ss(w * .55, w * 1.5, d + (fbm(x * 2.3, z * 2.3, 2) - .5) * .35); let g = ss(3.4, 11, r + (n - .5) * 9) * (.16 + .84 * ss(.34, .60, n)) * (1 - path) * (1 - ss(.15, .75, sand));
+  const path = 1 - ss(w * .55, w * 1.5, d + (fbm(x * 2.3, z * 2.3, 2) - .5) * .35); let g = ss(2.8, 9.5, r + (n - .5) * 9) * (.30 + .70 * ss(.30, .56, n)) * (1 - path) * (1 - ss(.15, .75, sand));
   const f = Math.hypot(x + .7, z + 3.3); g *= ss(1.1, 2.4, f); return [g, path, sand];
 }
 const MS = 160, MN = 640; export const MAP = { size: MS, cz: -20 };
@@ -41,11 +41,11 @@ void main(){if(vP.y<uClipY)discard;vec2 u=vP.xz;float ds=distance(vP,uCam);vec4 
  vec3 c0,c1,c2,c3,n0,n1,n2,n3;lay(0,u,2.,c0,n0);lay(1,u,2.1,c1,n1);lay(2,u,2.,c2,n2);lay(3,u,1.7,c3,n3);
  float lit0=exp(-r*r/150.)*smoothstep(.24,.6,mic+.18*mac)*(1.-g.b*.85)*(1.-g.a);vec4 w=vec4(lit0*1.5,(.42+.55*g.b)*(1.-g.a),sat(g.g*1.3+.15)*(1.-g.b*.9)*(1.-g.a),g.a);
  w=w*(vec4(n0.z,n1.z,n2.z,n3.z)*.9+.1);float mx=max(max(w.x,w.y),max(w.z,w.w));w=max(w-mx+.16,0.);w/=w.x+w.y+w.z+w.w;
- vec3 al=c0*w.x+c1*w.y+c2*w.z+c3*w.w;vec3 nt=n0*w.x+n1*w.y+n2*w.z+n3*w.w;vec2 nx=(nt.xy*2.-1.);float hh=nt.z;
+ vec3 al=c0*w.x+c1*w.y+c2*w.z+c3*w.w;n3.xy=(n3.xy-.5)*.42+.5;vec3 nt=n0*w.x+n1*w.y+n2*w.z+n3*w.w;vec2 nx=(nt.xy*2.-1.);float hh=nt.z;
  al*=mix(.78,1.2,mac)*mix(.85,1.12,mic);al=mix(al,al*vec3(1.22,1.12,.95)+.02,g.b*.55);
  float gd=smoothstep(7.,34.,ds)*g.g;vec3 gc=mix(vec3(.20,.165,.070),vec3(.105,.120,.036),smoothstep(.35,.7,mac))*mix(.75,1.25,mic);al=mix(al,gc*.8,gd*.86);
  vec3 ng=normalize(vN),N=normalize(vec3(ng.x+nx.x*.95,ng.y,ng.z-nx.y*.95));
- float wet=smoothstep(${(WATER + .34).toFixed(2)},${(WATER + .03).toFixed(2)},vP.y+(mic-.5)*.2)*step(u.y,-20.);al*=mix(1.,.42,wet);float ro=mix(.93,.26,wet*.85);
+ float wet=smoothstep(${(WATER + .20).toFixed(2)},${(WATER + .02).toFixed(2)},vP.y+(mic-.5)*.12)*step(u.y,-20.);al*=mix(1.,.58,wet);float ro=mix(.93,.26,wet*.85);
  float vis=groundVis(vP);vec3 tr=gd*gc*vec3(1.05,1.,.6)*1.15;
  if(uTouch.w>=0.){float d=distance(vP.xz,uTouch.xy);al+=vec3(.9,.62,.28)*.35*exp(-pow((d-uTouch.w)/(.25+uTouch.w*.09),2.))*uTouch.z;}
  Surf s=Surf(vP,N,ng,al,tr,ro,mix(.03,.035,wet),vis,mix(.62,1.,hh)*mix(1.,.72,g.g*(1.-gd)),.0);vec4 c=shade(s,gl_FragCoord.xy);c.rgb=fwdFog(c.rgb,vP);emit(c,N,0.);}` }));

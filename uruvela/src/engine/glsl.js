@@ -65,7 +65,11 @@ vec4 shade(Surf s,vec2 px){                                        // rgb radian
   vec3 V=normalize(uCam-s.p);float nv=max(dot(s.n,V),.05);float sh=1.;vec3 dir=vec3(0),L=uSunDir;
   float nl=dot(s.n,L),lit=dot(uSunCol,vec3(1));
   if(lit>1e-4){
-    float need=max(nl,s.trans.g>0.?1.:0.);if(need>0.){sh=sunShadow(s.p,s.ng*sign(dot(s.ng,L)+1e-4),px);
+    float need=max(nl,s.trans.g>0.?1.:0.);if(need>0.){
+      #ifndef NOSUNSHADOW
+      sh=sunShadow(s.p,s.ng*sign(dot(s.ng,L)+1e-4),px);
+      #endif
+
       float d=sat((nl+s.wrap)/(1.+s.wrap));vec3 H=normalize(L+V);float nh=sat(dot(s.n,H)),fr=s.f0+(1.-s.f0)*pow(1.-sat(dot(V,H)),5.);
       vec3 k=s.alb*d+fr*ggx(nh,s.rough)*vis1(max(nl,0.),nv,s.rough)*PI*max(nl,0.);
       k+=s.trans*(sat(-nl*.8+.2)*.75+.55*pow(sat(dot(-V,L)),6.)*sat(1.-nl));

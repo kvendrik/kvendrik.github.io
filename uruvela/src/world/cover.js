@@ -19,12 +19,12 @@ void main(){int c=gl_InstanceID/B,b=gl_InstanceID%B;vec2 ce=floor(uCam.xz/uCell)
  vec2 fw=normalize(od*(.35+rr*7.)+(h.xw-.5)*1.3+.0001);float ln=.25+.75*h.z+.25*k.y;float t=position.y;float gs=gust(p)*uWind.z;vec2 wd=uWind.xy*(gs*1.15+.10*uWind.z*sin(uTime*(3.+3.*h.x)+h.y*20.+p.x*2.));
  vec2 bend=(fw*ln*.62+wd*.9)*L;float t2=t*t;vec3 o=vec3(bend.x*t2,0.,bend.y*t2);float bl=length(bend);float hy=L*sqrt(max(1.-min(bl*bl/(L*L),.86)*.9,.08));o.y=hy*(t-.18*t2*min(bl/L,1.));
  vec3 T=normalize(vec3(2.*bend.x*t,hy*(1.-.36*t*min(bl/L,1.)),2.*bend.y*t));vec2 sd=vec2(-fw.y,fw.x);vec2 toC=normalize(uCam.xz-p);sd=normalize(mix(sd,vec2(-toC.y,toC.x)*sign(dot(sd,vec2(-toC.y,toC.x))+.001),.35));
- float w=uRing.z*(.6+.7*h.y)*(1.-t*t*.85)*mix(1.,1.9,smoothstep(uRing.x,uRing.y,d)*.8);vec3 S3=vec3(sd.x,0.,sd.y);vP=vec3(p.x,g.r-.012,p.y)+o+S3*position.x*w;vec3 N=normalize(cross(S3,T));vN=normalize(N+S3*position.x*.55);vT=vec2(t,dry);vVis=0.;{vec2 q=p/64.+.5;vec2 e=abs(q-.5);vVis=mix(textureLod(uGroundVis,q,0.).r,1.,smoothstep(.42,.5,max(e.x,e.y)));}
+ float w=max(uRing.z*(.6+.7*h.y),d*.00052)*(1.-t*t*.85);vec3 S3=vec3(sd.x,0.,sd.y);vP=vec3(p.x,g.r-.012,p.y)+o+S3*position.x*w;vec3 N=normalize(cross(S3,T));vN=normalize(N+S3*position.x*.55);vT=vec2(t,dry);vVis=0.;{vec2 q=p/64.+.5;vec2 e=abs(q-.5);vVis=mix(textureLod(uGroundVis,q,0.).r,1.,smoothstep(.42,.5,max(e.x,e.y)));}
  vec3 gr=mix(vec3(.085,.125,.030),vec3(.13,.155,.045),h.x),st=mix(vec3(.36,.27,.125),vec3(.27,.185,.085),h.z);vC=mix(gr,st,sat(dry*1.05+.35*smoothstep(.45,1.,t)*k.y));vC*=mix(.45,1.,smoothstep(0.,.4,t));gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
       fs: /* glsl */`in vec3 vP,vN,vC;in vec2 vT;in float vVis;void main(){vec3 n=normalize(vN),V=normalize(uCam-vP);if(dot(n,V)<0.)n=-n;vec3 ng=normalize(mix(n,vec3(0,1,0),.4));vec3 al=vC*(.92+.16*h12(floor(vP.xz*90.)));float ao=mix(.30,1.,smoothstep(0.,.75,vT.x));Surf s=Surf(vP,normalize(mix(n,vec3(0,1,0),.32)),ng,al,al*mix(vec3(1.25,1.3,.7),vec3(1.15,.95,.62),vT.y)*1.05,.62,.035,vVis,ao,.25);vec4 c=shade(s,gl_FragCoord.xy);c.rgb*=mix(.55,1.,smoothstep(0.,.5,vT.x));c.rgb=fwdFog(c.rgb,vP);emit(c,n,.10);}` });
     const o = new THREE.Mesh(g, m); o.frustumCulled = false; scene.add(o); return o;
   };
-  const q = quality.name; ring(q == 'low' ? 3 : 5, 30, .55, 46, 0, 7.6, .0034, .30); ring(3, 46, 1.3, 34, 7.2, 28, .0062, .33); ring(2, 44, 4, 40, 26, 84, .019, .38); return { grow: uK };
+  const q = quality.name; ring(q == 'low' ? 3 : 5, 30, .55, 64, 0, 7.6, .0032, .33); ring(3, 46, 1.3, 58, 7.2, 28, .0058, .36); ring(2, 44, 4, 76, 26, 84, .012, .42); return { grow: uK };
 }
 
 export function buildLitter(scene, casters, tx, H) {

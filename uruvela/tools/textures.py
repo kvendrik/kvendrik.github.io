@@ -12,7 +12,7 @@ def surf(a):
     p = np.dstack([(h*255).astype(np.uint8), nr[..., 1], nr[..., 2]])                                # b=height g=ny r=nx
     if size != 2048: d, p = (cv2.resize(x, (size, size), interpolation=cv2.INTER_AREA) for x in (d, p))
     jpg(key+'_d', d, 84); jpg(key+'_n', p, 86, True); f = d.astype(np.float32)/255; print(key, 'mean linear', np.round((f**2.2).reshape(-1, 3).mean(0)[::-1], 3))
-J = [('g0', 'dry_decay_leaves', dict(sat=.62, gain=(1.25, 1.35, 1.35)), 2048), ('g1', 'forest_ground_06', dict(sat=.85, gain=(1.9, 1.95, 1.9)), 2048), ('g2', 'forrest_ground_03', dict(sat=.9, gain=(.85, .85, .78)), 2048), ('g3', 'sand_01', dict(sat=.72, gain=(1.0, .95, .92)), 2048), ('bark', 'japanese_zelkova_bark', dict(sat=.8), 2048), ('bark2', 'bark_platanus', dict(sat=.6), 1024)]
+J = [('g0', 'dry_decay_leaves', dict(sat=.62, gain=(1.25, 1.35, 1.35)), 2048), ('g1', 'forest_ground_06', dict(sat=.66, gain=(2.25, 2.4, 2.65)), 2048), ('g2', 'forrest_ground_03', dict(sat=.85, gain=(1.05, 1.05, .92)), 2048), ('g3', 'sand_01', dict(sat=.72, gain=(1.0, .95, .92)), 2048), ('bark', 'japanese_zelkova_bark', dict(sat=.8), 2048), ('bark2', 'bark_platanus', dict(sat=.6), 1024)]
 with ThreadPoolExecutor(4) as ex: list(ex.map(surf, J))
 z = np.load(leaf); sr = lambda a: (np.clip(a, 0, 1)**(1/2.2)*255+.5).astype(np.uint8)[..., ::-1]
 jpg('leaf_fresh', sr(z['fresh']), 88); jpg('leaf_trans', sr(z['trans']), 88); jpg('leaf_dry', sr(z['dry']), 88)

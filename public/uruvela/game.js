@@ -7668,8 +7668,8 @@ var Object3D = class _Object3D extends EventDispatcher {
    * @param {number} id - The id.
    * @return {Object3D|undefined} The found 3D object. Returns `undefined` if no 3D object has been found.
    */
-  getObjectById(id) {
-    return this.getObjectByProperty("id", id);
+  getObjectById(id2) {
+    return this.getObjectByProperty("id", id2);
   }
   /**
    * Searches through the 3D object and its children, starting with the 3D object
@@ -31949,13 +31949,13 @@ var CameraHelper = class extends LineSegments {
       addPoint(a);
       addPoint(b);
     }
-    function addPoint(id) {
+    function addPoint(id2) {
       vertices.push(0, 0, 0);
       colors.push(0, 0, 0);
-      if (pointMap[id] === void 0) {
-        pointMap[id] = [];
+      if (pointMap[id2] === void 0) {
+        pointMap[id2] = [];
       }
-      pointMap[id].push(vertices.length / 3 - 1);
+      pointMap[id2].push(vertices.length / 3 - 1);
     }
     geometry.setAttribute("position", new Float32BufferAttribute(vertices, 3));
     geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
@@ -35746,7 +35746,7 @@ function WebGLExtensions(gl) {
 function WebGLGeometries(gl, attributes, info, bindingStates) {
   const geometries = {};
   const wireframeAttributes = /* @__PURE__ */ new WeakMap();
-  const registry = new FinalizationRegistry((id) => delete geometries[id]);
+  const registry = new FinalizationRegistry((id2) => delete geometries[id2]);
   function onGeometryDispose(event) {
     destroyGeometry(event.target);
   }
@@ -35844,8 +35844,8 @@ function WebGLGeometries(gl, attributes, info, bindingStates) {
     return wireframeAttributes.get(geometry);
   }
   function dispose() {
-    for (const id in geometries) {
-      const geometry = geometries[id].deref();
+    for (const id2 in geometries) {
+      const geometry = geometries[id2].deref();
       if (geometry !== void 0) destroyGeometry(geometry);
     }
   }
@@ -36871,8 +36871,8 @@ function getPureArraySetter(type) {
   }
 }
 var SingleUniform = class {
-  constructor(id, activeInfo, addr) {
-    this.id = id;
+  constructor(id2, activeInfo, addr) {
+    this.id = id2;
     this.addr = addr;
     this.cache = [];
     this.type = activeInfo.type;
@@ -36880,8 +36880,8 @@ var SingleUniform = class {
   }
 };
 var PureArrayUniform = class {
-  constructor(id, activeInfo, addr) {
-    this.id = id;
+  constructor(id2, activeInfo, addr) {
+    this.id = id2;
     this.addr = addr;
     this.cache = [];
     this.type = activeInfo.type;
@@ -36890,8 +36890,8 @@ var PureArrayUniform = class {
   }
 };
 var StructuredUniform = class {
-  constructor(id) {
-    this.id = id;
+  constructor(id2) {
+    this.id = id2;
     this.seq = [];
     this.map = {};
   }
@@ -36913,17 +36913,17 @@ function parseUniform(activeInfo, addr, container) {
   RePathPart.lastIndex = 0;
   while (true) {
     const match = RePathPart.exec(path), matchEnd = RePathPart.lastIndex;
-    let id = match[1];
+    let id2 = match[1];
     const idIsIndex = match[2] === "]", subscript = match[3];
-    if (idIsIndex) id = id | 0;
+    if (idIsIndex) id2 = id2 | 0;
     if (subscript === void 0 || subscript === "[" && matchEnd + 2 === pathLength) {
-      addUniform(container, subscript === void 0 ? new SingleUniform(id, activeInfo, addr) : new PureArrayUniform(id, activeInfo, addr));
+      addUniform(container, subscript === void 0 ? new SingleUniform(id2, activeInfo, addr) : new PureArrayUniform(id2, activeInfo, addr));
       break;
     } else {
       const map = container.map;
-      let next = map[id];
+      let next = map[id2];
       if (next === void 0) {
-        next = new StructuredUniform(id);
+        next = new StructuredUniform(id2);
         addUniform(container, next);
       }
       container = next;
@@ -39095,8 +39095,8 @@ function WebGLShadowMap(renderer, objects, capabilities) {
   function onMaterialDispose(event) {
     const material = event.target;
     material.removeEventListener("dispose", onMaterialDispose);
-    for (const id in _materialCache) {
-      const cache = _materialCache[id];
+    for (const id2 in _materialCache) {
+      const cache = _materialCache[id2];
       const uuid = event.target.uuid;
       if (uuid in cache) {
         const shadowMaterial = cache[uuid];
@@ -39370,16 +39370,16 @@ function WebGLState(gl, extensions) {
   setCullFace(CullFaceBack);
   enable(gl.CULL_FACE);
   setBlending(NoBlending);
-  function enable(id) {
-    if (enabledCapabilities[id] !== true) {
-      gl.enable(id);
-      enabledCapabilities[id] = true;
+  function enable(id2) {
+    if (enabledCapabilities[id2] !== true) {
+      gl.enable(id2);
+      enabledCapabilities[id2] = true;
     }
   }
-  function disable(id) {
-    if (enabledCapabilities[id] !== false) {
-      gl.disable(id);
-      enabledCapabilities[id] = false;
+  function disable(id2) {
+    if (enabledCapabilities[id2] !== false) {
+      gl.disable(id2);
+      enabledCapabilities[id2] = false;
     }
   }
   function bindFramebuffer(target, framebuffer) {
@@ -42457,8 +42457,8 @@ function WebGLUniformsGroups(gl, info, capabilities, state) {
     delete updateList[uniformsGroup.id];
   }
   function dispose() {
-    for (const id in buffers) {
-      gl.deleteBuffer(buffers[id]);
+    for (const id2 in buffers) {
+      gl.deleteBuffer(buffers[id2]);
     }
     buffers = {};
     updateList = {};
@@ -44767,7 +44767,11 @@ vec4 shade(Surf s,vec2 px){                                        // rgb radian
   vec3 V=normalize(uCam-s.p);float nv=max(dot(s.n,V),.05);float sh=1.;vec3 dir=vec3(0),L=uSunDir;
   float nl=dot(s.n,L),lit=dot(uSunCol,vec3(1));
   if(lit>1e-4){
-    float need=max(nl,s.trans.g>0.?1.:0.);if(need>0.){sh=sunShadow(s.p,s.ng*sign(dot(s.ng,L)+1e-4),px);
+    float need=max(nl,s.trans.g>0.?1.:0.);if(need>0.){
+      #ifndef NOSUNSHADOW
+      sh=sunShadow(s.p,s.ng*sign(dot(s.ng,L)+1e-4),px);
+      #endif
+
       float d=sat((nl+s.wrap)/(1.+s.wrap));vec3 H=normalize(L+V);float nh=sat(dot(s.n,H)),fr=s.f0+(1.-s.f0)*pow(1.-sat(dot(V,H)),5.);
       vec3 k=s.alb*d+fr*ggx(nh,s.rough)*vis1(max(nl,0.),nv,s.rough)*PI*max(nl,0.);
       k+=s.trans*(sat(-nl*.8+.2)*.75+.55*pow(sat(dot(-V,L)),6.)*sat(1.-nl));
@@ -45429,7 +45433,7 @@ var normal = (x, z, e = 0.12) => new Vector3(height(x - e, z) - height(x + e, z)
 function cover2(x, z) {
   const r = Math.hypot(x, z), d = pathD(x, z), n = fbm(x * 0.22 + 11, z * 0.22, 4), h = height(x, z), sand = ss(-0.42, -0.8, h + (n - 0.5) * 0.5) * (z < -20 ? 1 : 0), w = 0.34 + 0.22 * noise(x * 0.7, z * 0.7);
   const path = 1 - ss(w * 0.55, w * 1.5, d + (fbm(x * 2.3, z * 2.3, 2) - 0.5) * 0.35);
-  let g = ss(3.4, 11, r + (n - 0.5) * 9) * (0.16 + 0.84 * ss(0.34, 0.6, n)) * (1 - path) * (1 - ss(0.15, 0.75, sand));
+  let g = ss(2.8, 9.5, r + (n - 0.5) * 9) * (0.3 + 0.7 * ss(0.3, 0.56, n)) * (1 - path) * (1 - ss(0.15, 0.75, sand));
   const f = Math.hypot(x + 0.7, z + 3.3);
   g *= ss(1.1, 2.4, f);
   return [g, path, sand];
@@ -45494,11 +45498,11 @@ void main(){if(vP.y<uClipY)discard;vec2 u=vP.xz;float ds=distance(vP,uCam);vec4 
  vec3 c0,c1,c2,c3,n0,n1,n2,n3;lay(0,u,2.,c0,n0);lay(1,u,2.1,c1,n1);lay(2,u,2.,c2,n2);lay(3,u,1.7,c3,n3);
  float lit0=exp(-r*r/150.)*smoothstep(.24,.6,mic+.18*mac)*(1.-g.b*.85)*(1.-g.a);vec4 w=vec4(lit0*1.5,(.42+.55*g.b)*(1.-g.a),sat(g.g*1.3+.15)*(1.-g.b*.9)*(1.-g.a),g.a);
  w=w*(vec4(n0.z,n1.z,n2.z,n3.z)*.9+.1);float mx=max(max(w.x,w.y),max(w.z,w.w));w=max(w-mx+.16,0.);w/=w.x+w.y+w.z+w.w;
- vec3 al=c0*w.x+c1*w.y+c2*w.z+c3*w.w;vec3 nt=n0*w.x+n1*w.y+n2*w.z+n3*w.w;vec2 nx=(nt.xy*2.-1.);float hh=nt.z;
+ vec3 al=c0*w.x+c1*w.y+c2*w.z+c3*w.w;n3.xy=(n3.xy-.5)*.42+.5;vec3 nt=n0*w.x+n1*w.y+n2*w.z+n3*w.w;vec2 nx=(nt.xy*2.-1.);float hh=nt.z;
  al*=mix(.78,1.2,mac)*mix(.85,1.12,mic);al=mix(al,al*vec3(1.22,1.12,.95)+.02,g.b*.55);
  float gd=smoothstep(7.,34.,ds)*g.g;vec3 gc=mix(vec3(.20,.165,.070),vec3(.105,.120,.036),smoothstep(.35,.7,mac))*mix(.75,1.25,mic);al=mix(al,gc*.8,gd*.86);
  vec3 ng=normalize(vN),N=normalize(vec3(ng.x+nx.x*.95,ng.y,ng.z-nx.y*.95));
- float wet=smoothstep(${(WATER + 0.34).toFixed(2)},${(WATER + 0.03).toFixed(2)},vP.y+(mic-.5)*.2)*step(u.y,-20.);al*=mix(1.,.42,wet);float ro=mix(.93,.26,wet*.85);
+ float wet=smoothstep(${(WATER + 0.2).toFixed(2)},${(WATER + 0.02).toFixed(2)},vP.y+(mic-.5)*.12)*step(u.y,-20.);al*=mix(1.,.58,wet);float ro=mix(.93,.26,wet*.85);
  float vis=groundVis(vP);vec3 tr=gd*gc*vec3(1.05,1.,.6)*1.15;
  if(uTouch.w>=0.){float d=distance(vP.xz,uTouch.xy);al+=vec3(.9,.62,.28)*.35*exp(-pow((d-uTouch.w)/(.25+uTouch.w*.09),2.))*uTouch.z;}
  Surf s=Surf(vP,N,ng,al,tr,ro,mix(.03,.035,wet),vis,mix(.62,1.,hh)*mix(1.,.72,g.g*(1.-gd)),.0);vec4 c=shade(s,gl_FragCoord.xy);c.rgb=fwdFog(c.rgb,vP);emit(c,N,0.);}`
@@ -45646,7 +45650,7 @@ void main(){int c=gl_InstanceID/B,b=gl_InstanceID%B;vec2 ce=floor(uCam.xz/uCell)
  vec2 fw=normalize(od*(.35+rr*7.)+(h.xw-.5)*1.3+.0001);float ln=.25+.75*h.z+.25*k.y;float t=position.y;float gs=gust(p)*uWind.z;vec2 wd=uWind.xy*(gs*1.15+.10*uWind.z*sin(uTime*(3.+3.*h.x)+h.y*20.+p.x*2.));
  vec2 bend=(fw*ln*.62+wd*.9)*L;float t2=t*t;vec3 o=vec3(bend.x*t2,0.,bend.y*t2);float bl=length(bend);float hy=L*sqrt(max(1.-min(bl*bl/(L*L),.86)*.9,.08));o.y=hy*(t-.18*t2*min(bl/L,1.));
  vec3 T=normalize(vec3(2.*bend.x*t,hy*(1.-.36*t*min(bl/L,1.)),2.*bend.y*t));vec2 sd=vec2(-fw.y,fw.x);vec2 toC=normalize(uCam.xz-p);sd=normalize(mix(sd,vec2(-toC.y,toC.x)*sign(dot(sd,vec2(-toC.y,toC.x))+.001),.35));
- float w=uRing.z*(.6+.7*h.y)*(1.-t*t*.85)*mix(1.,1.9,smoothstep(uRing.x,uRing.y,d)*.8);vec3 S3=vec3(sd.x,0.,sd.y);vP=vec3(p.x,g.r-.012,p.y)+o+S3*position.x*w;vec3 N=normalize(cross(S3,T));vN=normalize(N+S3*position.x*.55);vT=vec2(t,dry);vVis=0.;{vec2 q=p/64.+.5;vec2 e=abs(q-.5);vVis=mix(textureLod(uGroundVis,q,0.).r,1.,smoothstep(.42,.5,max(e.x,e.y)));}
+ float w=max(uRing.z*(.6+.7*h.y),d*.00052)*(1.-t*t*.85);vec3 S3=vec3(sd.x,0.,sd.y);vP=vec3(p.x,g.r-.012,p.y)+o+S3*position.x*w;vec3 N=normalize(cross(S3,T));vN=normalize(N+S3*position.x*.55);vT=vec2(t,dry);vVis=0.;{vec2 q=p/64.+.5;vec2 e=abs(q-.5);vVis=mix(textureLod(uGroundVis,q,0.).r,1.,smoothstep(.42,.5,max(e.x,e.y)));}
  vec3 gr=mix(vec3(.085,.125,.030),vec3(.13,.155,.045),h.x),st=mix(vec3(.36,.27,.125),vec3(.27,.185,.085),h.z);vC=mix(gr,st,sat(dry*1.05+.35*smoothstep(.45,1.,t)*k.y));vC*=mix(.45,1.,smoothstep(0.,.4,t));gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
       fs: (
         /* glsl */
@@ -45659,9 +45663,9 @@ void main(){int c=gl_InstanceID/B,b=gl_InstanceID%B;vec2 ce=floor(uCam.xz/uCell)
     return o;
   };
   const q = quality.name;
-  ring(q == "low" ? 3 : 5, 30, 0.55, 46, 0, 7.6, 34e-4, 0.3);
-  ring(3, 46, 1.3, 34, 7.2, 28, 62e-4, 0.33);
-  ring(2, 44, 4, 40, 26, 84, 0.019, 0.38);
+  ring(q == "low" ? 3 : 5, 30, 0.55, 64, 0, 7.6, 32e-4, 0.33);
+  ring(3, 46, 1.3, 58, 7.2, 28, 58e-4, 0.36);
+  ring(2, 44, 4, 76, 26, 84, 0.012, 0.42);
   return { grow: uK };
 }
 function buildLitter(scene2, casters2, tx, H) {
@@ -45873,6 +45877,197 @@ var Sky = class {
   }
 };
 
+// src/world/cards.json
+var cards_default = [{ k: "jacaranda", S: 24.9, u: [0, 0, 0.25, 0.3333333333333333] }, { k: "isl1", S: 5.128, u: [0.25, 0, 0.25, 0.3333333333333333] }, { k: "isl2", S: 4.292, u: [0.5, 0, 0.25, 0.3333333333333333] }, { k: "small", S: 4.648, u: [0.75, 0, 0.25, 0.3333333333333333] }, { k: "bush", S: 4.873, u: [0, 0.3333333333333333, 0.25, 0.3333333333333333] }, { k: "palmyra1", S: 16.36, u: [0.25, 0.3333333333333333, 0.25, 0.3333333333333333] }, { k: "palmyra2", S: 12.363, u: [0.5, 0.3333333333333333, 0.25, 0.3333333333333333] }, { k: "date1", S: 7.244, u: [0.75, 0.3333333333333333, 0.25, 0.3333333333333333] }, { k: "date2", S: 9.451, u: [0, 0.6666666666666666, 0.25, 0.3333333333333333] }];
+
+// src/world/far.js
+var id = (k) => cards_default.findIndex((c) => c.k == k);
+function buildFar(scene2, casters2, tA, tN) {
+  let s = 5;
+  const R2 = () => (s = s * 1664525 + 1013904223 >>> 0) / 4294967296, L = [];
+  const put = (x, z, k, h, y) => L.push([x, z, id(k), h, y]);
+  const broad = ["jacaranda", "isl1", "isl2", "small", "jacaranda"], pick = (a2) => a2[Math.floor(R2() * a2.length)], H = { jacaranda: [9, 14], isl1: [7, 11], isl2: [6, 9], small: [6, 9.5], bush: [1.4, 3.2], palmyra1: [13, 18], palmyra2: [10, 13], date1: [6, 8], date2: [8, 10.5] };
+  const add = (x, z, k) => {
+    const [a2, b2] = H[k];
+    put(x, z, k, a2 + (b2 - a2) * R2());
+  };
+  const bear = (b2, d2) => [-Math.cos(b2 * Math.PI / 180) * d2, -Math.sin(b2 * Math.PI / 180) * d2];
+  for (let i = 0; i < 210; i++) {
+    const b2 = 178 + R2() * 184, open = Math.abs(b2 - 286) < 15;
+    let d2 = 44 + 120 * R2() ** 1.4;
+    if (open) d2 = 210 + R2() * 130;
+    const [x, z] = bear(b2, d2);
+    if (z < -24) continue;
+    const c = fbm(x * 0.018 + 5, z * 0.018, 3);
+    if (c < 0.42 && R2() > 0.2) continue;
+    add(x, z, R2() < 0.12 ? pick(["palmyra1", "date2", "palmyra2"]) : pick(broad));
+    if (R2() < 0.8) add(x + (R2() - 0.5) * 9, z + (R2() - 0.5) * 9, "bush");
+  }
+  for (const [b2, d2, k] of [[334, 41, "isl1"], [343, 52, "jacaranda"], [326, 58, "small"], [207, 43, "jacaranda"], [197, 36, "date2"], [195, 38.5, "date1"], [216, 52, "isl2"], [236, 60, "palmyra1"], [240, 63, "palmyra2"], [312, 74, "palmyra1"], [16, 42, "isl2"], [22, 47, "bush"], [164, 40, "small"], [159, 46, "date1"], [170, 52, "jacaranda"]]) {
+    const [x, z] = bear(b2, d2);
+    add(x, z, k);
+  }
+  for (let i = 0; i < 170; i++) {
+    const b2 = 176 + R2() * 186, d2 = 330 + R2() * 160, [x, z] = bear(b2, d2);
+    if (z < -20) continue;
+    add(x, z, R2() < 0.16 ? "palmyra1" : pick(broad));
+  }
+  for (let i = 0; i < 330; i++) {
+    const x = (R2() - 0.5) * 430, z = -101 - 62 * R2() ** 1.2;
+    const v = Math.hypot((x + 20) / 26, (z + 122) / 15);
+    if (v < 1) continue;
+    const c = fbm(x * 0.02 + 2, 4.4, 3);
+    if (R2() > 0.35 + 1.4 * (c - 0.3) + (z < -120 ? 0.4 : 0)) continue;
+    add(x, z, R2() < 0.15 ? pick(["palmyra1", "palmyra2", "date2", "date1"]) : pick(broad));
+    if (R2() < 0.5) add(x + (R2() - 0.5) * 8, z + 4 + R2() * 5, "bush");
+  }
+  for (const [x, z, k] of [[-34, -112, "palmyra1"], [-37, -114, "palmyra2"], [-30.5, -116, "palmyra1"], [2, -118, "date2"], [5, -115, "date1"], [-8, -140, "jacaranda"], [-24, -142, "jacaranda"], [24, -106, "isl1"], [47, -103, "palmyra1"], [51, -105, "palmyra1"], [-62, -104, "small"]]) add(x, z, k);
+  for (let i = 0; i < 260; i++) {
+    const x = (R2() - 0.5) * 900, z = -200 - 160 * R2();
+    add(x, z, R2() < 0.14 ? "palmyra1" : pick(broad));
+  }
+  const n = L.length, a = new Float32Array(n * 4), b = new Float32Array(n * 4);
+  L.sort((p, q) => Math.hypot(p[0], p[1]) - Math.hypot(q[0], q[1]));
+  L.forEach(([x, z, k, h], i) => {
+    const c = cards_default[k], S3 = c.k == "bush" ? h / 0.48 : c.k == "jacaranda" ? h / 0.79 : c.k == "isl2" ? h / 0.8 : h / 0.98;
+    a.set([x, height(x, z) - 0.12, z, S3], i * 4);
+    b.set([c.u[0], c.u[1], R2(), R2()], i * 4);
+  });
+  const g = new InstancedBufferGeometry();
+  g.setAttribute("position", new Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3));
+  g.setIndex([0, 1, 2, 0, 2, 3]);
+  g.setAttribute("aP", new InstancedBufferAttribute(a, 4));
+  g.setAttribute("aU", new InstancedBufferAttribute(b, 4));
+  g.instanceCount = n;
+  const U = { tA: { value: tA }, tN: { value: tN } }, V = (
+    /* glsl */
+    `in vec4 aP,aU;out vec2 vU;out vec3 vP,vR,vF;out float vK,vH;void card(){vec3 r=normalize(vec3(viewMatrix[0][0],0.,viewMatrix[2][0]));vR=r;vF=vec3(-r.z,0.,r.x);vF=vec3(viewMatrix[0][2],0.,viewMatrix[2][2]);vF=normalize(vF+1e-5);float fl=aU.w>.5?-1.:1.;vec2 q=position.xy;vH=q.y;float sw=gust(aP.xz)*uWind.z*q.y*q.y*.012*aP.w*sin(uTime*.8+aU.z*30.);vP=aP.xyz+r*(q.x*aP.w+sw)+vec3(0,q.y*aP.w,0);float u=q.x*fl+.5;vU=aU.xy+vec2(u*.25,(1.-q.y)/3.);vK=aU.z;vR*=fl;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`
+  );
+  const m = new Mesh(g, lit({ uniforms: U, defines: { NOSUNSHADOW: 1 }, side: DoubleSide, vs: V + `void main(){card();}`, fs: (
+    /* glsl */
+    `in vec2 vU;in vec3 vP,vR,vF;in float vK,vH;uniform sampler2D tA,tN;uniform float uClipY;void main(){if(vP.y<uClipY)discard;vec4 c=texture(tA,vU);if(c.a<.18+.55*ign(gl_FragCoord.xy,uFrame))discard;vec3 q=texture(tN,vU).xyz;vec3 t;t.xy=q.xy*2.-1.;t.z=sqrt(max(1.-dot(t.xy,t.xy),.02));vec3 n=normalize(vR*t.x+vec3(0,1,0)*t.y+vF*t.z);
+ vec3 al=pow(c.rgb,vec3(2.2))*mix(vec3(.80,.86,.80),vec3(1.12,1.0,.80),vK)*.92;float lf=q.z;float v=mix(.55,1.,smoothstep(0.,.55,vH));Surf s=Surf(vP,n,n,al,al*vec3(1.35,1.2,.5)*lf*.62,.8,.03,v,mix(.6,1.,smoothstep(0.,.3,vH)),.2);
+ vec4 k=shade(s,gl_FragCoord.xy);k.rgb=fwdFog(k.rgb,vP);emit(k,n,0.);}`
+  ) }));
+  m.frustumCulled = false;
+  m.layers.enable(1);
+  scene2.add(m);
+  const ng = g.clone();
+  ng.instanceCount = L.filter((l) => Math.hypot(l[0], l[1]) < 88).length;
+  const d = new Mesh(ng, depthOnly({ uniforms: U, vs: V + `void main(){card();}`, fs: `in vec2 vU;uniform sampler2D tA;void main(){if(textureLod(tA,vU,1.).a<.4)discard;}` }));
+  d.frustumCulled = false;
+  const c0 = ng.instanceCount;
+  d.onBeforeRender = (r, s2, cam) => {
+    ng.instanceCount = cam.cascade == 2 ? c0 : 0;
+  };
+  casters2.add(d);
+  scene2.add(hills());
+  scene2.add(village(casters2));
+  return { trees: L };
+}
+function hills() {
+  const P2 = [], I = [], add = (cx, cz, w, h, ph, seg = 150) => {
+    const b = P2.length / 3, dir = Math.atan2(cz, cx), tx = -Math.sin(dir), tz = Math.cos(dir);
+    for (let j = 0; j < 8; j++) for (let i = 0; i <= seg; i++) {
+      const u = i / seg * 2 - 1, e = Math.max(0, 1 - u * u) ** 0.8, r = (fbm(u * 3.1 + ph, ph, 5) * 0.75 + 0.25 * fbm(u * 14 + ph, ph + 3, 3)) * e * h * 1.35, t = j / 7;
+      P2.push(cx + tx * u * w + Math.cos(dir) * (t - 0.5) * 260 * 0 + (fbm(u * 9 + ph, t * 3, 3) - 0.5) * 40, r * Math.sin(t * Math.PI * 0.5) - 4, cz + tz * u * w - Math.sin(-dir) * t * 120);
+    }
+    for (let j = 0; j < 7; j++) for (let i = 0; i < seg; i++) {
+      const a = b + j * (seg + 1) + i;
+      I.push(a, a + 1, a + seg + 1, a + 1, a + seg + 2, a + seg + 1);
+    }
+  };
+  add(-640, -1500, 520, 128, 3.1);
+  add(260, -2500, 900, 118, 9.4);
+  add(-1900, -1500, 700, 150, 17.2);
+  add(1700, 900, 700, 70, 27.7);
+  add(-1500, 1900, 800, 62, 33.3);
+  const g = new BufferGeometry();
+  g.setAttribute("position", new Float32BufferAttribute(P2, 3));
+  g.setIndex(I);
+  g.computeVertexNormals();
+  const m = new Mesh(g, lit({ side: DoubleSide, vs: `out vec3 vP,vN;void main(){vP=position;vN=normal;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`, fs: (
+    /* glsl */
+    `in vec3 vP,vN;void main(){vec3 n=normalize(vN);if(dot(n,uCam-vP)<0.)n=-n;float a=texture(uNoise,vP.xz*.0021+vP.y*.004).r,b=texture(uNoise,vP.xz*.011+vP.y*.02).g;n=normalize(n+vec3(b-.5,a-.5,.5-a)*.8);vec3 al=mix(vec3(.13,.12,.06),vec3(.27,.21,.15),smoothstep(.4,.7,a*.6+b*.4));Surf s=Surf(vP,n,n,al,vec3(0),.95,.02,1.,1.,.1);vec4 k=shade(s,gl_FragCoord.xy);k.rgb=fwdFog(k.rgb,vP);emit(k,n,0.);}`
+  ) }));
+  m.frustumCulled = false;
+  m.layers.enable(1);
+  return m;
+}
+function village(casters2) {
+  const P2 = [], C = [], I = [];
+  const quadGrid = (nu, nv, f, col) => {
+    const b = P2.length / 3;
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+      const p = f(i / nu, j / nv);
+      P2.push(...p);
+      const c = col(i / nu, j / nv, p);
+      C.push(...c);
+    }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+      const a = b + j * (nu + 1) + i;
+      I.push(a, a + 1, a + nu + 1, a + 1, a + nu + 2, a + nu + 1);
+    }
+  };
+  const hut = (x, z, w, d, h, rh, rot) => {
+    const y = height(x, z) - 0.1, c = Math.cos(rot), s = Math.sin(rot), se = (a, rx, rz, p) => {
+      const ca = Math.cos(a), sa = Math.sin(a), q = 2 / p;
+      return [Math.sign(ca) * Math.abs(ca) ** q * rx, Math.sign(sa) * Math.abs(sa) ** q * rz];
+    }, W2 = (lx, ly, lz) => [x + lx * c - lz * s, y + ly, z + lx * s + lz * c];
+    quadGrid(40, 6, (u, v) => {
+      const [a, b] = se(u * 6.2832, w / 2, d / 2, 4);
+      const n = 1 + 0.03 * noise(u * 20, v * 5 + x);
+      return W2(a * n, v * h, b * n);
+    }, (u, v) => {
+      const door = Math.abs((u * 4 + 0.5) % 1 - 0.5) < 0.05 && u > 0.7 && u < 0.8 && v < 0.8;
+      const k = 0.8 + 0.35 * noise(u * 24 + x, v * 6) - 0.25 * Math.exp(-v * 5);
+      return door ? [0.02, 0.016, 0.012] : [0.36 * k, 0.26 * k, 0.17 * k];
+    });
+    quadGrid(48, 9, (u, v) => {
+      const t = 1 - v, e = 0.55 + 0.2 * noise(u * 60, 3 + x), [a, b] = se(u * 6.2832, (w / 2 + 0.75) * t + (w > d ? (w - d) * 0.42 : 0) * v, (d / 2 + 0.75) * t + 0.04, 3);
+      return W2(a, h - 0.32 + rh * v ** 0.9 * 1.05 + (noise(u * 70, v * 9 + x) - 0.5) * 0.12 - (v == 0 ? e * 0.16 : 0), b);
+    }, (u, v) => {
+      const k = (0.62 + 0.7 * noise(u * 90, v * 4 + z)) * (0.75 + 0.25 * v);
+      return [0.3 * k, 0.235 * k, 0.15 * k];
+    });
+  };
+  for (const h of [[-21, -121, 7.5, 5, 1.9, 2.5, 0.3], [-11.5, -126, 5.2, 4.6, 1.8, 2.3, -0.4], [-30, -128, 6, 5, 1.9, 2.4, 0.9], [-18, -133, 8, 5, 1.9, 2.6, -0.1], [-3, -123, 4.6, 4.2, 1.7, 2.1, 0.2], [-39, -124, 5, 4.4, 1.8, 2.2, -0.6]]) hut(...h);
+  const g = new BufferGeometry();
+  g.setAttribute("position", new Float32BufferAttribute(P2, 3));
+  g.setAttribute("aC", new Float32BufferAttribute(C, 3));
+  g.setIndex(I);
+  g.computeVertexNormals();
+  const m = new Mesh(g, lit({ side: DoubleSide, vs: `in vec3 aC;out vec3 vP,vN,vC;void main(){vP=position;vN=normal;vC=aC;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`, fs: `in vec3 vP,vN,vC;void main(){vec3 n=normalize(vN);if(dot(n,uCam-vP)<0.)n=-n;Surf s=Surf(vP,n,n,vC,vec3(0),.95,.02,.8,.9,.0);vec4 k=shade(s,gl_FragCoord.xy);k.rgb=fwdFog(k.rgb,vP);emit(k,n,0.);}` }));
+  m.layers.enable(1);
+  m.frustumCulled = false;
+  return m;
+}
+function buildRiver(scene2, refl) {
+  const g = new PlaneGeometry(900, 66, 60, 12);
+  g.rotateX(-Math.PI / 2);
+  g.translate(0, WATER, -61.5);
+  const U = { tR: { value: null }, uRip: { value: 1 }, uGlit: { value: 1 }, uRing: { value: [0, 1, 2, 3].map(() => new Vector4(0, 0, -1, 0)) } };
+  const m = new Mesh(g, lit({
+    uniforms: U,
+    vs: `out vec3 vP;out vec4 vC;void main(){vP=position;vC=projectionMatrix*viewMatrix*vec4(position,1.);gl_Position=vC;}`,
+    fs: GROUNDMAP + /* glsl */
+    `in vec3 vP;in vec4 vC;uniform sampler2D tR;uniform float uRip,uGlit;uniform vec4 uRing[4];
+vec2 rip(vec2 p,float t){vec2 e=vec2(.004,0.);vec2 g=vec2(0);
+ #define L(S,V,A) {vec2 q=p*S+V*t;float h=texture(uNoise,q).r;g+=A*vec2(texture(uNoise,q+e.xy).r-h,texture(uNoise,q+e.yx).r-h);}
+ L(vec2(.055,.13),vec2(.012,.004),1.3) L(vec2(.13,.31),vec2(.027,-.011),.9) L(vec2(.42,.83),vec2(.06,.03),.55) L(vec2(1.3,2.1),vec2(.13,-.08),.28) return g/e.x;}
+void main(){float ds=distance(vP,uCam);vec3 V=normalize(uCam-vP);float dep=max(${WATER.toFixed(2)}-gmap(vP.xz).r,0.);if(abs(vP.x)>79.)dep=.6;float cur=texture(uNoise,vP.xz*vec2(.008,.02)).g;
+ vec2 r=rip(vP.xz,uTime)*.030*uRip*(.35+1.1*cur)*mix(.35,1.,smoothstep(.0,.25,dep));for(int i=0;i<4;i++){vec4 k=uRing[i];if(k.z<0.)continue;vec2 d=vP.xz-k.xy;float l=length(d);float f=l-k.z*.55;r+=d/max(l,.01)*sin(f*26.)*exp(-f*f*7.)*.16*k.w*exp(-k.z*.5);}
+ vec3 N=normalize(vec3(-r.x,1.,-r.y));float nv=sat(dot(N,V));float F=.02+.98*pow(1.-nv,5.);vec2 su=vC.xy/vC.w*.5+.5;vec2 of=vec2(r.x*1.0,abs(r.y)*1.7+r.y*.4)*min(1.,9./ds)*vec2(.55,1.4);su+=vec2(of.x,-of.y);vec3 rf=textureLod(tR,clamp(vec2(su.x,1.-su.y),.002,.998),0.).rgb;
+ vec3 bed=pow(vec3(.66,.58,.46),vec3(2.2))*exp(-dep*vec3(2.6,2.0,2.4)*1.5),deep=vec3(.020,.026,.018);vec3 body=(bed*.8+deep)*(shE(vec3(0,1,0))+uSunCol*max(uSunDir.y,0.)*.8);
+ vec3 c=mix(body,rf,F);float sh=sunShadow(vP,vec3(0,1,0),gl_FragCoord.xy);vec3 H=normalize(V+uSunDir);float nh=sat(dot(N,H));vec2 r2=rip(vP.xz*3.1+7.,uTime*1.7)*.05*uRip;vec3 N2=normalize(vec3(-r.x-r2.x,1.,-r.y-r2.y));float a=mix(.012,.05,sat(uRip));a=a+ds*.0004;float nh2=sat(dot(N2,H));float d=a*a/(PI*pow(nh2*nh2*(a*a-1.)+1.,2.)+1e-9);c+=uSunCol*sh*min(d,900.)*F*.25*uGlit*step(0.,uSunDir.y);
+ vec4 fr=uFire;if(fr.w>.001){vec3 l=normalize(fr.xyz-vP);float q=pow(sat(dot(N2,normalize(V+l))),260.);c+=uFireCol*fr.w/(1.+dot(fr.xyz-vP,fr.xyz-vP))*q*30.*F;}
+ float edge=smoothstep(.05,.0,dep);c=mix(c,body*.8,edge*.6);emit(vec4(c,.0),vec3(0,1,0),.18);}`
+  }));
+  m.frustumCulled = false;
+  scene2.add(m);
+  return { mesh: m, U };
+}
+
 // src/main.js
 var qs = new URLSearchParams(location.search);
 var dev = qs.has("dev");
@@ -45925,7 +46120,7 @@ function noiseTex() {
 async function boot() {
   G.uNoise.value = noiseTex();
   const w = quality.name == "low" ? 4096 : void 0;
-  const [T2, K2, tD, tN, barkD, barkN, bark2D, leafF, leafT, leafD, leafX, s1, s2, s3] = await Promise.all([bin("tree"), bin("skies"), texArray([0, 1, 2, 3].map((i) => `g${i}_d.jpg`), 2048), texArray([0, 1, 2, 3].map((i) => `g${i}_n.jpg`), 2048), tex("bark_d.jpg", { repeat: 1 }), tex("bark_n.jpg", { repeat: 1 }), tex("bark2_d.jpg", { repeat: 1 }), tex("leaf_fresh.jpg"), tex("leaf_trans.jpg"), tex("leaf_dry.jpg"), tex("leaf_data.jpg"), ...["sunset", "dusk", "day"].map((k) => tex(`sky_${k}.jpg`, { mips: false, wrapS: 1, ...w ? { w, h: w / 4 } : {} }))]);
+  const [T2, K2, tD, tN, barkD, barkN, bark2D, leafF, leafT, leafD, leafX, cA, cN, s1, s2, s3] = await Promise.all([bin("tree"), bin("skies"), texArray([0, 1, 2, 3].map((i) => `g${i}_d.jpg`), 2048), texArray([0, 1, 2, 3].map((i) => `g${i}_n.jpg`), 2048), tex("bark_d.jpg", { repeat: 1 }), tex("bark_n.jpg", { repeat: 1 }), tex("bark2_d.jpg", { repeat: 1 }), tex("leaf_fresh.jpg"), tex("leaf_trans.jpg"), tex("leaf_dry.jpg"), tex("leaf_data.jpg"), tex("cards_a.webp", { aniso: 4 }), tex("cards_n.jpg", { aniso: 4 }), ...["sunset", "dusk", "day"].map((k) => tex(`sky_${k}.jpg`, { mips: false, wrapS: 1, ...w ? { w, h: w / 4 } : {} }))]);
   const low = (k) => {
     const [h, w2] = K2[k].shape, t = new DataTexture(K2[k], w2, h, RGBAFormat, HalfFloatType);
     t.wrapS = RepeatWrapping;
@@ -45948,10 +46143,12 @@ async function boot() {
   buildTree(T2, tx, scene, casters);
   buildGrass(scene);
   buildLitter(scene, casters, tx);
-  return { sky: sky2 };
+  buildFar(scene, casters, cA, cN);
+  const river2 = buildRiver(scene);
+  return { sky: sky2, river: river2 };
 }
 var W = await boot();
-var { sky } = W;
+var { sky, river } = W;
 var size = () => R.size(innerWidth, innerHeight, +(qs.get("dpr") || devicePixelRatio));
 size();
 addEventListener("resize", size);
@@ -45959,7 +46156,9 @@ function frame(dt) {
   G.uTime.value += dt;
   G.uWind.value.w = G.uTime.value;
   sky.apply(R);
-  R.render({ scene, casters, fireCasters, late, camera, sunOn: sky.sunOn, waterY: WATER, dt });
+  river.U.tR.value = R.refl.textures[0];
+  river.mesh.visible = true;
+  R.render({ scene, mirror: camera.position.z < 3 || true, casters, fireCasters, late, camera, sunOn: sky.sunOn, waterY: WATER, dt });
 }
 window.U = { R, G, post, sky, camera, scene, casters, THREE: three_module_exports, height, quality, frame, look(x, y, z, yaw, pitch, fov2 = 50) {
   camera.position.set(x, y, z);
