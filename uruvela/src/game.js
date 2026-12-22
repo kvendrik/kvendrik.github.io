@@ -470,7 +470,6 @@ export class Game {
     if (o.body) this.seated('lap', 'lap', 0);
     this.snd.breathe(0);
     this.ui.breath(null);
-    this.ui.ring(null);
     this.ui.hint(null);
     this.snd.duck(20000, 0.2);
   }

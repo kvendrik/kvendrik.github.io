@@ -61,7 +61,7 @@ test/              the playthrough and the still pictures
 
 Directions: +y is up, −z is east (the river), −x is north. The tree stands at the origin. Distances are in metres.
 
-The picture is drawn in linear light: shadow maps in four ranges, light shining through leaves and skin, light shafts, haze and river mist, a mirrored river, then lens blur, motion smoothing, bloom, eye adaptation and film grain. If a machine is too slow, the resolution drops first. If that is not enough, the game builds less.
+The picture is drawn in linear light: shadow maps in four ranges, light shining through leaves and skin, light shafts, haze and river mist, a mirrored river, then lens blur, motion smoothing, bloom, eye adaptation and film grain. If a machine is too slow, the resolution drops first. If that is not enough, the game builds less. Phones load about 17 MB before the title and computers about 30 MB; the sounds (10 MB) follow behind it.
 
 ## What is known, and what is imagined
 

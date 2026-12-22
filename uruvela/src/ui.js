@@ -34,11 +34,8 @@ export class UI {
     this.input = input;
     this.hk = null;
     this.dim = 0;
-    const c = $('#ring .f');
-    this.arc = 2 * Math.PI * 27;
-    c.style.strokeDasharray = this.arc;
-    this.ringF = c;
     this.ringEl = $('#ring');
+    this.ringF = $('#ring .f');
     document.body.classList.toggle('touch', touch);
     $('#credits').innerHTML = `<article><button class="x">Close</button>${sources}</article>`;
     $('#credits .x').onclick = () => this.credits(false);
@@ -148,24 +145,14 @@ export class UI {
     const h = HINT[k];
     return h ? h[this.input.lastKind] || h.mouse : k;
   }
-  ring(v) {
-    const b = v != null;
-    if (b != this.rv) {
-      this.rv = b;
-      this.ringEl.classList.toggle('on', b);
-    }
-    if (b) this.ringF.style.strokeDashoffset = this.arc * (1 - v);
-  }
   breath(v) {
+    // the ring opens and closes with the lungs
     const b = v != null;
     if (b != this.bv) {
       this.bv = b;
       this.ringEl.classList.toggle('on', b);
     }
-    if (b) {
-      this.ringF.style.strokeDashoffset = 0;
-      this.ringF.style.transform = `scale(${0.34 + 0.66 * v})`;
-    } else this.ringF.style.transform = '';
+    this.ringF.style.transform = b ? `scale(${0.34 + 0.66 * v})` : '';
   }
   whisper(s, x, y) {
     const e = document.createElement('span');
@@ -179,7 +166,6 @@ export class UI {
     this.shade(0);
     for (const id of ['#say', '#truth', '#factor']) this.put($(id), '');
     this.hint(null);
-    this.ring(null);
     this.breath(null);
     $('#whis').textContent = '';
   }

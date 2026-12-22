@@ -18,7 +18,7 @@ export const woodMat = (tx, o = {}) =>
       tB: { value: tx.barkD },
       uGlow: { value: 0 },
       uChar: { value: 1 },
-      uTintW: { value: new V3(...(o.tint || [0.62, 0.5, 0.4])) },
+      uTintW: { value: new V3(...(o.tint || [0.35, 0.268, 0.2])) },
       uCtr: { value: FIRE },
       ...o.u,
     },
@@ -50,6 +50,9 @@ export const woodMat = (tx, o = {}) =>
         float d = length(vP.xz - uCtr.xz), q = texture(uNoise, vP.xz * 3.1 + vP.y * 2.).r;
         float ch = uChar * (1. - smoothstep(.13, .27, d + (q - .5) * .10));
         float cr = texture(uNoise, vec2(vU.x * 1.3 + vP.x * 4., vU.y * .55)).g;
+#ifndef WEED
+        b *= .45 + 1.1 * texture(uNoise, vec2(vU.x * .6, vU.y * 1.9)).b; // weathered in streaks
+#endif
         b = mix(b, vec3(.012, .011, .011) + .05 * smoothstep(.55, .9, q) * vec3(1, .97, .93), ch);
         Surf s = Surf(vP, n, n, b, vec3(0), .85, .035, 1., mix(1., .45, ch), 0.);
         vec4 k = shade(s, gl_FragCoord.xy);

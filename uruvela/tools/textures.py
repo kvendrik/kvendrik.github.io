@@ -41,10 +41,15 @@ def surf(a):
     d = grade(d, **g).astype(np.float32)
     d = np.clip(d * (0.55 + 0.45 * (ao[..., None] / 255.0) ** 0.8), 0, 255).astype(np.uint8)
     p = np.dstack([(h * 255).astype(np.uint8), nr[..., 1], nr[..., 2]])  # b=height g=ny r=nx
-    if size != 2048:
-        d, p = (cv2.resize(x, (size, size), interpolation=cv2.INTER_AREA) for x in (d, p))
-    jpg(key + '_d', d, 84)
-    jpg(key + '_n', p, 86, True)
+    half = lambda x: cv2.resize(x, (1024, 1024), interpolation=cv2.INTER_AREA)
+    if size == 2048:  # phones load the small pair
+        jpg(key + '_d', d, 84)
+        jpg(key + '_n', p, 86, True)
+        jpg(key + '_d_1k', half(d), 84)
+        jpg(key + '_n_1k', half(p), 84, True)
+    else:
+        d = half(d)
+        jpg(key + '_d', d, 84)
     f = d.astype(np.float32) / 255
     print(key, 'mean linear', np.round((f**2.2).reshape(-1, 3).mean(0)[::-1], 3))
 
