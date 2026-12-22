@@ -1,4 +1,4 @@
-// What the two tests share: a file server for public/ and a headless Chromium that draws without a graphics card.
+// What the tests share: a file server for public/ and a headless Chromium that draws without a graphics card.
 import { createRequire } from 'node:module';
 import http from 'node:http';
 import fs from 'node:fs';

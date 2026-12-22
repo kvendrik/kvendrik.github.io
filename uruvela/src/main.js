@@ -462,57 +462,72 @@ addEventListener('keydown', (e) => {
   if (e.code == 'KeyM') $('#sound').click();
 });
 
-// resolution follows the frame rate
+// The size of the picture follows the frame rate: smaller until it moves smoothly, then carefully larger again.
 const pace = {
-  // the picture gets smaller until it moves smoothly
-  t: [],
-  hold: 0,
-  cap: 1,
-  was: 0,
-  vain: 0,
-  from: 1,
-  rest: 3e4,
+  t: [], // the last frame times
+  rest: 0, // time a new size gets before it is judged
+  next: 0, // time until a larger size is tried
+  back: 0, // the size before a step up that is still on trial
+  up: 0, // was the last step one up?
+  wait: 4e4, // time after a step up that did not last; longer each time
+  was: 0, // the frame time before the last step down
+  from: 1, // the last size that made a difference
+  vain: 0, // steps down that made none
+  bad: 0,
+  act: 0,
+  own: 0, // a pace that no size improves: a 30 fps battery saver, a slow processor
   apply() {
     R.scale = opt.detail == 'Low' ? 0.58 : opt.detail == 'High' ? 1 : R.scale || 1;
     this.t = [];
   },
+  down(size) {
+    R.scale = size;
+    this.next = this.up ? this.wait : 5e3;
+    if (this.up) this.wait *= 2;
+    this.up = this.back = 0;
+  },
   add(ms) {
     if (opt.detail != 'Automatic' || dev) return;
-    this.hold -= ms;
-    this.t.push(ms);
-    if (this.t.length < 45) return;
-    const m = this.t.sort((a, b) => a - b)[22];
+    if (this.act != game.act) {
+      this.act = game.act; // another scene may be easier to draw
+      this.wait = 4e4;
+      this.next = 5e3;
+    }
+    this.next -= ms;
+    this.rest -= ms;
+    if (this.rest > 0 || this.t.push(ms) < (this.back ? 30 : 45)) return;
+    // the usual frame; much longer ones are hitches, which a smaller picture would not cure
+    const mid = this.t.sort((a, b) => a - b)[this.t.length >> 1],
+      usual = this.t.filter((a) => a < mid * 2.5),
+      m = usual.reduce((a, b) => a + b) / usual.length,
+      s = R.scale;
     this.t = [];
-    if (this.hold > 0) return;
-    const s = R.scale;
-    if (m > 21.5 && s > 0.45) {
-      if (!this.was) {
-        this.from = s;
-        this.vain = 0;
-      } else if (m > this.was * 0.93) this.vain++;
-      else {
-        this.from = s;
-        this.vain = 0;
-      }
-      this.was = m;
+    if (m < this.own * 0.8) this.own = 0;
+    const goal = this.own || 16.7;
+    if (m < goal * (this.own ? 1.2 : 1.05)) {
+      this.back = this.was = this.vain = this.bad = 0;
+      if (s == 1 || this.next > 0) return;
+      this.back = s;
+      this.up = 1;
+      this.next = 5e3;
+      R.scale = Math.min(1, s * 1.08);
+    } else if (this.back) this.down(this.back);
+    else if (m > 21.5 || ++this.bad > 1) {
+      this.vain = m > this.was * 0.93 && this.was ? this.vain + 1 : 0;
+      if (!this.vain) this.from = s;
       if (this.vain > 1) {
-        R.scale = this.cap = this.from;
-        this.was = 0;
-        this.hold = this.rest *= 2;
-      } // smaller did not help: something else sets the pace, a battery saver for one
-      else {
-        this.cap = Math.min(this.cap, s * 0.97);
-        R.scale = Math.max(0.45, s * (m > 34 ? 0.74 : 0.88));
-        this.hold = 900;
-      }
-    } else {
-      this.was = 0;
-      if (m < 17.6 && s < this.cap * 0.99) {
-        R.scale = Math.min(this.cap, s * 1.08);
-        this.hold = 6000;
+        this.own = m;
+        this.was = this.vain = 0;
+        this.next = this.wait;
+        R.scale = this.from;
+      } else {
+        this.was = m;
+        this.down(Math.max(0.45, s * Math.min(0.92, Math.max(0.68, Math.sqrt((0.93 * goal) / m)))));
       }
     }
-    if (R.scale != s) size();
+    if (R.scale == s) return;
+    this.rest = 400;
+    size();
   },
 };
 pace.apply();

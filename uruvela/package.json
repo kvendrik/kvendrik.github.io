@@ -5,7 +5,7 @@
   "scripts": {
     "build": "node build.mjs",
     "watch": "node build.mjs --watch",
-    "test": "node test/play.mjs"
+    "test": "node test/play.mjs && node test/pace.mjs"
   },
   "dependencies": {
     "three": "0.188.0"

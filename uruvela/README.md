@@ -31,7 +31,7 @@ This writes `public/uruvela/game.js` and `index.html`; the pictures, models and 
 npm test
 ```
 
-This plays the whole night in a headless browser, with a real mouse and the game's own clock, and checks that every scene can be finished, that every line appears, and that no file is missing. It takes about 20 seconds and needs Playwright. `node test/shot.mjs` takes still pictures without a graphics card.
+This plays the whole night in a headless browser, with a real mouse and the game's own clock, and checks that every scene can be finished, that every line appears, and that no file is missing. It then checks that the picture finds the right size by itself on fast, slow and battery-saving machines, which are simulated. All of it takes about half a minute and needs Playwright. `node test/shot.mjs` takes still pictures without a graphics card.
 
 Settings for the address bar:
 
@@ -56,7 +56,7 @@ src/engine/        renderer (WebGL2 on three.js), shaders, sound, loading
 src/world/         ground, tree, grass, river, far bank, sky, stars, smoke, birds
 src/actors/        hand and arm, the leaf, his body, fire, animals and people
 tools/             Python scripts that made everything in assets/
-test/              the playthrough and the still pictures
+test/              the playthrough, the simulated machines and the still pictures
 ```
 
 Directions: +y is up, −z is east (the river), −x is north. The tree stands at the origin. Distances are in metres.

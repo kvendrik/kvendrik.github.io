@@ -17,6 +17,7 @@ export class Input {
     this.at = null; // where a mouse is that could not be locked, -1 to 1
     this.still = 0;
     this.away = false;
+    this.refused = 0;
     this.lastKind = matchMedia('(pointer:coarse)').matches ? 'touch' : 'mouse';
     const down = (id, x, y) => {
       const p = { x, y, x0: x, y0: y, t: performance.now(), look: false, act: false };
@@ -66,6 +67,7 @@ export class Input {
       if (!this.locked) el.setPointerCapture?.(e.pointerId);
       if (e.pointerType == 'mouse') {
         if (e.button == 0) this.set('mouse', true);
+        if (!this.locked) this.lock(); // refused before, right after Escape for one
         return;
       }
       down(e.pointerId, e.clientX, e.clientY);
@@ -115,6 +117,7 @@ export class Input {
       if (e.code == 'Space' || e.code == 'Enter' || e.code == 'KeyE') this.set('key', false);
     });
     addEventListener('blur', () => this.clear());
+    document.addEventListener('pointerlockerror', () => this.refused++);
   }
   set(id, b) {
     if (b && this.on) {
@@ -139,7 +142,7 @@ export class Input {
     if (Math.abs(x) + Math.abs(y) > 0.5) this.idle = 0;
   }
   lock() {
-    if (this.lastKind == 'touch' || !this.el.requestPointerLock) return;
+    if (this.lastKind == 'touch' || this.refused > 3 || !this.el.requestPointerLock) return;
     try {
       const p = this.el.requestPointerLock({ unadjustedMovement: false });
       p?.catch?.(() => {});
