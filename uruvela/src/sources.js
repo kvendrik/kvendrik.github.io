@@ -1,5 +1,7 @@
 // The sources panel: what the night is built on, and everyone whose work is in it.
-const a = (t, u) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`, sk = (t, w, slug) => `<li>${a(t, 'https://sketchfab.com/3d-models/' + slug)} by ${w}</li>`, fs = (t, w, id) => a(t, 'https://freesound.org/s/' + id + '/') + ' by ' + w;
+const a = (t, u) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`,
+  sk = (t, w, slug) => `<li>${a(t, 'https://sketchfab.com/3d-models/' + slug)} by ${w}</li>`,
+  fs = (t, w, id) => a(t, 'https://freesound.org/s/' + id + '/') + ' by ' + w;
 export const sources = `<h2>Sources</h2>
 <p><i>Old Path White Clouds: Walking in the Footsteps of the Buddha</i> by Thích Nhất Hạnh (Parallax Press) is where this began: a man at the end of his strength, a buffalo boy with an armful of kusha grass, a girl from the village, a tree by a river. Nothing here is quoted from the book, and the game is not connected with its publisher or Plum Village.</p>
 <h3>What is known</h3>
