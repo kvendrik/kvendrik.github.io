@@ -1,0 +1,45 @@
+# Studio
+
+Use /studio/ to hand off a game asset for review. Send a link to the specific asset, say what changed, and name the interaction to try. Everything under public/ and every field of a project manifest is public. Keep private prompts, credentials and unreleased material out.
+
+## Review links
+
+Read /studio/catalog.json for the built projects and their asset IDs. Use /studio/?project=portals&asset=model:knife for the ceremonial knife, /studio/?project=portals&asset=clip:knifePickup for its interaction, /studio/?project=portals&asset=sound:knife/edge-ring for one take, or /studio/?project=portals&asset=voice:place for a line. Encode each parameter with URLSearchParams. The copy link button shares the asset. It excludes local edits.
+
+## Portals
+
+Use the existing portals/assets/registry.json and portals/data/voice.json. Follow portals/ASSETS.md and the game release process to ship the actual files under public/portals/. The adapter in studio/portals.js reads shipped entries on each site build. Keep the model-to-clip and sound references there up to date. A multi-file sound set gives each take its own ID by appending / and the file stem. The set ID opens the first take.
+
+The game workshop renders procedural hands, the knife material and playable timelines. The raw mesh button isolates the knife geometry. The workshop's Music section handles procedural scores. All recorded audio has independent playback in Studio.
+
+## Another game
+
+Add one file such as studio/projects/vault.json. Use stable IDs within the project and same-site paths starting with a slash. Put the referenced assets in public/vault/ or reuse files already shipped by that game.
+
+{
+  "id": "vault",
+  "label": "Vault",
+  "game": "/vault/",
+  "initial": "model:door",
+  "assets": [
+    {
+      "id": "model:door", "kind": "model", "label": "Stone door", "group": "Hall",
+      "src": "/vault/door.glb", "thumb": "/vault/door.png",
+      "actions": [{"label": "Open", "clip": "DoorOpen", "sound": "sound:grind"}],
+      "related": ["clip:enter", "voice:arrival"]
+    },
+    {"id": "sound:grind", "kind": "sound", "label": "Grinding stone", "src": "/vault/grind.mp3"},
+    {"id": "voice:arrival", "kind": "voice", "label": "Arrival", "src": "/vault/arrival.mp3", "transcript": "We made it."},
+    {"id": "clip:enter", "kind": "clip", "label": "Enter the hall", "frame": "/vault/preview/?scene=enter"}
+  ]
+}
+
+The required project fields are id, label and assets. Each asset needs id, kind, label and a media path. Voice also needs the transcript. Use a frame for a playable interaction or a procedural model. The same-origin page must work in an iframe and handle its own controls and audio. No game code is executed from a URL parameter.
+
+A model src accepts standard glTF 2.0 or GLB with uncompressed geometry. Keep linked textures and buffers beside the model, with the paths the glTF uses. Studio discovers embedded animations. An optional action names a clip exactly and starts one recording with it. For layered or timed sound cues, use a clip frame running the game's own sequence. Optional view is [yaw, pitch] in degrees. Rotation is the optional rotation field in XYZ radians. Add related IDs for shortcuts. Use a credit string for attribution and a project credits path for full credits.
+
+## Verify and hand off
+
+Run bun install and bun run build at the repo root. Run bun test studio/portals.test.js. Serve public/ with bun dev, open the exact review link at http://localhost:8000 and check the framing, playback, audio and transcript. Do not edit the generated catalog.json or viewer.js. The viewer source lives in studio/viewer.js.
+
+Copy text returns a single edited line. Copy edits returns JSON for every changed line in the selected project, including its id, file, original and revised transcript. Drafts are local to the browser and keyed by the original wording. Before applying pasted edits, compare the original with the current source, flag conflicts and update the game source. Text edits alone leave the recording unchanged. If a new performance is requested, replace the audio and review duration, word timings, captions and cues together.

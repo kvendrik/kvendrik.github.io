@@ -1,0 +1,433 @@
+import { icon } from './icons.js?v=1';
+import { transport, waveform } from './playback.js?v=1';
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, text, cls) => {
+  const node = document.createElement(tag);
+  if (text != null) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+};
+const types = { model: 'Models', clip: 'Clips', sound: 'Sounds', voice: 'Voice' };
+const search = $('search'),
+  list = $('list'),
+  preview = $('preview');
+let projects, project, asset, kind, session, timeout;
+const resolve = (id) => project.assets.find((a) => a.id === id || a.set === id);
+const drafts = new Map();
+const key = (a) => JSON.stringify(['studio.v1', project.id, a.id, a.transcript]);
+const draft = (a) => drafts.get(key(a)) ?? a.transcript;
+
+function notify(message) {
+  clearTimeout(timeout);
+  $('toast').textContent = message;
+  timeout = setTimeout(() => ($('toast').textContent = ''), 2400);
+}
+async function copy(value) {
+  try {
+    await navigator.clipboard.writeText(value);
+    notify('Copied to clipboard');
+  } catch {
+    const dialog = document.querySelector('dialog'),
+      field = dialog.querySelector('textarea');
+    field.value = value;
+    dialog.showModal();
+    field.select();
+  }
+}
+function button(name, title, action) {
+  const node = el('button');
+  node.title = title;
+  node.setAttribute('aria-label', title);
+  node.innerHTML = icon(name);
+  node.onclick = action;
+  return node;
+}
+function external(url, title) {
+  const node = el('a', title);
+  node.target = '_blank';
+  node.rel = 'noopener';
+  node.href = url;
+  node.insertAdjacentHTML('beforeend', icon('open'));
+  return node;
+}
+function drawer(open) {
+  document.body.classList.toggle('browse', open);
+  $('browse').setAttribute('aria-expanded', open);
+  $('browse').innerHTML = icon(open ? 'close' : 'menu');
+  document.querySelector('main').inert = open && matchMedia('(max-width: 760px)').matches;
+}
+function focusStage(on) {
+  document.body.classList.toggle('focus', on);
+  const control = $('expand');
+  control.innerHTML = icon(on ? 'shrink' : 'expand');
+  control.title = on ? 'Exit focus' : 'Focus preview';
+  control.setAttribute('aria-label', control.title);
+}
+
+function showList(reveal = false) {
+  const query = search.value.trim().toLowerCase();
+  document
+    .querySelectorAll('nav button')
+    .forEach((b) => b.setAttribute('aria-pressed', String(!query && b.dataset.kind === kind)));
+  const groups = new Map();
+  let total = 0;
+  for (const a of project.assets) {
+    const group = a.group ?? types[a.kind];
+    if (
+      query
+        ? ![a.label, group, a.src, a.id, a.transcript, draft(a)]
+            .join(' ')
+            .toLowerCase()
+            .includes(query)
+        : a.kind !== kind
+    )
+      continue;
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group).push(a);
+    total++;
+  }
+  $('count').textContent =
+    total +
+    ' ' +
+    (query
+      ? total === 1
+        ? 'result'
+        : 'results'
+      : kind === 'voice'
+        ? 'lines'
+        : types[kind].toLowerCase());
+  list.replaceChildren();
+  if (!total) list.append(el('p', 'No matching assets.'));
+  for (const [label, items] of groups) {
+    const group = el('h2', label, 'tag');
+    group.append(el('span', items.length));
+    list.append(group);
+    for (const a of items) {
+      const row = el('button', null, 'item');
+      row.dataset.id = a.id;
+      const thumb = el('span', null, 'thumb');
+      thumb.innerHTML = icon(a.kind);
+      if (a.thumb) {
+        const image = new Image();
+        image.alt = '';
+        image.src = a.thumb;
+        image.onerror = () => (thumb.innerHTML = icon(a.kind));
+        thumb.replaceChildren(image);
+      }
+      row.append(thumb, el('span', a.label));
+      row.onclick = () => choose(a, !!query);
+      list.append(row);
+    }
+  }
+  if (
+    project.mixer &&
+    project.music?.length &&
+    (query ? ['music', ...project.music].join(' ').toLowerCase().includes(query) : kind === 'sound')
+  ) {
+    const music = el('div', null, 'music');
+    list.querySelector('p')?.remove();
+    music.append(
+      external(project.mixer, 'Music in the workshop'),
+      el('small', project.music.join(' · ')),
+    );
+    list.prepend(music);
+  }
+  markRows(reveal);
+}
+function markRows(reveal) {
+  for (const row of list.querySelectorAll('button')) {
+    const selected = row.dataset.id === asset.id;
+    row.setAttribute('aria-current', selected);
+    row.classList.toggle('edited', drafts.has(key(resolve(row.dataset.id))));
+    if (selected && reveal) row.scrollIntoView({ block: 'nearest' });
+  }
+}
+function updateEdits() {
+  const edits = project.assets.filter((a) => a.kind === 'voice' && drafts.has(key(a)));
+  $('edits').hidden = !edits.length;
+  $('edits').textContent = 'Copy edits (' + edits.length + ')';
+  $('edits').onclick = () =>
+    copy(
+      JSON.stringify(
+        {
+          project: project.id,
+          edits: edits.map((a) => ({
+            id: a.id,
+            file: a.src,
+            original: a.transcript,
+            transcript: draft(a),
+          })),
+        },
+        null,
+        2,
+      ),
+    );
+}
+function transcript(a) {
+  $('transcript').hidden = false;
+  const field = $('text'),
+    id = key(a);
+  field.value = draft(a);
+  function reflect() {
+    const changed = drafts.has(id);
+    $('reset').disabled = !changed;
+    $('draft').textContent = changed ? 'Edited locally' : '';
+    $('copy').disabled = !field.value.length;
+  }
+  reflect();
+  field.oninput = () => {
+    if (field.value === a.transcript) drafts.delete(id);
+    else drafts.set(id, field.value);
+    reflect();
+    try {
+      if (drafts.has(id)) localStorage.setItem(id, field.value);
+      else localStorage.removeItem(id);
+    } catch {
+      $('draft').textContent = 'Session only';
+    }
+    updateEdits();
+    markRows(false);
+  };
+  $('reset').onclick = () => {
+    field.value = a.transcript;
+    field.oninput();
+  };
+  $('copy').onclick = () => copy(field.value);
+}
+
+function showRelated(a) {
+  const bar = $('related');
+  bar.replaceChildren();
+  bar.scrollLeft = 0;
+  const ids = new Set([
+    ...(a.related ?? []),
+    ...(a.actions ?? []).map((action) => action.sound).filter(Boolean),
+  ]);
+  const links = [
+    ...new Set([...ids].flatMap((id) => project.assets.filter((b) => b.id === id || b.set === id))),
+  ];
+  bar.hidden = !links.length;
+  for (const b of links) {
+    const item = el(
+      'button',
+      b.label.replace(/^Knife: (.)/, (_, c) => c.toUpperCase()),
+    );
+    item.insertAdjacentHTML('afterbegin', icon(b.kind));
+    item.onclick = () => choose(b);
+    bar.append(item);
+  }
+}
+function showAudio(a, signal) {
+  const wave = el('div', null, 'wave');
+  preview.append(wave);
+  $('meta').append(el('span', a.src.split('/').pop()));
+  if (a.kind === 'voice') transcript(a);
+  const audio = new Audio();
+  audio.preload = 'auto';
+  audio.onloadedmetadata = () => {
+    if (signal.aborted) return;
+    $('status').textContent = '';
+    transport({ audio, wave, signal, notify });
+  };
+  audio.onerror = () => {
+    if (signal.aborted) return;
+    session.abort();
+    $('status').textContent = 'This recording could not be played.';
+    $('status').append(button('reset', 'Retry', () => show(a)));
+  };
+  signal.addEventListener(
+    'abort',
+    () => {
+      audio.onloadedmetadata = audio.onerror = null;
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.load();
+    },
+    { once: true },
+  );
+  audio.src = a.src;
+  waveform(wave, a.src, signal).catch(() => wave.remove());
+}
+async function showModel(a, signal) {
+  const canvas = el('canvas');
+  canvas.setAttribute('aria-label', a.label + '. Drag to orbit, scroll or pinch to zoom.');
+  preview.append(canvas);
+  try {
+    const { inspect } = await import('./viewer.js?v=1');
+    if (signal.aborted) return;
+    const viewer = await inspect(canvas, a, signal);
+    if (signal.aborted) return;
+    $('status').textContent = '';
+    const toggle = (name, title, initial) => {
+      const control = button(name, title, () => {
+        const on = control.getAttribute('aria-pressed') !== 'true';
+        viewer[name](on);
+        control.setAttribute('aria-pressed', on);
+      });
+      control.setAttribute('aria-pressed', initial);
+      return control;
+    };
+    $('tools').prepend(
+      toggle('grid', 'Floor grid', true),
+      toggle('wire', 'Wireframe', false),
+      button('reset', 'Reset camera', viewer.reset),
+    );
+    $('meta').prepend(el('span', viewer.triangles.toLocaleString('en-US') + ' triangles'));
+    if (a.actions?.some((action) => !viewer.tracks.some((t) => t.clip?.name === action.clip))) {
+      notify('Some actions are missing from this model.');
+    }
+    transport({ viewer, signal, resolve, notify });
+  } catch (error) {
+    if (signal.aborted) return;
+    console.error(error);
+    canvas.remove();
+    if (a.thumb) {
+      const still = new Image();
+      still.src = a.thumb;
+      still.alt = a.label;
+      preview.append(still);
+    }
+    $('status').textContent = '3D preview unavailable. Check WebGL or the model file.';
+    $('status').append(button('reset', 'Retry', () => show(a)));
+  }
+}
+function show(a, mesh = false) {
+  session?.abort();
+  session = new AbortController();
+  const { signal } = session;
+  preview.replaceChildren();
+  $('meta').replaceChildren();
+  $('tools').replaceChildren();
+  $('transcript').hidden = true;
+  $('status').textContent = 'Loading…';
+  $('eyebrow').textContent = a.kind + '  /  ' + (a.group ?? project.label);
+  document.querySelector('h1').textContent = a.label;
+  document.title = a.label + ' · ' + project.label + ' · Studio';
+  $('stage').className = a.frame && !mesh ? 'embedded' : a.kind;
+  const expand = button('expand', 'Focus preview', () =>
+    focusStage(!document.body.classList.contains('focus')),
+  );
+  expand.id = 'expand';
+  $('tools').append(expand);
+  focusStage(false);
+  document.querySelector('main').scrollTop = 0;
+  showRelated(a);
+  if (a.frame && a.src && a.kind === 'model') {
+    const mode = el('button', mesh ? 'In game' : 'Raw mesh', 'mode');
+    mode.onclick = () => show(a, !mesh);
+    $('tools').prepend(mode);
+  }
+  if (a.frame && !mesh) {
+    $('tools').prepend(external(a.frame, 'Open'));
+    const frame = el('iframe');
+    frame.title = a.label;
+    frame.allow = 'fullscreen; autoplay';
+    frame.src = a.frame;
+    frame.onload = () => {
+      if (!signal.aborted) $('status').textContent = '';
+    };
+    preview.append(frame);
+  } else if (a.kind === 'model') {
+    if (a.credit) $('meta').append(el('span', a.credit));
+    if (a.workshop) $('meta').append(external(a.workshop, 'Workshop'));
+    showModel(a, signal);
+  } else showAudio(a, signal);
+}
+function choose(next, keepSearch = false, push = true) {
+  const refresh = kind !== next.kind || (!keepSearch && !!search.value) || !list.childElementCount;
+  if (!keepSearch) search.value = '';
+  kind = next.kind;
+  asset = next;
+  drawer(false);
+  if (refresh) showList(true);
+  else markRows(true);
+  const url = new URL(location.href);
+  url.search = new URLSearchParams({ project: project.id, asset: next.id });
+  if (url.href !== location.href) history[push ? 'pushState' : 'replaceState']({}, '', url);
+  show(next);
+}
+function loadProject(p, id, push) {
+  project = p;
+  $('project').value = p.id;
+  for (const link of ['game', 'credits']) {
+    $(link).hidden = !p[link];
+    if (p[link]) $(link).href = p[link];
+  }
+  for (const a of p.assets.filter((a) => a.kind === 'voice')) {
+    try {
+      const value = localStorage.getItem(key(a));
+      if (value != null && value !== a.transcript) drafts.set(key(a), value);
+    } catch {}
+  }
+  updateEdits();
+  const nav = document.querySelector('nav');
+  nav.replaceChildren();
+  for (const [type, label] of Object.entries(types)) {
+    const first = p.assets.find((a) => a.kind === type);
+    if (!first) continue;
+    const tab = button(type, label, () => {
+      if (kind !== type && !document.body.classList.contains('browse')) choose(first);
+      else {
+        kind = type;
+        search.value = '';
+        showList(true);
+        if (kind !== asset.kind) list.scrollTop = 0;
+      }
+    });
+    tab.append(label);
+    tab.dataset.kind = type;
+    nav.append(tab);
+  }
+  kind = null;
+  if (id && !resolve(id)) notify('Asset not found. Showing the project default.');
+  choose((id && resolve(id)) || (p.initial && resolve(p.initial)) || p.assets[0], false, push);
+}
+function route() {
+  const q = new URLSearchParams(location.search);
+  const match = projects.find((p) => p.id === q.get('project'));
+  if (!match && q.has('project')) notify('Project not found. Showing the first project.');
+  loadProject(match ?? projects[0], q.get('asset'), false);
+}
+
+$('game').insertAdjacentHTML('beforeend', icon('open'));
+$('share').innerHTML = icon('link') + '<span>Copy link</span>';
+$('share').onclick = () => copy(location.href);
+$('searchbar').insertAdjacentHTML('afterbegin', icon('search'));
+search.oninput = () => showList();
+search.onkeydown = (e) => {
+  if (e.key === 'Enter') list.querySelector('button')?.click();
+};
+$('browse').onclick = () => drawer(!document.body.classList.contains('browse'));
+$('scrim').onclick = () => drawer(false);
+matchMedia('(max-width: 760px)').onchange = () => drawer(false);
+document.addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return;
+  if (e.key === 'Escape') {
+    drawer(false);
+    if ($('expand')) focusStage(false);
+  }
+  if (e.target.closest('input, textarea, select')) return;
+  if (e.key === '/') {
+    e.preventDefault();
+    if (matchMedia('(max-width: 760px)').matches) drawer(true);
+    search.focus();
+  }
+  if (e.code === 'Space' && !e.target.closest('button,a') && !$('transport').hidden) {
+    e.preventDefault();
+    $('play').click();
+  }
+});
+
+try {
+  projects = await (await fetch('./catalog.json', { cache: 'no-cache' })).json();
+  for (const p of projects) $('project').add(new Option(p.label, p.id));
+  $('project').disabled = projects.length === 1;
+  $('project').onchange = () => loadProject(projects[$('project').selectedIndex], null, true);
+  window.onpopstate = route;
+  route();
+} catch (error) {
+  console.error(error);
+  document.querySelector('h1').textContent = 'Studio could not load its catalog.';
+  $('status').textContent = 'Run bun run build and reload the page.';
+}

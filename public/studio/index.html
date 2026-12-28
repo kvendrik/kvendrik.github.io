@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0F0E0D" />
+    <title>Studio · Koen Vendrik</title>
+    <meta
+      name="description"
+      content="Inspect game models, replay interactions, audition sounds and edit dialogue."
+    />
+    <link rel="canonical" href="https://kvendrik.com/studio/" />
+    <link rel="alternate" hreflang="en" href="https://kvendrik.com/studio/" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="icon" sizes="32x32" href="favicon-32.png" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <meta property="og:image" content="https://kvendrik.com/studio/og.png" />
+    <meta property="og:title" content="Studio" />
+    <meta
+      property="og:description"
+      content="Review the models, motion and sound behind the games."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="studio.css?v=1" />
+    <script type="module" src="studio.js?v=1"></script>
+  </head>
+  <body>
+    <header>
+      <button
+        id="browse"
+        class="mobile"
+        aria-label="Browse assets"
+        aria-expanded="false"
+        aria-controls="library"
+      ></button>
+      <img class="logo" src="icon.svg" alt="" width="32" height="32" />
+      <span class="brand">Studio</span><span class="slash">/</span>
+      <select aria-label="Project" id="project"></select>
+      <div class="grow"></div>
+      <a id="game" target="_blank" rel="noopener" hidden>Open game</a>
+      <button id="edits" hidden></button>
+      <button id="share" aria-label="Copy link" title="Copy link"></button>
+    </header>
+    <div id="shell">
+      <button id="scrim" aria-label="Close library" tabindex="-1"></button>
+      <aside id="library" aria-label="Asset library">
+        <nav aria-label="Asset type"></nav>
+        <label id="searchbar"
+          ><input
+            id="search"
+            type="search"
+            aria-label="Search all assets"
+            placeholder="Search assets"
+            autocomplete="off"
+          /><kbd>/</kbd></label
+        >
+        <div id="list"></div>
+        <footer>
+          <span id="count"></span
+          ><a id="credits" target="_blank" rel="noopener" hidden>Credits ↗</a>
+        </footer>
+      </aside>
+      <main>
+        <div id="stage">
+          <div id="preview"></div>
+          <div id="heading">
+            <span id="eyebrow" class="tag"></span>
+            <h1>Loading…</h1>
+          </div>
+          <div id="tools"></div>
+          <div id="meta"></div>
+          <div id="status" role="status"></div>
+        </div>
+        <section id="transport" aria-label="Playback" hidden>
+          <select id="track" aria-label="Animation"></select>
+          <button id="play" aria-label="Play"></button>
+          <span id="elapsed"></span>
+          <input id="seek" type="range" min="0" max="1" step="any" value="0" aria-label="Seek" />
+          <span id="duration"></span>
+          <select id="rate" aria-label="Playback speed">
+            <option value="0.25">0.25×</option>
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="1.5">1.5×</option>
+            <option value="2">2×</option>
+          </select>
+          <button id="loop" aria-label="Loop" title="Loop" aria-pressed="false"></button>
+        </section>
+        <section id="transcript" hidden>
+          <div class="row">
+            <label for="text" class="tag">Transcript</label><small id="draft"></small>
+            <div class="grow"></div>
+            <button id="reset">Revert</button><button id="copy">Copy text</button>
+          </div>
+          <textarea
+            id="text"
+            rows="3"
+            spellcheck="true"
+            placeholder="Write the line here"
+          ></textarea>
+        </section>
+        <section id="related" hidden></section>
+      </main>
+    </div>
+    <div id="toast" role="status"></div>
+    <dialog>
+      <form method="dialog"><button>Close</button></form>
+      <h2>Copy manually</h2>
+      <textarea readonly rows="8"></textarea>
+    </dialog>
+  </body>
+</html>

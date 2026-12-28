@@ -1,0 +1,59 @@
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import portals from '../studio/portals.js';
+
+const projects = [portals];
+for (const file of readdirSync('studio/projects').sort()) {
+  if (file.endsWith('.json'))
+    projects.push(JSON.parse(readFileSync('studio/projects/' + file, 'utf8')));
+}
+
+const seen = new Set();
+const local = (path) => typeof path === 'string' && /^\/[\w-]/.test(path) && !path.includes('\\');
+for (const project of projects) {
+  const { id, label, assets, initial } = project;
+  if (!id || seen.has(id) || !label || !assets?.length) throw Error('Invalid Studio project ' + id);
+  seen.add(id);
+  const byId = new Map(assets.map((a) => [a.id, a]));
+  if (byId.size !== assets.length || (initial && !byId.has(initial)))
+    throw Error('Check ids in ' + id);
+  for (const a of assets) {
+    const fail = (reason) => {
+      throw Error('Studio ' + id + ' / ' + a.id + ' — ' + reason);
+    };
+    if (!a.id || !a.label || !['model', 'clip', 'sound', 'voice'].includes(a.kind))
+      fail('invalid asset');
+    if (a.kind === 'voice' && typeof a.transcript !== 'string') fail('missing transcript');
+    if (a.kind === 'clip' ? !a.frame : !a.src && !(a.kind === 'model' && a.frame))
+      fail('missing media');
+    for (const path of [
+      project.game,
+      project.credits,
+      project.mixer,
+      a.src,
+      a.thumb,
+      a.frame,
+      a.workshop,
+    ]) {
+      if (path != null && !local(path)) fail('expected a site path for ' + path);
+    }
+    for (const link of a.related ?? []) {
+      if (!byId.has(link) && !assets.some((b) => b.set === link)) fail('unknown reference ' + link);
+    }
+    for (const action of a.actions ?? []) {
+      if (!action.label || !action.clip) fail('missing action label or animation name');
+      if (action.sound && !['sound', 'voice'].includes(byId.get(action.sound)?.kind))
+        fail('unknown cue ' + action.sound);
+    }
+  }
+}
+
+const result = await Bun.build({
+  entrypoints: ['studio/viewer.js'],
+  outdir: 'public/studio',
+  target: 'browser',
+  minify: true,
+  banner: '/*!\n' + readFileSync('node_modules/three/LICENSE', 'utf8') + '\n*/',
+});
+if (!result.success) throw new AggregateError(result.logs, 'Studio viewer build failed');
+writeFileSync('public/studio/catalog.json', JSON.stringify(projects));
+console.log('Studio built for', projects.map((p) => p.label).join(', '));

@@ -12,6 +12,9 @@ public/**/*.html
 !public/record/index.html
 !public/brand/index.html
 !public/skills/index.html
+!public/studio/index.html
+public/studio/viewer.js
+public/studio/catalog.json
 !public/portals/index.html
 !public/portals/workshop/index.html
 !public/portals/credits/index.html

@@ -1,0 +1,1 @@
+Add one JSON manifest per game in this folder. See [the agent guide](../../public/studio/llms.txt) for the format, playback behavior and review links. Portals already has a registry and uses [an adapter](../portals.js).

@@ -1,8 +1,8 @@
 {
   "name": "kvendrik.github.io",
   "scripts": {
-    "dev": "concurrently -k \"bunx chokidar \\\"src/index.html\\\" \\\"public/bio.md\\\" \\\"public/writing/**/*.md\\\" \\\"scripts/build.ts\\\" -c \\\"bun run build\\\" --initial\" \"live-server public --port=8000 --ignore=node_modules\"",
-    "build": "bun scripts/build.ts && bun scripts/philosophy-pages.mjs && bun scripts/investing-pages.mjs && bun scripts/wine-page.mjs && bun scripts/skills-sync.mjs"
+    "dev": "concurrently -k \"bunx chokidar \\\"src/index.html\\\" \\\"public/bio.md\\\" \\\"public/writing/**/*.md\\\" \\\"scripts/build.ts\\\" \\\"studio/**/*\\\" \\\"scripts/studio.mjs\\\" \\\"portals/assets/registry.json\\\" \\\"portals/data/voice.json\\\" -c \\\"bun run build\\\" --initial\" \"live-server public --port=8000 --ignore=node_modules\"",
+    "build": "bun scripts/build.ts && bun scripts/philosophy-pages.mjs && bun scripts/investing-pages.mjs && bun scripts/wine-page.mjs && bun scripts/skills-sync.mjs && bun scripts/studio.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
@@ -10,6 +10,7 @@
     "concurrently": "^9.1.2",
     "gray-matter": "^4.0.3",
     "live-server": "^1.2.2",
+    "three": "0.187.0",
     "typescript": "^5.7.0"
   }
 }
