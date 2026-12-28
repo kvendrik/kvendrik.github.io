@@ -1,0 +1,56 @@
+/* Loaded inside Portals workshop frames by Studio only. Open launches the full editor. */
+@media (max-width: 760px), (max-height: 450px) {
+  /* Keep the native game clock, layer cues, ruler and frame controls. */
+  body:has(.tl-panel) { --tl-panel:clamp(145px, 37vh, 220px)!important }
+  .tl-panel .tl-edge, .tl-bar > :not(.tl-transport, .tl-readout),
+  .tr-tick-label, .tr-name-sum, .tr-names-head > * { display:none }
+  .tl-panel .tl-bar { padding:4px; min-height:54px; justify-content:space-evenly; gap:0 }
+  .tl-bar .tl-transport { gap:0; justify-content:space-between; flex:auto; max-width:440px }
+  .tl-bar .tl-icon { width:44px; height:44px }
+  .tl-bar .tl-seg { margin:0; gap:0; padding:0 }
+  .tl-bar .tl-seg button { height:44px; min-width:44px; padding:0 4px }
+  .tl-panel .tr-body { padding-right:24px }
+  .tl-panel .tr-names { width:96px!important }
+  .tl-panel .tr-name { padding:0 4px 0 8px; gap:4px }
+  .tl-panel .tr-names-head { padding:0 8px; overflow:hidden; font-size:0 }
+  .tl-panel .tr-names-head::before { content:"Layers"; font-size:12px }
+  .tl-panel .tr-ruler, .tl-panel .tr-names-head { height:44px }
+  .tr-ruler .tr-head-flag { top:9px; height:24px }
+  .tr-ruler .tr-head-flag:after { top:24px; height:11px }
+  .tr-ruler .tr-tick { height:7px }
+  .tr-ruler .tr-tick-big { height:16px }
+  .tl-panel .tl-scroll { touch-action:pan-y }
+  .tl-status { max-width:calc(100% - 32px); height:auto; min-height:32px }
+
+  /* Studio already owns the model picker. Keep orbit, fit, reset, turn and shading. */
+  .mvp-stage .mv-top, .mvp-stage .mv-help, .mvp-stage ~ .tw,
+  .mv-bar button:first-child, .mv-bar button:last-child { display:none }
+  body.tw-open .mvp-stage { right:0 }
+  .mvp-stage .mv-bar { bottom:6px; padding:2px }
+  .mvp-stage .mv-bar button { min-width:44px; min-height:44px; justify-content:center }
+  .mvp-stage .mv-canvas { inset:0 0 56px }
+}
+@media (max-width: 460px) {
+  .tl-bar .tl-readout, .tl-bar .tl-hide-narrow { display:none }
+}
+@media (max-height: 340px) {
+  body:has(.tl-panel) { --tl-panel:100px!important }
+  .tl-panel .tr-names { display:none }
+  .tl-panel .tl-scroll { visibility:hidden }
+  .tl-panel .tr-tracks { margin-left:24px }
+  .tl-hint { display:none }
+  .mvp-stage .mv-canvas { inset:0 }
+  .mvp-stage .mv-bar { left:8px; transform:none; max-width:46px; flex-wrap:wrap; max-height:calc(100% - 12px); overflow:auto }
+}
+
+/* Keep the ruler and the game side by side on a rotated phone. The game
+   measures the track width in .tl-scroll even when it has no editable layers. */
+@media (min-width:540px) and (max-height:450px) {
+  body:has(.tl-panel) { --tl-panel:0px!important; --review-width:clamp(320px,40vw,380px) }
+  body:has(.tl-panel) :is(#root,#load,.tl-shield) { right:var(--review-width)!important }
+  .tl-panel { left:auto; width:var(--review-width); height:100%; border-left:1px solid var(--tw-line) }
+  .tl-panel .tl-readout, .tl-panel .tl-hide-narrow, .tl-hint { display:none }
+  .tl-panel .tl-scroll { visibility:visible }
+  .tl-panel .tr-names { display:block }
+  .tl-panel .tr-tracks { margin-left:12px }
+}

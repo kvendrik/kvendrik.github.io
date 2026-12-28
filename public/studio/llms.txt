@@ -2,6 +2,10 @@
 
 Use /studio/ to hand off a game asset for review. Send a link to the specific asset, say what changed, and name the interaction to try. Everything under public/ and every field of a project manifest is public. Keep private prompts, credentials and unreleased material out.
 
+## Asset locations
+
+Keep each file in its game's published directory. Studio reads models, textures, thumbnails, audio and interactive previews from their original URLs. The build writes a catalog of references and the viewer code. Do not copy game assets into public/studio/. Multiple projects can point to the same file. For example, another game can reference /portals/assets/sounds/knife/edge-ring.mp3 without adding a second recording.
+
 ## Review links
 
 Read /studio/catalog.json for the built projects and their asset IDs. Use /studio/?project=portals&asset=model:knife for the ceremonial knife, /studio/?project=portals&asset=clip:knifePickup for its interaction, /studio/?project=portals&asset=sound:knife/edge-ring for one take, or /studio/?project=portals&asset=voice:place for a line. Encode each parameter with URLSearchParams. The copy link button shares the asset. It excludes local edits.
@@ -9,6 +13,8 @@ Read /studio/catalog.json for the built projects and their asset IDs. Use /studi
 ## Portals
 
 Use the existing portals/assets/registry.json and portals/data/voice.json. Follow portals/ASSETS.md and the game release process to ship the actual files under public/portals/. The adapter in studio/portals.js reads shipped entries on each site build. Keep the model-to-clip and sound references there up to date. A multi-file sound set gives each take its own ID by appending / and the file stem. The set ID opens the first take.
+
+On phones, tap the library icon to choose an asset. Drag across a waveform to seek. For the full workshop editor, use the arrow in the preview toolbar.
 
 The game workshop renders procedural hands, the knife material and playable timelines. The raw mesh button isolates the knife geometry. The workshop's Music section handles procedural scores. All recorded audio has independent playback in Studio.
 

@@ -1,5 +1,5 @@
 import { icon } from './icons.js?v=1';
-import { transport, waveform } from './playback.js?v=1';
+import { transport, waveform } from './playback.js?v=2';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, text, cls) => {
@@ -9,6 +9,7 @@ const el = (tag, text, cls) => {
   return node;
 };
 const types = { model: 'Models', clip: 'Clips', sound: 'Sounds', voice: 'Voice' };
+const compact = matchMedia('(max-width: 900px), (max-width: 1024px) and (max-height: 540px)');
 const search = $('search'),
   list = $('list'),
   preview = $('preview');
@@ -45,6 +46,7 @@ function button(name, title, action) {
 }
 function external(url, title) {
   const node = el('a', title);
+  node.setAttribute('aria-label', title);
   node.target = '_blank';
   node.rel = 'noopener';
   node.href = url;
@@ -55,7 +57,9 @@ function drawer(open) {
   document.body.classList.toggle('browse', open);
   $('browse').setAttribute('aria-expanded', open);
   $('browse').innerHTML = icon(open ? 'close' : 'menu');
-  document.querySelector('main').inert = open && matchMedia('(max-width: 760px)').matches;
+  document.querySelector('main').inert = open && compact.matches;
+  if (open && !search.value && kind === asset?.kind) markRows(true);
+  if (!open && document.activeElement === search) search.blur();
 }
 function focusStage(on) {
   document.body.classList.toggle('focus', on);
@@ -146,7 +150,9 @@ function markRows(reveal) {
 function updateEdits() {
   const edits = project.assets.filter((a) => a.kind === 'voice' && drafts.has(key(a)));
   $('edits').hidden = !edits.length;
-  $('edits').textContent = 'Copy edits (' + edits.length + ')';
+  const title = 'Copy edits (' + edits.length + ')';
+  $('edits').setAttribute('aria-label', title);
+  $('edits').replaceChildren(el('span', title), el('span', 'Copy ' + edits.length));
   $('edits').onclick = () =>
     copy(
       JSON.stringify(
@@ -325,7 +331,16 @@ function show(a, mesh = false) {
     frame.allow = 'fullscreen; autoplay';
     frame.src = a.frame;
     frame.onload = () => {
-      if (!signal.aborted) $('status').textContent = '';
+      if (signal.aborted) return;
+      $('status').textContent = '';
+      // Keep the game and its standalone editing tools untouched. Only style our embedded view.
+      const doc = frame.contentDocument;
+      if (doc && /^\/portals\/workshop\/(animations|models)\/$/.test(doc.location.pathname)) {
+        const sheet = doc.createElement('link');
+        sheet.rel = 'stylesheet';
+        sheet.href = '/studio/portals.css?v=1';
+        doc.head.append(sheet);
+      }
     };
     preview.append(frame);
   } else if (a.kind === 'model') {
@@ -400,7 +415,29 @@ search.onkeydown = (e) => {
 };
 $('browse').onclick = () => drawer(!document.body.classList.contains('browse'));
 $('scrim').onclick = () => drawer(false);
-matchMedia('(max-width: 760px)').onchange = () => drawer(false);
+compact.onchange = () => drawer(false);
+
+// Mobile Safari pans the visual viewport when the keyboard appears. Keep the
+// editor or the matching search results inside the visible part of the page.
+const viewport = window.visualViewport;
+function fitKeyboard() {
+  const editing = document.activeElement === search || document.activeElement === $('text');
+  // A tap blurs the field before click fires. Don't move the tapped row or
+  // button under the finger until the viewport actually expands again.
+  const reduced = (editing || document.body.classList.contains('keyboard')) &&
+    viewport.scale === 1 && innerHeight - viewport.height > 100;
+  const style = document.body.style;
+  style.height = reduced ? viewport.height + 'px' : '';
+  style.top = reduced ? viewport.offsetTop + 'px' : '';
+  document.body.classList.toggle('keyboard', reduced);
+  document.body.classList.toggle('short-keyboard', reduced && viewport.height < 250);
+}
+if (viewport) {
+  viewport.addEventListener('resize', fitKeyboard);
+  viewport.addEventListener('scroll', fitKeyboard);
+  document.addEventListener('focusin', fitKeyboard);
+  document.addEventListener('focusout', () => requestAnimationFrame(fitKeyboard));
+}
 document.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return;
   if (e.key === 'Escape') {
@@ -410,7 +447,10 @@ document.addEventListener('keydown', (e) => {
   if (e.target.closest('input, textarea, select')) return;
   if (e.key === '/') {
     e.preventDefault();
-    if (matchMedia('(max-width: 760px)').matches) drawer(true);
+    if (compact.matches) {
+      focusStage(false);
+      drawer(true);
+    }
     search.focus();
   }
   if (e.code === 'Space' && !e.target.closest('button,a') && !$('transport').hidden) {

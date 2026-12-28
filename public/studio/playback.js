@@ -32,6 +32,7 @@ export function transport({ viewer, audio, wave, resolve, signal, notify }) {
   function paint() {
     seek.value = time / current.duration;
     $('elapsed').textContent = clock(time);
+    seek.setAttribute('aria-valuetext', clock(time) + ' of ' + clock(current.duration));
     const progress = seek.value * 100 + '%';
     seek.style.setProperty('--pos', progress);
     wave?.style.setProperty('--pos', progress);
@@ -92,9 +93,18 @@ export function transport({ viewer, audio, wave, resolve, signal, notify }) {
     paint();
   };
   if (wave) {
-    wave.onclick = (e) => {
-      seek.value = (e.clientX - wave.getBoundingClientRect().left) / wave.clientWidth;
+    const scrub = (e) => {
+      const bounds = wave.getBoundingClientRect();
+      seek.value = (e.clientX - bounds.left) / bounds.width;
       seek.oninput();
+    };
+    wave.onpointerdown = (e) => {
+      if (!e.isPrimary || e.button !== 0) return;
+      wave.setPointerCapture(e.pointerId);
+      scrub(e);
+    };
+    wave.onpointermove = (e) => {
+      if (wave.hasPointerCapture(e.pointerId)) scrub(e);
     };
   }
   $('transport').hidden = false;
