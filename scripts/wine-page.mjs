@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readTastings, readPreferences } from './wine-journal.mjs';
 import { consolidate, summarize, bottleId, norm, key, fixed, signed } from './wine-stats.mjs';
 
-import { esc, title, highlights, collection, wishlistView, breakdown, chartGroups } from './wine-entries.mjs';
+import { esc, title, lastTried, highlights, collection, wishlistView, breakdown, chartGroups } from './wine-entries.mjs';
 
 const DIR = 'public/wine';
 const RATINGS = process.env.WINE_RATINGS || `${DIR}/ratings.csv`;
@@ -172,7 +172,10 @@ fs.mkdirSync(`${log}/scripts`, { recursive: true });
 for (const path of ['SKILL.md', 'scripts/tasting.py', 'scripts/wishlist.py']) {
   fs.copyFileSync(`${DIR}/${path}`, `${log}/${path}`);
 }
+const assetVersion = file => createHash('sha256').update(fs.readFileSync(DIR + '/' + file)).digest('hex').slice(0,12);
+const presets = JSON.parse(fs.readFileSync(DIR + '/bottles.json', 'utf8'));
 const sections = {
+  LAST: lastTried(tastings, wines, presets, assetVersion('bottle.js')),
   PREVIEW: previewUrl, ALT: esc(previewAlt), SUMMARY: summary, INTRO: chartIntro, CHART: chartRows, NOTE: chartNote,
   LEDE: esc(prefs.intro), LIKES: esc(prefs.likes), LESS: esc(prefs.less), CURIOUS: esc(prefs.curious),
   ...highlights(top, favourites),
@@ -180,7 +183,7 @@ const sections = {
   RATED: ranked.length, IMPORTED: history.length,
   JOURNAL: collection(wines, favourites, savedReasons, groups),
   TRY: wishlistView(todo, producers),
-  VERSION: createHash('sha256').update(fs.readFileSync(`${DIR}/journal.js`)).digest('hex').slice(0,12)
+  VERSION: assetVersion('journal.js')
 };
 const html = fs.readFileSync('scripts/wine-template.html', 'utf8')
   .replace(/__([A-Z]+)__/g, (_, slot) => {

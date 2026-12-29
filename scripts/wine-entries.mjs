@@ -16,6 +16,85 @@ const visit = t => `<div class="visit"><div>${date(t.date)}${note(t.notes)}</div
 const type = w => w.type?.replace(/ wine$/i,'') || 'Unknown';
 const grapes = w => (w.grapes || '').split(';').map(g => g.trim()).filter(Boolean);
 
+// Bottle appearance is optional. Exact vintages take priority over a wine-wide preset.
+export function bottleStyle(wine, presets) {
+  const identity = bottleId(wine);
+  const family = bottleId({ ...wine, vintage:'' });
+  const preset = presets.find(p => bottleId(p) === identity)
+    || presets.find(p => !p.vintage && bottleId(p) === family) || {};
+  const defaults = {
+    shape: 'burgundy',
+    glass: /^red/i.test(type(wine)) ? 'forest' : 'olive',
+    label: 'house'
+  };
+  const enums = { shape:['burgundy','bordeaux','flute'], glass:['olive','forest','amber','clear'], label:['pearl','house'] };
+  for (const [k,values] of Object.entries(enums)) {
+    if (values.includes(preset[k])) defaults[k] = preset[k];
+  }
+  for (const field of ['paper','ink','foil']) {
+    if (/^#[0-9a-f]{6}$/i.test(preset[field] || '')) defaults[field] = preset[field];
+  }
+  for (const side of ['front','back']) {
+    if (/^labels\/[a-z0-9][a-z0-9_-]*\.(png|webp|jpg)$/i.test(preset[side] || '')) defaults[side] = preset[side];
+  }
+  return defaults;
+}
+
+// readTastings sorts by tasting date, and by file order for visits on the same day.
+// The featured score and note must belong to this particular visit.
+export function lastTried(tastings, wines, presets, version) {
+  const visit = tastings.find(t => t.rating != null);
+  if (!visit) return '';
+  const w = wines.find(item => bottleId(item) === bottleId(visit));
+  const attr = Object.entries({wine:w.wine, winery:w.winery, vintage:w.vintage, region:w.region,
+    country:w.country, grapes:w.grapes, type:w.type && type(w), ...bottleStyle(w, presets)})
+    .filter(([,v]) => v).map(([field,v]) => `data-${field}="${esc(v)}"`).join(' ');
+  const origin = [w.region,w.country].filter(Boolean).join(', ');
+  const facts = [grapes(w).join(', ') || (type(w) !== 'Unknown' && type(w)),origin].filter(Boolean);
+  return `<section class="latest" aria-labelledby="h-last">
+    <h2 id="h-last">Last tried.</h2>
+    <div class="latest-row">
+      <div class="bottle-slot">
+        <div class="turntable" ${attr}>
+          <div class="stage">
+            <div class="ground"></div>
+            <svg class="bottle-still" aria-hidden="true" viewBox="0 0 100 310">
+              <defs><linearGradient id="glass-shade"><stop stop-color="#181812"/><stop offset=".14" stop-color="#514b2a"/><stop offset=".26" stop-color="#29260f"/><stop offset=".72" stop-color="#373011"/><stop offset=".94" stop-color="#121207"/><stop offset="1" stop-color="#393627"/></linearGradient></defs>
+              <path fill="url(#glass-shade)" d="M37 9Q50 6 63 9V14H65V23H63C64 116 90 106 90 175V296Q90 306 78 306H22Q10 306 10 296V175C10 106 36 116 37 23H35V14H37Z"/>
+              <path fill="#f3e7d5" d="M10 201Q50 204 90 201V279Q50 284 10 279Z"/>
+              <text x="50" y="238" text-anchor="middle" fill="#222" font-size="8" textLength="68" lengthAdjust="spacingAndGlyphs">${esc(w.wine)}</text>
+              <text x="50" y="261" text-anchor="middle" fill="#333" font-size="5">${esc(w.vintage || '')}</text>
+            </svg>
+            <canvas hidden class="wine-model" role="slider" tabindex="0" aria-label="Rotate ${esc(title(w))}" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" aria-describedby="turn-hint"></canvas>
+          </div>
+          <div class="turn-tools" hidden>
+            <button type="button" data-turn="-1" aria-label="Rotate bottle left"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 6 8 12l6 6"/></svg></button>
+            <button type="button" data-turn="0" aria-label="Spin bottle once">360°</button>
+            <button type="button" data-turn="1" aria-label="Rotate bottle right"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button>
+          </div>
+          <span id="turn-hint" hidden>Drag to rotate. Use the left and right arrow keys or Home to return to the front.</span>
+        </div>
+      </div>
+      <div class="latest-text">
+        ${date(visit.date)}
+        <h3>${esc(w.wine)}</h3>
+        <p class="maker">${esc([w.winery,w.vintage].filter(Boolean).join(' · '))}</p>
+        ${facts.length ? `<p class="provenance">${facts.map(esc).join('<br>')}</p>` : ''}
+        <p class="last-score" aria-label="My rating ${visit.rating.toFixed(1)} out of 5">${visit.rating.toFixed(1)}<small> / 5</small></p>
+        ${visit.notes ? `<p class="remark">${esc(visit.notes)}</p>` : ''}
+        <a href="#${anchor(w)}">View tasting <span aria-hidden="true">↓</span></a>
+      </div>
+      <button type="button" id="enlarge" aria-label="Enlarge bottle" aria-haspopup="dialog" hidden>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg>
+      </button>
+    </div>
+    <dialog id="bottle-dialog" aria-label="${esc(title(w))}">
+      <button type="button" id="exit-bottle" aria-label="Close bottle view" autofocus><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
+    </dialog>
+    <script type="module" src="/wine/bottle.js?v=${version}"></script>
+  </section>`;
+}
+
 export function highlights(top, favourites) {
   function row(w) {
     return `<li><a href="#${anchor(w)}"><div>${name(w)}${note(w.reason)}</div>${score(w.score)}</a></li>`;

@@ -1,0 +1,486 @@
+// Bottle options and optional flat label artwork live in bottles.json.
+// All measurements are millimetres. Rotate the geometry under stationary studio lights.
+const tau = 2 * Math.PI;
+const profiles = {
+  burgundy: [[0,31],[.6,34],[1.8,36.6],[3.6,38.3],[6,39.3],[10,39.9],[16,40],
+    [40,40],[100,40],[125,39.95],[140,39.5],[150,38.6],[160,37],[171,34.2],[183,30.1],
+    [202,23.2],[214,19.5],[225,17.1],[237,15.5],[250,14.7],[268,14.1],[280,13.55]],
+  bordeaux: [[0,29],[1,33],[3,36],[6,37.5],[11,38],[40,38],[145,38],[172,37.8],
+    [183,36.6],[191,34],[199,29],[209,20],[214,16.3],[221,14.6],[235,14],[280,13.55]],
+  flute: [[0,27],[1,30],[3,32.4],[9,33],[45,33],[110,33],[128,32.8],[154,31.4],
+    [179,28.6],[203,24.3],[225,19.6],[248,15.7],[268,14.1],[280,13.55]]
+};
+const finishes = [
+  [281,13.55],[281.5,13.7],[282,14.4],[282.8,14.8],[283.4,14.88],[289.9,14.8],
+  [290.5,14.66],[291,14.2],[291.3,13.65],[291.8,13.55],[296.5,13.55],[297.7,13.4],
+  [298.9,12.85],[299.6,12.05],[300,11.1],[300,10],[299.6,9.45],[298.8,9.2],[296,9.2]
+];
+
+// Smooth the shoulder with cubic Hermite interpolation while preserving the sharp lip.
+function bodyRings(points) {
+  const rings = [];
+  const slope = i => {
+    const [y0,r0] = points[Math.max(0,i-1)], [y1,r1] = points[Math.min(i+1,points.length-1)];
+    return (r1-r0)/(y1-y0);
+  };
+  for (let i=0; i<points.length-1; ++i) {
+    const [y,r] = points[i], [end,other] = points[i+1], h = end-y;
+    const steps = Math.max(2, Math.ceil(h/3));
+    for (let j=0; j<steps; ++j) {
+      const t = j/steps, u = 1-t;
+      rings.push([y+t*h, r+(other-r)*t*t*(3-2*t)+h*t*u*(slope(i)*u-slope(i+1)*t)]);
+    }
+  }
+  return rings.concat([points.at(-1)],finishes);
+}
+
+function geometry(shape) {
+  const vertices = [], indices = [];
+  function revolve(rings, material, center=0, angle=tau) {
+    const offset = vertices.length/8;
+    const n = Math.ceil(192*angle/tau);
+    for (let j=0; j<rings.length; ++j) {
+      const [y,r] = rings[j];
+      const prev = rings[Math.max(0,j-1)], next = rings[Math.min(rings.length-1,j+1)];
+      const tilt = Math.atan2(prev[1]-next[1],next[0]-prev[0]);
+      for (let i=0; i<=n; ++i) {
+        const u = i/n, theta = center+(u-.5)*angle;
+        const radius = r + (material === 0 ? .032*Math.sin(5*theta+.04*y) : 0);
+        const v = material === 1 || material === 2 ? (rings.at(-1)[0]-y)/(rings.at(-1)[0]-rings[0][0]) : y/300;
+        vertices.push(radius*Math.sin(theta),y,radius*Math.cos(theta),theta,tilt,u,v,material);
+        if (!i || !j) continue;
+        const k = offset+j*(n+1)+i;
+        indices.push(k-n-2,k-n-1,k, k-n-2,k,k-1);
+      }
+    }
+  }
+  const lines = profiles[shape], radius = lines.find(([y]) => y>=40)[1];
+  revolve(bodyRings(lines),0);
+  revolve([[296,9.2],[296,.001]],3); // recessed cork
+  revolve([[0,.001],[0,31]],0);
+  // Real curved paper surfaces sit a fraction of a millimetre proud of the glass.
+  revolve([[27,radius+.18],[105,radius+.18]],1,0,3.02);
+  revolve([[31,radius+.18],[96,radius+.18]],2,Math.PI,1.92);
+  return {vertices:new Float32Array(vertices),indices:new Uint16Array(indices)};
+}
+
+const vertex = `#version 300 es
+layout(location=0) in vec3 point;
+layout(location=1) in vec2 angles;
+layout(location=2) in vec2 coords;
+layout(location=3) in float part;
+uniform vec2 size;
+uniform float angle;
+out vec3 position;
+out vec2 surface;
+out vec2 uv;
+flat out int material;
+void main(){
+  float c=cos(angle), s=sin(angle);
+  position=vec3(point.x*c+point.z*s,point.y-150.,point.z*c-point.x*s);
+  surface=angles;
+  uv=coords;
+  material=int(part);
+  float span=max(320., 96.*size.y/size.x);
+  gl_Position=vec4((position.xy+vec2(0.,2.))*2./span*vec2(size.y/size.x,1.),-position.z/100.,1.-position.z/1120.);
+}`;
+
+const fragment = `#version 300 es
+precision highp float;
+in vec3 position;
+in vec2 surface;
+in vec2 uv;
+flat in int material;
+uniform sampler2D labelFront;
+uniform sampler2D labelBack;
+uniform sampler2D grain;
+uniform vec3 tint;
+uniform vec3 foil;
+uniform float angle;
+out vec4 color;
+
+float band(float x,float middle,float width,float blur){
+  return 1.-smoothstep(width-blur,width+blur,abs(x-middle));
+}
+
+float noise(vec2 p){return texture(grain,p).r-.5;}
+void main(){
+  float y=position.y+150.;
+  float phi=surface.x+angle;
+  vec3 view=normalize(vec3(0.,-2.,1120.)-position);
+  vec2 local=vec2(uv.x,y/300.);
+  float fleck=noise(uv*vec2(3.0,5.));
+  if(material==1 || material==2){
+    vec3 stock=material==1 ? texture(labelFront,uv).rgb : texture(labelBack,uv).rgb;
+    float edge=min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y));
+    // Horizontal fibres wander through the pressed paper.
+    vec2 fiber=uv*vec2(.51,1.35);
+    fiber.y+=.008*noise(uv*vec2(.19,.12));
+    float tooth=textureLod(grain,fiber,0.).g-.5;
+    float light=.80+.2*max(0.,cos(phi+.21))+.052*band(cos(phi),.0,.10,.10);
+    light+=.068*tooth+.04*fleck+.03*(.5-uv.y);
+    light+=.044*(1.-smoothstep(.0,.012,edge));
+    color=vec4(stock*light,1.);
+    return;
+  }
+  if(material==3){
+    color=vec4(vec3(.44,.29,.16)*(1.+fleck*.55),1.);
+    return;
+  }
+
+  // Variations in the mould, a fine seam and the little indexing dots on the heel.
+  vec2 waves=texture(grain,local*vec2(.13,.21)).rg-.5;
+  float seam=sin(surface.x-1.6);
+  float ripples=sin(surface.x*27.+y*.05)*.002+sin(surface.x*13.-y*.04)*.003;
+  vec2 pits=textureLod(grain,local*vec2(1.6,1.8),0.).gb-.5;
+  float az=phi+ripples+.041*waves.x+.029*pits.x+.022*band(seam,0.,.014,.009);
+  float slope=surface.y+.03*waves.y+.035*pits.y;
+  vec2 cell=vec2(fract(uv.x*68.)-.5,(y-6.3)*.26);
+  float stud=band(length(cell),0.,.21,.17)*step(.28,fract(uv.x*19.));
+  az+=cell.x*stud;
+  slope+=cell.y*stud;
+  vec3 N=vec3(sin(az)*cos(slope),sin(slope),cos(az)*cos(slope));
+  vec3 ray=reflect(-view,N);
+  float face=clamp(dot(N,view),0.,1.);
+  float fresnel=.042+.958*pow(1.-face,5.);
+  float a=atan(ray.x,ray.z);
+  float h=ray.y;
+  float neck=smoothstep(202.,264.,y);
+  float bottom=1.-smoothstep(8.,117.,y);
+  float punt=1.-smoothstep(1.,8.,y);
+  float shoulder=band(y,163.,40.,38.);
+
+  // The bottle is filled to the base of the neck. Light through two layers of
+  // glass darkens near the rim and underneath the paper.
+  float meniscus=smoothstep(246.,249.,y+.7*sin(az*3.));
+  float path=.14+.86*pow(face,.55);
+  float trans=(.51+.54*shoulder+.09*sin(phi*4.8+.35))*path;
+  trans*=1.-.86*bottom;
+  trans*=1.-.89*band(y,66.,39.,12.);
+  trans*=1.-.78*band(y,3.,.65,1.35);
+  trans*=1.-.59*band(y,247.,1.4,1.);
+  trans*=1.-.45*band(y,256.,3.2,1.4);
+  trans*=1.-.82*band(y,280.,1.3,1.);
+  trans*=1.-.76*band(y,291.7,.7,.8);
+  trans+=neck*meniscus*(.19+.26*band(abs(sin(phi)),.49,.11,.15));
+  trans+=neck*.16*band(abs(sin(phi)),.78,.045,.02);
+  trans+=.25*band(y,2.4,.6,.35);
+  trans+=.18*band(y,297.,1.9,.45);
+  vec3 base=vec3(.032,.030,.021)+tint*trans;
+  base+=vec3(.034,.026,.008)*smoothstep(.35,.91,abs(sin(phi)))*shoulder;
+  base*=1.-.46*band(sin(phi),.91,.042,.054);
+  base*=1.-.38*band(sin(phi),-.89,.018,.04);
+  base*=1.-.57*punt;
+  base+=vec3(.026,.026,.029)*bottom*(1.-punt);
+
+  // Tall diffusers, black flags, a high window reflected in the shoulder and
+  // narrow edge lights. Their directions stay fixed as the glass turns.
+  float upper=band(h,.23,.80,.35);
+  float key=band(a,-1.84,.22,.036)*upper;
+  float broad=band(a,-.52,.17,.045)*band(h,.22,.19,.15);
+  float strip=band(a,.82,.073,.02)*band(h,.24,.11,.08);
+  float glint=band(a,.925,.015,.01)*band(h,.21,.10,.1);
+  float left=band(a,-2.36,.063,.029)*upper;
+  float right=band(a,2.28,.074,.05)*upper;
+  float window=band(a,.01,.58,.033)*(1.-.96*band(a,.015,.087,.015));
+  window*=1.-.67*band(y,288.,.32,.25);
+  window*=.92*band(y,287.,7.3,1.6)+.76*band(y,296.,2.,.65);
+  window+=.77*band(a,.58,.104,.04)*band(y,251.,30.,18.);
+  window+=.34*band(a,.94,.03,.01)*neck;
+  float skylight=band(h,.93,.055,.035);
+  float softness=band(a,-1.4,.54,.3)*.22+band(a,1.64,.52,.33)*.15;
+  float light=key*(.34+1.24*band(h,.22,.21,.16))+.72*broad+strip*1.92+glint+left*.52+right*.24+softness;
+  light+=window*2.15+skylight*1.9+neck*.48*band(a,-.66,.08,.04);
+  light+=band(a,-1.32,.085,.016)*band(h,.59,.31,.23)*.45;
+  light+=.28*band(a,1.76,.045,.04)+.24*band(a,2.52,.11,.03);
+  light+=band(a,.26,.18,.27)*bottom*.29;
+  light*=1.-.55*punt;
+  light+=.85*stud*max(0.,sin(az*2.));
+  vec3 env=vec3(.88,.925,1.0)*light;
+  env+=vec3(.78,.77,.71)*smoothstep(2.44,3.,abs(a));
+  env+=vec3(.75,.63,.45)*max(0.,-h)*.25;
+  vec3 reflected=env*(.19+1.15*fresnel);
+  vec3 glass=base*(1.-fresnel)+reflected;
+  glass+=.018*fleck+.019*waves.x+.011*pits.x;
+  if (foil.r>=0. && y>247.){
+    float roll=band(y,249.,.5,.4)+band(y,280.,1.,.7)+band(y,291.5,.7,.5);
+    float sheen=band(a,-1.,.38,.25)+.6*band(a,.38,.26,.23);
+    vec3 cap=foil*(.46+.47*face+.1*fleck+.13*waves.x)+.16*sheen+.28*reflected;
+    glass=cap*(1.-.52*roll);
+  }
+  glass*=1.-.84*band(y,0.,.9,.45);
+  color=vec4(glass,1.);
+}`;
+
+// Generate a print-ready front and reverse texture. This is label artwork only,
+// not a photograph of the glass. The mesh supplies curvature, shading and perspective.
+function labelTexture(data, front) {
+  const page = document.createElement('canvas');
+  page.width = front ? 1200 : 800;
+  page.height = front ? 780 : 680;
+  const g = page.getContext('2d'), w = page.width, h = page.height;
+  g.fillStyle = data.paper || (data.label === 'pearl' ? '#fff1df' : '#f6f1e7');
+  g.fillRect(0,0,w,h);
+  g.translate(w/2,0);
+  g.textAlign = 'center';
+  const ink = data.ink || (data.label === 'pearl' ? '#283c56' : '#24231f');
+  function text(value,y,size,max,face='Instrument Serif',color=ink,skew=0) {
+    if (!value) return;
+    g.save();
+    g.fillStyle = color;
+    g.font = size + 'px "' + face + '", serif';
+    g.translate(0,y);
+    g.transform(1,0,skew,1,0,0);
+    g.fillText(value,0,0,max);
+    g.restore();
+  }
+  function rule(y,half) {
+    g.fillStyle = ink;
+    g.fillRect(-half,y,half*2,1.4);
+  }
+  if (front && data.label === 'pearl') {
+    // Botanical sprig and a fine blue pen line, drawn to match the 2023 front.
+    g.save();
+    g.translate(0,164);
+    g.strokeStyle = ink;
+    g.lineWidth = 3.2;
+    g.lineJoin = g.lineCap = 'round';
+    g.stroke(new Path2D('M-28 55 Q4 27 9 -9 Q7 -27 -36 -37 M5 10 Q-6 2 -35 19 M8 -4 Q13 -22 27 -32 M8 -4 Q18 -6 46 -7 M-31 -35 q-28 1 -21 -16 q6 -5 16 2 q-2 -10 6 -5 q8 1 11 22 M-40 17 q-16 5 -11 14 q4 2 6 0 q8 10 14 -14 M-31 -35 l-13 -10 M-37 18 l-7 10'));
+    g.fillStyle = ink;
+    g.fill(new Path2D('M10 -4Q30 -25 49 -6Q30 6 10 -4M10 -6 Q7 -36 32 -39Q31 -24 10 -6M3 -12Q-24 -6 -37 -24Q-17 -24 3 -12'));
+    g.restore();
+    g.save();
+    g.scale(1.13,1);
+    g.translate(-153,298);
+    g.strokeStyle='#687da5';
+    g.lineWidth=2.3;
+    g.lineJoin=g.lineCap='round';
+    g.stroke(new Path2D('M0 5Q15 -15 15 -35Q6 -29 9 -20 Q34 -31 17 -35 M10 -14 Q14 -20 20 -3T31 -3 Q24 4 31 4T32 -8 Q35 -5 41 -5 L49 -11Q42 -7 49 -2T41 4 Q57 3 62 -7 Q51 -5 57 3L65 -3Q67 7 76 -7Q97 -46 88 -32L74 0Q82 7 91 -4Q88 5 103 1Q112 -12 100 -3Q99 6 132 3 M94 -13l1 -2 M161 -24C169 -47 128 -25 136 -3Q141 7 157 0L167 -6Q162 7 177 -4Q176 5 185 -1L186 -10L189 -2Q192 -10 199 -6 M212 -23L209 5M201 -8L223 -9 M228 -6Q223 6 234 0 M231 -16l1 -2 M242 1L244 -6L246 2Q254 -8 260 0T307 3'));
+    g.restore();
+    g.save();
+    g.scale(1.19,1);
+    text(data.wine,457,87,530,'Instrument Serif',ink,-.21);
+    g.restore();
+    text(data.vintage?.split('').join(' '),652,32,158,'Allo','#576d96');
+  } else if (front) {
+    text(data.winery,183,58,648);
+    rule(233,86);
+    text(data.wine,416,107,730,'Instrument Serif',ink,-.12);
+    text(data.vintage,534,48,234,'Space Mono');
+    text(data.region || data.country,673,36,560,'Allo');
+  } else {
+    // Simplified back design with the journal's known facts.
+    text(data.winery,104,64,620);
+    text([data.wine,data.vintage].filter(Boolean).join('  ·  '),185,44,632,'Instrument Serif',ink,-.14);
+    rule(230,296);
+    text((data.grapes || data.type || '').replaceAll(';',','),327,31,570,'Allo');
+    text([data.region,data.country].filter(Boolean).join('  ·  '),393,33,570,'Allo');
+    rule(488,296);
+    text(data.label === 'pearl' ? 'LANDWEIN DER MOSEL' : data.type?.toUpperCase(),561,24,532,'Space Mono');
+    if (data.label === 'pearl') text('750 ml      12.5% vol.',616,20,540,'Space Mono');
+  }
+  return page;
+}
+
+function renderer(gl,data) {
+  const program = gl.createProgram();
+  for (const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader,source);
+    gl.compileShader(shader);
+    gl.attachShader(program,shader);
+    gl.deleteShader(shader);
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  const model = geometry(data.shape);
+  function buffer(target,array) {
+    gl.bindBuffer(target,gl.createBuffer());
+    gl.bufferData(target,array,gl.STATIC_DRAW);
+  }
+  buffer(gl.ARRAY_BUFFER,model.vertices);
+  buffer(gl.ELEMENT_ARRAY_BUFFER,model.indices);
+  for (const [i,n,start] of [[0,3,0],[1,2,3],[2,2,5],[3,1,7]]) {
+    gl.enableVertexAttribArray(i);
+    gl.vertexAttribPointer(i,n,gl.FLOAT,false,32,start*4);
+  }
+  const uni = name => gl.getUniformLocation(program,name);
+  const size = uni('size'), angle = uni('angle');
+  const colors = { olive:[.266,.215,.014], forest:[.042,.105,.038], amber:[.41,.19,.022], clear:[.81,.72,.46] };
+  gl.uniform3fv(uni('tint'), colors[data.glass]);
+  const foil = data.foil ? data.foil.slice(1).match(/../g).map(pair=>parseInt(pair,16)/255) : [-1,0,0];
+  gl.uniform3fv(uni('foil'), foil);
+  gl.enable(gl.DEPTH_TEST);
+  gl.clearColor(0,0,0,0);
+
+  const textures = ['labelFront','labelBack','grain'].map((name,i) => {
+    gl.uniform1i(uni(name),i);
+    return gl.createTexture();
+  });
+  function upload(i,source) {
+    gl.activeTexture(gl.TEXTURE0+i);
+    gl.bindTexture(gl.TEXTURE_2D,textures[i]);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
+    if (i<2) for (const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) {
+      gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE);
+    }
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  }
+  const noise = new ImageData(256,256);
+  let seed = 937;
+  for (let i=0; i<noise.data.length; ++i) {
+    seed = (Math.imul(seed,1664525)+1013904223) >>> 0;
+    noise.data[i] = i%4===3 ? 255 : seed>>>24;
+  }
+  upload(2,noise);
+  upload(0,labelTexture(data,true));
+  upload(1,labelTexture(data,false));
+  return {
+    upload,
+    render(turn) {
+      gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);
+      gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+      gl.uniform2f(size,gl.drawingBufferWidth,gl.drawingBufferHeight);
+      gl.uniform1f(angle,turn%tau);
+      gl.drawElements(gl.TRIANGLES,model.indices.length,gl.UNSIGNED_SHORT,0);
+    }
+  };
+}
+
+async function mount() {
+  const table = document.querySelector('.turntable');
+  if (!table) return;
+  const canvas = table.querySelector('canvas'), slot = table.parentNode;
+  const tools = table.querySelector('.turn-tools'), still = table.querySelector('.bottle-still');
+  const dialog = document.getElementById('bottle-dialog'), expand = document.getElementById('enlarge');
+  const data = table.dataset;
+  const center = tools.querySelector('[data-turn="0"]');
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const gl = canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'});
+  if (!gl) return;
+  await Promise.allSettled(['38px "Instrument Serif"','16px "Allo"','12px "Space Mono"'].map(f=>document.fonts.load(f)));
+  let model, turn = 0, frame = 0, drag = null;
+  function paint() {
+    if (!model || canvas.hidden) return;
+    model.render(turn);
+    const degrees = (Math.round(turn*360/tau)%360+360)%360;
+    const action = degrees || motion.matches ? 'Front' : '360°';
+    if (center.textContent !== action) {
+      center.textContent = action;
+      center.setAttribute('aria-label',action === 'Front' ? 'Show front label' : 'Spin bottle once');
+    }
+    canvas.setAttribute('aria-valuenow',degrees);
+    canvas.setAttribute('aria-valuetext',degrees + ' degrees');
+  }
+  function resize() {
+    const ratio = Math.min(window.devicePixelRatio || 1, 3, 2400/Math.max(1,canvas.clientHeight));
+    const width = Math.round(canvas.clientWidth*ratio), height = Math.round(canvas.clientHeight*ratio);
+    if (!width || !height) return;
+    const span=Math.max(320,96*height/width);
+    table.style.setProperty('--floor', ((.5-150.8/span)*100)+'%');
+    table.style.setProperty('--bottle-shadow', (canvas.clientHeight*154/span)+'px');
+    if (canvas.width!==width || canvas.height!==height) {
+      canvas.width=width;
+      canvas.height=height;
+    }
+    paint();
+  }
+  function ready() {
+    model = renderer(gl,data);
+    canvas.hidden=tools.hidden=expand.hidden=false;
+    still.setAttribute("hidden","");
+    resize();
+    for (const [i,path] of [data.front,data.back].entries()) if (path) {
+      const image = new Image();
+      image.onload = () => { model.upload(i,image); paint(); };
+      image.src = '/wine/' + path;
+    }
+  }
+  function stop() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+  }
+  function rotate(delta, duration=200) {
+    stop();
+    if (motion.matches) { turn+=delta; paint(); return; }
+    const start=performance.now(), from=turn;
+    function tick(now) {
+      const t = Math.max(0,Math.min(1,(now-start)/duration));
+      turn=from+delta*(1-(1-t)**3);
+      paint();
+      if (t<1) frame=requestAnimationFrame(tick);
+    }
+    frame=requestAnimationFrame(tick);
+  }
+  function step(direction) {
+    rotate(direction ? direction*tau/8 : Math.round(turn/tau)*tau-turn);
+  }
+  for (const button of tools.querySelectorAll('button')) button.onclick=()=>{
+    if (button===center && !motion.matches && Math.abs(turn/tau-Math.round(turn/tau))<.0014) {
+      rotate(tau,1450);
+    } else step(Number(button.dataset.turn));
+  };
+  motion.addEventListener('change',()=>{ stop(); paint(); });
+  canvas.addEventListener('keydown',e=>{
+    if (['Home','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','End'].includes(e.key)) {
+      e.preventDefault();
+      if (e.key==='Home') step(0);
+      else if (e.key==='End') rotate(Math.round(turn/tau-.5)*tau+Math.PI-turn);
+      else step(e.key==='ArrowRight'||e.key==='ArrowUp' ? 1 : -1);
+    }
+  });
+  canvas.addEventListener('pointerdown', e=>{
+    if (!e.isPrimary || e.button!==0) return;
+    stop();
+    drag={id:e.pointerId,x:e.clientX,time:e.timeStamp,speed:0};
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', e=>{
+    if (e.pointerId!==drag?.id) return;
+    const dx=e.clientX-drag.x, dt=Math.max(1,e.timeStamp-drag.time);
+    const delta=dx*Math.PI/Math.max(102,canvas.clientHeight*.31);
+    turn+=delta;
+    drag.speed = .42*drag.speed + .58*delta/dt;
+    drag.time=e.timeStamp;
+    drag.x=e.clientX;
+    if (!frame) frame=requestAnimationFrame(()=>{ frame=0; paint(); });
+  });
+  function release(e) {
+    if (e.pointerId!==drag?.id) return;
+    const speed = e.type==='pointerup' && e.timeStamp-drag.time<75 ? drag.speed : 0;
+    drag=null;
+    stop();
+    paint();
+    if (!motion.matches && Math.abs(speed)>.001) rotate(Math.max(-1.3,Math.min(1.3,speed*85)),255);
+  }
+  for (const event of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(event,release);
+  expand.onclick=()=>{
+    slot.style.minHeight=slot.offsetHeight+'px';
+    dialog.append(table);
+    dialog.showModal();
+    resize();
+  };
+  document.getElementById('exit-bottle').onclick=()=>dialog.close();
+  dialog.addEventListener('close',()=>{
+    slot.append(table);
+    slot.style.minHeight='';
+    resize();
+    expand.focus({preventScroll:true});
+  });
+  canvas.addEventListener('webglcontextlost',e=>{
+    e.preventDefault();
+    stop();
+    drag=null;
+    model=null;
+    if (dialog.open) dialog.close();
+    canvas.hidden=tools.hidden=expand.hidden=true;
+    still.removeAttribute("hidden");
+  });
+  canvas.addEventListener('webglcontextrestored',ready);
+  ready();
+  new ResizeObserver(resize).observe(table.querySelector('.stage'));
+}
+
+mount().catch(error=>console.warn('Bottle preview unavailable',error));

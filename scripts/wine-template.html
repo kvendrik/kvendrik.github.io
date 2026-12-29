@@ -298,6 +298,46 @@ footer{padding:64px 0 48px;color:var(--muted)}
   .opening{animation:rise .25s var(--ease) backwards}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}details::details-content{transition:none!important} :is(summary,a,.text,select,.btn){transition:opacity .16s ease!important}}
+.latest{padding-top:clamp(64px,9vw,96px)}
+.latest-row{display:grid;grid-template-columns:42% 1fr;gap:clamp(16px,5vw,48px);align-items:center;position:relative;padding:32px 0 16px;border-top:1px solid var(--ink);border-bottom:1px solid var(--rule)}
+.latest-text{overflow-wrap:anywhere;padding-block:16px 32px}
+.latest h3{margin:12px 0 8px;font-size:clamp(32px,5.5vw,52px)}
+.latest p{line-height:1.45}
+.latest .maker{font-size:clamp(15px,2.4vw,20px)}
+.latest .provenance{margin-top:16px;font-size:15px;color:var(--muted)}
+.latest .last-score{margin:24px 0 8px;font:400 clamp(44px,6vw,60px)/1 var(--f-display);color:var(--ink)}
+.last-score small{font-size:24px;color:var(--muted)}
+.latest .remark{font-size:16px;margin-block:16px;max-width:38ch;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
+.latest-text a{display:inline-flex;align-items:center;gap:4px;min-height:48px;font-size:15px}
+.turntable{display:flex;align-items:center;flex-direction:column;justify-content:center;gap:12px}
+.stage{width:100%;height:clamp(320px,74vw,464px);position:relative;isolation:isolate}
+.stage canvas,.bottle-still{display:block;width:100%;height:100%;position:relative}
+.wine-model{touch-action:pan-y pinch-zoom;cursor:grab;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.wine-model:active{cursor:grabbing}
+.wine-model:focus-visible{outline-offset:-4px;border-radius:4px}
+.ground{position:absolute;height:6%;width:100%;max-width:var(--bottle-shadow,240px);left:50%;bottom:calc(var(--floor,2.5%) - 3%);transform:translateX(-50%);background:radial-gradient(ellipse at 50% 50%,rgba(44,31,9,.36) 0%,rgba(56,44,18,.15) 31%,transparent 69%)}
+.ground:after{content:"";position:absolute;inset:29% 14% 33%;background:radial-gradient(ellipse at center,rgba(30,18,2,.82) 17%,transparent 73%)}
+.turn-tools{display:flex;align-items:center;justify-content:center}
+.latest button{display:inline-grid;place-items:center;min-height:44px;min-width:44px;font:12px var(--f-mono);transition:transform .16s var(--ease),opacity .16s var(--ease)}
+.latest button svg{height:20px;width:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.latest button:active{opacity:.6}
+#enlarge{position:absolute;right:0;top:-76px}
+#bottle-dialog{margin:0;border:none;padding:0;width:100%;height:100%;max-width:none;max-height:none;background:var(--paper);color:var(--ink);overscroll-behavior:contain}
+#bottle-dialog::backdrop{background:var(--paper)}
+html:has(#bottle-dialog[open]){overflow:hidden}
+#bottle-dialog .turntable{height:100%;padding:max(28px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+#bottle-dialog .stage{flex:1;min-height:0;width:min(100%,560px)}
+#bottle-dialog canvas{touch-action:none}
+#exit-bottle{position:absolute;z-index:1;top:max(8px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right))}
+@media(hover:hover) and (pointer:fine){.latest button:hover{background:var(--card)}}
+@media(prefers-reduced-motion:no-preference){.latest button:active{transform:scale(.97)}}
+@media(max-width:560px){
+  .latest-row{gap:16px;padding:24px 0 12px}
+  .stage{height:clamp(284px,86vw,396px)}
+  .latest .provenance{font-size:13px}
+  .latest .remark{font-size:15px}
+  .turntable{gap:4px}
+}
 </style>
 <script defer src="/wine/journal.js?v=__VERSION__"></script>
 </head>
@@ -322,6 +362,8 @@ footer{padding:64px 0 48px;color:var(--muted)}
     </div>
     <dl class="summary" aria-label="My wine journal">__SUMMARY__</dl>
   </header>
+
+  __LAST__
 
   <section aria-labelledby="h-taste">
     <h2 id="h-taste">What I like.</h2>
@@ -430,7 +472,7 @@ footer{padding:64px 0 48px;color:var(--muted)}
     <details class="fold"><summary>Data and instructions</summary>
       <div class="sources">
         <a href="llms.txt">Agent index</a><a href="taste-profile.md">Taste profile</a><a href="preferences.json">Preferences</a>
-        <a href="ratings.csv">Vivino ratings</a><a href="tastings.json">Tastings</a>
+        <a href="ratings.csv">Vivino ratings</a><a href="tastings.json">Tastings</a><a href="bottles.json">Bottle styles</a>
         <a href="wishlist-and-cellar.csv">Wishlist and cellar</a><a href="producers.md">Producers</a>
         <a href="vivino_lookup.py">Vivino lookup</a>
       </div>

@@ -1,6 +1,6 @@
 ---
 name: log-wine
-description: Manage Koen’s public wine wishlist and tasting journal at kvendrik.com/wine. Use automatically when Koen says “I want to try this”, “save this bottle”, “add to my wishlist”, “deze wil ik proberen”, points to a wine to try later, asks what is on his list, or when Koen says he’s drinking or tried a wine, shares a bottle photo with a reaction, rates it, adds a follow-up like “too oaky”, marks a favourite, gives a reason for saving a wine, updates his taste profile or asks for past wine opinions.
+description: Manage Koen’s public wine wishlist and tasting journal at kvendrik.com/wine. Use automatically when Koen says “I want to try this”, “save this bottle”, “add to my wishlist”, “deze wil ik proberen”, points to a wine to try later, asks what is on his list, or when Koen says he’s drinking or tried a wine, shares a bottle photo with a reaction, rates it, adds a follow-up like “too oaky”, marks a favourite, gives a reason for saving a wine, updates his taste profile, asks for past wine opinions or wants to change the Last tried bottle.
 ---
 
 # Wine journal
@@ -57,15 +57,30 @@ When automatic publication is authorized, publish confirmed tastings without ask
 
    Include verified wine facts when available. Use a semicolon-separated string for `grapes`, a broad growing region such as Burgundy or Puglia for `region`, a verified country of origin for `country`, and a wine category such as Red Wine, White Wine or Sparkling for `type`. For `vivino_avg`, use only a verified numeric Vivino crowd score (1–5) for this wine and vintage. Never substitute it for the personal rating, copy a different vintage or guess. Missing facts should never prevent a clear tasting from being recorded.
 
-3. Merge into the fetched JSON array. Where available, write temporary input copies and run `python3 <skill-directory>/scripts/tasting.py current.json entry.json next.json`. Otherwise apply the same rules directly. Match on tasting date, winery, wine and vintage ignoring accents, case and punctuation. Check obvious aliases first. Fill missing fields on an unambiguous match. Leave omitted fields intact. For new remarks preserve prior notes and append only new information. Use `--correct` only for explicit corrections or that combined note. Resolve conflicting scores or ambiguous vintages before overwriting. If nothing changed, skip the write. Keep each text field within 160 characters except notes (1600).
+3. Merge into the fetched JSON array. Keep same-day visits in tasting order, earliest first. A follow-up updates the original row in place. Where available, write temporary input copies and run `python3 <skill-directory>/scripts/tasting.py current.json entry.json next.json`. Otherwise apply the same rules directly. Match on tasting date, winery, wine and vintage ignoring accents, case and punctuation. Check obvious aliases first. Fill missing fields on an unambiguous match. Leave omitted fields intact. For new remarks preserve prior notes and append only new information. Use `--correct` only for explicit corrections or that combined note. Resolve conflicting scores or ambiguous vintages before overwriting. If nothing changed, skip the write. Keep each text field within 160 characters except notes (1600).
 4. Review the diff for private details and unrelated changes. Update only the file above on main with GitHub update_file, the fetched SHA, full merged JSON array and the message “Record wine tasting”. Include multiple bottles in one update. On a stale SHA fetch and merge again. Never force. If the outcome is uncertain, read back before retrying.
-5. Verify the record on GitHub. Give a brief receipt naming the wine and score if provided, linking to https://kvendrik.com/wine/#h-journal. Distinguish a saved change from a verified live page. Say clearly if saving failed.
+5. Verify the record on GitHub. Check [Last tried](https://kvendrik.com/wine/#h-last) after the rebuild as described below. Give a brief receipt naming the wine and score if provided. Link to Last tried if the featured tasting changed, otherwise link to https://kvendrik.com/wine/#h-journal. Distinguish a saved change from a verified live page. Say clearly if saving failed.
 
 ## Check the result
 
+- Last tried and its 3D bottle update automatically from `tastings.json`. Check the most recent tasting date with an explicit personal score. For tied dates the last scored row wins. Verify that visit’s date, wine, producer, vintage, score and any note on the live page. Check the bottle label and the link to the matching journal entry. A new score on a previous visit can qualify it. Wishes, undated Vivino ratings, unscored visits and older backfills leave the current feature in place. If there are no dated scores, the section stays hidden.
 - A wishlist addition changes the number left to try, never the number tasted or the averages. The visible count includes untried bottles and untried producers marked “from Pablo”. Check both Vivino ratings and dated visits. A producer drops off after the first matching wine. A wish for a specific vintage stays until that year is tried.
 - A tasting counts once per producer, wine and vintage. Repeat visits remain in the journal. Only the latest explicit personal score counts in the average and ranking. A note alone cannot erase a previous score.
 - Personal style averages use rated wines with known grapes and region. Crowd comparisons require both scores. Each group needs two wines. Blends appear under each named grape. Check the rebuilt [taste profile](https://kvendrik.com/wine/taste-profile.md) for the latest figures.
+
+## Customize the bottle
+
+A normal log needs only the tasting. The site generates a label from the wine details. Never delay a log for artwork or change the 3D code. When Koen provides a clear reference or requests a visual adjustment, use a separate update for the appearance. Match only confirmed details. Never upload his original photos.
+
+1. Fetch `public/wine/bottles.json` on main and its blob SHA. Merge one object into the array using the exact tasting identity. Preserve other entries and existing artwork. Include a known vintage to match just that year. An entry without a vintage applies across vintages unless a more specific one exists. This example shows how to style a fictional bottle.
+
+```json
+{"winery":"Example Estate","wine":"Hill Red","vintage":"2021","shape":"bordeaux","glass":"forest","paper":"#fff7e2","ink":"#351722","foil":"#6c2229"}
+```
+
+2. All styling fields are optional. Choose `shape` from `burgundy`, `bordeaux`, `flute` and `glass` from `olive`, `forest`, `amber`, `clear`. Use six-digit hex colors for `paper`, `ink` and neck `foil`. Omit foil for bare glass. The default `label` is `house`. Reserve `pearl` for Daughter of Pearl 2023.
+3. For custom artwork use only flat labels cleared for public use. Place them in `public/wine/labels/` before referencing them. Set `"front":"labels/hill-2021.webp"` or `"back":"labels/hill-2021-back.webp"`. Use simple filenames with letters, numbers, underscores or hyphens, ending in .webp, .jpg or .png. Aim for 1200 × 780 front and 800 × 680 back. Skip missing sides. No remote URLs.
+4. Validate the build, skip unchanged writes and use GitHub update_file with the fetched SHA. Re-read and merge on conflict. Verify the saved preset and check the front and back when featured. Report any styling issue separately from the saved tasting.
 
 ## Favourites, wishlist reasons and taste
 
