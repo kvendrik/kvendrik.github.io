@@ -17,7 +17,14 @@ const nodes = releases.map((r, i) => {
     bg.fetchPriority = 'high';
     bg.classList.add('current');
   }
-  bg.src = art(r);
+  // Keep the full-size blur out of the compositor during a swipe. New
+  // releases still work with just a cover while their wash is being prepared.
+  bg.onerror = () => {
+    bg.onerror = null;
+    bg.classList.add('original');
+    bg.src = art(r);
+  };
+  bg.src = 'wash/' + r.id + '.webp';
   bg.alt = '';
   $('wash').append(bg);
   const album = document.createElement('button');
