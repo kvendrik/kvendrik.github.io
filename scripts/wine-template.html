@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="My wine ratings, tasting notes and wishlist. Use them to pick a bottle from a restaurant menu.">
 <meta name="theme-color" content="#F3EDE1">
 <title>Koen’s wine picker</title>
 <link rel="canonical" href="https://kvendrik.com/wine/">
@@ -20,7 +21,6 @@
 <link rel="icon" href="/wine/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/wine/apple-touch-icon.png" sizes="180x180">
 <link rel="preload" href="/bodega/fonts/AlloVariable.woff2" as="font" type="font/woff2" crossorigin>
-<meta name="description" content="What Koen likes to drink, and everything an AI agent needs to pick Koen a wine from a menu photo.">
 <link rel="alternate" type="text/plain" href="llms.txt" title="llms.txt">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -81,6 +81,10 @@ h2{font-size:clamp(40px,7vw,60px);margin:16px 0 24px}
 .fame{list-style:none;padding:0;margin-top:40px;border-top:1px solid var(--ink);counter-reset:f}
 .fame li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:4px 16px;align-items:baseline;padding:18px 0;border-bottom:1px solid var(--rule);counter-increment:f}
 .fame li::before{content:counter(f);font:400 11px var(--f-mono);color:var(--muted)}
+.journal time{display:block;margin-bottom:8px;line-height:16px}
+.journal .nm,.fame li>span{overflow-wrap:anywhere;min-width:0}
+.journal .score{flex-shrink:0;align-self:flex-start;margin-top:24px}
+.journal p{margin:8px 0 0;font-size:16px;white-space:pre-line}
 .fame b{font-weight:500}
 .fame small{display:block;color:var(--muted);font-size:14px}
 .fame .s{font-family:var(--f-display);font-size:clamp(30px,4.6vw,42px);line-height:1}
@@ -130,7 +134,7 @@ footer a{color:inherit}
   </header>
 
   <section aria-labelledby="h-crowd">
-    <span class="mono">81 wines with a known grape</span>
+    <span class="mono">Vivino · 81 wines with a known grape</span>
     <h2 id="h-crowd">Me vs. Vivino.</h2>
     <p class="lede">What I like compared to what people on Vivino like, for the same wines, by grape and region.</p>
     <div class="dumb" id="dumb"></div>
@@ -156,16 +160,18 @@ footer a{color:inherit}
     </div>
   </section>
 
+  __JOURNAL__
+
   <section aria-labelledby="h-fame">
     <span class="mono">Best so far</span>
     <h2 id="h-fame">My top five.</h2>
-    <ol class="fame" id="fame"></ol>
+    <ol class="fame" id="fame">__FAME__</ol>
   </section>
 
   <section aria-labelledby="h-try">
     <span class="mono">Wishlist</span>
     <h2 id="h-try">Wines I want to try.</h2>
-    <p class="lede">From my Vivino wishlist, plus the producers my friend Pablo recommends. Crossed off means I’ve had it, with my score.</p>
+    <p class="lede">From my Vivino wishlist, plus the producers my friend Pablo recommends. I cross them off as I try them and add a score when I have one.</p>
     __TRY__
   </section>
 
@@ -176,7 +182,8 @@ footer a{color:inherit}
       <p>Pick from the menu Koen sends. Default to the glass list, add one bottle option, go by Koen’s ratings over your own taste, and never invent a wine or a score. The full instructions are below and in <a href="https://kvendrik.com/wine/llms.txt">llms.txt</a>. Fetch these files too:</p>
       <ol>
         <li><a href="https://kvendrik.com/wine/taste-profile.md">taste-profile.md</a>: likes, dislikes, scoring table. Read first.</li>
-        <li><a href="https://kvendrik.com/wine/ratings.csv">ratings.csv</a>: all 85 rated wines with Vivino averages</li>
+        <li><a href="https://kvendrik.com/wine/ratings.csv">ratings.csv</a>: my original Vivino ratings</li>
+        <li><a href="https://kvendrik.com/wine/tastings.json">tastings.json</a>: newer wines, reactions and scores when available</li>
         <li><a href="https://kvendrik.com/wine/wishlist-and-cellar.csv">wishlist-and-cellar.csv</a>: wishlist and cellar</li>
         <li><a href="https://kvendrik.com/wine/producers.md">producers.md</a>: Pablo’s producers, scored for fit</li>
         <li><a href="https://kvendrik.com/wine/vivino_lookup.py">vivino_lookup.py</a>: optional, looks up Vivino scores</li>
@@ -188,7 +195,7 @@ footer a{color:inherit}
     </details>
   </section>
 
-  <footer>From my Vivino ratings, 2024 to 2026. <a href="https://kvendrik.com">kvendrik.com</a></footer>
+  <footer>Based on my Vivino ratings from 2024 to 2026 and my tasting journal. <a href="https://kvendrik.com">kvendrik.com</a></footer>
 </main>
 
 <script>
@@ -199,8 +206,6 @@ document.getElementById("dumb").innerHTML=styles.map(([g,r,c,k,v])=>{
   const up=k>=v,a=Math.min(k,v),b=Math.max(k,v),d=(up?"+":"−")+Math.abs(k-v).toFixed(2);
   return `<div class="n"><span>${g}<small>${r} · ${c}</small></span></div><div class="track"><div class="seg${up?"":" down"}" style="left:${x(a)};width:calc(${x(b)} - ${x(a)})"></div><div class="dot c${up?"":" down"}" style="left:${x(v)}"></div><div class="dot k" style="left:${x(k)}"></div></div><div class="diff${up?"":" down"}">${d}</div>`;
 }).join("");
-const fame=[[4.8,"Pierre Naigeon","Bourgogne Hautes-Côtes de Nuits 2020"],[4.6,"Benjamin Leroux","Gevrey-Chambertin 2020"],[4.5,"Domaine François d’Allaines","Saint-Aubin 1er Cru 2023"],[4.5,"R. López de Heredia","Viña Gravonia, an old-school Rioja white"],[4.5,"Château La Vieille France","Graves 2019"]];
-document.getElementById("fame").innerHTML=fame.map(([s,w,m])=>`<li><span><b>${w}</b><small>${m}</small></span><span class="s">${s.toFixed(1)}</span></li>`).join("");
 const btn=document.getElementById("copy");
 btn.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(document.getElementById("pr").textContent);btn.textContent="Copied";}catch(e){btn.textContent="Select to copy";}setTimeout(()=>btn.textContent="Copy prompt",2000);});
 }
