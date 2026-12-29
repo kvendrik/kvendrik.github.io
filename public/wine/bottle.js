@@ -70,6 +70,7 @@ layout(location=1) in vec2 angles;
 layout(location=2) in vec2 coords;
 layout(location=3) in float part;
 uniform vec2 size;
+uniform vec3 camera;
 uniform float angle;
 out vec3 position;
 out vec2 surface;
@@ -83,6 +84,7 @@ void main(){
   material=int(part);
   float span=max(320., 96.*size.y/size.x);
   gl_Position=vec4((position.xy+vec2(0.,2.))*2./span*vec2(size.y/size.x,1.),-position.z/100.,1.-position.z/1120.);
+  gl_Position.xy=gl_Position.xy*camera.x+camera.yz*gl_Position.w;
 }`;
 
 const fragment = `#version 300 es
@@ -306,7 +308,7 @@ function renderer(gl,data) {
     gl.vertexAttribPointer(i,n,gl.FLOAT,false,32,start*4);
   }
   const uni = name => gl.getUniformLocation(program,name);
-  const size = uni('size'), angle = uni('angle');
+  const size = uni('size'), angle = uni('angle'), camera = uni('camera');
   const colors = { olive:[.266,.215,.014], forest:[.042,.105,.038], amber:[.41,.19,.022], clear:[.81,.72,.46] };
   gl.uniform3fv(uni('tint'), colors[data.glass]);
   const foil = data.foil ? data.foil.slice(1).match(/../g).map(pair=>parseInt(pair,16)/255) : [-1,0,0];
@@ -339,11 +341,12 @@ function renderer(gl,data) {
   upload(1,labelTexture(data,false));
   return {
     upload,
-    render(turn) {
+    render(turn,zoom,x,y) {
       gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
       gl.uniform2f(size,gl.drawingBufferWidth,gl.drawingBufferHeight);
       gl.uniform1f(angle,turn%tau);
+      gl.uniform3f(camera,zoom,x,y);
       gl.drawElements(gl.TRIANGLES,model.indices.length,gl.UNSIGNED_SHORT,0);
     }
   };
@@ -361,118 +364,247 @@ async function mount() {
   const gl = canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'});
   if (!gl) return;
   await Promise.allSettled(['38px "Instrument Serif"','16px "Allo"','12px "Space Mono"'].map(f=>document.fonts.load(f)));
-  let model, turn = 0, frame = 0, drag = null;
+  const ground = table.querySelector('.ground');
+  const arrows = [...tools.querySelectorAll('button:not([data-turn="0"])')];
+  let model, turn=0, spin=0, frame=0, flipGoal=null, drag=null, pinch=null;
+  let zoom=1, panX=0, panY=0, width=0, height=0, span=320;
+  let wheelFrame=0, wheelGoal=1, lastWheel=-Infinity;
+  // From a hand-turned position, find the next label in the chosen direction.
+  // Allow a little play on either side of a face that's already in view.
+  function nextFace(direction) {
+    // A second tap during a flip goes back without waiting for the first one.
+    if (flipGoal!==null) {
+      const next=flipGoal+direction;
+      return next+2*Math.round((turn/Math.PI-next)/2);
+    }
+    return direction*(Math.floor(direction*turn/Math.PI + .055)+1);
+  }
   function paint() {
-    if (!model || canvas.hidden) return;
-    model.render(turn);
+    frame=0;
+    if (!model || canvas.hidden || !width || !height) return;
+    model.render(turn,zoom,2*panX/width,-2*panY/height);
     const degrees = (Math.round(turn*360/tau)%360+360)%360;
-    const action = degrees || motion.matches ? 'Front' : '360°';
+    const action = zoom>1 ? 'Fit' : degrees || motion.matches ? 'Front' : '360°';
     if (center.textContent !== action) {
       center.textContent = action;
-      center.setAttribute('aria-label',action === 'Front' ? 'Show front label' : 'Spin bottle once');
+      center.setAttribute('aria-label',action==='Fit' ? 'Reset zoom' : action==='Front' ? 'Show front label' : 'Spin bottle once');
+    }
+    for (const button of arrows) {
+      const direction=Number(button.dataset.turn);
+      const face=nextFace(direction)%2 ? 'back' : 'front';
+      const label='Flip bottle '+(direction<0 ? 'left' : 'right')+' to '+face+' label';
+      if (button.getAttribute('aria-label')!==label) button.setAttribute('aria-label',label);
     }
     canvas.setAttribute('aria-valuenow',degrees);
-    canvas.setAttribute('aria-valuetext',degrees + ' degrees');
+    const face=degrees===0 ? 'Front label' : degrees===180 ? 'Back label' : degrees+' degrees';
+    canvas.setAttribute('aria-valuetext',face+', '+Math.round(zoom*100)+'% zoom');
+  }
+  function repaint() {
+    if (!frame) frame=requestAnimationFrame(paint);
+  }
+  // Coordinates are CSS pixels relative to the centre of the model viewport.
+  // Keep the glass centred until it fills the available width.
+  function setView(scale,x,y) {
+    zoom=scale;
+    const limitX=Math.max(0,42*height*zoom/span-width/2);
+    const limitY=height*(zoom-1)/2;
+    panX=Math.max(-limitX,Math.min(limitX,x));
+    panY=Math.max(-limitY,Math.min(limitY,y));
+    canvas.toggleAttribute('data-zoomed',zoom>1);
+    const floor=panY+(zoom-1)*height*150.8/span;
+    ground.style.transform='translateX(-50%) translate('+panX+'px,'+floor+'px) scale('+zoom+')';
+    repaint();
+  }
+  const clampZoom = value => value<1.005 ? 1 : Math.min(5,value);
+  function zoomAt(value,x,y) {
+    const scale=clampZoom(value), ratio=scale/zoom;
+    setView(scale,x-(x-panX)*ratio,y-(y-panY)*ratio);
+  }
+  function stopWheel() {
+    cancelAnimationFrame(wheelFrame);
+    wheelFrame=0;
+  }
+  function fit() {
+    stopWheel();
+    setView(1,0,0);
   }
   function resize() {
-    const ratio = Math.min(window.devicePixelRatio || 1, 3, 2400/Math.max(1,canvas.clientHeight));
-    const width = Math.round(canvas.clientWidth*ratio), height = Math.round(canvas.clientHeight*ratio);
-    if (!width || !height) return;
-    const span=Math.max(320,96*height/width);
-    table.style.setProperty('--floor', ((.5-150.8/span)*100)+'%');
-    table.style.setProperty('--bottle-shadow', (canvas.clientHeight*154/span)+'px');
-    if (canvas.width!==width || canvas.height!==height) {
-      canvas.width=width;
-      canvas.height=height;
+    const w=canvas.clientWidth, h=canvas.clientHeight;
+    if (!w || !h) return;
+    const ratio = Math.min(window.devicePixelRatio || 1, 3, 2400/h, 2800/w);
+    if (canvas.width!==Math.round(w*ratio) || canvas.height!==Math.round(h*ratio)) {
+      canvas.width=Math.round(w*ratio);
+      canvas.height=Math.round(h*ratio);
     }
-    paint();
+    span=Math.max(320,96*h/w);
+    table.style.setProperty('--floor', ((.5-150.8/span)*100)+'%');
+    table.style.setProperty('--bottle-shadow', (h*154/span)+'px');
+    const change=height ? h/height : 1;
+    width=w;
+    height=h;
+    setView(zoom,panX*change,panY*change);
   }
   function ready() {
     model = renderer(gl,data);
     canvas.hidden=tools.hidden=expand.hidden=false;
-    still.setAttribute("hidden","");
+    still.setAttribute('hidden','');
     resize();
     for (const [i,path] of [data.front,data.back].entries()) if (path) {
       const image = new Image();
-      image.onload = () => { model.upload(i,image); paint(); };
+      image.onload = () => { model?.upload(i,image); repaint(); };
       image.src = '/wine/' + path;
     }
   }
   function stop() {
-    cancelAnimationFrame(frame);
-    frame = 0;
+    cancelAnimationFrame(spin);
+    spin=0;
+    flipGoal=null;
   }
-  function rotate(delta, duration=200) {
+  function rotate(delta, duration=420, easeOut=false) {
     stop();
-    if (motion.matches) { turn+=delta; paint(); return; }
+    if (motion.matches || Math.abs(delta)<.001) { turn+=delta; repaint(); return; }
     const start=performance.now(), from=turn;
     function tick(now) {
       const t = Math.max(0,Math.min(1,(now-start)/duration));
-      turn=from+delta*(1-(1-t)**3);
-      paint();
-      if (t<1) frame=requestAnimationFrame(tick);
+      turn=from+delta*(easeOut ? 1-(1-t)**3 : .5-.5*Math.cos(t*Math.PI));
+      if (t===1) flipGoal=null;
+      repaint();
+      spin=t<1 ? requestAnimationFrame(tick) : 0;
     }
-    frame=requestAnimationFrame(tick);
+    spin=requestAnimationFrame(tick);
   }
-  function step(direction) {
-    rotate(direction ? direction*tau/8 : Math.round(turn/tau)*tau-turn);
+  function flip(direction) {
+    const target=nextFace(direction);
+    rotate(target*Math.PI-turn);
+    if (spin) flipGoal=target;
   }
-  for (const button of tools.querySelectorAll('button')) button.onclick=()=>{
-    if (button===center && !motion.matches && Math.abs(turn/tau-Math.round(turn/tau))<.0014) {
-      rotate(tau,1450);
-    } else step(Number(button.dataset.turn));
+  function showFace(offset) {
+    rotate(Math.round((turn-offset)/tau)*tau+offset-turn);
+  }
+  for (const button of arrows) button.onclick=()=>flip(Number(button.dataset.turn));
+  center.onclick=()=>{
+    if (zoom>1) fit();
+    else if (center.textContent==='360°') rotate(tau,1450);
+    else showFace(0);
   };
-  motion.addEventListener('change',()=>{ stop(); paint(); });
+  motion.addEventListener('change',()=>{ stop(); stopWheel(); repaint(); });
   canvas.addEventListener('keydown',e=>{
-    if (['Home','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','End'].includes(e.key)) {
-      e.preventDefault();
-      if (e.key==='Home') step(0);
-      else if (e.key==='End') rotate(Math.round(turn/tau-.5)*tau+Math.PI-turn);
-      else step(e.key==='ArrowRight'||e.key==='ArrowUp' ? 1 : -1);
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    switch(e.key) {
+      case 'Home': showFace(0); break;
+      case 'End': showFace(Math.PI); break;
+      case 'ArrowRight': case 'ArrowUp': flip(1); break;
+      case 'ArrowLeft': case 'ArrowDown': flip(-1); break;
+      case '+': case '=': case '-':
+        stopWheel();
+        zoomAt(zoom*(e.key==='-' ? .8 : 1.25),0,height*.25);
+        break;
+      case '0': fit(); break;
+      default: return;
     }
+    e.preventDefault();
   });
-  canvas.addEventListener('pointerdown', e=>{
-    if (!e.isPrimary || e.button!==0) return;
+
+  // Wheel and trackpad zoom stay local to the model. Once fitted, ordinary
+  // downward scrolling continues through the page, outside the full-screen view.
+  canvas.addEventListener('wheel',e=>{
+    if (!e.deltaY || pinch || !e.cancelable) return;
+    if (!dialog.open && !e.ctrlKey && zoom===1 && !wheelFrame && e.deltaY>0 && e.timeStamp-lastWheel>150) return;
+    e.preventDefault();
+    lastWheel=e.timeStamp;
+    const unit=e.deltaMode===1 ? 16 : e.deltaMode===2 ? height : 1;
+    const change=Math.max(-.55,Math.min(.55,-e.deltaY*unit*(e.ctrlKey ? .01 : .0025)));
+    const x=e.offsetX-width/2, y=e.offsetY-height/2;
+    wheelGoal=clampZoom((wheelFrame ? wheelGoal : zoom)*Math.exp(change));
+    stopWheel();
+    if (motion.matches || e.ctrlKey || Math.abs(change)<.06) {
+      zoomAt(wheelGoal,x,y);
+      return;
+    }
+    const from=zoom, start=performance.now();
+    function tick(now) {
+      const t=Math.max(0,Math.min(1,(now-start)/130));
+      zoomAt(t===1 ? wheelGoal : from+(wheelGoal-from)*(1-(1-t)**3),x,y);
+      wheelFrame=t<1 ? requestAnimationFrame(tick) : 0;
+    }
+    wheelFrame=requestAnimationFrame(tick);
+  },{passive:false});
+
+  // Keep the point between both fingers fixed on the label, even while the
+  // midpoint moves. Ending a pinch must never fling the bottle.
+  function fingers(touches) {
+    const a=touches[0], b=touches[1], rect=canvas.getBoundingClientRect();
+    return {
+      x:(a.clientX+b.clientX)/2-rect.left-rect.width/2,
+      y:(a.clientY+b.clientY)/2-rect.top-rect.height/2,
+      distance:Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))
+    };
+  }
+  function startPinch(e) {
+    if (e.targetTouches.length<2) { pinch=null; return; }
+    if (e.cancelable) e.preventDefault();
     stop();
-    drag={id:e.pointerId,x:e.clientX,time:e.timeStamp,speed:0};
+    stopWheel();
+    drag=null;
+    pinch={...fingers(e.targetTouches),zoom,panX,panY};
+  }
+  canvas.addEventListener('touchstart',startPinch,{passive:false});
+  canvas.addEventListener('touchmove',e=>{
+    if (!pinch || e.targetTouches.length<2) return;
+    if (e.cancelable) e.preventDefault();
+    const pair=fingers(e.targetTouches);
+    const scale=clampZoom(pinch.zoom*pair.distance/pinch.distance);
+    const ratio=scale/pinch.zoom;
+    setView(scale,pair.x-(pinch.x-pinch.panX)*ratio,pair.y-(pinch.y-pinch.panY)*ratio);
+  },{passive:false});
+  for (const type of ['touchend','touchcancel']) canvas.addEventListener(type,startPinch);
+  canvas.addEventListener('pointerdown', e=>{
+    if (!e.isPrimary || e.button!==0 || pinch) return;
+    stop();
+    stopWheel();
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,speed:0};
     canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener('pointermove', e=>{
-    if (e.pointerId!==drag?.id) return;
-    const dx=e.clientX-drag.x, dt=Math.max(1,e.timeStamp-drag.time);
-    const delta=dx*Math.PI/Math.max(102,canvas.clientHeight*.31);
+    if (e.pointerId!==drag?.id || pinch) return;
+    const dx=e.clientX-drag.x, dy=e.clientY-drag.y, dt=Math.max(1,e.timeStamp-drag.time);
+    const delta=dx*Math.PI/Math.max(102,height*.31*zoom);
     turn+=delta;
+    if (zoom>1) setView(zoom,panX,panY+dy);
     drag.speed = .42*drag.speed + .58*delta/dt;
     drag.time=e.timeStamp;
     drag.x=e.clientX;
-    if (!frame) frame=requestAnimationFrame(()=>{ frame=0; paint(); });
+    drag.y=e.clientY;
+    repaint();
   });
   function release(e) {
     if (e.pointerId!==drag?.id) return;
     const speed = e.type==='pointerup' && e.timeStamp-drag.time<75 ? drag.speed : 0;
     drag=null;
-    stop();
-    paint();
-    if (!motion.matches && Math.abs(speed)>.001) rotate(Math.max(-1.3,Math.min(1.3,speed*85)),255);
+    if (!motion.matches && Math.abs(speed)>.001) rotate(Math.max(-1.3,Math.min(1.3,speed*85)),255,true);
   }
   for (const event of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(event,release);
   expand.onclick=()=>{
     slot.style.minHeight=slot.offsetHeight+'px';
     dialog.append(table);
     dialog.showModal();
+    fit();
     resize();
   };
   document.getElementById('exit-bottle').onclick=()=>dialog.close();
   dialog.addEventListener('close',()=>{
     slot.append(table);
     slot.style.minHeight='';
+    drag=pinch=null;
+    fit();
     resize();
     expand.focus({preventScroll:true});
   });
   canvas.addEventListener('webglcontextlost',e=>{
     e.preventDefault();
     stop();
-    drag=null;
+    stopWheel();
+    drag=pinch=null;
     model=null;
     if (dialog.open) dialog.close();
     canvas.hidden=tools.hidden=expand.hidden=true;

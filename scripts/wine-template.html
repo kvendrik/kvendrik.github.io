@@ -310,9 +310,10 @@ footer{padding:64px 0 48px;color:var(--muted)}
 .latest .remark{font-size:16px;margin-block:16px;max-width:38ch;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
 .latest-text a{display:inline-flex;align-items:center;gap:4px;min-height:48px;font-size:15px}
 .turntable{display:flex;align-items:center;flex-direction:column;justify-content:center;gap:12px}
-.stage{width:100%;height:clamp(320px,74vw,464px);position:relative;isolation:isolate}
+.stage{width:100%;height:clamp(320px,74vw,464px);position:relative;isolation:isolate;overflow:clip}
 .stage canvas,.bottle-still{display:block;width:100%;height:100%;position:relative}
-.wine-model{touch-action:pan-y pinch-zoom;cursor:grab;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.wine-model{touch-action:pan-y;cursor:grab;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.wine-model[data-zoomed]{touch-action:none}
 .wine-model:active{cursor:grabbing}
 .wine-model:focus-visible{outline-offset:-4px;border-radius:4px}
 .ground{position:absolute;height:6%;width:100%;max-width:var(--bottle-shadow,240px);left:50%;bottom:calc(var(--floor,2.5%) - 3%);transform:translateX(-50%);background:radial-gradient(ellipse at 50% 50%,rgba(44,31,9,.36) 0%,rgba(56,44,18,.15) 31%,transparent 69%)}
@@ -325,10 +326,10 @@ footer{padding:64px 0 48px;color:var(--muted)}
 #bottle-dialog{margin:0;border:none;padding:0;width:100%;height:100%;max-width:none;max-height:none;background:var(--paper);color:var(--ink);overscroll-behavior:contain}
 #bottle-dialog::backdrop{background:var(--paper)}
 html:has(#bottle-dialog[open]){overflow:hidden}
-#bottle-dialog .turntable{height:100%;padding:max(28px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
-#bottle-dialog .stage{flex:1;min-height:0;width:min(100%,560px)}
+#bottle-dialog .turntable{height:100%;padding:env(safe-area-inset-top) 0 max(16px,env(safe-area-inset-bottom))}
+#bottle-dialog .stage{flex:1;min-height:0;width:min(100%,130dvh)}
 #bottle-dialog canvas{touch-action:none}
-#exit-bottle{position:absolute;z-index:1;top:max(8px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right))}
+#exit-bottle{position:absolute;z-index:1;top:max(8px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));border-radius:50%;background:var(--paper)}
 @media(hover:hover) and (pointer:fine){.latest button:hover{background:var(--card)}}
 @media(prefers-reduced-motion:no-preference){.latest button:active{transform:scale(.97)}}
 @media(max-width:560px){
