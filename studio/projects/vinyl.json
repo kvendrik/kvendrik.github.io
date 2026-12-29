@@ -1,47 +1,521 @@
 {
   "id": "vinyl",
   "label": "Vinyl",
-  "credits": "/vinyl/orange-print/credits.txt",
-  "initial": "model:orange-print",
+  "game": "/music/",
+  "credits": "/vinyl/credits.txt",
+  "initial": "model:who-coppin",
   "assets": [
     {
-      "id": "model:orange-print",
+      "id": "model:who-coppin",
       "kind": "model",
-      "label": "Orange Print",
-      "group": "Larry June",
-      "src": "/vinyl/orange-print/orange-print.glb",
-      "thumb": "/vinyl/orange-print/orange-print.webp",
-      "view": [15, 11],
-      "credit": "Larry June · ERE655 · 2021",
-      "actions": [{ "label": "Unsleeve & flip", "clip": "Unsleeve" }],
-      "related": ["model:orange-print-lp", "model:orange-print-jacket"]
-    },
-    {
-      "id": "model:orange-print-lp",
-      "kind": "model",
-      "label": "Orange vinyl",
-      "group": "Larry June",
-      "src": "/vinyl/orange-print/record.glb",
-      "thumb": "/vinyl/orange-print/record.webp",
-      "view": [18, 12],
-      "credit": "Orange Print · 12″ LP",
-      "actions": [
-        { "label": "33⅓ RPM", "clip": "Spin" },
-        { "label": "Flip record", "clip": "Flip" }
+      "label": "Who Coppin",
+      "group": "Larry June · Who Coppin",
+      "src": "/vinyl/who-coppin/who-coppin.glb",
+      "thumb": "/vinyl/who-coppin/who-coppin.webp",
+      "view": [
+        11,
+        9
       ],
-      "related": ["model:orange-print", "model:orange-print-jacket"]
+      "credit": "Larry June · 2026 · ERE1370GET",
+      "actions": [
+        {
+          "clip": "Unsleeve",
+          "label": "Reveal both LPs"
+        }
+      ],
+      "related": [
+        "model:who-coppin-lp",
+        "model:who-coppin-lp2",
+        "model:who-coppin-jacket"
+      ]
     },
     {
-      "id": "model:orange-print-jacket",
+      "id": "model:who-coppin-lp",
+      "kind": "model",
+      "label": "LP 1 · A / B",
+      "group": "Larry June · Who Coppin",
+      "src": "/vinyl/who-coppin/record.glb",
+      "thumb": "/vinyl/who-coppin/record.webp",
+      "view": [
+        18,
+        12
+      ],
+      "credit": "Who Coppin · Forest green & milky clear",
+      "actions": [
+        {
+          "clip": "Spin",
+          "label": "33⅓ RPM"
+        },
+        {
+          "clip": "Flip",
+          "label": "Flip record"
+        }
+      ],
+      "related": [
+        "model:who-coppin",
+        "model:who-coppin-lp2",
+        "model:who-coppin-jacket"
+      ]
+    },
+    {
+      "id": "model:who-coppin-lp2",
+      "kind": "model",
+      "label": "LP 2 · C / D",
+      "group": "Larry June · Who Coppin",
+      "src": "/vinyl/who-coppin/record-2.glb",
+      "thumb": "/vinyl/who-coppin/record-2.webp",
+      "view": [
+        -16,
+        11
+      ],
+      "credit": "Who Coppin · Forest green & milky clear",
+      "actions": [
+        {
+          "clip": "Spin",
+          "label": "33⅓ RPM"
+        },
+        {
+          "clip": "Flip",
+          "label": "Flip record"
+        }
+      ],
+      "related": [
+        "model:who-coppin",
+        "model:who-coppin-lp",
+        "model:who-coppin-jacket"
+      ]
+    },
+    {
+      "id": "model:who-coppin-jacket",
+      "kind": "model",
+      "label": "Gatefold",
+      "group": "Larry June · Who Coppin",
+      "src": "/vinyl/who-coppin/jacket.glb",
+      "thumb": "/vinyl/who-coppin/jacket.webp",
+      "view": [
+        -15,
+        7
+      ],
+      "credit": "Who Coppin · Larry June",
+      "actions": [
+        {
+          "clip": "Gatefold",
+          "label": "Open gatefold"
+        },
+        {
+          "clip": "Sleeve",
+          "label": "Front & back"
+        }
+      ],
+      "related": [
+        "model:who-coppin",
+        "model:who-coppin-lp",
+        "model:who-coppin-lp2"
+      ]
+    },
+    {
+      "id": "model:doing-it-for-me",
+      "kind": "model",
+      "label": "Doing It For Me",
+      "group": "Larry June · Doing It For Me",
+      "src": "/vinyl/doing-it-for-me/doing-it-for-me.glb",
+      "thumb": "/vinyl/doing-it-for-me/doing-it-for-me.webp",
+      "view": [
+        14,
+        10
+      ],
+      "credit": "Larry June · 2024 · ERE1059",
+      "actions": [
+        {
+          "clip": "Unsleeve",
+          "label": "Unsleeve & flip"
+        }
+      ],
+      "related": [
+        "model:doing-it-for-me-lp",
+        "model:doing-it-for-me-jacket"
+      ]
+    },
+    {
+      "id": "model:doing-it-for-me-lp",
+      "kind": "model",
+      "label": "Picture disc",
+      "group": "Larry June · Doing It For Me",
+      "src": "/vinyl/doing-it-for-me/record.glb",
+      "thumb": "/vinyl/doing-it-for-me/record.webp",
+      "view": [
+        18,
+        12
+      ],
+      "credit": "Doing It For Me · Picture disc",
+      "actions": [
+        {
+          "clip": "Spin",
+          "label": "33⅓ RPM"
+        },
+        {
+          "clip": "Flip",
+          "label": "Flip record"
+        }
+      ],
+      "related": [
+        "model:doing-it-for-me",
+        "model:doing-it-for-me-jacket"
+      ]
+    },
+    {
+      "id": "model:doing-it-for-me-jacket",
       "kind": "model",
       "label": "Record sleeve",
-      "group": "Larry June",
-      "src": "/vinyl/orange-print/jacket.glb",
-      "thumb": "/vinyl/orange-print/jacket.webp",
-      "view": [-15, 7],
-      "credit": "Orange Print · The Freeminded / EMPIRE",
-      "actions": [{ "label": "Front & back", "clip": "Sleeve" }],
-      "related": ["model:orange-print", "model:orange-print-lp"]
+      "group": "Larry June · Doing It For Me",
+      "src": "/vinyl/doing-it-for-me/jacket.glb",
+      "thumb": "/vinyl/doing-it-for-me/jacket.webp",
+      "view": [
+        -15,
+        7
+      ],
+      "credit": "Doing It For Me · Larry June",
+      "actions": [
+        {
+          "clip": "Sleeve",
+          "label": "Front & back"
+        }
+      ],
+      "related": [
+        "model:doing-it-for-me",
+        "model:doing-it-for-me-lp"
+      ]
+    },
+    {
+      "id": "model:spaceships-on-the-blade",
+      "kind": "model",
+      "label": "Spaceships on the Blade",
+      "group": "Larry June · Spaceships on the Blade",
+      "src": "/vinyl/spaceships-on-the-blade/spaceships-on-the-blade.glb",
+      "thumb": "/vinyl/spaceships-on-the-blade/spaceships-on-the-blade.webp",
+      "view": [
+        11,
+        9
+      ],
+      "credit": "Larry June · 2022 · ERE863",
+      "actions": [
+        {
+          "clip": "Unsleeve",
+          "label": "Reveal both LPs"
+        }
+      ],
+      "related": [
+        "model:spaceships-on-the-blade-lp",
+        "model:spaceships-on-the-blade-lp2",
+        "model:spaceships-on-the-blade-jacket"
+      ]
+    },
+    {
+      "id": "model:spaceships-on-the-blade-lp",
+      "kind": "model",
+      "label": "LP 1 · A / B",
+      "group": "Larry June · Spaceships on the Blade",
+      "src": "/vinyl/spaceships-on-the-blade/record.glb",
+      "thumb": "/vinyl/spaceships-on-the-blade/record.webp",
+      "view": [
+        18,
+        12
+      ],
+      "credit": "Spaceships on the Blade · Orange & bone",
+      "actions": [
+        {
+          "clip": "Spin",
+          "label": "33⅓ RPM"
+        },
+        {
+          "clip": "Flip",
+          "label": "Flip record"
+        }
+      ],
+      "related": [
+        "model:spaceships-on-the-blade",
+        "model:spaceships-on-the-blade-lp2",
+        "model:spaceships-on-the-blade-jacket"
+      ]
+    },
+    {
+      "id": "model:spaceships-on-the-blade-lp2",
+      "kind": "model",
+      "label": "LP 2 · C / D",
+      "group": "Larry June · Spaceships on the Blade",
+      "src": "/vinyl/spaceships-on-the-blade/record-2.glb",
+      "thumb": "/vinyl/spaceships-on-the-blade/record-2.webp",
+      "view": [
+        -16,
+        11
+      ],
+      "credit": "Spaceships on the Blade · Orange & bone",
+      "actions": [
+        {
+          "clip": "Spin",
+          "label": "33⅓ RPM"
+        },
+        {
+          "clip": "Flip",
+          "label": "Flip record"
+        }
+      ],
+      "related": [
+        "model:spaceships-on-the-blade",
+        "model:spaceships-on-the-blade-lp",
+        "model:spaceships-on-the-blade-jacket"
+      ]
+    },
+    {
+      "id": "model:spaceships-on-the-blade-jacket",
+      "kind": "model",
+      "label": "Gatefold",
+      "group": "Larry June · Spaceships on the Blade",
+      "src": "/vinyl/spaceships-on-the-blade/jacket.glb",
+      "thumb": "/vinyl/spaceships-on-the-blade/jacket.webp",
+      "view": [
+        -15,
+        7
+      ],
+      "credit": "Spaceships on the Blade · Larry June",
+      "actions": [
+        {
+          "clip": "Gatefold",
+          "label": "Open gatefold"
+        },
+        {
+          "clip": "Sleeve",
+          "label": "Front & back"
+        }
+      ],
+      "related": [
+        "model:spaceships-on-the-blade",
+        "model:spaceships-on-the-blade-lp",
+        "model:spaceships-on-the-blade-lp2"
+      ]
+    },
+    {
+      "id": "model:seek-for-maktoop",
+      "kind": "model",
+      "label": "Seek For Maktoop",
+      "group": "Peggy Gou · Seek For Maktoop",
+      "src": "/vinyl/seek-for-maktoop/seek-for-maktoop.glb",
+      "thumb": "/vinyl/seek-for-maktoop/seek-for-maktoop.webp",
+      "view": [
+        14,
+        10
+      ],
+      "credit": "Peggy Gou · 2016 · TCLR019",
+      "actions": [
+        {
+          "clip": "Unsleeve",
+          "label": "Unsleeve & flip"
+        }
+      ],
+      "related": [
+        "model:seek-for-maktoop-lp",
+        "model:seek-for-maktoop-jacket"
+      ]
+    },
+    {
+      "id": "model:seek-for-maktoop-lp",
+      "kind": "model",
+      "label": "Black vinyl",
+      "group": "Peggy Gou · Seek For Maktoop",
+      "src": "/vinyl/seek-for-maktoop/record.glb",
+      "thumb": "/vinyl/seek-for-maktoop/record.webp",
+      "view": [
+        18,
+        12
+      ],
+      "credit": "Seek For Maktoop · Black vinyl",
+      "actions": [
+        {
+          "clip": "Spin",
+          "label": "33⅓ RPM"
+        },
+        {
+          "clip": "Flip",
+          "label": "Flip record"
+        }
+      ],
+      "related": [
+        "model:seek-for-maktoop",
+        "model:seek-for-maktoop-jacket"
+      ]
+    },
+    {
+      "id": "model:seek-for-maktoop-jacket",
+      "kind": "model",
+      "label": "Die-cut jacket",
+      "group": "Peggy Gou · Seek For Maktoop",
+      "src": "/vinyl/seek-for-maktoop/jacket.glb",
+      "thumb": "/vinyl/seek-for-maktoop/jacket.webp",
+      "view": [
+        -15,
+        7
+      ],
+      "credit": "Seek For Maktoop · Peggy Gou",
+      "actions": [
+        {
+          "clip": "Inner",
+          "label": "Slide inner sleeve"
+        },
+        {
+          "clip": "Sleeve",
+          "label": "Front & back"
+        }
+      ],
+      "related": [
+        "model:seek-for-maktoop",
+        "model:seek-for-maktoop-lp"
+      ]
+    },
+    {
+      "id": "model:local-mvp",
+      "kind": "model",
+      "label": "Local MVP",
+      "group": "Sainté · Local MVP",
+      "src": "/vinyl/local-mvp/local-mvp.glb",
+      "thumb": "/vinyl/local-mvp/local-mvp.webp",
+      "view": [
+        14,
+        10
+      ],
+      "credit": "Sainté · 2021 · Concept pressing",
+      "actions": [
+        {
+          "clip": "Unsleeve",
+          "label": "Unsleeve & flip"
+        }
+      ],
+      "related": [
+        "model:local-mvp-lp",
+        "model:local-mvp-jacket"
+      ]
+    },
+    {
+      "id": "model:local-mvp-lp",
+      "kind": "model",
+      "label": "Ice smoke",
+      "group": "Sainté · Local MVP",
+      "src": "/vinyl/local-mvp/record.glb",
+      "thumb": "/vinyl/local-mvp/record.webp",
+      "view": [
+        18,
+        12
+      ],
+      "credit": "Local MVP · Ice smoke",
+      "actions": [
+        {
+          "clip": "Spin",
+          "label": "45 RPM"
+        },
+        {
+          "clip": "Flip",
+          "label": "Flip record"
+        }
+      ],
+      "related": [
+        "model:local-mvp",
+        "model:local-mvp-jacket"
+      ]
+    },
+    {
+      "id": "model:local-mvp-jacket",
+      "kind": "model",
+      "label": "Record sleeve",
+      "group": "Sainté · Local MVP",
+      "src": "/vinyl/local-mvp/jacket.glb",
+      "thumb": "/vinyl/local-mvp/jacket.webp",
+      "view": [
+        -15,
+        7
+      ],
+      "credit": "Local MVP · Sainté",
+      "actions": [
+        {
+          "clip": "Sleeve",
+          "label": "Front & back"
+        }
+      ],
+      "related": [
+        "model:local-mvp",
+        "model:local-mvp-lp"
+      ]
+    },
+    {
+      "id": "model:vacation",
+      "kind": "model",
+      "label": "Vacation",
+      "group": "Sainté · Vacation",
+      "src": "/vinyl/vacation/vacation.glb",
+      "thumb": "/vinyl/vacation/vacation.webp",
+      "view": [
+        14,
+        10
+      ],
+      "credit": "Sainté · 2022 · Concept pressing",
+      "actions": [
+        {
+          "clip": "Unsleeve",
+          "label": "Unsleeve & flip"
+        }
+      ],
+      "related": [
+        "model:vacation-lp",
+        "model:vacation-jacket"
+      ]
+    },
+    {
+      "id": "model:vacation-lp",
+      "kind": "model",
+      "label": "Honey amber",
+      "group": "Sainté · Vacation",
+      "src": "/vinyl/vacation/record.glb",
+      "thumb": "/vinyl/vacation/record.webp",
+      "view": [
+        18,
+        12
+      ],
+      "credit": "Vacation · Honey amber",
+      "actions": [
+        {
+          "clip": "Spin",
+          "label": "45 RPM"
+        },
+        {
+          "clip": "Flip",
+          "label": "Flip record"
+        }
+      ],
+      "related": [
+        "model:vacation",
+        "model:vacation-jacket"
+      ]
+    },
+    {
+      "id": "model:vacation-jacket",
+      "kind": "model",
+      "label": "Record sleeve",
+      "group": "Sainté · Vacation",
+      "src": "/vinyl/vacation/jacket.glb",
+      "thumb": "/vinyl/vacation/jacket.webp",
+      "view": [
+        -15,
+        7
+      ],
+      "credit": "Vacation · Sainté",
+      "actions": [
+        {
+          "clip": "Sleeve",
+          "label": "Front & back"
+        }
+      ],
+      "related": [
+        "model:vacation",
+        "model:vacation-lp"
+      ]
     }
   ]
 }
