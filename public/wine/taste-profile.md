@@ -1,63 +1,20 @@
 # Koen's taste profile
 
-Built from a Vivino export (85 ratings, May 2024 – Nov 2026). Average rating 3.99; about the same as
-the Vivino crowd (+0.05). 4.0 is the default "good" score (24 of 85). Anything 4.4+ is a real favourite.
+<!-- STATS -->
+The published version at https://kvendrik.com/wine/taste-profile.md is recalculated from ratings.csv and tastings.json on each build.
+<!-- END STATS -->
 
-## By grape and region (the clearest signal)
+## Taste notes from the original Vivino history
 
-Grapes come from each wine's Vivino page (81 of 85 wines). Koen vs the Vivino average for the same wines:
+These are starting points from 2024–2026. Prefer recent personal notes, exact vintages and the current averages above. A low rating for a single bottle says little about an entire region.
 
-| Grape · region | Wines | Koen | Vivino | Diff |
-|---|---|---|---|---|
-| Pinot Noir · Burgundy | 6 | 4.38 | 4.10 | +0.28 |
-| Negroamaro · Puglia | 2 | 4.25 | 4.00 | +0.25 |
-| Sangiovese · Tuscany | 3 | 3.90 | 3.73 | +0.17 |
-| Corvina · Veneto (Ripasso) | 2 | 4.15 | 4.00 | +0.15 |
-| Barbera · Piedmont | 2 | 3.95 | 3.85 | +0.10 |
-| Primitivo · Puglia | 2 | 4.25 | 4.20 | +0.05 |
-| Pinot Noir · outside Burgundy | 10 | 3.93 | 3.93 | 0.00 |
-| Nebbiolo · Piedmont | 4 | 3.85 | 3.95 | −0.10 |
-| Gamay · Beaujolais | 2 | 3.80 | 3.95 | −0.15 |
-
-The key finding: **it's Burgundy, not Pinot Noir.** Pinot from Germany, Alsace, Austria, Jura or Italy scores
-exactly like the crowd. Many rows rest on 2–4 wines, so treat them as signals, not rules.
-
-## Loves (strongest signals first)
-
-- **Red Burgundy (Pinot Noir from Burgundy).** Averages 4.38 against 3.99 overall, and holds all three top scores:
-  - 4.8 Pierre Naigeon, Bourgogne Hautes-Côtes de Nuits 2020 (crowd 4.2)
-  - 4.6 Benjamin Leroux, Gevrey-Chambertin 2020
-  - 4.5 Domaine François d'Allaines, Saint-Aubin 1er Cru "Derrière Chez Edouard" 2023, a red (Koen's note: "buttery taste and subtle vanilla notes")
-  - Village and regional level (Bourgogne, Hautes-Côtes, Saint-Aubin, Savigny, Marsannay, Fixin) is the sweet spot.
-- **Southern Italian reds** (Puglia, Salento, Negroamaro, Primitivo): average 4.16. Integro Negroamaro scored 4.4 (crowd 3.9).
-- **Valpolicella Ripasso**: average 4.15.
-- **Whites with some age and character**: López de Heredia Viña Gravonia (aged Rioja white, Viura) 4.5, Roxanich
-  Sorelle (Istrian Chardonnay, skin contact) 4.4. No white Burgundy rated yet, so it's a guess, not a known like.
-- **Classic Bordeaux at fair value**: Château La Vieille France Graves 2019 got 4.5 (crowd 3.9).
-- **Balkan reds**: Cultus Red 2017 (Slovenia) 4.4. Croatia averages 4.3.
-- **Sweet/dessert, now and then**: Alta Alella Dolç Mataró 4.4, Rinaldi Moscato d'Asti 4.3.
-- Champagne (grower and house) sits around 4.0–4.1.
-
-## Dislikes / red flags
-
-- **Light, funky natural wines**, especially "glou-glou" reds and cloudy or oxidative whites:
-  Andréa Calek *Blonde* 3.5 (crowd 4.0), Alice Beaufort *Glouglou* 3.4, Cultus *Zelen* 3.5 (crowd 4.1),
-  Col Tamaríe *Bianco Frizzante* 3.5 (pét-nat/col fondo style).
-  → Natural producers aren't banned (Roxanich is low-intervention), but treat thin, volatile, zero-sulphur
-  styles as risky. Prefer "natural but classically made" over "natural and wild".
-- **Simple, neutral whites**: Bodegas Piedemonte Gamma Blanco 3.0 (lowest score), San Donatino Lunatico Bianco 3.5,
-  Sassara Misià 3.5. Light central-Italian whites average 3.93.
-- **Nebbiolo from Piedmont has underwhelmed**: 4 wines, 3.8–4.0, below the crowd. Both Barolos got 3.8.
-- **Pinot Noir outside Burgundy**: 10 wines, 3.93, same as the crowd. German Spätburgunder 3.75.
-- **Gamay from Beaujolais**: 3.80 on 2 wines.
-- Sparkling in general averages 3.90.
-
-## Preferences in practice
-
-- Reds over whites (4.03 vs 3.91), but a great white can be the top pick.
-- Typical retail budget is €20–70 a bottle.
-- Drinks mostly French and Italian (27 each), then Spain (11), with curiosity for Slovenia, Croatia, Serbia and Moldova.
-- Cares about food pairing and the story behind a wine (small production, place).
+- Red Burgundy from small producers, especially village and regional wines, has been a favourite. Koen described the Saint-Aubin Premier Cru from Domaine François d’Allaines as having a “buttery taste and subtle vanilla notes”.
+- Look for Negroamaro and Primitivo from Puglia, Valpolicella Ripasso, classic Bordeaux at fair value and Balkan reds like Cultus Red.
+- Characterful whites with some age can be excellent. Examples include López de Heredia Viña Gravonia and Roxanich Sorelle. Try white Burgundy where the style and producer fit.
+- Champagne and occasional sweet wines such as Alta Alella Dolç Mataró and Rinaldi Moscato d’Asti are worth considering.
+- Approach thin or funky natural reds, cloudy or oxidative whites, pét-nat and plain neutral whites with care. Low-intervention producers can still suit Koen, especially when they make structured, clean wines.
+- Historically, Nebbiolo from Piedmont and Gamay from Beaujolais were less successful. Check the latest ratings before applying that preference.
+- Typical retail budget is €20–70 per bottle. Food pairing, small production and a wine’s origin matter.
 
 ## Eating out (Koen's own answers, Nov 2026)
 
@@ -73,14 +30,16 @@ exactly like the crowd. Many rows rest on 2–4 wines, so treat them as signals,
 - **Age: no preference.** Young and fruity or mature and savoury are both fine, so don't use vintage age
   as a filter. Judge each wine on its own.
 
-## Quick scoring heuristic
+## Menu tie-breakers from the original profile
+
+Use these only when the latest ratings and notes give no stronger signal.
 
 | Signal on the menu | Adjust |
 |---|---|
 | Already rated ≥4.3 | Top pick unless constraints rule it out |
 | Red Burgundy, village/regional, Côte de Beaune or Hautes-Côtes | ++ |
 | Producer on the producer wishlist (`producers.md`) marked "start here" | ++ |
-| On wishlist | ++ |
+| Untried wishlist match | ++ |
 | Negroamaro or Primitivo from Puglia, Corvina/Ripasso from Veneto, aged characterful white | + |
 | Grower Champagne, Bordeaux at fair value, Balkan red | + |
 | Nebbiolo/Barolo, Pinot Noir from outside Burgundy, Gamay, generic sparkling | − |

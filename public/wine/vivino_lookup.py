@@ -10,7 +10,7 @@ which filters out the unrelated popular wines Vivino's search returns when it ha
 Without "::" most words of the query must appear in the result.
 
 For each query it:
-  1. checks Koen's own ratings (ratings.csv next to this script, if present),
+  1. checks Koen's own ratings (ratings.csv and tastings.json next to this script, if present),
   2. searches Vivino with several variants (full query, without accents, producer +
      appellation, producer only) until one gives a confident match, preferring the
      vintage in the query if there is one,
@@ -83,14 +83,36 @@ def search(query):
     return seen
 
 
-def own_ratings(producer, rest):
+def current_wines():
+    """Match the page's latest explicit score, preserving older crowd data."""
+    def identity(r):
+        return tuple("".join(c for c in unicodedata.normalize("NFKD", r.get(k, "").casefold()) if c.isalnum())
+                     for k in ("winery", "wine", "vintage"))
+
+    wines = {}
     try:
         with open(RATINGS, encoding="utf-8") as f:
-            rows = list(csv.DictReader(f))
-    except OSError:
-        return []
+            for r in csv.DictReader(f):
+                wines[identity(r)] = r
+    except FileNotFoundError:
+        pass
+    try:
+        with open(os.path.join(os.path.dirname(RATINGS), "tastings.json"), encoding="utf-8") as f:
+            tastings = json.load(f)
+    except FileNotFoundError:
+        tastings = []
+    for t in sorted(tastings, key=lambda x: x["date"]):
+        r = wines.setdefault(identity(t), dict(winery=t["winery"], wine=t["wine"], vintage=t.get("vintage", "")))
+        if "rating" in t:
+            r["my_rating"] = t["rating"]
+        if "vivino_avg" in t:
+            r["vivino_avg"] = t["vivino_avg"]
+    return wines.values()
+
+
+def own_ratings(producer, rest):
     out = []
-    for r in rows:
+    for r in current_wines():
         name = f"{r['winery']} {r['wine']} {r['vintage']}"
         if matches(name, producer, rest) or (producer and matches(r["winery"], producer, "")):
             out.append(r)
@@ -111,15 +133,17 @@ def lookup(arg, limit=5):
     producer, _, rest = arg.partition("::") if "::" in arg else ("", "", arg)
     producer, rest = producer.strip(), rest.strip()
     print(f"## {arg}")
+    year = re.search(r"\b(19|20)\d\d\b", rest)
     exact = False
     for r in own_ratings(producer, rest):
-        same = closeness(f"{r['wine']} {r['vintage']}", rest) >= 0.75
-        exact = exact or same
-        tag = "KOEN RATED THIS WINE" if same else "Koen rated this producer"
-        print(f"  {tag}: {r['my_rating']} (Vivino {r['vivino_avg']}) {r['winery']} {r['wine']} {r['vintage']}")
+        same = (bool(words(rest)) and closeness(r['wine'], rest) >= 0.75
+                and (not year or year.group(0) == r['vintage']))
+        exact = exact or (same and bool(r.get('vivino_avg')))
+        tag = "Wine match" if same else "Producer match"
+        print(f"  {tag}: {r.get('my_rating', 'unrated')} (Vivino {r.get('vivino_avg', 'unknown')}) "
+              f"{r['winery']} {r['wine']} {r['vintage']}")
     if exact:
-        return  # the crowd score is already in Koen's ratings
-    year = re.search(r"\b(19|20)\d\d\b", rest)
+        return
     tries = [(q, False) for q in variants(producer, rest)]
     if producer:
         tries += [(q, True) for q in variants(producer, rest)[-1:]] + [(max(words(producer) or [producer], key=len), True)]

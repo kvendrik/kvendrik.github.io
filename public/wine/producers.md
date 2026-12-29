@@ -1,6 +1,6 @@
 # Burgundy producer wishlist
 
-Producers Koen's friend Pablo recommended, which Koen wants to try. Treat every name here as a wishlist entry.
+Producers Koen's friend Pablo recommended, which Koen wants to try. Check ratings.csv and tastings.json before treating a producer as untried.
 The sections and their titles are Pablo's; the fit rating is ours, scored against taste-profile.md.
 None of these were in the Vivino history as of Nov 2026 (Benoit Girardin is a different producer from Pierre Girardin).
 
@@ -11,7 +11,7 @@ Prices are rough, from general knowledge. Check the menu price rather than trust
 
 | Producer | Fit | Note |
 |---|---|---|
-| Hubert Lamy | ★★★ | Saint-Aubin reference producer, red and white; Koen's 4.5 Saint-Aubin is a red from the same village. |
+| Hubert Lamy | ★★★ | Saint-Aubin reference producer, red and white; Koen has also tried red Saint-Aubin. |
 | Marc Colin | ★★★ | Saint-Aubin / Chassagne, more available than Lamy. |
 | Bruno Colin | ★★★ | Saint-Aubin / Chassagne. |
 | Paul Pillot | ★★★ | Chassagne; good-value entry wines. |
@@ -33,7 +33,7 @@ Prices are rough, from general knowledge. Check the menu price rather than trust
 |---|---|---|
 | Simon Bize | ★★★ | Savigny-lès-Beaune; matches their wishlisted Savigny "Les Peuillets". |
 | Chandon de Briailles | ★★★ | Savigny; whole-cluster and perfumed, fair price. |
-| Berthaut-Gerbet | ★★★ | Fixin, next to Gevrey (their 4.6 Gevrey). Good value. |
+| Berthaut-Gerbet | ★★★ | Fixin, next to Gevrey. Good value. |
 | Georges Noëllat | ★★★ | Vosne; the Bourgogne and village wines are in reach. |
 | Chanterêves | ★★ | |
 | Hudelot-Noëllat | ★★ | |
@@ -69,7 +69,7 @@ The dislike signal is strongest here. Prefer the classically made names.
 
 | Producer | Fit | Note |
 |---|---|---|
-| Claire Naudin | ★★★ | Hautes-Côtes, like their 4.8 Naigeon. |
+| Claire Naudin | ★★★ | Hautes-Côtes, like the Naigeon in the Vivino export. |
 | Ami | ★★★ | Hautes-Côtes based négoce. |
 | Domaine Rougeot | ★★★ | Meursault area; village reds ~€30–50. |
 | Génot-Boulanger | ★★★ | Rounder whites, fair prices. |

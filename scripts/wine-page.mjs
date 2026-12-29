@@ -4,13 +4,12 @@
 // - combines public tastings with Vivino ratings for the journal, top five and wishlist.
 import fs from 'node:fs';
 import { readTastings } from './wine-journal.mjs';
+import { consolidate, summarize, norm, key, fixed, signed } from './wine-stats.mjs';
 
 const DIR = 'public/wine';
 const RATINGS = process.env.WINE_RATINGS || `${DIR}/ratings.csv`;
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const norm = (s) => s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-
 function parseCsv(text) {
   const rows = [];
   let row = [], cell = '', q = false;
@@ -34,16 +33,11 @@ function parseCsv(text) {
 
 const history = parseCsv(fs.readFileSync(RATINGS, 'utf8'));
 const tastings = readTastings(fs.readFileSync(`${DIR}/tastings.json`, 'utf8'));
-// Keep every visit in the journal. Only the latest explicit rating for a
-// given wine and vintage counts towards the top five and wishlist scores.
-const ratings = new Map();
-for (const r of [...tastings, ...history]) {
-  const score = r.rating ?? Number(r.my_rating);
-  const key = [r.winery, r.wine, r.vintage || ''].map(norm).join('|');
-  if (Number.isFinite(score) && score >= 1 && !ratings.has(key)) ratings.set(key, { ...r, score });
-}
-const ranked = [...ratings.values()].sort((a, b) => b.score - a.score);
+const wines = consolidate(history, tastings);
+const stats = summarize(wines);
+const { ranked, average, paired, styles, chart } = stats;
 const top = ranked.slice(0, 5);
+const fameTitle = top.length === 5 ? 'My top five.' : 'My highest ratings.';
 const label = r => esc([r.wine, r.vintage].filter(Boolean).join(' '));
 const fame = top.map(r => `<li><span><b>${esc(r.winery)}</b><small>${label(r)}</small></span><span class="s">${r.score.toFixed(1)}</span></li>`).join('');
 
@@ -89,7 +83,7 @@ for (const line of fs.readFileSync(`${DIR}/producers.md`, 'utf8').split('\n')) {
 // A blank wishlist vintage accepts any year. A named vintage needs a confirmed match.
 const wishlist = parseCsv(fs.readFileSync(`${DIR}/wishlist-and-cellar.csv`, 'utf8')).filter((w) => w.list === 'wishlist');
 function triedWine(w) {
-  return tried(r => norm(r.winery) === norm(w.winery) && norm(r.wine) === norm(w.wine)
+  return tried(r => key(r.winery) === key(w.winery) && key(r.wine) === key(w.wine)
     && (!w.vintage || w.vintage === r.vintage));
 }
 
@@ -99,19 +93,87 @@ function li(name, sub, score, fromPablo) {
   const right = `${fromPablo ? '<span class="tag">Pablo</span>' : ''}${score ? `<span class="score">${score}</span>` : ''}`;
   return `<li class="${score ? 'tried' : ''}"><span class="nm">${score ? `<s>${label}</s>` : label}</span><span class="rt">${right}</span></li>`;
 }
-const own = [...wishlist].sort((a, b) => sortKey(a.winery).localeCompare(sortKey(b.winery)))
-  .map((w) => li(w.winery, [w.wine, w.vintage].filter(Boolean).join(' '), triedWine(w), false));
-const fromPablo = [...pablo.values()].sort((a, b) => sortKey(a).localeCompare(sortKey(b)))
-  .map((p) => li(p, '', triedProducer(p), true));
+const wishes = wishlist.map(w => ({ ...w, score: triedWine(w) }));
+const remaining = wishes.filter(w => !w.score).length;
+const own = [...wishes].sort((a, b) => sortKey(a.winery).localeCompare(sortKey(b.winery)))
+  .map((w) => li(w.winery, [w.wine, w.vintage].filter(Boolean).join(' '), w.score, false));
+const producers = [...pablo.values()].map(name => ({ name, score: triedProducer(name) }));
+const producersLeft = producers.filter(p => !p.score).length;
+const fromPablo = producers.sort((a, b) => sortKey(a.name).localeCompare(sortKey(b.name)))
+  .map((p) => li(p.name, '', p.score, true));
 const tryHtml = `<ul class="try">${own.join('')}</ul>
     <details class="all">
-      <summary class="mono">Show Pablo’s ${fromPablo.length} producers</summary>
+      <summary class="mono">Pablo’s producers · ${producersLeft} of ${producers.length} left</summary>
       <ul class="try">${fromPablo.join('')}</ul>
     </details>`;
 
-const llms = fs.readFileSync(`${DIR}/llms.txt`, 'utf8');
-const sections = { JOURNAL: recent, FAME: fame, LLMS: esc(llms).replace(/&quot;/g, '"'), TRY: tryHtml };
-const html = fs.readFileSync('scripts/wine-template.html', 'utf8')
-  .replace(/__(JOURNAL|FAME|LLMS|TRY)__/g, (_, slot) => sections[slot]);
+const summary = [['Tried', stats.total], ['Rated', ranked.length], ['Average', fixed(average)], ['To try', remaining]]
+  .map(([name, value]) => `<div><dt class="mono">${name}</dt><dd>${value}</dd></div>`).join('');
 
+const values = chart.flatMap(r => [r.mine, r.crowd]);
+const lo = Math.min(3.3, ...values), hi = Math.max(4.5, ...values);
+const x = v => ((v - lo) / (hi - lo) * 100).toFixed(2) + '%';
+const chartRows = chart.map(({grape, region, count, mine, crowd, diff}) => {
+  const down = diff < 0 ? ' down' : '';
+  const a = x(Math.min(mine, crowd)), b = x(Math.max(mine, crowd));
+  return `<div class="n"><span>${esc(grape)}<small>${esc(region)} · ${count}</small></span></div>
+    <div class="track" role="img" aria-label="My average ${fixed(mine)}, Vivino ${fixed(crowd)}" title="Me ${fixed(mine)} · Vivino ${fixed(crowd)}">
+      <div class="seg${down}" style="left:${a};width:calc(${b} - ${a})"></div>
+      <div class="dot c${down}" style="left:${x(crowd)}"></div><div class="dot k" style="left:${x(mine)}"></div>
+    </div><div class="diff${down}">${signed(diff)}</div>`;
+}).join('');
+const chartIntro = paired.count
+  ? `Across ${paired.count} ${paired.count === 1 ? 'wine' : 'wines'} we both rated, I averaged ${fixed(paired.mine)}. The Vivino average was ${fixed(paired.crowd)}.`
+  : 'I’ll compare scores here once I have both ratings for a wine.';
+const chartNote = chart.length
+  ? `The chart covers ${stats.plotted} distinct wines. Each row needs at least two wines with both scores. Blends count under each listed grape.`
+  : 'Each row needs at least two wines with a known grape, region and both scores.';
+
+// Use all personal ratings here, including wines without a Vivino comparison.
+const preference = r => `<li><b>${esc(r.grape)} ${r.region === 'elsewhere' ? 'elsewhere' : 'from ' + esc(r.region)}</b>${fixed(r.mine)} on average across ${r.count} wines.</li>`;
+const higher = styles.filter(r => r.mine > average).slice(0, 3).map(preference).join('');
+const lower = styles.filter(r => r.mine < average).reverse().slice(0, 3).map(preference).join('');
+
+const md = s => esc(s).replace(/[\r\n]+/g, ' ').replace(/[|]/g, '&#124;');
+const profileStats = [
+  `${stats.total} distinct wines tried, ${ranked.length} rated. Personal average ${fixed(average)} out of 5.`,
+  `${remaining} of ${wishes.length} wishlist wines and ${producersLeft} of ${producers.length} suggested producers remain untried.`,
+  'Count each producer, wine and vintage once. Use the latest explicit rating. An unscored visit contributes no score. Wishes and cellar entries do not count as tastings.',
+  '',
+  '## Ratings by grape and region',
+  '',
+  'Each row needs at least two rated wines. Blends can appear under several grapes. The final columns compare the subset with both scores. Gaps use unrounded means.',
+  '',
+  '| Grape · region | Rated | My average | Paired | Me (paired) | Vivino | Gap |',
+  '|---|---:|---:|---:|---:|---:|---:|',
+  ...styles.map(r => {
+    const pair = chart.find(p => p.grape === r.grape && p.region === r.region);
+    const comparison = pair ? `${pair.count} | ${fixed(pair.mine)} | ${fixed(pair.crowd)} | ${signed(pair.diff)}` : '— | — | — | —';
+    return `| ${md(r.grape)} · ${md(r.region)} | ${r.count} | ${fixed(r.mine)} | ${comparison} |`;
+  }),
+  '',
+  paired.count ? `Across all ${paired.count} paired wines, Koen averaged ${fixed(paired.mine)} and Vivino ${fixed(paired.crowd)} (gap ${signed(paired.diff)}).` : 'No paired ratings yet.',
+  '',
+  '## Highest ratings',
+  '',
+  ...top.map(r => `- ${r.score.toFixed(1)} — ${md([r.winery, r.wine, r.vintage].filter(Boolean).join(' '))}`)
+].join('\n');
+
+const profilePath = `${DIR}/taste-profile.md`;
+const profile = fs.readFileSync(profilePath, 'utf8');
+const block = /<!-- STATS -->[\s\S]*?<!-- END STATS -->/;
+if (!block.test(profile)) throw new Error('Missing wine profile statistics block');
+fs.writeFileSync(profilePath, profile.replace(block, () => `<!-- STATS -->\n${profileStats}\n<!-- END STATS -->`));
+
+const llms = fs.readFileSync(`${DIR}/llms.txt`, 'utf8');
+const sections = {
+  SUMMARY: summary, INTRO: chartIntro, CHART: chartRows, NOTE: chartNote,
+  HIGHER: higher, LOWER: lower, JOURNAL: recent, TITLE: fameTitle, FAME: fame,
+  LLMS: esc(llms).replace(/&quot;/g, '"'), TRY: tryHtml, LEFT: remaining, WISHES: wishes.length
+};
+const html = fs.readFileSync('scripts/wine-template.html', 'utf8')
+  .replace(/__([A-Z]+)__/g, (_, slot) => {
+    if (!Object.hasOwn(sections, slot)) throw new Error(`Unknown wine template slot ${slot}`);
+    return sections[slot];
+  });
 fs.writeFileSync(`${DIR}/index.html`, html);

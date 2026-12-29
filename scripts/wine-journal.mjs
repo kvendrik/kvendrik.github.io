@@ -2,17 +2,18 @@
 export function readTastings(json) {
   const rows = JSON.parse(json);
   if (!Array.isArray(rows)) throw new Error('Expected an array of tastings');
-  const fields = new Set(['date', 'winery', 'wine', 'vintage', 'rating', 'notes']);
+  const fields = new Set(['date', 'winery', 'wine', 'vintage', 'rating', 'notes', 'grapes', 'region', 'type', 'vivino_avg']);
   for (const [i, t] of rows.entries()) {
     const fail = field => { throw new Error(`Invalid ${field} in tasting ${i + 1}`); };
     if (!t || typeof t !== 'object' || Object.keys(t).some(k => !fields.has(k))) fail('fields');
-    for (const key of ['date', 'winery', 'wine', 'vintage', 'notes']) {
-      if ((key === 'notes' || key === 'vintage') && !(key in t)) continue;
+    for (const key of ['date', 'winery', 'wine', 'vintage', 'notes', 'grapes', 'region', 'type']) {
+      if (!['date', 'winery', 'wine'].includes(key) && !(key in t)) continue;
       if (typeof t[key] !== 'string' || !t[key].trim() || t[key].length > (key === 'notes' ? 1600 : 160)) fail(key);
     }
     const date = new Date(t.date);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(t.date) || isNaN(date) || date.toISOString().slice(0, 10) !== t.date) fail('date');
     if (t.vintage && !/^([12]\d{3}|NV)$/.test(t.vintage)) fail('vintage');
+    if ('vivino_avg' in t && !(Number.isFinite(t.vivino_avg) && t.vivino_avg >= 1 && t.vivino_avg <= 5)) fail('vivino_avg');
     if ('rating' in t && !(t.rating >= 1 && t.rating <= 5 && typeof t.rating === 'number' && Number.isInteger(t.rating * 10))) fail('rating');
   }
   return rows.reverse().sort((a, b) => b.date.localeCompare(a.date));
