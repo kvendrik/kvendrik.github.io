@@ -86,10 +86,11 @@ for (const line of fs.readFileSync(`${DIR}/producers.md`, 'utf8').split('\n')) {
   if (r) pablo.set(norm(display(r[1])), display(r[1]));
 }
 
-// Koen's Vivino wishlist; a wishlisted wine Koen has since rated is crossed off with that score.
+// A blank wishlist vintage accepts any year. A named vintage needs a confirmed match.
 const wishlist = parseCsv(fs.readFileSync(`${DIR}/wishlist-and-cellar.csv`, 'utf8')).filter((w) => w.list === 'wishlist');
 function triedWine(w) {
-  return tried(r => norm(r.winery) === norm(w.winery) && norm(r.wine) === norm(w.wine));
+  return tried(r => norm(r.winery) === norm(w.winery) && norm(r.wine) === norm(w.wine)
+    && (!w.vintage || w.vintage === r.vintage));
 }
 
 const sortKey = (s) => norm(s).replace(/^(domaine|maison|chateau|r) /, '');
@@ -99,7 +100,7 @@ function li(name, sub, score, fromPablo) {
   return `<li class="${score ? 'tried' : ''}"><span class="nm">${score ? `<s>${label}</s>` : label}</span><span class="rt">${right}</span></li>`;
 }
 const own = [...wishlist].sort((a, b) => sortKey(a.winery).localeCompare(sortKey(b.winery)))
-  .map((w) => li(w.winery, w.wine, triedWine(w), false));
+  .map((w) => li(w.winery, [w.wine, w.vintage].filter(Boolean).join(' '), triedWine(w), false));
 const fromPablo = [...pablo.values()].sort((a, b) => sortKey(a).localeCompare(sortKey(b)))
   .map((p) => li(p, '', triedProducer(p), true));
 const tryHtml = `<ul class="try">${own.join('')}</ul>

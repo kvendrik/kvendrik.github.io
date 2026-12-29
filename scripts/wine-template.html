@@ -82,7 +82,7 @@ h2{font-size:clamp(40px,7vw,60px);margin:16px 0 24px}
 .fame li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:4px 16px;align-items:baseline;padding:18px 0;border-bottom:1px solid var(--rule);counter-increment:f}
 .fame li::before{content:counter(f);font:400 11px var(--f-mono);color:var(--muted)}
 .journal time{display:block;margin-bottom:8px;line-height:16px}
-.journal .nm,.fame li>span{overflow-wrap:anywhere;min-width:0}
+.fame li>span{overflow-wrap:anywhere;min-width:0}
 .journal .score{flex-shrink:0;align-self:flex-start;margin-top:24px}
 .journal p{margin:8px 0 0;font-size:16px;white-space:pre-line}
 .fame b{font-weight:500}
@@ -97,6 +97,7 @@ h2{font-size:clamp(40px,7vw,60px);margin:16px 0 24px}
 .try{list-style:none;padding:0;margin-top:40px;border-top:1px solid var(--ink)}
 details.all .try{margin-top:0;border-top:0}
 .try li{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--rule)}
+.try .nm{min-width:0;overflow-wrap:anywhere}
 .try .nm b{font-weight:500}
 .try .nm small{display:block;font-size:14px;color:var(--muted)}
 .try s{text-decoration-thickness:1px;color:var(--muted)}
@@ -171,7 +172,7 @@ footer a{color:inherit}
   <section aria-labelledby="h-try">
     <span class="mono">Wishlist</span>
     <h2 id="h-try">Wines I want to try.</h2>
-    <p class="lede">From my Vivino wishlist, plus the producers my friend Pablo recommends. I cross them off as I try them and add a score when I have one.</p>
+    <p class="lede">Bottles I’ve saved, plus the producers my friend Pablo recommends. I cross them off as I try them and add a score when I have one.</p>
     __TRY__
   </section>
 

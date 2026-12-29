@@ -34,8 +34,14 @@ test('render published tastings without modifying the original export', t => {
   assert.match(html, /Bright &amp; &lt;script&gt;/);
   assert.doesNotMatch(html, /<script>bad|<A>|NaN|undefined/);
   assert.match(html, /id="fame"><li><span><b>Hubert Lamy/);
-  assert.match(html, /<s><b>Gut Oggau<\/b><small>Theodora<\/small><\/s>.*?class="score">Tried/);
+  assert.match(html, /<s><b>Gut Oggau<\/b><small>Theodora 2021<\/small><\/s>.*?class="score">Tried/);
   assert.match(html, /<s><b>Hubert Lamy<\/b><\/s>.*?class="score">5\.0/);
+  for (const vintage of ['2022', 'NV', undefined]) {
+    const otherYear = render([{ ...bottle, vintage, rating: 4.7 }]);
+    assert.match(otherYear, /<li class=""><span class="nm"><b>Gut Oggau<\/b><small>Theodora 2021<\/small>/);
+  }
+  const anyYear = render([{ ...bottle, winery: 'Vie di Romans', wine: 'Chardonnay', rating: 4.1 }]);
+  assert.match(anyYear, /<s><b>Vie di Romans<\/b><small>Chardonnay<\/small><\/s><\/span><span class="rt"><span class="score">4\.1/);
   const repeat = render([ { ...bottle, rating: 5 }, { ...bottle, rating: 3, date: '2026-01-05' } ]);
   assert.doesNotMatch(repeat.match(/id="fame".*?<\/ol>/)[0], /Gut Oggau/);
   assert.equal(readFileSync(join(cwd, 'public/wine/ratings.csv'), 'utf8'), readFileSync('public/wine/ratings.csv', 'utf8'));

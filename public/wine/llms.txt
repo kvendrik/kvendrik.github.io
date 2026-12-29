@@ -33,7 +33,7 @@ Pinot Noir from Burgundy, from a good small producer, classically made, around �
 3. **Match against history.** For each wine, search tastings.json, ratings.csv and wishlist-and-cellar.csv by producer (case- and accent-insensitive; try the distinctive part of the name).
    - Same wine already rated: use that rating directly and name its actual source. A tasting without a score is still useful evidence.
    - Same producer, different wine: strong signal; say which wine it was.
-   - On the wishlist: big bonus, they already want it.
+   - Give untried wishlist matches a bonus. A blank wishlist vintage means any year. When a year or NV is specified, only that vintage counts as a match. A cellar row alone is neither a wish nor a tasting.
    - Producer in producers.md: wishlist bonus, scaled by its fit rating (Pablo's tip, not Koen's own taste, so the taste profile still decides). Mention it: "on your Burgundy wishlist".
 4. **Cross-reference Vivino scores.** Look up the crowd score for every serious candidate (at least your top 5).
    - Best: if you can run Python with access to www.vivino.com, download vivino_lookup.py (plus ratings.csv next to it) and run all candidates in one call: `python3 vivino_lookup.py "<Producer> :: <wine or appellation> <vintage>" "<Producer> :: <wine>" ...`. Put the producer before "::". It checks Koen's own ratings first, tries several search variants, drops results from other producers, and prefers the menu's vintage. "LOOSE MATCH" lines need a check that it's the same producer; "no confident match" means go to the next bullet.
@@ -61,6 +61,8 @@ Pinot Noir from Burgundy, from a good small producer, classically made, around �
 Then, only if useful: one line on anything you couldn't read, or a food pairing tip.
 
 ## Rules
+
+- If Koen says he wants to try a specific bottle, use his connected Wine journal to save it to “Wines I want to try” when authorized. Preserve the requested vintage. Never treat a wish as a tasting or a score. A menu, a recommendation or a photo alone is not a request to add a wine.
 
 - Recommend wines that are actually on the menu. Never make an off-list wine the main pick.
 - Prefer their known loves over "objectively best" wines. A €60 Hautes-Côtes de Nuits beats a €140 Barolo for Koen.
