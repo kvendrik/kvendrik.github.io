@@ -21,6 +21,8 @@
 
 [Last tried](https://kvendrik.com/wine/#h-last) shows the newest dated visit with an explicit personal score. If dates tie, the last matching entry in tastings.json wins. The journal selects the bottle automatically. When logging from a photo, match the flat front artwork and update bottles.json in the same task. Follow the journal guide and keep original photos private. Verify the featured wine, date, score and rendered artwork against the reference. Missing artwork shows “Front label pending”. Save the tasting and explicitly report any pending label.
 
+[My favourites](https://kvendrik.com/wine/#h-fame) shows personal favourites and the five highest rated wines with interactive bottles. Check the artwork of any new entry when a rating or favourite changes. Use the same exact bottle preset as Last tried. Tap a bottle to enlarge it, or select its name to open the journal.
+
 The tasting journal combines dated visits and Vivino ratings in one list. The public wishlist counts both untried bottles and untried producers. Omit matched wishes from the visible list even for unscored tastings. Preserve the source rows and any saved reasons.
 
 The header shows distinct wines tried, average score and wishes left. The rating plot counts only scored wines. Selecting a glass shows the count, share and average in place. The separate “View wines” link opens the journal by type. Country rows open the journal by country. Use ?rating=4.5 for a minimum or ?rating=4.0-4.4 for an inclusive range. Follow the generated chart links for styles, dated years and Vivino comparisons. Comparisons include only wines with both scores. Journal filters never change the statistics above them.

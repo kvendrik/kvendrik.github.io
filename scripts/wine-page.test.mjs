@@ -21,7 +21,7 @@ test('only allow journal fields, real dates and explicit star ratings', () => {
 test('Last tried follows the most recent scored visit, including follow-ups and same-day ties', () => {
   function feature(rows) {
     const visits = readTastings(JSON.stringify(rows));
-    return lastTried(visits, consolidate([], visits), [], 'test');
+    return lastTried(visits, consolidate([], visits), []);
   }
   const first = { ...bottle, rating:4.7, notes:'First visit' };
   const second = { ...bottle, wine:'Hill Red', rating:3.2, notes:'Next & <last>' };
@@ -77,7 +77,7 @@ test('Last tried uses the exact front on both renderers, including a repeat tast
   assert.equal(actual.front, 'labels/jaeger-defaix-rabource-2024.webp');
   const file = readFileSync('public/wine/'+actual.front);
   assert.equal(file.toString('ascii',8,12), 'WEBP');
-  const html = lastTried(rows,consolidate([],rows),presets,'1');
+  const html = lastTried(rows,consolidate([],rows),presets);
   assert.ok(html.includes('data-front="'+actual.front+'"'));
   assert.ok(html.includes('<image href="/wine/'+actual.front+'"'));
   assert.match(html,/data-front-width="65" data-front-height="59"/);
@@ -112,7 +112,10 @@ test('render published tastings without modifying the original export', t => {
     return readFileSync(join(cwd, 'public/wine/index.html'), 'utf8');
   }
   const empty = render([]);
-  assert.doesNotMatch(empty, /__FAME__|__JOURNAL__|__LAST__|id="h-last"|bottle\.js/);
+  assert.doesNotMatch(empty, /__[A-Z_]+__|id="h-last"/);
+  // The original Vivino ranking also gets viewers without a dated Last tried.
+  assert.match(empty, /src="\/wine\/bottle\.js\?v=[0-9a-f]{12}"/);
+  assert.equal(empty.match(/class="wine-model"/g).length,5);
   // The fixture omits artwork until it is copied in. A dangling preset must
   // still publish the tasting, never a made-up label or broken image.
   const rully = [{...bottle, winery:'Domaine Jaeger-Defaix', wine:'Rully Premier Cru Rabourcé', vintage:'2024', rating:4.3}];
@@ -126,6 +129,22 @@ test('render published tastings without modifying the original export', t => {
   assert.match(matched,/data-label="artwork"/);
   assert.match(matched,/data-front="labels\/jaeger-defaix-rabource-2024.webp\?v=[0-9a-f]{12}"/);
   assert.deepEqual(summary(pending),summary(matched));
+  const shelf = page => page.match(/<ol [^>]+id="fame">[\s\S]*?<\/ol>/)[0];
+  const cards = shelf(matched).match(/<li>[\s\S]*?<\/li>/g);
+  assert.equal(cards.length,5);
+  const labels = new Set();
+  for (const card of cards) {
+    assert.match(card,/data-label="artwork"/);
+    labels.add(card.match(/data-front="(labels\/[^"]+\.webp)\?v=[0-9a-f]{12}"/)[1]);
+    const target = card.match(/href="#(wine-[^"]+)"/)[1];
+    assert.ok(matched.includes('id="'+target+'"'));
+    assert.match(card,/aria-haspopup="dialog"/);
+    assert.match(card,/<dialog class="bottle-dialog"/);
+  }
+  assert.equal(labels.size,5);
+  assert.doesNotMatch(cards[3],/data-vintage=/);
+  assert.match(cards[3],/data-wine="Viña Gravonia"/);
+  assert.equal(matched.match(/src="\/wine\/bottle\.js/g).length,1);
   render([]);
   const journal = html => html.match(/<section class="journal"[\s\S]*?<\/section>/)[0];
   const wishSection = html => html.match(/<section aria-labelledby="h-try">[\s\S]*?<\/section>/)[0];
@@ -136,7 +155,7 @@ test('render published tastings without modifying the original export', t => {
   assert.deepEqual(archive(empty).length, 85);
   assert.ok(archive(empty).some(([t,n]) => t === 'Pierre Naigeon Bourgogne Hautes-Côtes de Nuits 2020' && n === '4.8'));
   assert.ok(archive(empty).some(([t,n]) => t === 'Lowel Pinot Noir' && n === '3.8'));
-  assert.match(empty, /id="fame"><li>.*?<b>Pierre Naigeon/);
+  assert.match(shelf(empty), /id="fame"><li>[\s\S]*?<b>Pierre Naigeon/);
   assert.match(empty, /href="\?country=Italy#h-journal"><span>Italy<\/span>\s*<svg[^>]*>.*?<\/svg><b>28<\/b>/);
   assert.doesNotMatch(empty, /<nav|Recently tried|>All wines|Already tried|id="tried"|Pablo’s producers/);
   assert.ok(empty.indexOf('id="h-stats"') < empty.indexOf('id="h-journal"'));
@@ -231,7 +250,8 @@ test('render published tastings without modifying the original export', t => {
   assert.ok(html.indexOf('2026-01-04') < html.indexOf('2026-01-03'));
   assert.match(html, /Bright &amp; &lt;script&gt;/);
   assert.doesNotMatch(html, /<script>bad|<A>|NaN|undefined/);
-  assert.match(html, /id="fame"><li>.*?<b>Hubert Lamy/);
+  assert.match(shelf(html), /id="fame"><li>[\s\S]*?<b>Hubert Lamy/);
+  assert.match(shelf(html),/data-winery="Hubert Lamy"[^>]+data-label="pending"/);
   assert.doesNotMatch(wishSection(html), /Gut Oggau|Hubert Lamy/);
   assert.match(journal(html), /id="wine-gutoggau-theodora-2021"/);
   assert.match(journal(html), /Hubert Lamy.*?class="score">5\.0/);
@@ -250,6 +270,9 @@ test('render published tastings without modifying the original export', t => {
     wishlistNotes:[{...identity, reason:'Try alongside the 2022'}] }));
   const curated = render([{...bottle,rating:3.1}, {...bottle,rating:3.9,date:'2025-01-03'}]);
   assert.match(curated, /Personal favourites[\s\S]*?Smoky &lt;oak&gt;/);
+  assert.match(curated,/Personal favourites[\s\S]*?data-wine="Theodora"[\s\S]*?id="pick-1-bottle-dialog"/);
+  const ids = [...curated.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);
+  assert.equal(new Set(ids).size,ids.length);
   assert.match(journal(curated), /Why I saved it.*?Try alongside the 2022/);
   assert.doesNotMatch(wishSection(curated), /Try alongside the 2022/);
   assert.match(profile(), /Smoky &lt;oak&gt;/);
@@ -261,7 +284,7 @@ test('render published tastings without modifying the original export', t => {
   assert.doesNotMatch(empty, /Personal favourites|My ratings over time/);
   writeFileSync(prefsPath, JSON.stringify(prefs));
   const repeat = render([ { ...bottle, rating: 5 }, { ...bottle, rating: 3, date: '2026-01-05' } ]);
-  assert.doesNotMatch(repeat.match(/id="fame".*?<\/ol>/)[0], /Gut Oggau/);
+  assert.doesNotMatch(shelf(repeat), /Gut Oggau/);
   assert.equal(readFileSync(join(cwd, 'public/wine/ratings.csv'), 'utf8'), readFileSync('public/wine/ratings.csv', 'utf8'));
 });
 

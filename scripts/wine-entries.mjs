@@ -27,7 +27,7 @@ export function bottleStyle(wine, presets, resolveAsset = path => path) {
     glass: /^red/i.test(type(wine)) ? 'forest' : 'olive',
     label: 'pending'
   };
-  const enums = { shape:['burgundy','bordeaux','flute'], glass:['olive','forest','amber','clear'] };
+  const enums = { shape:['burgundy','bordeaux','flute'], glass:['olive','forest','amber','clear'], neck:['shield','band','line','collar'] };
   for (const [k,values] of Object.entries(enums)) {
     if (values.includes(preset[k])) defaults[k] = preset[k];
   }
@@ -42,9 +42,14 @@ export function bottleStyle(wine, presets, resolveAsset = path => path) {
   }
   if (defaults.front) {
     defaults.label = 'artwork';
-    for (const [field,max] of [['frontWidth',128],['frontHeight',80]]) {
+    const maxTop = defaults.shape === 'bordeaux' ? 166 : 108;
+    for (const [field,max] of [['frontWidth',128],['frontHeight',defaults.shape === 'bordeaux' ? 125 : 80]]) {
       const value = exact[field];
       if (Number.isFinite(value) && value >= 20 && value <= max) defaults[field] = value;
+    }
+    const bottom = exact.frontBottom;
+    if (Number.isFinite(bottom) && bottom >= 12 && bottom+(defaults.frontHeight || 78) <= maxTop) {
+      defaults.frontBottom = bottom;
     }
   } else if (exact?.label === 'pearl' && identity === 'rosaliecurtin|daughterofpearl|2023') {
     defaults.label = 'pearl';
@@ -52,34 +57,39 @@ export function bottleStyle(wine, presets, resolveAsset = path => path) {
   return defaults;
 }
 
-// readTastings sorts by tasting date, and by file order for visits on the same day.
-// The featured score and note must belong to this particular visit.
-export function lastTried(tastings, wines, presets, version, resolveAsset) {
-  const visit = tastings.find(t => t.rating != null);
-  if (!visit) return '';
-  const w = wines.find(item => bottleId(item) === bottleId(visit));
+function bottleView(w, presets, resolveAsset, id) {
+  const featured = id === 'last';
+  const uid = value => featured ? value : id + '-' + value;
   const style = bottleStyle(w, presets, resolveAsset);
-  const width = Math.round(80 * Math.sin((style.frontWidth || 120) / 80));
+  const bordeaux = style.shape === 'bordeaux';
+  const diameter = bordeaux ? 76 : 80;
+  const width = Math.round(diameter * Math.sin(Math.min(Math.PI/2,(style.frontWidth || 120) / diameter)));
   const height = style.frontHeight || 78;
+  const colours = {
+    clear:['#997639','#fff3c9','#f7d67c','#ffe8a6','#a57b35','#ffe6ab'],
+    forest:['#101012','#3e3d40','#121213','#1d1b20','#0f0d0e','#303033'],
+    amber:['#3b1a09','#855223','#462309','#5c3216','#2d1408','#603619'],
+    olive:['#181812','#514b2a','#29260f','#373011','#121207','#393627']
+  };
+  const stops=colours[style.glass].map((c,i)=>`<stop offset="${[0,.14,.26,.72,.94,1][i]}" stop-color="${c}"/>`).join('');
   const attr = Object.entries({wine:w.wine, winery:w.winery, vintage:w.vintage, region:w.region,
     country:w.country, grapes:w.grapes, type:w.type && type(w), ...style})
     .filter(([,v]) => v).map(([field,v]) => `data-${field.replace(/[A-Z]/g, c => '-'+c.toLowerCase())}="${esc(v)}"`).join(' ');
-  const origin = [w.region,w.country].filter(Boolean).join(', ');
-  const facts = [grapes(w).join(', ') || (type(w) !== 'Unknown' && type(w)),origin].filter(Boolean);
-  return `<section class="latest" aria-labelledby="h-last">
-    <h2 id="h-last">Last tried.</h2>
-    <div class="latest-row">
-      <div class="bottle-slot">
+  return `<div class="bottle-slot">
         <div class="turntable" ${attr}>
           <div class="stage">
             <div class="ground"></div>
             <svg class="bottle-still" aria-hidden="true" viewBox="0 0 100 310">
-              <defs><linearGradient id="glass-shade"><stop stop-color="#181812"/><stop offset=".14" stop-color="#514b2a"/><stop offset=".26" stop-color="#29260f"/><stop offset=".72" stop-color="#373011"/><stop offset=".94" stop-color="#121207"/><stop offset="1" stop-color="#393627"/></linearGradient></defs>
-              <path fill="url(#glass-shade)" d="M37 9Q50 6 63 9V14H65V23H63C64 116 90 106 90 175V296Q90 306 78 306H22Q10 306 10 296V175C10 106 36 116 37 23H35V14H37Z"/>
+              <defs><linearGradient id="${uid('glass-shade')}">${stops}</linearGradient></defs>
+              <path fill="url(#${uid('glass-shade')})" d="M37 9Q50 6 63 9V14H65V23H63${bordeaux ? 'L64 88C64 113 88 102 88 148V296Q88 306 78 306H22Q12 306 12 296V148C12 102 36 113 36 88L37 23' : 'C64 116 90 106 90 175V296Q90 306 78 306H22Q10 306 10 296V175C10 106 36 116 37 23'}H35V14H37Z"/>
               ${style.foil ? `<path fill="${style.foil}" d="M37 9Q50 6 63 9V14H65V23H63L65 59H35L37 23H35V14H37Z"/>` : ''}
-              ${style.front ? `<image href="/wine/${esc(style.front)}" x="${50-width/2}" y="${279-height}" width="${width}" height="${height}" preserveAspectRatio="none"/>` : ''}
+              ${style.neck==='collar' ? '<path fill="#fffaf0" d="M36 59H64V85H36Z"/>' : ''}
+              ${style.neck==='band' ? '<path fill="#fffaf0" d="M35 48H65V55H35Z"/>' : ''}
+              ${style.neck==='line' ? '<path stroke="#354436" d="M35 54H65"/>' : ''}
+              ${style.neck==='shield' && w.vintage ? `<path fill="#faf2e5" d="M50 101L68 108Q66 125 50 135Q34 125 32 108Z"/><text x="50" y="120" text-anchor="middle" fill="#263e61" font-size="8">${esc(w.vintage)}</text>` : ''}
+              ${style.front ? `<image href="/wine/${esc(style.front)}" x="${50-width/2}" y="${306-(style.frontBottom || 27)-height}" width="${width}" height="${height}" preserveAspectRatio="none"/>` : ''}
             </svg>
-            <canvas hidden class="wine-model" role="slider" tabindex="0" aria-label="Rotate ${esc(title(w))}" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" aria-describedby="turn-hint"></canvas>
+            <canvas hidden class="wine-model" role="slider" tabindex="0" aria-label="Rotate ${esc(title(w))}" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" aria-describedby="${uid('turn-hint')}"></canvas>
           </div>
           <div class="turn-tools" role="group" aria-label="Bottle view" hidden>
             <button type="button" data-face="front" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 16 24"><path d="M11 5 4 12l7 7"/></svg><span>Front</span></button>
@@ -87,9 +97,29 @@ export function lastTried(tastings, wines, presets, version, resolveAsset) {
             <button type="button" data-face="back" aria-pressed="false"><span>Back</span><svg aria-hidden="true" viewBox="0 0 16 24"><path d="m5 5 7 7-7 7"/></svg></button>
           </div>
           <small class="label-status mono" role="status"${style.label === 'pending' ? '' : ' hidden'}>Front label pending</small>
-          <span id="turn-hint" hidden>Drag sideways to rotate. Left or Home shows the front. Right or End shows the back. Pinch, scroll or use plus and minus to zoom. Drag vertically to move up or down. Press Fit or 0 to reset zoom.</span>
+          <span id="${uid('turn-hint')}" hidden>Drag sideways to rotate. Tap to enlarge. Left or Home shows the front. Right or End shows the back. Pinch, scroll or use plus and minus to zoom. Drag vertically to move up or down. Press Fit or 0 to reset zoom.</span>
         </div>
-      </div>
+      <button type="button" class="enlarge" id="${uid('enlarge')}" aria-label="Enlarge ${esc(title(w))}" aria-haspopup="dialog" hidden>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg>
+      </button>
+    <dialog class="bottle-dialog" id="${uid('bottle-dialog')}" aria-label="${esc(title(w))}">
+      <button type="button" class="exit-bottle" id="${uid('exit-bottle')}" aria-label="Close bottle view" autofocus><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
+    </dialog>
+  </div>`;
+}
+
+// readTastings sorts by tasting date, and by file order for visits on the same day.
+// The featured score and note must belong to this particular visit.
+export function lastTried(tastings, wines, presets, resolveAsset) {
+  const visit = tastings.find(t => t.rating != null);
+  if (!visit) return '';
+  const w = wines.find(item => bottleId(item) === bottleId(visit));
+  const origin = [w.region,w.country].filter(Boolean).join(', ');
+  const facts = [grapes(w).join(', ') || (type(w) !== 'Unknown' && type(w)),origin].filter(Boolean);
+  return `<section class="latest" aria-labelledby="h-last">
+    <h2 id="h-last">Last tried.</h2>
+    <div class="latest-row">
+      ${bottleView(w,presets,resolveAsset,'last')}
       <div class="latest-text">
         ${date(visit.date)}
         <h3>${esc(w.wine)}</h3>
@@ -99,23 +129,19 @@ export function lastTried(tastings, wines, presets, version, resolveAsset) {
         ${visit.notes ? `<p class="remark">${esc(visit.notes)}</p>` : ''}
         <a href="#${anchor(w)}">View tasting <span aria-hidden="true">↓</span></a>
       </div>
-      <button type="button" id="enlarge" aria-label="Enlarge bottle" aria-haspopup="dialog" hidden>
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg>
-      </button>
     </div>
-    <dialog id="bottle-dialog" aria-label="${esc(title(w))}">
-      <button type="button" id="exit-bottle" aria-label="Close bottle view" autofocus><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
-    </dialog>
-    <script type="module" src="/wine/bottle.js?v=${version}"></script>
   </section>`;
 }
 
-export function highlights(top, favourites) {
-  function row(w) {
-    return `<li><a href="#${anchor(w)}"><div>${name(w)}${note(w.reason)}</div>${score(w.score)}</a></li>`;
+export function highlights(top, favourites, presets, resolveAsset) {
+  function row(w, i, group) {
+    const id = (group === top ? 'rank-' : 'pick-') + (i+1);
+    return `<li>${bottleView(w,presets,resolveAsset,id)}
+      <a href="#${anchor(w)}">${score(w.score)}${name(w)}${note(w.reason)}</a>
+    </li>`;
   }
   return {
-    PERSONAL: favourites.length ? `<h3>Personal favourites</h3><ul class="rows">${favourites.map(row).join('')}</ul>` : '',
+    PERSONAL: favourites.length ? `<h3>Personal favourites</h3><ul class="shelf">${favourites.map(row).join('')}</ul>` : '',
     FAME: top.map(row).join('')
   };
 }

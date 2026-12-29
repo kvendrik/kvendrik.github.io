@@ -183,17 +183,21 @@ const presets = JSON.parse(fs.readFileSync(DIR + '/bottles.json', 'utf8'));
 const labelAsset = path => fs.existsSync(DIR + '/' + path) && fs.statSync(DIR + '/' + path).size > 0
   ? mediaFile(path) : undefined;
 const sections = {
-  LAST: lastTried(tastings, wines, presets, assetVersion('bottle.js'), labelAsset),
+  LAST: lastTried(tastings, wines, presets, labelAsset),
+  BOTTLEVERSION: assetVersion('bottle.js'),
   PREVIEW: mediaBase + mediaFile('og.jpg'), VIDEO: mediaBase + videoFile, VIDEOFILE: videoFile,
   ALT: esc(previewAlt), DESCRIPTION: esc(previewDescription), SUMMARY: summary, INTRO: chartIntro, CHART: chartRows, NOTE: chartNote,
   LEDE: esc(prefs.intro), LIKES: esc(prefs.likes), LESS: esc(prefs.less), CURIOUS: esc(prefs.curious),
-  ...highlights(top, favourites),
+  ...highlights(top, favourites, presets, labelAsset),
   ...plots, GROUPS: groups.menu(), LO: lo.toFixed(1), HI: hi.toFixed(1),
   RATED: ranked.length, IMPORTED: history.length,
   JOURNAL: collection(wines, favourites, savedReasons, groups),
   TRY: wishlistView(todo, producers),
   VERSION: assetVersion('journal.js')
 };
+if ([sections.FAME, sections.PERSONAL].some(html => html.includes('data-label="pending"'))) {
+  console.warn('::warning file=public/wine/bottles.json::A favourite needs front artwork. Check the producer, wine and vintage in My favourites.');
+}
 if (sections.LAST.includes('data-label="pending"')) {
   const latest = tastings.find(t => t.rating != null);
   console.warn('::warning file=public/wine/bottles.json::Front label pending for ' + title(latest) + '. Check the reference photo and exact vintage.');

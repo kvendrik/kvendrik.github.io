@@ -34,7 +34,7 @@ function bodyRings(points) {
   return rings.concat([points.at(-1)],finishes);
 }
 
-function geometry({shape, label, frontWidth, frontHeight}) {
+function geometry({shape, label, frontWidth, frontHeight, frontBottom, neck}) {
   const vertices = [], indices = [];
   function revolve(rings, material, center=0, angle=tau) {
     const offset = vertices.length/8;
@@ -46,7 +46,7 @@ function geometry({shape, label, frontWidth, frontHeight}) {
       for (let i=0; i<=n; ++i) {
         const u = i/n, theta = center+(u-.5)*angle;
         const radius = r + (material === 0 ? .032*Math.sin(5*theta+.04*y) : 0);
-        const v = material === 1 || material === 2 ? (rings.at(-1)[0]-y)/(rings.at(-1)[0]-rings[0][0]) : y/300;
+        const v = [1,2,4].includes(material) ? (rings.at(-1)[0]-y)/(rings.at(-1)[0]-rings[0][0]) : y/300;
         vertices.push(radius*Math.sin(theta),y,radius*Math.cos(theta),theta,tilt,u,v,material);
         if (!i || !j) continue;
         const k = offset+j*(n+1)+i;
@@ -55,15 +55,24 @@ function geometry({shape, label, frontWidth, frontHeight}) {
     }
   }
   const lines = profiles[shape], radius = lines.find(([y]) => y>=40)[1];
-  revolve(bodyRings(lines),0);
+  const body = bodyRings(lines);
+  revolve(body,0);
   revolve([[296,9.2],[296,.001]],3); // recessed cork
   revolve([[0,.001],[0,31]],0);
   // Real curved paper surfaces sit a fraction of a millimetre proud of the glass.
   if (label !== 'pending') {
     const arc = frontWidth ? frontWidth/radius : 3.02;
-    revolve([[27,radius+.18],[27+Number(frontHeight || 78),radius+.18]],1,0,arc);
+    const bottom = Number(frontBottom || 27);
+    revolve([[bottom,radius+.18],[bottom+Number(frontHeight || 78),radius+.18]],1,0,arc);
   }
   revolve([[31,radius+.18],[96,radius+.18]],2,Math.PI,1.92);
+  if (neck) {
+    // Follow the sloping shoulder even under the die-cut vintage shield.
+    const [low,high,arc] = {shield:[169,206,1.42],band:[250,258,tau],
+      collar:[221,248,tau],line:[250,254,tau]}[neck];
+    const stock = body.filter(([y])=>y>=low && y<=high).map(([y,r])=>[y,r+.2]);
+    revolve(stock,4,0,arc);
+  }
   return {vertices:new Float32Array(vertices),indices:new Uint16Array(indices)};
 }
 
@@ -98,6 +107,7 @@ in vec2 uv;
 flat in int material;
 uniform sampler2D labelFront;
 uniform sampler2D labelBack;
+uniform sampler2D neckPrint;
 uniform sampler2D grain;
 uniform vec3 tint;
 uniform vec3 foil;
@@ -115,8 +125,11 @@ void main(){
   vec3 view=normalize(vec3(0.,-2.,1120.)-position);
   vec2 local=vec2(uv.x,y/300.);
   float fleck=noise(uv*vec2(3.0,5.));
-  if(material==1 || material==2){
-    vec3 stock=material==1 ? texture(labelFront,uv).rgb : texture(labelBack,uv).rgb;
+  if(material==1 || material==2 || material==4){
+    vec4 print=material==4 ? texture(neckPrint,uv) :
+      (material==1 ? texture(labelFront,uv) : texture(labelBack,uv));
+    if(print.a<.5) discard;
+    vec3 stock=print.rgb;
     float edge=min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y));
     // Horizontal fibres wander through the pressed paper.
     vec2 fiber=uv*vec2(.51,1.35);
@@ -172,6 +185,15 @@ void main(){
   trans+=.25*band(y,2.4,.6,.35);
   trans+=.18*band(y,297.,1.9,.45);
   vec3 base=vec3(.032,.030,.021)+tint*trans;
+  if(tint.r>.75){
+    // Clear glass, pale gold wine and a raised punt, visible below the label.
+    float rim=pow(1.-face,1.8);
+    float inset=band(y,8.+18.*face*face,1.45,1.3);
+    base=mix(vec3(.99,.835,.38),vec3(1.,.945,.755),.7*shoulder+.18*face+.22*meniscus);
+    base+=.045*sin(phi*6.2)+.052*waves.x;
+    base*=1.-.40*rim-.24*inset-.27*band(y,4.,1.45,1.4);
+    base+=.19*band(y,14.+18.*face*face,3.,2.);
+  }
   base+=vec3(.034,.026,.008)*smoothstep(.35,.91,abs(sin(phi)))*shoulder;
   base*=1.-.46*band(sin(phi),.91,.042,.054);
   base*=1.-.38*band(sin(phi),-.89,.018,.04);
@@ -192,10 +214,10 @@ void main(){
   window*=.92*band(y,287.,7.3,1.6)+.76*band(y,296.,2.,.65);
   window+=.77*band(a,.58,.104,.04)*band(y,251.,30.,18.);
   window+=.34*band(a,.94,.03,.01)*neck;
-  float skylight=band(h,.93,.055,.035);
+  float skylight=band(h,.78,.145,.05)*band(a,-.88,.46,.12);
   float softness=band(a,-1.4,.54,.3)*.22+band(a,1.64,.52,.33)*.15;
   float light=key*(.34+1.24*band(h,.22,.21,.16))+.72*broad+strip*1.92+glint+left*.52+right*.24+softness;
-  light+=window*2.15+skylight*1.9+neck*.48*band(a,-.66,.08,.04);
+  light+=window*2.15+skylight*.84+neck*.48*band(a,-.66,.08,.04);
   light+=band(a,-1.32,.085,.016)*band(h,.59,.31,.23)*.45;
   light+=.28*band(a,1.76,.045,.04)+.24*band(a,2.52,.11,.03);
   light+=band(a,.26,.18,.27)*bottom*.29;
@@ -211,6 +233,7 @@ void main(){
     float roll=band(y,249.,.5,.4)+band(y,280.,1.,.7)+band(y,291.5,.7,.5);
     float sheen=band(a,-1.,.38,.25)+.6*band(a,.38,.26,.23);
     vec3 cap=foil*(.46+.47*face+.1*fleck+.13*waves.x)+.16*sheen+.28*reflected;
+    if (foil.r-foil.b>.48) cap+=vec3(.44,.27,.11)*(sheen+.26*fleck+.22*pits.x);
     glass=cap*(1.-.52*roll);
   }
   glass*=1.-.84*band(y,0.,.9,.45);
@@ -281,7 +304,45 @@ function labelTexture(data, front) {
   return page;
 }
 
-function renderer(gl,data,frontArt,backArt) {
+function neckTexture(data) {
+  if (!data.neck) return new ImageData(1,1);
+  const c=document.createElement('canvas');
+  c.width=512;
+  c.height=data.neck==='shield' ? 512 : 56;
+  const g=c.getContext('2d');
+  g.textAlign='center';
+  if (data.neck==='shield') {
+    const shield=new Path2D('M256 12 L493 103 Q486 341 256 499 Q26 341 19 103 Z');
+    g.fillStyle=data.paper;
+    g.fill(shield);
+    g.translate(256,256);
+    g.scale(.9,.9);
+    g.translate(-256,-256);
+    g.strokeStyle=g.fillStyle=data.ink;
+    g.lineWidth=4;
+    g.stroke(shield);
+    g.font='110px Georgia, serif';
+    g.fillText(data.vintage,256,292);
+  } else {
+    g.fillStyle=data.neck==='line' ? '#354436' : '#fffaf0';
+    g.fillRect(0,0,512,56);
+    if (data.neck==='band') {
+      g.fillStyle='#242123';
+      g.font='small-caps 28px Georgia, serif';
+      g.fillText(data.winery,256,37,206);
+    }
+  }
+  return c;
+}
+
+// One WebGL surface and shader program for the whole page. Each visible
+// bottle keeps its last frame, so idle bottles need no animation loop.
+const surface = document.createElement('canvas');
+const gl = surface.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'});
+let shared;
+surface.addEventListener('webglcontextlost',event=>{ event.preventDefault(); shared=null; });
+
+function studio() {
   const program = gl.createProgram();
   for (const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]) {
     const shader = gl.createShader(type);
@@ -293,6 +354,36 @@ function renderer(gl,data,frontArt,backArt) {
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
+  gl.enable(gl.DEPTH_TEST);
+  gl.clearColor(0,0,0,0);
+  const uni = name => gl.getUniformLocation(program,name);
+  ['labelFront','labelBack','grain','neckPrint'].forEach((name,i)=>gl.uniform1i(uni(name),i));
+  const noise = new ImageData(256,256);
+  let seed = 937;
+  for (let i=0; i<noise.data.length; ++i) {
+    seed = (Math.imul(seed,1664525)+1013904223) >>> 0;
+    noise.data[i] = i%4===3 ? 255 : seed>>>24;
+  }
+  return {uni,grain:texture(noise,true)};
+}
+
+function texture(source,repeat=false) {
+  const tex=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
+  if (!repeat) for (const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) {
+    gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE);
+  }
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  return tex;
+}
+
+function renderer(canvas,data,frontArt,backArt) {
+  const {uni,grain}=shared ||= studio();
+  const output=canvas.getContext('2d');
+  const vao=gl.createVertexArray();
+  gl.bindVertexArray(vao);
   const model = geometry(data);
   function buffer(target,array) {
     gl.bindBuffer(target,gl.createBuffer());
@@ -304,60 +395,42 @@ function renderer(gl,data,frontArt,backArt) {
     gl.enableVertexAttribArray(i);
     gl.vertexAttribPointer(i,n,gl.FLOAT,false,32,start*4);
   }
-  const uni = name => gl.getUniformLocation(program,name);
   const size = uni('size'), angle = uni('angle'), camera = uni('camera');
-  const colors = { olive:[.266,.215,.014], forest:[.042,.105,.038], amber:[.41,.19,.022], clear:[.81,.72,.46] };
-  gl.uniform3fv(uni('tint'), colors[data.glass]);
+  const tint = uni('tint'), cap = uni('foil');
+  const colors = { olive:[.266,.215,.014], forest:[.032,.043,.039], amber:[.41,.19,.022], clear:[.81,.72,.46] };
   const foil = data.foil ? data.foil.slice(1).match(/../g).map(pair=>parseInt(pair,16)/255) : [-1,0,0];
-  gl.uniform3fv(uni('foil'), foil);
-  gl.enable(gl.DEPTH_TEST);
-  gl.clearColor(0,0,0,0);
-
-  const textures = ['labelFront','labelBack','grain'].map((name,i) => {
-    gl.uniform1i(uni(name),i);
-    return gl.createTexture();
-  });
-  function upload(i,source) {
-    gl.activeTexture(gl.TEXTURE0+i);
-    gl.bindTexture(gl.TEXTURE_2D,textures[i]);
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
-    if (i<2) for (const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) {
-      gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE);
-    }
-    gl.generateMipmap(gl.TEXTURE_2D);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-  }
-  const noise = new ImageData(256,256);
-  let seed = 937;
-  for (let i=0; i<noise.data.length; ++i) {
-    seed = (Math.imul(seed,1664525)+1013904223) >>> 0;
-    noise.data[i] = i%4===3 ? 255 : seed>>>24;
-  }
-  upload(2,noise);
-  upload(0,frontArt || new ImageData(1,1));
-  upload(1,backArt || labelTexture(data,false));
+  const textures = [texture(frontArt || new ImageData(1,1)),texture(backArt || labelTexture(data,false)),grain,texture(neckTexture(data))];
   return {
     render(turn,zoom,x,y) {
-      gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);
+      const {width:w,height:h}=canvas;
+      if (surface.width<w) surface.width=w;
+      if (surface.height<h) surface.height=h;
+      gl.bindVertexArray(vao);
+      textures.forEach((tex,i)=>{
+        gl.activeTexture(gl.TEXTURE0+i);
+        gl.bindTexture(gl.TEXTURE_2D,tex);
+      });
+      gl.uniform3fv(tint,colors[data.glass]);
+      gl.uniform3fv(cap,foil);
+      gl.viewport(0,0,w,h);
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-      gl.uniform2f(size,gl.drawingBufferWidth,gl.drawingBufferHeight);
+      gl.uniform2f(size,w,h);
       gl.uniform1f(angle,turn%tau);
       gl.uniform3f(camera,zoom,x,y);
       gl.drawElements(gl.TRIANGLES,model.indices.length,gl.UNSIGNED_SHORT,0);
+      output.globalCompositeOperation='copy';
+      output.drawImage(surface,0,surface.height-h,w,h,0,0,w,h);
     }
   };
 }
 
-async function mount() {
-  const table = document.querySelector('.turntable');
-  if (!table) return;
+async function mount(table) {
   const canvas = table.querySelector('canvas'), slot = table.parentNode;
   const tools = table.querySelector('.turn-tools'), still = table.querySelector('.bottle-still');
-  const dialog = document.getElementById('bottle-dialog'), expand = document.getElementById('enlarge');
+  const dialog = slot.querySelector('.bottle-dialog'), expand = slot.querySelector('.enlarge');
   const data = table.dataset;
   const center = tools.querySelector('.spin-action');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  const gl = canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'});
   // Decode before showing the bottle so a slow or broken texture can never
   // briefly show another label. Keep the same sources for WebGL restoration.
   async function artwork(path) {
@@ -452,7 +525,7 @@ async function mount() {
     setView(zoom,panX*change,panY*change);
   }
   function ready() {
-    model = renderer(gl,data,frontArt,backArt);
+    model = renderer(canvas,data,frontArt,backArt);
     canvas.hidden=tools.hidden=expand.hidden=false;
     still.setAttribute('hidden','');
     resize();
@@ -493,13 +566,16 @@ async function mount() {
   canvas.addEventListener('keydown',e=>{
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     switch(e.key) {
+      case 'Enter': case ' ': if (!dialog.open) expand.click(); break;
       case 'Home': case 'ArrowLeft': case 'ArrowDown': showFace('front'); break;
       case 'End': case 'ArrowRight': case 'ArrowUp': showFace('back'); break;
-      case '+': case '=': case '-':
+      case '+': case '=': case '-': {
         stopWheel();
-        // With no pointer to aim at, bring the lower paper label into view.
-        zoomAt(zoom*(e.key==='-' ? .8 : 1.25),0,height*.43);
+        // Aim keyboard zoom at the centre of the actual label.
+        const mid=Math.cos(turn)<0 ? 63.5 : Number(data.frontBottom || 27)+Number(data.frontHeight || 78)/2;
+        zoomAt(zoom*(e.key==='-' ? .8 : 1.25),0,height*(148-mid)*1.5/span);
         break;
+      }
       case '0': fit(); break;
       default: return;
     }
@@ -563,12 +639,13 @@ async function mount() {
     if (!e.isPrimary || e.button!==0 || pinch) return;
     stop();
     stopWheel();
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,speed:0};
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,speed:0,distance:0};
     canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener('pointermove', e=>{
     if (e.pointerId!==drag?.id || pinch) return;
     const dx=e.clientX-drag.x, dy=e.clientY-drag.y, dt=Math.max(1,e.timeStamp-drag.time);
+    drag.distance+=Math.hypot(dx,dy);
     const delta=dx*Math.PI/Math.max(102,height*.31*zoom);
     turn+=delta;
     if (zoom>1) setView(zoom,panX,panY+dy);
@@ -580,29 +657,35 @@ async function mount() {
   });
   function release(e) {
     if (e.pointerId!==drag?.id) return;
+    const tap=e.type==='pointerup' && drag.distance<6 && !dialog.open && zoom===1;
     const speed = e.type==='pointerup' && e.timeStamp-drag.time<75 ? drag.speed : 0;
     drag=null;
+    if (tap) { expand.click(); return; }
     if (!motion.matches && Math.abs(speed)>.001) rotate(Math.max(-1.3,Math.min(1.3,speed*85)),255,true);
   }
   for (const event of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(event,release);
   expand.onclick=()=>{
+    if (dialog.open) return;
+    stop();
+    drag=pinch=null;
     slot.style.minHeight=slot.offsetHeight+'px';
     dialog.append(table);
     dialog.showModal();
     fit();
     resize();
   };
-  document.getElementById('exit-bottle').onclick=()=>dialog.close();
+  dialog.querySelector('.exit-bottle').onclick=()=>dialog.close();
   dialog.addEventListener('close',()=>{
-    slot.append(table);
+    stop();
+    surface.width=surface.height=1;
+    slot.prepend(table);
     slot.style.minHeight='';
     drag=pinch=null;
     fit();
     resize();
-    expand.focus({preventScroll:true});
+    if (!expand.hidden) expand.focus({preventScroll:true});
   });
-  canvas.addEventListener('webglcontextlost',e=>{
-    e.preventDefault();
+  surface.addEventListener('webglcontextlost',()=>{
     stop();
     stopWheel();
     drag=pinch=null;
@@ -611,9 +694,19 @@ async function mount() {
     canvas.hidden=tools.hidden=expand.hidden=true;
     still.removeAttribute("hidden");
   });
-  canvas.addEventListener('webglcontextrestored',ready);
-  ready();
+  surface.addEventListener('webglcontextrestored',ready);
+  if (!gl.isContextLost()) ready();
   new ResizeObserver(resize).observe(table.querySelector('.stage'));
 }
 
-mount().catch(error=>console.warn('Bottle preview unavailable',error));
+const start = table => mount(table).catch(error=>console.warn('Bottle preview unavailable',error));
+const observer = 'IntersectionObserver' in window && new IntersectionObserver(entries=>{
+  for (const {target,isIntersecting} of entries) if (isIntersecting) {
+    observer.unobserve(target);
+    start(target);
+  }
+},{rootMargin:'320px'});
+for (const table of document.querySelectorAll('.turntable')) {
+  if (observer && table.closest('.shelf')) observer.observe(table);
+  else start(table);
+}

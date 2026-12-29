@@ -123,10 +123,35 @@ header{padding-top:64px}
 .nm b{font-weight:520}
 .nm small{display:block;color:var(--muted);font-size:15px;margin-top:4px}
 .score{flex-shrink:0;font:400 30px/1 var(--f-display);font-variant-numeric:tabular-nums}
+.shelf{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:20px 12px;border-block:1px solid var(--rule);border-top-color:var(--ink);padding-block:20px 24px}
+.shelf li{display:flex;flex-direction:column;position:relative;text-align:center;overflow-wrap:anywhere}
+.shelf .bottle-slot{position:relative}
+.shelf .bottle-slot>.turntable .stage{height:clamp(230px,36vw,284px)}
+.shelf .bottle-slot>.turntable .turn-tools{display:none}
+.shelf .enlarge{position:absolute;right:-4px;top:-8px}
+.shelf a{display:flex;flex-direction:column;align-items:center;text-decoration:none;padding-top:12px;line-height:1.35;gap:8px;flex:1}
+.shelf .score{font-size:38px}
+.shelf .nm{font-size:15px;text-wrap:balance}
+.shelf .nm small,.shelf .remark{font-size:14px}
+.shelf .label-status{font-size:10px;letter-spacing:.04em}
 .fame{counter-reset:rank}
 .fame li{counter-increment:rank}
-.fame a:before{content:counter(rank, decimal-leading-zero);font:11px var(--f-mono);color:var(--muted);margin-right:8px}
-.fame .score{font-size:clamp(30px,4.6vw,42px)}
+.fame .bottle-slot::before{content:counter(rank, decimal-leading-zero);font:11px var(--f-mono);color:var(--muted);position:absolute;top:8px;left:8px}
+@media(hover:hover) and (pointer:fine){
+  .shelf a:hover .nm b{text-decoration:underline 1px var(--down);text-underline-offset:4px}
+}
+@media(max-width:700px){
+  .shelf{display:block;padding-block:0}
+  .shelf li{flex-direction:row;align-items:center;gap:clamp(16px,5vw,36px);padding:16px 0;text-align:left}
+  .shelf li+li{border-top:1px solid var(--rule)}
+  .shelf .bottle-slot{width:clamp(100px,32vw,164px);text-align:center}
+  .shelf .bottle-slot>.turntable .stage{height:clamp(172px,48vw,216px)}
+  .shelf a{align-items:flex-start;padding:8px 0;gap:10px}
+  .shelf .nm{font-size:17px}
+  .shelf .nm small{font-size:15px}
+  .fame .bottle-slot::before{left:0}
+  .shelf .enlarge{right:-10px}
+}
 .stamp{display:block;margin-bottom:8px;font-size:13px;color:var(--muted)}
 .entry-text .remark{display:block}
 .prior{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
@@ -332,8 +357,8 @@ footer{padding:64px 0 48px;color:var(--muted)}
 .ground{position:absolute;height:6%;width:100%;max-width:var(--bottle-shadow,240px);left:50%;bottom:calc(var(--floor,2.5%) - 3%);transform:translateX(-50%);background:radial-gradient(ellipse at 50% 50%,rgba(44,31,9,.36) 0%,rgba(56,44,18,.15) 31%,transparent 69%)}
 .ground:after{content:"";position:absolute;inset:29% 14% 33%;background:radial-gradient(ellipse at center,rgba(30,18,2,.82) 17%,transparent 73%)}
 .turn-tools{display:grid;width:clamp(140px,100%,212px);grid-template-columns:1fr 44px 1fr;align-items:center}
-.latest button{display:inline-grid;place-items:center;min-height:44px;min-width:44px;color:#706a60;font:12px var(--f-body);transition:color .16s var(--ease),transform .16s var(--ease),opacity .16s var(--ease)}
-.latest button svg{height:17px;width:17px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.bottle-slot button{display:inline-grid;place-items:center;min-height:44px;min-width:44px;color:#706a60;font:12px var(--f-body);transition:color .16s var(--ease),transform .16s var(--ease),opacity .16s var(--ease)}
+.bottle-slot button svg{height:17px;width:17px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .turn-tools [data-face]{display:flex;align-items:center;justify-content:center;gap:3px}
 .turn-tools [data-face] svg{width:10px;height:15px;flex:none;opacity:.8}
 .turn-tools [data-face] span{position:relative}
@@ -341,20 +366,20 @@ footer{padding:64px 0 48px;color:var(--muted)}
 .turn-tools [aria-pressed=true]{color:#524d46}
 .turn-tools [aria-pressed=true] span::after{opacity:.7}
 .turn-tools .spin-action:disabled{cursor:default;pointer-events:none}
-.latest button:active{opacity:.6}
+.bottle-slot button:active{opacity:.6}
 #enlarge{position:absolute;right:0;top:-76px}
-#bottle-dialog{margin:0;border:none;padding:0;width:100%;height:100%;max-width:none;max-height:none;background:var(--paper);color:var(--ink);overscroll-behavior:contain}
-#bottle-dialog::backdrop{background:var(--paper)}
-html:has(#bottle-dialog[open]){overflow:hidden}
-#bottle-dialog .turntable{height:100%;padding:env(safe-area-inset-top) 0 max(16px,env(safe-area-inset-bottom))}
-#bottle-dialog .stage{flex:1;min-height:0;width:min(100%,130dvh)}
-#bottle-dialog canvas{touch-action:none}
-#exit-bottle{position:absolute;z-index:1;top:max(8px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));border-radius:50%}
-#exit-bottle svg{width:32px;height:32px;padding:7px;border-radius:50%;background:var(--paper)}
-@media(hover:hover) and (pointer:fine){.latest button:hover{color:var(--ink)}}
-.latest button:focus-visible{color:var(--ink)}
-@media(prefers-contrast:more){.latest button{color:var(--ink)}}
-@media(prefers-reduced-motion:no-preference){.latest button:active{transform:scale(.97)}}
+.bottle-dialog{margin:0;border:none;padding:0;width:100%;height:100%;max-width:none;max-height:none;background:var(--paper);color:var(--ink);overscroll-behavior:contain}
+.bottle-dialog::backdrop{background:var(--paper)}
+html:has(.bottle-dialog[open]){overflow:hidden}
+.bottle-dialog .turntable{height:100%;padding:env(safe-area-inset-top) 0 max(16px,env(safe-area-inset-bottom))}
+.bottle-dialog .stage{flex:1;min-height:0;width:min(100%,130dvh)}
+.bottle-dialog canvas{touch-action:none}
+.exit-bottle{position:absolute;z-index:1;top:max(8px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));border-radius:50%}
+.exit-bottle svg{width:32px;height:32px;padding:7px;border-radius:50%;background:var(--paper)}
+@media(hover:hover) and (pointer:fine){.bottle-slot button:hover{color:var(--ink)}}
+.bottle-slot button:focus-visible{color:var(--ink)}
+@media(prefers-contrast:more){.bottle-slot button{color:var(--ink)}}
+@media(prefers-reduced-motion:no-preference){.bottle-slot button:active{transform:scale(.97)}}
 @media(max-width:560px){
   .latest-row{gap:16px;padding:24px 0 12px}
   .stage{height:clamp(284px,86vw,396px)}
@@ -364,6 +389,7 @@ html:has(#bottle-dialog[open]){overflow:hidden}
 }
 </style>
 <script defer src="/wine/journal.js?v=__VERSION__"></script>
+<script type="module" src="/wine/bottle.js?v=__BOTTLEVERSION__"></script>
 </head>
 <body>
 <main class="wrap" id="top">
@@ -402,7 +428,7 @@ html:has(#bottle-dialog[open]){overflow:hidden}
     <h2 id="h-fame">My favourites.</h2>
     __PERSONAL__
     <h3>Highest rated</h3>
-    <ol class="rows fame" id="fame">__FAME__</ol>
+    <ol class="shelf fame" id="fame">__FAME__</ol>
   </section>
 
   <section aria-labelledby="h-stats" id="stats">
