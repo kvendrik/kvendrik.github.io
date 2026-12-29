@@ -28,8 +28,8 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="stylesheet" href="studio.css?v=6" />
     <link rel="stylesheet" href="review.css?v=1" />
-    <link rel="stylesheet" href="mobile.css?v=1" />
-    <script type="module" src="studio.js?v=7"></script>
+    <link rel="stylesheet" href="mobile.css?v=2" />
+    <script type="module" src="studio.js?v=8"></script>
   </head>
   <body>
     <header>
@@ -52,6 +52,7 @@
       <a id="game" target="_blank" rel="noopener" hidden>Open game</a>
       <button id="edits" hidden></button>
       <button id="review" aria-haspopup="dialog" disabled>Review</button>
+      <button id="send" aria-label="Share asset" hidden></button>
       <button id="share" aria-label="Copy link" title="Copy link"></button>
     </header>
     <div id="shell">
@@ -75,6 +76,7 @@
             autocomplete="off"
           /><kbd>/</kbd></label
         >
+        <button id="endSearch">Done</button>
         <div id="list"></div>
         <footer>
           <span id="count"></span
@@ -94,7 +96,10 @@
         </div>
         <section id="transport" aria-label="Playback" hidden>
           <select id="track" aria-label="Animation"></select>
+          <button id="backward" aria-label="Back 250 milliseconds"></button>
           <button id="play" aria-label="Play"></button>
+          <button id="forward" aria-label="Forward 250 milliseconds"></button>
+          <span id="scrubTime" aria-hidden="true"></span>
           <span id="elapsed"></span>
           <input id="seek" type="range" min="0" max="1" step="any" value="0" aria-label="Seek" />
           <span id="duration"></span>
@@ -136,7 +141,8 @@
     </dialog>
     <dialog id="sheet" aria-labelledby="reviewTitle">
       <div class="sheet-head">
-        <div><small id="reviewContext"></small><h2 id="reviewTitle"></h2></div>
+        <div><small id="reviewContext" role="status"></small><h2 id="reviewTitle"></h2></div>
+        <button id="growSheet" aria-label="Expand review" aria-expanded="false"></button>
         <button id="closeReview" aria-label="Close review">×</button>
       </div>
       <div id="reviewTabs" role="group" aria-label="Review tools"></div>

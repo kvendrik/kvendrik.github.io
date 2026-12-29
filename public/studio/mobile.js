@@ -9,7 +9,8 @@ export function mountControls({ icon, drawer, step }) {
   // Keyboard shortcuts open instantly, even on a phone with an attached keyboard.
   document.addEventListener('keydown', () => document.body.classList.add('keys'), true);
   document.addEventListener('pointerdown', () => document.body.classList.remove('keys'), true);
-  $('closeLibrary').innerHTML = icon('close');
+  $('closeLibrary').innerHTML = $('closeReview').innerHTML = icon('close');
+  $('growSheet').innerHTML = icon('up');
 
   for (const [id, delta] of [
     ['previous', -1],
@@ -61,6 +62,31 @@ function trackSheet(panel, handle, closeButton, dismiss, scrim) {
     if (scrim) scrim.style.opacity = value;
     else panel.style.setProperty('--shade', value);
   }
+  const grow = scrim ? null : $('growSheet');
+  function size(large) {
+    panel.classList.toggle('large', large);
+    grow.setAttribute('aria-expanded', String(large));
+    grow.setAttribute('aria-label', large ? 'Collapse review' : 'Expand review');
+  }
+  // Measure only at the two resting heights. While dragging or settling,
+  // change the transform alone so the preview never reflows on a touchmove.
+  function snap(large) {
+    const top = panel.getBoundingClientRect().top;
+    panel.style.transition = 'none';
+    size(large);
+    panel.dispatchEvent(new Event('snap'));
+    panel.style.transform = 'translateY(' + (top - panel.offsetTop) + 'px)';
+    panel.getBoundingClientRect();
+    reset();
+  }
+  if (grow) {
+    grow.onclick = () => snap(!panel.classList.contains('large'));
+    panel.addEventListener('close', () => size(false));
+    bottomBar.addEventListener('change', () => {
+      size(false);
+      if (panel.open) panel.dispatchEvent(new Event('snap'));
+    });
+  }
   panel.addEventListener(scrim ? 'dismiss' : 'close', reset);
   bottomBar.addEventListener('change', reset);
   panel.addEventListener('transitionend', (event) => {
@@ -90,6 +116,7 @@ function trackSheet(panel, handle, closeButton, dismiss, scrim) {
       at: event.timeStamp,
       speed: 0,
       height: panel.offsetHeight,
+      headroom: grow && !panel.classList.contains('large') ? Math.max(0, panel.offsetTop - 48) : 0,
     };
     handle.setPointerCapture(event.pointerId);
     panel.style.transition = 'none';
@@ -103,7 +130,9 @@ function trackSheet(panel, handle, closeButton, dismiss, scrim) {
     drag.speed = delta / Math.max(8, event.timeStamp - drag.at);
     drag.at = event.timeStamp;
     drag.y = y;
-    panel.style.transform = 'translateY(' + (y < 0 ? y * 0.14 : y) + 'px)';
+    const limit = -drag.headroom;
+    const shift = y < limit ? limit + (y - limit) * 0.14 : y;
+    panel.style.transform = 'translateY(' + shift + 'px)';
     shade(Math.min(1, Math.max(0, 1 - y / drag.height)));
   });
   function release(event) {
@@ -111,8 +140,14 @@ function trackSheet(panel, handle, closeButton, dismiss, scrim) {
     const { y, height, speed, at } = drag;
     const velocity = event.timeStamp - at > 55 ? 0 : speed;
     drag = null;
+    if (event.type !== 'pointerup') return reset();
+    if (grow && !panel.classList.contains('typing')) {
+      const large = panel.classList.contains('large');
+      if (!large && velocity < 0.2 && (y < -64 || (y < -16 && velocity < -0.32))) return snap(true);
+      if (large && velocity > -0.2 && y < height * 0.55 &&
+        (y > 64 || (y > 16 && velocity > 0.32))) return snap(false);
+    }
     const close =
-      event.type === 'pointerup' &&
       velocity > -0.2 &&
       (y > height * 0.38 || (y > 16 && velocity > 0.32));
     if (reduce.matches) return close ? finish() : reset();
@@ -122,7 +157,7 @@ function trackSheet(panel, handle, closeButton, dismiss, scrim) {
   }
   function settle(ms) {
     clearTimeout(timer);
-    panel.style.transition = 'transform ' + ms + 'ms cubic-bezier(.23,1,.32,1)';
+    panel.style.transition = 'transform ' + ms + 'ms var(--ease-out)';
     panel.style.transform = 'translateY(calc(100% + 40px))';
     shade(0);
     timer = setTimeout(finish, ms + 40);

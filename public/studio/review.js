@@ -294,6 +294,11 @@ export function createReview({ choose, copy, notify }) {
     ready();
   }
 
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) return;
+    if (media?.doc && media.playing) media.play(false);
+    stopAudio();
+  });
   function open(which = 'Notes') {
     if (!asset || session.aborted) return;
     const loopFinished = media?.playing && range && current() >= range[1];
@@ -308,6 +313,7 @@ export function createReview({ choose, copy, notify }) {
   function fit() {
     const view = window.visualViewport;
     if (!sheet.open || !view || view.scale !== 1) return;
+    sheet.classList.toggle('typing', innerHeight - view.height > 100);
     sheet.style.setProperty('--visible', view.height + 'px');
     sheet.style.setProperty(
       '--lift',
@@ -316,10 +322,13 @@ export function createReview({ choose, copy, notify }) {
     // Fit the live stage into the area left by the sheet. Transforming it
     // preserves the renderer size, camera, playhead and reference alignment.
     const preview = $('preview');
-    preview.style.transform = '';
     sheet.classList.toggle('has-player', !!media);
     document.body.classList.toggle('reviewing', !!media);
     if (!media || !preview.clientWidth) return;
+    // Keep the small preview behind the expanded panel so it is already
+    // aligned when the user pulls the panel back down.
+    if (sheet.classList.contains('large')) return;
+    preview.style.transform = '';
     const panel = sheet.getBoundingClientRect();
     const area = document.querySelector('main').getBoundingClientRect();
     const box = preview.getBoundingClientRect();
@@ -343,12 +352,30 @@ export function createReview({ choose, copy, notify }) {
   $('review').onclick = () => open();
   sheet.addEventListener('close', () => {
     running?.abort();
+    sheet.classList.remove('typing');
     document.body.classList.remove('reviewing');
     $('preview').style.transform = '';
     stopAudio();
     monitor();
   });
+  sheet.addEventListener('snap', fit);
+  sheet.addEventListener('focusin', () => {
+    requestAnimationFrame(() => {
+      if (sheet.open && sheet.classList.contains('typing')) revealEditor();
+    });
+  });
+  function revealEditor() {
+    const field = document.activeElement;
+    if (!body.contains(field) || !field.matches('textarea,input:not([type=range])')) return;
+    const rect = body.getBoundingClientRect(), box = field.getBoundingClientRect();
+    const margin = Math.min(60, Math.max(0, rect.height - box.height - 8));
+    if (box.bottom + margin > rect.bottom) body.scrollTop += box.bottom + margin - rect.bottom;
+    else if (box.top < rect.top) body.scrollTop -= rect.top - box.top;
+  }
   window.visualViewport?.addEventListener('resize', fit);
+  window.visualViewport?.addEventListener('resize', () => {
+    if (sheet.open && sheet.classList.contains('typing')) requestAnimationFrame(revealEditor);
+  });
   window.visualViewport?.addEventListener('scroll', fit);
   sheet.addEventListener('click', (e) => {
     if (e.target !== sheet) return;
@@ -363,18 +390,22 @@ export function createReview({ choose, copy, notify }) {
     clearTimeout(timer);
     context();
     $('reviewTitle').textContent = asset.label;
-    tabs.replaceChildren(
-      ...labels.map((name) => {
+    // Keep the controls mounted during tab changes so keyboard focus, active
+    // presses and interrupted indicator motion survive a content refresh.
+    if (!tabs.childElementCount) {
+      for (const name of labels) {
         const b = button(name, () => {
           if (capturing) return;
+          if (tab === name) { body.scrollTop = 0; return; }
           stopAudio();
           tab = name;
           render();
         });
-        b.setAttribute('aria-pressed', tab === name);
-        return b;
-      }),
-    );
+        tabs.append(b);
+      }
+    }
+    for (const b of tabs.children) b.setAttribute('aria-pressed', b.textContent === tab);
+    tabs.style.setProperty('--active', labels.indexOf(tab));
     body.replaceChildren();
     body.scrollTop = 0;
     if (tab === 'Inbox') inbox();
@@ -445,6 +476,7 @@ export function createReview({ choose, copy, notify }) {
     );
     const text = el('textarea');
     text.rows = 3;
+    text.className = 'review-note';
     text.value = openDraft;
     text.placeholder = media ? 'What should change at this moment?' : 'What should change?';
     text.setAttribute('aria-label', 'Review note');
@@ -479,7 +511,7 @@ export function createReview({ choose, copy, notify }) {
         button('Approve', () => setState('Approved')),
       ),
     );
-    hint('Saved on this device. Copy feedback to send your notes and timing to an agent.');
+    hint('Saved on this device. Use Copy feedback to share notes and timing.');
     for (const note of record.notes) {
       const item = el('article');
       const jumpTo = button(note.t == null ? 'Asset' : title(note.t), () => {
@@ -580,18 +612,20 @@ export function createReview({ choose, copy, notify }) {
     input.max = Math.round(media.duration * fps);
     input.value = frame(current());
     input.setAttribute('aria-label', 'Review playhead');
+    input.setAttribute('aria-valuetext', title(current()));
     const move = (f) => {
       clearTimeout(timer);
       media.seek(Math.max(0, Math.min(media.duration, f / fps)));
       input.value = frame(current());
+      input.setAttribute('aria-valuetext', title(current()));
       context();
     };
     input.oninput = () => move(Number(input.value));
     body.append(
       row(
-        button('−1f', () => move(frame(current()) - 1)),
+        button('−1f', () => move(frame(current()) - 1), 'frame-step'),
         input,
-        button('+1f', () => move(frame(current()) + 1)),
+        button('+1f', () => move(frame(current()) + 1), 'frame-step'),
       ),
     );
   }

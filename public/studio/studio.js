@@ -1,8 +1,8 @@
-import { bottomBar, mountControls } from './mobile.js?v=1';
-import { createReview } from './review.js?v=2';
+import { bottomBar, mountControls } from './mobile.js?v=2';
+import { createReview } from './review.js?v=3';
 import { connectTimeline } from './timeline.js?v=1';
-import { icon } from './icons.js?v=2';
-import { transport, waveform } from './playback.js?v=3';
+import { icon } from './icons.js?v=3';
+import { transport, waveform } from './playback.js?v=4';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, text, cls) => {
@@ -26,13 +26,15 @@ const draft = (a) => drafts.get(key(a)) ?? a.transcript;
 
 function notify(message) {
   clearTimeout(timeout);
-  $('toast').textContent = message;
-  timeout = setTimeout(() => ($('toast').textContent = ''), 2400);
+  const toast = $('toast');
+  toast.textContent = message;
+  toast.classList.add('visible');
+  timeout = setTimeout(() => toast.classList.remove('visible'), 2200);
 }
 async function copy(value) {
   try {
     await navigator.clipboard.writeText(value);
-    notify('Copied to clipboard');
+    if (!$('sheet').open) notify('Copied to clipboard');
     return true;
   } catch {
     const dialog = document.querySelector('dialog'),
@@ -60,6 +62,7 @@ function external(url, title) {
   return node;
 }
 function drawer(open) {
+  const returning = !open && document.body.classList.contains('browse') && bottomBar.matches;
   document.body.classList.toggle('browse', open);
   $('browse').setAttribute('aria-expanded', open);
   $('browse').innerHTML = bottomBar.matches ? icon('library') + 'Library' : icon(open ? 'close' : 'menu');
@@ -77,6 +80,7 @@ function drawer(open) {
     showList();
   }
   if (!open && asset) syncSteps();
+  if (returning) $('browse').focus({ preventScroll: true });
 }
 function focusStage(on) {
   document.body.classList.toggle('focus', on);
@@ -142,7 +146,12 @@ function showList(reveal = false) {
         thumb.replaceChildren(image);
       }
       row.append(thumb, el('span', a.label));
-      row.onclick = () => choose(a, !!query);
+      row.onclick = () => {
+        if (a !== asset || !compact.matches) return choose(a, !!query);
+        // Returning to the selected asset should preserve a paused frame or camera.
+        kind = asset.kind;
+        drawer(false);
+      };
       list.append(row);
     }
   }
@@ -246,6 +255,10 @@ function showRelated(a) {
     bar.append(item);
   }
 }
+function finishedLoading(message = '') {
+  $('stage').setAttribute('aria-busy', 'false');
+  $('status').textContent = message;
+}
 function showAudio(a, signal) {
   const wave = el('div', null, 'wave');
   preview.append(wave);
@@ -255,13 +268,13 @@ function showAudio(a, signal) {
   audio.preload = 'auto';
   audio.onloadedmetadata = () => {
     if (signal.aborted) return;
-    $('status').textContent = '';
+    finishedLoading();
     review.attach(transport({ audio, wave, signal, notify }));
   };
   audio.onerror = () => {
     if (signal.aborted) return;
     session.abort();
-    $('status').textContent = 'This recording could not be played.';
+    finishedLoading('This recording could not be played.');
     $('status').append(button('reset', 'Retry', () => show(a)));
   };
   signal.addEventListener(
@@ -291,13 +304,21 @@ async function showModel(a, signal) {
   containModelGestures(preview, signal);
   const canvas = el('canvas');
   canvas.setAttribute('aria-label', a.label + '. Drag to orbit, scroll or pinch to zoom.');
+  const poster = new Image();
+  if (a.thumb) {
+    poster.alt = '';
+    poster.className = 'poster';
+    poster.src = a.thumb;
+    preview.append(poster);
+  }
   preview.append(canvas);
   try {
     const { inspect } = await import('./viewer.js?v=3');
     if (signal.aborted) return;
     const viewer = await inspect(canvas, a, signal);
     if (signal.aborted) return;
-    $('status').textContent = '';
+    poster.remove();
+    finishedLoading();
     const toggle = (name, title, initial) => {
       const control = button(name, title, () => {
         const on = control.getAttribute('aria-pressed') !== 'true';
@@ -321,13 +342,14 @@ async function showModel(a, signal) {
     if (signal.aborted) return;
     console.error(error);
     canvas.remove();
+    poster.remove();
     if (a.thumb) {
       const still = new Image();
       still.src = a.thumb;
       still.alt = a.label;
       preview.append(still);
     }
-    $('status').textContent = '3D preview unavailable. Check WebGL or the model file.';
+    finishedLoading('3D preview unavailable. Check WebGL or the model file.');
     $('status').append(button('reset', 'Retry', () => show(a)));
   }
 }
@@ -340,7 +362,14 @@ function show(a, mesh = false, position = null) {
   $('tools').classList.remove('editing');
   $('tools').replaceChildren();
   $('transcript').hidden = true;
-  $('status').textContent = 'Loading…';
+  if ($('toast').textContent === 'Copied to clipboard') $('toast').classList.remove('visible');
+  $('stage').setAttribute('aria-busy', 'true');
+  $('status').textContent = '';
+  // Fast cached loads shouldn't flash a loading message between assets.
+  const loading = setTimeout(() => {
+    if ($('stage').getAttribute('aria-busy') === 'true') $('status').textContent = 'Loading…';
+  }, 200);
+  signal.addEventListener('abort', () => clearTimeout(loading), { once: true });
   $('eyebrow').textContent = a.kind + '  /  ' + (a.group ?? project.label);
   document.querySelector('h1').textContent = a.label;
   document.title = a.label + ' · ' + project.label + ' · Studio';
@@ -372,7 +401,7 @@ function show(a, mesh = false, position = null) {
       connection?.abort();
       $('tools').querySelector('.timing')?.remove();
       $('tools').classList.remove('editing');
-      $('status').textContent = '';
+      finishedLoading();
       // Adapt the embedded workshop only. The standalone game keeps its own controls.
       const doc = frame.contentDocument;
       if (doc && /^\/portals\/workshop\/(animations|models)\/$/.test(doc.location.pathname)) {
@@ -475,8 +504,23 @@ mountControls({ icon, drawer, step });
 $('game').insertAdjacentHTML('beforeend', icon('open'));
 $('share').innerHTML = icon('link') + '<span>Copy link</span>';
 $('share').onclick = () => copy(review.link() ?? location.href);
+if (navigator.share) {
+  $('send').innerHTML = icon('send');
+  $('send').hidden = false;
+  $('send').onclick = async () => {
+    try {
+      await navigator.share({ title: document.title, url: review.link() ?? location.href });
+    } catch (error) {
+      if (error.name !== 'AbortError') notify('Sharing unavailable. Use Copy link.');
+    }
+  };
+}
+$('endSearch').onclick = () => search.blur();
 $('searchbar').insertAdjacentHTML('afterbegin', icon('search'));
-search.oninput = () => showList();
+search.oninput = () => {
+  showList();
+  list.scrollTop = 0;
+};
 search.onkeydown = (e) => {
   if (e.key === 'Enter' && !e.isComposing) list.querySelector('button')?.click();
 };

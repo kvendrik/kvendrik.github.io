@@ -1,4 +1,8 @@
 const paths = {
+  send: 'M12 15V2m-4 4 4-4 4 4M7 10H4v11h16V10h-3',
+  up: 'm6 15 6-6 6 6',
+  back: 'M9 4 3 10l6 6M3 10h10a7 7 0 0 1 7 7v2',
+  forward: 'm15 4 6 6-6 6m6-6h-10a7 7 0 0 0-7 7v2',
   library: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   review: 'M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M8 9h8 M8 13h5',
   previous: 'm15 5-7 7 7 7',

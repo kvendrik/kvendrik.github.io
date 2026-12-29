@@ -1,4 +1,4 @@
-import { icon } from './icons.js?v=1';
+import { icon } from './icons.js?v=3';
 
 const $ = (id) => document.getElementById(id);
 const clock = (s) => {
@@ -29,6 +29,7 @@ export function transport({ viewer, audio, wave, resolve, signal, notify }) {
   loop.setAttribute('aria-pressed', String(!!viewer));
   loop.onclick = () => loop.setAttribute('aria-pressed', String(!looping()));
   const looping = () => loop.getAttribute('aria-pressed') === 'true';
+  let drag;
   function paint() {
     seek.value = time / current.duration;
     $('elapsed').textContent = clock(time);
@@ -36,6 +37,11 @@ export function transport({ viewer, audio, wave, resolve, signal, notify }) {
     const progress = seek.value * 100 + '%';
     seek.style.setProperty('--pos', progress);
     wave?.style.setProperty('--pos', progress);
+    if (drag) {
+      $('scrubTime').textContent = viewer
+        ? 'F' + Math.round(time * 60) + ' · ' + time.toFixed(3) + 's'
+        : time.toFixed(3) + 's';
+    }
     viewer?.seek(current, time);
   }
   function toggle(on) {
@@ -92,7 +98,42 @@ export function transport({ viewer, audio, wave, resolve, signal, notify }) {
     sync();
     paint();
   };
+  // Hold the playhead under the finger. Seeking live audio repeatedly while
+  // playing can stutter and fire cues for every intermediate frame.
+  const bar = $('transport');
+  function begin(e) {
+    if (drag || !e.isPrimary || e.button !== 0) return;
+    drag = { id: e.pointerId, resume: playing, time };
+    if (playing) toggle(false);
+    bar.classList.add('scrubbing');
+    paint();
+  }
+  function finish(e) {
+    if (e.pointerId !== drag?.id) return;
+    const { resume, time: origin } = drag;
+    drag = null;
+    bar.classList.remove('scrubbing');
+    if (e.type === 'pointercancel') control.seek(origin);
+    if (resume && time < current.duration && !document.hidden && !$('sheet').open) toggle(true);
+  }
+  for (const surface of [seek, wave].filter(Boolean)) {
+    surface.addEventListener('pointerdown', begin, { signal });
+  }
+  for (const type of ['pointerup', 'pointercancel']) {
+    window.addEventListener(type, finish, { signal });
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) return;
+    drag = null;
+    bar.classList.remove('scrubbing');
+    if (playing) toggle(false);
+  }, { signal });
   if (wave) {
+    for (const [id, delta] of [['backward', -0.25], ['forward', 0.25]]) {
+      const nudge = $(id);
+      nudge.innerHTML = icon(delta < 0 ? 'back' : 'forward') + '<span>0.25s</span>';
+      nudge.addEventListener('click', () => control.seek(control.time + delta), { signal });
+    }
     const scrub = (e) => {
       const bounds = wave.getBoundingClientRect();
       seek.value = (e.clientX - bounds.left) / bounds.width;
@@ -131,6 +172,7 @@ export function transport({ viewer, audio, wave, resolve, signal, notify }) {
   signal.addEventListener(
     'abort',
     () => {
+      bar.classList.remove('scrubbing');
       toggle(false);
       play.onclick = rate.onchange = select.onchange = seek.oninput = loop.onclick = null;
       $('transport').hidden = true;
@@ -148,7 +190,8 @@ export async function waveform(wave, src, signal) {
   const buffer = await new OfflineAudioContext(1, 1, 22050).decodeAudioData(bytes);
   if (signal.aborted) return;
   const samples = buffer.getChannelData(0);
-  const count = 280,
+  // At phone widths leave a visible gap between waveform bars.
+  const count = Math.min(280, Math.max(80, Math.round((wave.clientWidth || 700) / 3))),
     step = Math.ceil(samples.length / count);
   const peaks = Array.from({ length: count }, (_, i) => {
     let peak = 0;

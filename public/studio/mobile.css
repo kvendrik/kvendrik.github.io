@@ -1,11 +1,22 @@
 /* Keep button labels out of iOS selection menus. Notes and transcripts remain selectable. */
-html { -webkit-text-size-adjust:100%; text-size-adjust:100% }
+html {
+  -webkit-text-size-adjust:100%; text-size-adjust:100%;
+  --ease-out:cubic-bezier(.23,1,.32,1);
+  --ease-drawer:cubic-bezier(.32,.72,0,1);
+}
 body { overscroll-behavior:none }
-#dock,.library-head { display:none }
+#dock,.library-head,#endSearch,#growSheet,#send,#backward,#forward,#scrubTime { display:none }
+#toast:not(:empty) {
+  opacity:0; visibility:hidden; transform:translate(-50%,6px);
+  transition:opacity 200ms ease, transform 200ms var(--ease-out), visibility 200ms;
+}
+#toast.visible:not(:empty) { opacity:1; visibility:visible; transform:translate(-50%,0) }
+#preview .poster { max-height:50%; max-width:55%; pointer-events:none; object-fit:contain }
+#stage[aria-busy=true] #status { pointer-events:none }
 button,select,a {
   -webkit-tap-highlight-color:transparent;
   -webkit-touch-callout:none; -webkit-user-select:none;
-  transition:opacity 140ms cubic-bezier(.23,1,.32,1);
+  transition:opacity 140ms var(--ease-out);
 }
 button:enabled:active,select:enabled:active,a:active { opacity:.63; transition-duration:0s }
 main,#list,#reviewBody { overscroll-behavior:contain }
@@ -20,6 +31,58 @@ main,#list,#reviewBody { overscroll-behavior:contain }
 
 @media(max-width:900px),(max-width:1024px) and (max-height:540px) {
   body { --mint:#b7e5cd }
+  #send { display:flex; width:44px; flex:none }
+  #send svg { width:21px; height:21px }
+  :is(#play,#copy,#reviewBody button,#tools button,#dock button,#related button,#share,#send) {
+    transition:transform 160ms var(--ease-out), opacity 140ms var(--ease-out);
+  }
+  :is(#play,#copy,#reviewBody button,#tools button,#dock button,#related button,#share,#send):enabled:active {
+    transform:scale(.97); transition-duration:100ms,0s; opacity:.8;
+  }
+  #reviewBody .frame-step { min-width:48px; max-width:58px; font:13px var(--mono) }
+  #sheet #reviewBody .frame-step:active { background:#b7e5cd24; color:var(--mint); transform:none }
+  #reviewBody input[type=range] { accent-color:var(--mint) }
+  #sheet #reviewBody :is(button,select,input:not([type=range]),textarea) { border-radius:11px }
+  #reviewBody textarea { resize:none; padding:12px; caret-color:var(--mint) }
+  #reviewBody .review-note { height:clamp(72px,11dvh,100px) }
+  #sheet #reviewBody button.r-primary { border-color:transparent }
+  #reviewBody p { font-size:13px; text-wrap:pretty }
+  #reviewTabs {
+    --pad:3px; margin:4px 12px; padding:var(--pad); border:0; border-radius:13px;
+    background:#22201e; position:relative; isolation:isolate;
+  }
+  #sheet #reviewTabs button {
+    min-width:0; flex:1 1 0; padding:0; font-size:clamp(12px,3.55vw,14px);
+    color:#c0bbb4; font-weight:500;
+  }
+  #reviewTabs::before {
+    content:""; position:absolute; inset:var(--pad) auto var(--pad) var(--pad); z-index:-1;
+    width:calc((100% - 2 * var(--pad)) / 5); background:#423f3a; border-radius:10px;
+    box-shadow:inset 0 0 0 1px #ffffff0a,0 1px 3px #0005;
+    transform:translateX(calc(var(--active,0) * 100%)); transition:transform 200ms var(--ease-out);
+  }
+  #sheet #reviewTabs button[aria-pressed=true] { color:var(--ink); box-shadow:none }
+  #reviewBody { padding:12px 14px 20px; gap:10px }
+  #reviewBody .r-row { gap:8px }
+  #stage.model #expand { order:-1 }
+  #tools :is(button,a) { min-width:44px }
+  #tools :is(button,a) svg { width:20px; height:20px }
+  #library #search { caret-color:var(--mint) }
+  #library #searchbar { background:var(--fill); border-color:transparent }
+  #library #searchbar:focus-within { border-color:#b7e5cd80 }
+  .keyboard #endSearch { display:flex; position:absolute; top:5px; right:8px; width:58px; color:var(--mint) }
+  .keyboard #library #searchbar { margin:4px 72px 0 12px }
+  #text { caret-color:var(--mint) }
+  #stage:is(.voice,.sound) .wave { width:90% }
+  #stage:is(.voice,.sound) .wave::after { width:2px; border-radius:2px; background:var(--mint) }
+  #scrubTime { pointer-events:none }
+  .scrubbing #scrubTime {
+    display:block; position:absolute; z-index:4; left:50%; bottom:calc(100% + 6px);
+    transform:translateX(-50%); white-space:nowrap; padding:7px 12px; border-radius:20px;
+    background:#0f0e0df5; border:1px solid #ffffff24; color:var(--mint); font:12px var(--mono);
+  }
+  #transport.scrubbing #seek::-webkit-slider-thumb { transform:scale(1.2) }
+  #transport.scrubbing #seek::-moz-range-thumb { transform:scale(1.2) }
   #tools,#related button,#searchbar,#edits,#copy,#toast:not(:empty),#status:not(:empty),#text {
     border-radius:12px;
   }
@@ -72,6 +135,49 @@ main,#list,#reviewBody { overscroll-behavior:contain }
     grid-template-rows:44px 44px; column-gap:10px; padding:0 16px 8px;
   }
   #play { grid-area:2/1 }
+  /* A stable footprint prevents a jump when metadata or the renderer is ready. */
+  #stage[aria-busy=true]:not(.embedded) + #transport[hidden] { display:grid!important; visibility:hidden }
+  #stage:is(.voice,.sound) + #transport {
+    grid-template-columns:1fr 44px 52px 44px 1fr; column-gap:clamp(4px,2.4vw,14px);
+    grid-template-rows:44px 52px; padding-bottom:10px;
+  }
+  #stage:is(.voice,.sound) + #transport #play { grid-area:2/3; width:52px; height:52px }
+  #stage:is(.voice,.sound) + #transport #rate { grid-area:2/1; justify-self:start; width:100%; max-width:64px }
+  #stage:is(.voice,.sound) + #transport #loop { grid-area:2/5; justify-self:end }
+  #stage:is(.voice,.sound) + #transport :is(#backward,#forward) {
+    display:flex; flex-direction:column; gap:1px; align-items:center;
+    font:10px/1.1 var(--mono); color:var(--soft); grid-area:2/2;
+  }
+  #stage:is(.voice,.sound) + #transport #forward { grid-column:4 }
+  #stage:is(.voice,.sound) + #transport :is(#backward,#forward) svg { width:20px; height:20px }
+  #dock { position:relative; isolation:isolate; background:var(--paper) }
+  #dock::before {
+    content:""; pointer-events:none; z-index:-1; position:absolute; inset:auto;
+    width:158px; height:44px; justify-self:center; border-radius:22px; background:var(--card);
+  }
+  #sheet .sheet-head > div { flex:1 }
+  #sheet .sheet-head { gap:0; padding-left:16px }
+  #sheet .sheet-head :is(#growSheet,#closeReview) {
+    display:flex; min-width:44px; border:none; background:none; padding:0;
+  }
+  #sheet .sheet-head svg { width:20px; height:20px; color:var(--soft) }
+  #sheet .sheet-head #closeReview svg { box-sizing:content-box; padding:6px; border-radius:50%; background:var(--fill) }
+  #sheet.large #growSheet svg { transform:rotate(180deg) }
+  #sheet.large { height:calc(100dvh - env(safe-area-inset-top) - 12px) }
+  #sheet.large::backdrop { background:#0008 }
+  #sheet.large .review-note { height:clamp(108px,18dvh,220px) }
+  #sheet.typing { height:var(--visible); padding-bottom:0 }
+  #sheet.typing #growSheet { display:none }
+  #sheet.typing .sheet-head { padding-block:8px 0 }
+  #sheet.typing #reviewTitle { font-size:20px; margin:0 }
+  #sheet.typing #reviewTabs { display:none }
+  #sheet.typing .review-note { height:clamp(70px,calc(var(--visible) - 260px),124px) }
+  #sheet { box-shadow:0 12px 36px #0008 }
+  #sheet::after { pointer-events:none; content:""; position:absolute; top:100%; left:0; width:100%; height:50dvh; background:var(--paper) }
+  #sheet[open] { overflow:visible }
+  #sheet[open] #reviewBody { overflow-y:auto; overflow-x:hidden }
+  #reviewContext { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  #dock #index { color:var(--ink) }
   #seek { grid-area:1/1/2/-1; width:calc(100% - 115px); margin:auto; min-width:0 }
   #elapsed,#duration { display:block; font-size:11px; grid-area:1/1/2/-1; pointer-events:none }
   #duration { justify-self:end }
@@ -116,8 +222,8 @@ main,#list,#reviewBody { overscroll-behavior:contain }
   #library nav button { height:64px; gap:4px }
   #sheet { border-radius:22px 22px 0 0; border-bottom:none; max-height:calc(var(--visible,100dvh) - env(safe-area-inset-top) - 5px) }
   #sheet::backdrop { opacity:var(--shade,1) }
-  #sheet:not(.has-player) { height:78dvh }
-  #sheet,#library { transition:transform 220ms cubic-bezier(.32,.72,0,1) }
+  #sheet:not(.has-player,.large,.typing) { height:78dvh }
+  #sheet,#library { transition:transform 220ms var(--ease-drawer) }
   @starting-style {
     #sheet[open],.browse #library { transform:translateY(100%) }
   }
@@ -132,7 +238,14 @@ main,#list,#reviewBody { overscroll-behavior:contain }
   #transcript .row { height:44px }
   #text { margin-top:2px; padding:8px 10px }
   .voice h1,.sound h1 { font-size:24px }
-  #sheet.has-player { height:66dvh }
+  #sheet.has-player:not(.large,.typing) { height:68dvh }
+  #sheet .sheet-head { padding-top:11px; padding-bottom:0 }
+  #sheet #reviewTitle { font-size:21px; margin:1px 0 }
+  #sheet #reviewTabs { margin:3px 8px }
+  #sheet #reviewTabs button { min-height:44px }
+  #reviewBody { padding:8px 10px 16px; gap:7px }
+  #reviewBody .review-note { height:68px; padding-block:8px }
+  #stage:is(.voice,.sound) + #transport { padding-bottom:6px }
 }
 @media(max-width:365px) {
   #edits span:first-child { display:none }
@@ -144,7 +257,17 @@ main,#list,#reviewBody { overscroll-behavior:contain }
   #sheet { max-width:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right)) }
   #stage.voice + #transport { gap:2px; padding-inline:4px }
 }
-.keys :is(#sheet,#library,button,select,a) { transition:none }
+@media(max-width:440px) {
+  header:has(#send:not([hidden])) #edits span:first-child { display:none }
+  header:has(#send:not([hidden])) #edits span:last-child { display:block }
+}
+@media(max-width:365px) {
+  header:has(#send:not([hidden])) { padding-inline:8px; gap:2px }
+  header:has(#send:not([hidden])) #edits { padding-inline:4px }
+}
+.keys :is(#sheet,#library,button,select,a),.keys #reviewTabs::before,.keys #toast { transition:none!important }
 @media(prefers-reduced-motion:reduce) {
-  #sheet,#library,button,select,a { transition:none }
+  #sheet,#library,button,select,a,#reviewTabs::before { transition:none!important }
+  button:enabled:active,#toast:not(:empty) { transform:none!important }
+  #toast:not(:empty) { transform:translateX(-50%)!important; transition:opacity 200ms ease,visibility 200ms }
 }
