@@ -16,18 +16,18 @@ const visit = t => `<div class="visit"><div>${date(t.date)}${note(t.notes)}</div
 const type = w => w.type?.replace(/ wine$/i,'') || 'Unknown';
 const grapes = w => (w.grapes || '').split(';').map(g => g.trim()).filter(Boolean);
 
-// Bottle appearance is optional. Exact vintages take priority over a wine-wide preset.
-export function bottleStyle(wine, presets) {
+// Glass and shape can be shared. Printed artwork belongs to one exact bottle.
+export function bottleStyle(wine, presets, resolveAsset = path => path) {
   const identity = bottleId(wine);
   const family = bottleId({ ...wine, vintage:'' });
-  const preset = presets.find(p => bottleId(p) === identity)
-    || presets.find(p => !p.vintage && bottleId(p) === family) || {};
+  const exact = presets.find(p => bottleId(p) === identity);
+  const preset = exact || presets.find(p => !p.vintage && bottleId(p) === family) || {};
   const defaults = {
     shape: 'burgundy',
     glass: /^red/i.test(type(wine)) ? 'forest' : 'olive',
-    label: 'house'
+    label: 'pending'
   };
-  const enums = { shape:['burgundy','bordeaux','flute'], glass:['olive','forest','amber','clear'], label:['pearl','house'] };
+  const enums = { shape:['burgundy','bordeaux','flute'], glass:['olive','forest','amber','clear'] };
   for (const [k,values] of Object.entries(enums)) {
     if (values.includes(preset[k])) defaults[k] = preset[k];
   }
@@ -35,20 +35,35 @@ export function bottleStyle(wine, presets) {
     if (/^#[0-9a-f]{6}$/i.test(preset[field] || '')) defaults[field] = preset[field];
   }
   for (const side of ['front','back']) {
-    if (/^labels\/[a-z0-9][a-z0-9_-]*\.(png|webp|jpg)$/i.test(preset[side] || '')) defaults[side] = preset[side];
+    const path = exact?.[side];
+    if (typeof path !== 'string' || !/^labels\/[a-z0-9][a-z0-9_-]*\.(png|webp|jpg)$/i.test(path)) continue;
+    const file = resolveAsset(path);
+    if (file) defaults[side] = file;
+  }
+  if (defaults.front) {
+    defaults.label = 'artwork';
+    for (const [field,max] of [['frontWidth',128],['frontHeight',80]]) {
+      const value = exact[field];
+      if (Number.isFinite(value) && value >= 20 && value <= max) defaults[field] = value;
+    }
+  } else if (exact?.label === 'pearl' && identity === 'rosaliecurtin|daughterofpearl|2023') {
+    defaults.label = 'pearl';
   }
   return defaults;
 }
 
 // readTastings sorts by tasting date, and by file order for visits on the same day.
 // The featured score and note must belong to this particular visit.
-export function lastTried(tastings, wines, presets, version) {
+export function lastTried(tastings, wines, presets, version, resolveAsset) {
   const visit = tastings.find(t => t.rating != null);
   if (!visit) return '';
   const w = wines.find(item => bottleId(item) === bottleId(visit));
+  const style = bottleStyle(w, presets, resolveAsset);
+  const width = Math.round(80 * Math.sin((style.frontWidth || 120) / 80));
+  const height = style.frontHeight || 78;
   const attr = Object.entries({wine:w.wine, winery:w.winery, vintage:w.vintage, region:w.region,
-    country:w.country, grapes:w.grapes, type:w.type && type(w), ...bottleStyle(w, presets)})
-    .filter(([,v]) => v).map(([field,v]) => `data-${field}="${esc(v)}"`).join(' ');
+    country:w.country, grapes:w.grapes, type:w.type && type(w), ...style})
+    .filter(([,v]) => v).map(([field,v]) => `data-${field.replace(/[A-Z]/g, c => '-'+c.toLowerCase())}="${esc(v)}"`).join(' ');
   const origin = [w.region,w.country].filter(Boolean).join(', ');
   const facts = [grapes(w).join(', ') || (type(w) !== 'Unknown' && type(w)),origin].filter(Boolean);
   return `<section class="latest" aria-labelledby="h-last">
@@ -61,9 +76,8 @@ export function lastTried(tastings, wines, presets, version) {
             <svg class="bottle-still" aria-hidden="true" viewBox="0 0 100 310">
               <defs><linearGradient id="glass-shade"><stop stop-color="#181812"/><stop offset=".14" stop-color="#514b2a"/><stop offset=".26" stop-color="#29260f"/><stop offset=".72" stop-color="#373011"/><stop offset=".94" stop-color="#121207"/><stop offset="1" stop-color="#393627"/></linearGradient></defs>
               <path fill="url(#glass-shade)" d="M37 9Q50 6 63 9V14H65V23H63C64 116 90 106 90 175V296Q90 306 78 306H22Q10 306 10 296V175C10 106 36 116 37 23H35V14H37Z"/>
-              <path fill="#f3e7d5" d="M10 201Q50 204 90 201V279Q50 284 10 279Z"/>
-              <text x="50" y="238" text-anchor="middle" fill="#222" font-size="8" textLength="68" lengthAdjust="spacingAndGlyphs">${esc(w.wine)}</text>
-              <text x="50" y="261" text-anchor="middle" fill="#333" font-size="5">${esc(w.vintage || '')}</text>
+              ${style.foil ? `<path fill="${style.foil}" d="M37 9Q50 6 63 9V14H65V23H63L65 59H35L37 23H35V14H37Z"/>` : ''}
+              ${style.front ? `<image href="/wine/${esc(style.front)}" x="${50-width/2}" y="${279-height}" width="${width}" height="${height}" preserveAspectRatio="none"/>` : ''}
             </svg>
             <canvas hidden class="wine-model" role="slider" tabindex="0" aria-label="Rotate ${esc(title(w))}" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" aria-describedby="turn-hint"></canvas>
           </div>
@@ -72,7 +86,8 @@ export function lastTried(tastings, wines, presets, version) {
             <button type="button" class="spin-action" aria-label="Spin bottle once">360°</button>
             <button type="button" data-face="back" aria-pressed="false"><span>Back</span><svg aria-hidden="true" viewBox="0 0 16 24"><path d="m5 5 7 7-7 7"/></svg></button>
           </div>
-          <span id="turn-hint" hidden>Drag sideways to rotate. Left or Home shows the front label. Right or End shows the back. Pinch, scroll or use plus and minus to zoom. Drag vertically to move up or down. Press Fit or 0 to reset zoom.</span>
+          <small class="label-status mono" role="status"${style.label === 'pending' ? '' : ' hidden'}>Front label pending</small>
+          <span id="turn-hint" hidden>Drag sideways to rotate. Left or Home shows the front. Right or End shows the back. Pinch, scroll or use plus and minus to zoom. Drag vertically to move up or down. Press Fit or 0 to reset zoom.</span>
         </div>
       </div>
       <div class="latest-text">

@@ -8,5 +8,18 @@
     "label": "pearl",
     "paper": "#fff1df",
     "ink": "#283c56"
+  },
+  {
+    "winery": "Domaine Jaeger-Defaix",
+    "wine": "Rully Premier Cru Rabourcé",
+    "vintage": "2024",
+    "shape": "burgundy",
+    "glass": "olive",
+    "foil": "#ede3ca",
+    "paper": "#f8ead5",
+    "ink": "#30231a",
+    "front": "labels/jaeger-defaix-rabource-2024.webp",
+    "frontWidth": 65,
+    "frontHeight": 59
   }
 ]

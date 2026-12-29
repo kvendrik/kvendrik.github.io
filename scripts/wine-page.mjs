@@ -180,8 +180,10 @@ const mediaBase = 'https://kvendrik.com/wine/';
 const mediaFile = name => name + '?v=' + assetVersion(name);
 const videoFile = mediaFile('wine.mp4');
 const presets = JSON.parse(fs.readFileSync(DIR + '/bottles.json', 'utf8'));
+const labelAsset = path => fs.existsSync(DIR + '/' + path) && fs.statSync(DIR + '/' + path).size > 0
+  ? mediaFile(path) : undefined;
 const sections = {
-  LAST: lastTried(tastings, wines, presets, assetVersion('bottle.js')),
+  LAST: lastTried(tastings, wines, presets, assetVersion('bottle.js'), labelAsset),
   PREVIEW: mediaBase + mediaFile('og.jpg'), VIDEO: mediaBase + videoFile, VIDEOFILE: videoFile,
   ALT: esc(previewAlt), DESCRIPTION: esc(previewDescription), SUMMARY: summary, INTRO: chartIntro, CHART: chartRows, NOTE: chartNote,
   LEDE: esc(prefs.intro), LIKES: esc(prefs.likes), LESS: esc(prefs.less), CURIOUS: esc(prefs.curious),
@@ -192,6 +194,10 @@ const sections = {
   TRY: wishlistView(todo, producers),
   VERSION: assetVersion('journal.js')
 };
+if (sections.LAST.includes('data-label="pending"')) {
+  const latest = tastings.find(t => t.rating != null);
+  console.warn('::warning file=public/wine/bottles.json::Front label pending for ' + title(latest) + '. Check the reference photo and exact vintage.');
+}
 const html = fs.readFileSync('scripts/wine-template.html', 'utf8')
   .replace(/__([A-Z]+)__/g, (_, slot) => {
     if (!Object.hasOwn(sections, slot)) throw new Error(`Unknown wine template slot ${slot}`);

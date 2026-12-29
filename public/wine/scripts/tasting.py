@@ -5,6 +5,7 @@ import json
 import math
 from pathlib import Path
 import re
+import sys
 import unicodedata
 
 
@@ -72,3 +73,12 @@ if __name__ == "__main__":
     updated = merge(prior, json.loads(args.tasting.read_text(encoding="utf-8")), args.correct)
     args.output.write_text(json.dumps(updated, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print("unchanged" if json.dumps(updated, sort_keys=True) == before else "changed")
+    # Keep stdout compatible with callers. A successful merge only covers the
+    # journal, so surface the exact identity to check even on an unchanged retry.
+    latest = max((row for row in reversed(updated) if "rating" in row),
+                 key=lambda row: row["date"], default=None)
+    if latest:
+        identity = {k: latest[k] for k in ("winery", "wine", "vintage") if k in latest}
+        print("Last tried ·", json.dumps(identity, ensure_ascii=False), file=sys.stderr)
+        print("Check bottles.json and compare the rendered front to the reference photo. "
+              "Report any pending label separately from the tasting.", file=sys.stderr)

@@ -46,18 +46,45 @@ test('Last tried follows the most recent scored visit, including follow-ups and 
 
 test('bottle styles support per-wine and vintage-specific artwork and safe defaults', () => {
   const identity = { winery:'Gut Oggau', wine:'Theodora' };
-  const generic = { ...identity, shape:'flute', glass:'clear' };
+  const generic = { ...identity, shape:'flute', glass:'clear', front:'labels/other-year.jpg' };
   const style = { shape:'bordeaux', glass:'amber', paper:'#f0f0f0', ink:'#323456',
     foil:'#741331', front:'labels/hill-2021.webp', back:'labels/hill-back.jpg' };
   const presets = [generic, { ...bottle, ...style }];
-  assert.deepEqual(bottleStyle(bottle,presets), { ...style, label:'house' });
+  assert.deepEqual(bottleStyle(bottle,presets), { ...style, label:'artwork' });
   assert.deepEqual(bottleStyle({ ...bottle, vintage:'2022' },presets),
-    { shape:'flute', glass:'clear', label:'house' });
+    { shape:'flute', glass:'clear', label:'pending' });
   assert.deepEqual(bottleStyle({ ...bottle, type:'Red Wine' },[]),
-    { shape:'burgundy', glass:'forest', label:'house' });
+    { shape:'burgundy', glass:'forest', label:'pending' });
   assert.deepEqual(bottleStyle(bottle,[{ ...bottle, shape:'other', front:'https://example.org/a.jpg',
     back:'labels/../test.png', ink:'red', foil:'#bad', label:'unknown' }]),
-    { shape:'burgundy', glass:'olive', label:'house' });
+    { shape:'burgundy', glass:'olive', label:'pending' });
+  assert.equal(bottleStyle(bottle,[{ ...bottle, label:'pearl' }]).label, 'pending');
+  const malformed = bottleStyle(bottle,[{ ...bottle,...style, frontWidth:-2, frontHeight:'800' }]);
+  assert.equal(malformed.frontWidth, undefined);
+  assert.equal(malformed.frontHeight, undefined);
+});
+
+test('Last tried uses the exact front on both renderers, including a repeat tasting', () => {
+  const presets = JSON.parse(readFileSync('public/wine/bottles.json','utf8'));
+  const pearl = { winery:'Rosalie Curtin', wine:'Daughter of Pearl', vintage:'2023' };
+  assert.equal(bottleStyle(pearl,presets).label, 'pearl');
+  const wine = { winery:'Domaine Jaeger-Defaix', wine:'Rully Premier Cru Rabourcé', vintage:'2024' };
+  const rows = readTastings(JSON.stringify([
+    {...wine, date:'2026-12-29',rating:4.3}, {...wine, date:'2026-12-30',rating:4.1}
+  ]));
+  const actual = bottleStyle(wine,presets);
+  assert.equal(actual.label,'artwork');
+  assert.equal(actual.front, 'labels/jaeger-defaix-rabource-2024.webp');
+  const file = readFileSync('public/wine/'+actual.front);
+  assert.equal(file.toString('ascii',8,12), 'WEBP');
+  const html = lastTried(rows,consolidate([],rows),presets,'1');
+  assert.ok(html.includes('data-front="'+actual.front+'"'));
+  assert.ok(html.includes('<image href="/wine/'+actual.front+'"'));
+  assert.match(html,/data-front-width="65" data-front-height="59"/);
+  assert.match(html,/My rating 4.1 out of 5/);
+  for (const vintage of ['2025',undefined,'NV']) {
+    assert.equal(bottleStyle({...wine,vintage},presets).label,'pending');
+  }
 });
 
 test('render published tastings without modifying the original export', t => {
@@ -81,11 +108,25 @@ test('render published tastings without modifying the original export', t => {
   };
   function render(rows) {
     writeFileSync(join(cwd, 'public/wine/tastings.json'), JSON.stringify(rows));
-    execFileSync(process.execPath, [join(process.cwd(), 'scripts/wine-page.mjs')], { cwd, env: { ...process.env, WINE_RATINGS: '' } });
+    execFileSync(process.execPath, [join(process.cwd(), 'scripts/wine-page.mjs')], { cwd, stdio:'pipe', env: { ...process.env, WINE_RATINGS: '' } });
     return readFileSync(join(cwd, 'public/wine/index.html'), 'utf8');
   }
   const empty = render([]);
   assert.doesNotMatch(empty, /__FAME__|__JOURNAL__|__LAST__|id="h-last"|bottle\.js/);
+  // The fixture omits artwork until it is copied in. A dangling preset must
+  // still publish the tasting, never a made-up label or broken image.
+  const rully = [{...bottle, winery:'Domaine Jaeger-Defaix', wine:'Rully Premier Cru Rabourcé', vintage:'2024', rating:4.3}];
+  const pending = render(rully);
+  assert.match(pending,/data-label="pending"/);
+  assert.match(pending,/role="status">Front label pending/);
+  assert.doesNotMatch(pending,/data-front=|<image href="\/wine\/labels\//);
+  assert.match(pending,/My rating 4.3 out of 5/);
+  cpSync('public/wine/labels',join(cwd,'public/wine/labels'),{recursive:true});
+  const matched = render(rully);
+  assert.match(matched,/data-label="artwork"/);
+  assert.match(matched,/data-front="labels\/jaeger-defaix-rabource-2024.webp\?v=[0-9a-f]{12}"/);
+  assert.deepEqual(summary(pending),summary(matched));
+  render([]);
   const journal = html => html.match(/<section class="journal"[\s\S]*?<\/section>/)[0];
   const wishSection = html => html.match(/<section aria-labelledby="h-try">[\s\S]*?<\/section>/)[0];
   const archive = html => Array.from(journal(html).matchAll(/<li class="bottle".*?data-name="([^"]+)"[\s\S]*?<\/li>/g),

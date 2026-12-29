@@ -34,7 +34,7 @@ function bodyRings(points) {
   return rings.concat([points.at(-1)],finishes);
 }
 
-function geometry(shape) {
+function geometry({shape, label, frontWidth, frontHeight}) {
   const vertices = [], indices = [];
   function revolve(rings, material, center=0, angle=tau) {
     const offset = vertices.length/8;
@@ -59,7 +59,10 @@ function geometry(shape) {
   revolve([[296,9.2],[296,.001]],3); // recessed cork
   revolve([[0,.001],[0,31]],0);
   // Real curved paper surfaces sit a fraction of a millimetre proud of the glass.
-  revolve([[27,radius+.18],[105,radius+.18]],1,0,3.02);
+  if (label !== 'pending') {
+    const arc = frontWidth ? frontWidth/radius : 3.02;
+    revolve([[27,radius+.18],[27+Number(frontHeight || 78),radius+.18]],1,0,arc);
+  }
   revolve([[31,radius+.18],[96,radius+.18]],2,Math.PI,1.92);
   return {vertices:new Float32Array(vertices),indices:new Uint16Array(indices)};
 }
@@ -264,12 +267,6 @@ function labelTexture(data, front) {
     text(data.wine,457,87,530,'Instrument Serif',ink,-.21);
     g.restore();
     text(data.vintage?.split('').join(' '),652,32,158,'Allo','#576d96');
-  } else if (front) {
-    text(data.winery,183,58,648);
-    rule(233,86);
-    text(data.wine,416,107,730,'Instrument Serif',ink,-.12);
-    text(data.vintage,534,48,234,'Space Mono');
-    text(data.region || data.country,673,36,560,'Allo');
   } else {
     // Simplified back design with the journal's known facts.
     text(data.winery,104,64,620);
@@ -278,13 +275,13 @@ function labelTexture(data, front) {
     text((data.grapes || data.type || '').replaceAll(';',','),327,31,570,'Allo');
     text([data.region,data.country].filter(Boolean).join('  ·  '),393,33,570,'Allo');
     rule(488,296);
-    text(data.label === 'pearl' ? 'LANDWEIN DER MOSEL' : data.type?.toUpperCase(),561,24,532,'Space Mono');
+    text(data.label === 'pearl' ? 'LANDWEIN DER MOSEL' : 'KVENDRIK.COM / WINE',561,24,532,'Space Mono');
     if (data.label === 'pearl') text('750 ml      12.5% vol.',616,20,540,'Space Mono');
   }
   return page;
 }
 
-function renderer(gl,data) {
+function renderer(gl,data,frontArt,backArt) {
   const program = gl.createProgram();
   for (const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]) {
     const shader = gl.createShader(type);
@@ -296,7 +293,7 @@ function renderer(gl,data) {
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
-  const model = geometry(data.shape);
+  const model = geometry(data);
   function buffer(target,array) {
     gl.bindBuffer(target,gl.createBuffer());
     gl.bufferData(target,array,gl.STATIC_DRAW);
@@ -337,10 +334,9 @@ function renderer(gl,data) {
     noise.data[i] = i%4===3 ? 255 : seed>>>24;
   }
   upload(2,noise);
-  upload(0,labelTexture(data,true));
-  upload(1,labelTexture(data,false));
+  upload(0,frontArt || new ImageData(1,1));
+  upload(1,backArt || labelTexture(data,false));
   return {
-    upload,
     render(turn,zoom,x,y) {
       gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -362,8 +358,32 @@ async function mount() {
   const center = tools.querySelector('.spin-action');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const gl = canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'});
+  // Decode before showing the bottle so a slow or broken texture can never
+  // briefly show another label. Keep the same sources for WebGL restoration.
+  async function artwork(path) {
+    if (!path) return;
+    const image = new Image();
+    image.src = '/wine/' + path;
+    try {
+      await image.decode();
+      if (!gl || Math.max(image.naturalWidth,image.naturalHeight) <= gl.getParameter(gl.MAX_TEXTURE_SIZE)) return image;
+    } catch { /* Leave the paper off the model when the file is unreadable. */ }
+    console.warn('Bottle label unavailable',path);
+  }
+  const fonts = ['38px "Instrument Serif"','16px "Allo"','12px "Space Mono"'];
+  const [frontFile,backArt] = await Promise.all([artwork(data.front), artwork(data.back),
+    Promise.allSettled(fonts.map(f=>document.fonts.load(f)))]);
+  const frontArt = data.label === 'pearl' ? labelTexture(data,true) : frontFile;
+  if (!frontArt) {
+    data.label = 'pending';
+    still.querySelector('image')?.remove();
+    table.querySelector('.label-status').hidden = false;
+  } else if (data.label === 'pearl') {
+    const img = document.createElementNS(still.namespaceURI,'image');
+    for (const [k,v] of Object.entries({x:10,y:201,width:80,height:78,preserveAspectRatio:'none',href:frontArt.toDataURL()})) img.setAttribute(k,v);
+    still.append(img);
+  }
   if (!gl) return;
-  await Promise.allSettled(['38px "Instrument Serif"','16px "Allo"','12px "Space Mono"'].map(f=>document.fonts.load(f)));
   const ground = table.querySelector('.ground');
   const front = tools.querySelector('[data-face="front"]'), back = tools.querySelector('[data-face="back"]');
   let model, turn=0, spin=0, frame=0, targetFace=null, drag=null, pinch=null;
@@ -383,7 +403,7 @@ async function mount() {
     front.setAttribute('aria-pressed',degrees===0);
     back.setAttribute('aria-pressed',degrees===180);
     canvas.setAttribute('aria-valuenow',degrees);
-    const face=degrees===0 ? 'Front label' : degrees===180 ? 'Back label' : degrees+' degrees';
+    const face=degrees===0 ? (frontArt ? 'Front label' : 'Front label pending') : degrees===180 ? 'Back label' : degrees+' degrees';
     canvas.setAttribute('aria-valuetext',face+', '+Math.round(zoom*100)+'% zoom');
   }
   function repaint() {
@@ -432,15 +452,10 @@ async function mount() {
     setView(zoom,panX*change,panY*change);
   }
   function ready() {
-    model = renderer(gl,data);
+    model = renderer(gl,data,frontArt,backArt);
     canvas.hidden=tools.hidden=expand.hidden=false;
     still.setAttribute('hidden','');
     resize();
-    for (const [i,path] of [data.front,data.back].entries()) if (path) {
-      const image = new Image();
-      image.onload = () => { model?.upload(i,image); repaint(); };
-      image.src = '/wine/' + path;
-    }
   }
   function stop() {
     cancelAnimationFrame(spin);
@@ -482,7 +497,8 @@ async function mount() {
       case 'End': case 'ArrowRight': case 'ArrowUp': showFace('back'); break;
       case '+': case '=': case '-':
         stopWheel();
-        zoomAt(zoom*(e.key==='-' ? .8 : 1.25),0,height*.25);
+        // With no pointer to aim at, bring the lower paper label into view.
+        zoomAt(zoom*(e.key==='-' ? .8 : 1.25),0,height*.43);
         break;
       case '0': fit(); break;
       default: return;

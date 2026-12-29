@@ -14,12 +14,12 @@
 - [Preferences](https://kvendrik.com/wine/preferences.json) — Personal taste, explicitly chosen favourites and reasons for saving bottles.
 - [Vivino history](https://kvendrik.com/wine/ratings.csv) — Original ratings with no tasting dates.
 - [Dated tastings](https://kvendrik.com/wine/tastings.json) — Visits, including repeat tastings, notes and scores when given.
-- [Bottle styles](https://kvendrik.com/wine/bottles.json) — Optional overrides for the model. The journal guide explains the fields.
+- [Bottle styles](https://kvendrik.com/wine/bottles.json) — Exact front labels, sizes and model settings by producer, wine and vintage.
 - [Wishlist and cellar](https://kvendrik.com/wine/wishlist-and-cellar.csv) — Only wishlist rows are wishes. A blank wishlist year accepts any vintage.
 - [Burgundy producers](https://kvendrik.com/wine/producers.md) — Pablo’s producer suggestions appear in the same list as bottles and are marked “from Pablo”.
 - [Vivino lookup](https://kvendrik.com/wine/vivino_lookup.py) — Optional Python helper for crowd ratings.
 
-[Last tried](https://kvendrik.com/wine/#h-last) shows the newest dated visit with an explicit personal score. If dates tie, the last matching entry in tastings.json wins. The site builds this section and its rotatable bottle from the journal. A new tasting needs no model edits. Verify the featured wine, date, score and label after a log. The default label uses the journal details whenever custom artwork is unavailable.
+[Last tried](https://kvendrik.com/wine/#h-last) shows the newest dated visit with an explicit personal score. If dates tie, the last matching entry in tastings.json wins. The journal selects the bottle automatically. When logging from a photo, match the flat front artwork and update bottles.json in the same task. Follow the journal guide and keep original photos private. Verify the featured wine, date, score and rendered artwork against the reference. Missing artwork shows “Front label pending”. Save the tasting and explicitly report any pending label.
 
 The tasting journal combines dated visits and Vivino ratings in one list. The public wishlist counts both untried bottles and untried producers. Omit matched wishes from the visible list even for unscored tastings. Preserve the source rows and any saved reasons.
 
