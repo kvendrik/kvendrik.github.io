@@ -49,11 +49,29 @@ function tastingRow(t) {
   return `<li><div class="nm"><time class="mono" datetime="${t.date}">${date}</time><b>${esc(t.winery)}</b><small>${label(t)}</small>${note}</div>${score}</li>`;
 }
 
-const recent = tastings.length ? `<section class="journal" aria-labelledby="h-journal">
+// The export has vintages but no tasting dates. Keep the original scores here
+// even if a later visit changes the score used for the rankings.
+const archive = history.filter(r => Number(r.my_rating) >= 1 && Number(r.my_rating) <= 5)
+  .sort((a, b) => labelKey(a).localeCompare(labelKey(b), 'en'));
+function labelKey(r) {
+  return norm([r.winery, r.wine, r.vintage].filter(Boolean).join(' '));
+}
+function vivinoRow(r) {
+  const name = r.winery ? esc(r.winery) : label(r);
+  const wine = r.winery ? `<small>${label(r)}</small>` : '';
+  return `<li><div class="nm"><b>${name}</b>${wine}</div><span class="score">${Number(r.my_rating).toFixed(1)}</span></li>`;
+}
+const originalRatings = archive.length ? `<div class="vivino" id="vivino">
+      <h3 class="mono">My Vivino ratings · ${archive.length}</h3>
+      <ul class="try">${archive.slice(0, 3).map(vivinoRow).join('')}</ul>
+      ${archive.length > 3 ? `<details class="all"><summary class="mono">${archive.length - 3} more ${archive.length === 4 ? 'rating' : 'ratings'}</summary><ul class="try">${archive.slice(3).map(vivinoRow).join('')}</ul></details>` : ''}
+    </div>` : '';
+const journal = tastings.length || archive.length ? `<section class="journal" aria-labelledby="h-journal">
     <span class="mono">Tasting journal</span>
     <h2 id="h-journal">What I’ve tried.</h2>
-    <ul class="try">${tastings.slice(0, 5).map(tastingRow).join('')}</ul>
+    ${tastings.length ? `<ul class="try">${tastings.slice(0, 5).map(tastingRow).join('')}</ul>` : ''}
     ${tastings.length > 5 ? `<details class="all"><summary class="mono">Earlier tastings</summary><ul class="try">${tastings.slice(5).map(tastingRow).join('')}</ul></details>` : ''}
+    ${originalRatings}
   </section>` : '';
 
 // The names a producer goes by: "Sextant / Julien Altaber" -> both; drop "(...)" and a leading Domaine/Maison.
@@ -182,7 +200,7 @@ fs.writeFileSync(profilePath, profile.replace(block, () => `<!-- STATS -->\n${pr
 const llms = fs.readFileSync(`${DIR}/llms.txt`, 'utf8');
 const sections = {
   PREVIEW: previewUrl, ALT: esc(previewAlt), SUMMARY: summary, INTRO: chartIntro, CHART: chartRows, NOTE: chartNote,
-  HIGHER: higher, LOWER: lower, JOURNAL: recent, TITLE: fameTitle, FAME: fame,
+  HIGHER: higher, LOWER: lower, JOURNAL: journal, TITLE: fameTitle, FAME: fame,
   LLMS: esc(llms).replace(/&quot;/g, '"'), TRY: tryHtml, LEFT: remaining, WISHES: wishes.length
 };
 const html = fs.readFileSync('scripts/wine-template.html', 'utf8')

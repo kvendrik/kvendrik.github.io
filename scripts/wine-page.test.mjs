@@ -30,9 +30,23 @@ test('render published tastings without modifying the original export', t => {
     return readFileSync(join(cwd, 'public/wine/index.html'), 'utf8');
   }
   const empty = render([]);
-  assert.doesNotMatch(empty, /id="h-journal"|__FAME__|__JOURNAL__/);
+  assert.doesNotMatch(empty, /__FAME__|__JOURNAL__/);
+  const journal = html => html.match(/<section class="journal"[\s\S]*?<\/section>/)[0];
+  const archive = html => journal(html).split('id="vivino">')[1];
+  assert.match(journal(empty), /id="h-journal"/);
+  assert.doesNotMatch(journal(empty), /<time/);
+  assert.match(archive(empty), /My Vivino ratings · 85/);
+  assert.equal(archive(empty).match(/<li>/g).length, 85);
+  assert.match(archive(empty), /<b>Pierre Naigeon<\/b><small>Bourgogne Hautes-Côtes de Nuits 2020<\/small><\/div><span class="score">4\.8/);
+  assert.match(archive(empty), /<b>Lowel Pinot Noir<\/b><\/div><span class="score">3\.8/);
+  assert.match(archive(empty), /<summary class="mono">82 more ratings/);
   assert.match(empty, /id="fame"><li><span><b>Pierre Naigeon/);
   const [total, rated, average, left] = summary(empty);
+  const revisited = render([{ date: '2026-01-03', winery: 'Pierre Naigeon',
+    wine: 'Bourgogne Hautes-Côtes de Nuits', vintage: '2020', rating: 3.2 }]);
+  assert.deepEqual(summary(revisited).slice(0, 2), [total, rated]);
+  assert.equal(archive(revisited), archive(empty));
+  assert.match(journal(revisited), /<time .*?Pierre Naigeon.*?class="score">3\.2/);
   assert.match(empty, /href="\/wine\/SKILL.md"/);
   const alt = html => html.match(/property="og:image:alt" content="([^"]+)"/)[1];
   assert.match(alt(empty), /Negroamaro \(Puglia\) \+0\.20 vs\. Vivino/);
@@ -51,6 +65,8 @@ test('render published tastings without modifying the original export', t => {
   const html = render([{ ...bottle, notes: 'Bright & <script>bad()</script>' },
     { ...bottle, winery: 'Hubert Lamy', wine: 'Clos <A>', rating: 5, date: '2026-01-04' }]);
   assert.deepEqual(summary(html).slice(0, 2), [total + 2, rated + 1]);
+  assert.equal(journal(html).match(/<li>/g).length, 87);
+  assert.equal(archive(html), archive(empty));
   assert.ok(profile().includes('Personal average ' + summary(html)[2].toFixed(2)));
   assert.match(profile(), /5.0 — Hubert Lamy Clos &lt;A&gt;/);
   const built = profile();

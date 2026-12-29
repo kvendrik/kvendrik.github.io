@@ -88,7 +88,10 @@ h2{font-size:clamp(40px,7vw,60px);margin:16px 0 24px}
 .fame li::before{content:counter(f);font:400 11px var(--f-mono);color:var(--muted)}
 .journal time{display:block;margin-bottom:8px;line-height:16px}
 .fame li>span{overflow-wrap:anywhere;min-width:0}
-.journal .score{flex-shrink:0;align-self:flex-start;margin-top:24px}
+.journal .score{flex-shrink:0}
+.journal .nm:has(time)+.score{align-self:flex-start;margin-top:24px}
+.vivino{margin-top:40px;scroll-margin-top:24px}
+.vivino>.try{margin-top:12px}
 .journal p{margin:8px 0 0;font-size:16px;white-space:pre-line}
 .fame b{font-weight:500}
 .fame small{display:block;color:var(--muted);font-size:14px}
