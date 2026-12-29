@@ -103,7 +103,29 @@ export async function inspect(canvas, asset, signal) {
   model.traverse((o) => {
     if (o.isMesh) triangles += (o.geometry.index ?? o.geometry.attributes.position).count / 3;
   });
-  const draw = () => renderer.render(scene, camera);
+  // Approximate uncompressed RGBA residency. Maps shared by meshes count once.
+  const textures = new Map();
+  model.traverse((node) => {
+    if (!node.material) return;
+    for (const mat of [node.material].flat()) {
+      for (const tex of Object.values(mat)) {
+        const image = tex?.isTexture && tex.image;
+        if (!image?.width) continue;
+        textures.set(tex.source, image.width * image.height * 4 * (tex.generateMipmaps ? 4 / 3 : 1));
+      }
+    }
+  });
+  const stats = {
+    triangles: Math.round(triangles), textures: textures.size,
+    textureBytes: Math.round([...textures.values()].reduce((sum, size) => sum + size, 0)),
+    drawCalls: 0, renderMs: 0,
+  };
+  const draw = () => {
+    const start = performance.now();
+    renderer.render(scene, camera);
+    stats.drawCalls = renderer.info.render.calls;
+    stats.renderMs = performance.now() - start;
+  };
   function reset() {
     const [yaw, pitch] = asset.view ?? [25, 12];
     const radius = Math.max(size.y, Math.hypot(size.x, size.z) / camera.aspect, 1.6) * 2.45;
@@ -157,7 +179,16 @@ export async function inspect(canvas, asset, signal) {
   );
   return {
     tracks,
-    triangles,
+    triangles, stats, canvas, draw,
+    lock(on) { orbit.enabled = !on; },
+    viewpoint() { return [...camera.position.toArray(), ...orbit.target.toArray()]; },
+    restore(values) {
+      if (!Array.isArray(values) || values.length !== 6 || !values.every(Number.isFinite)) return;
+      camera.position.fromArray(values);
+      orbit.target.fromArray(values, 3);
+      orbit.update();
+      draw();
+    },
     reset,
     grid(on) {
       floor.visible = on;

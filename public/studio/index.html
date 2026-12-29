@@ -21,8 +21,9 @@
       content="Review the models, motion and sound behind the games."
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="stylesheet" href="studio.css?v=4" />
-    <script type="module" src="studio.js?v=5"></script>
+    <link rel="stylesheet" href="studio.css?v=5" />
+    <link rel="stylesheet" href="review.css?v=1" />
+    <script type="module" src="studio.js?v=6"></script>
   </head>
   <body>
     <header>
@@ -44,6 +45,7 @@
       <div class="grow"></div>
       <a id="game" target="_blank" rel="noopener" hidden>Open game</a>
       <button id="edits" hidden></button>
+      <button id="review" aria-haspopup="dialog" disabled>Review</button>
       <button id="share" aria-label="Copy link" title="Copy link"></button>
     </header>
     <div id="shell">
@@ -112,6 +114,14 @@
       <form method="dialog"><button>Close</button></form>
       <h2>Copy manually</h2>
       <textarea readonly rows="8"></textarea>
+    </dialog>
+    <dialog id="sheet" aria-labelledby="reviewTitle">
+      <div class="sheet-head">
+        <div><small id="reviewContext"></small><h2 id="reviewTitle"></h2></div>
+        <button id="closeReview" aria-label="Close review">×</button>
+      </div>
+      <div id="reviewTabs" role="group" aria-label="Review tools"></div>
+      <div id="reviewBody"></div>
     </dialog>
   </body>
 </html>

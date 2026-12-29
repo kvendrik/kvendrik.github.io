@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { indexProject, levelUses } from '../studio/revisions.js';
 import portals from '../studio/portals.js';
 import pipingHot from '../studio/piping-hot.js';
 
@@ -8,6 +9,16 @@ for (const file of readdirSync('studio/projects').sort()) {
     projects.push(JSON.parse(readFileSync('studio/projects/' + file, 'utf8')));
 }
 
+const json = (file) => JSON.parse(readFileSync(file, 'utf8'));
+const refs = json('public/portals/workshop/models/refs.json');
+for (const asset of portals.assets) {
+  const links = refs[asset.set ?? asset.id]?.usedBy ?? [];
+  asset.references = links.filter((id) => /^(code|data):/.test(id)).map((id) => id.split(':')[1]);
+}
+const lines = json('portals/data/voice.json').data.lines;
+for (const level of json('portals/levels/index.json').levels) {
+  levelUses(json('portals/levels/' + level.id + '.level.json'), portals.assets, lines);
+}
 const seen = new Set();
 const local = (path) => typeof path === 'string' && /^\/[\w-]/.test(path) && !path.includes('\\');
 for (const project of projects) {
@@ -49,6 +60,7 @@ for (const project of projects) {
       }
     }
   }
+  indexProject(project);
 }
 
 const result = await Bun.build({

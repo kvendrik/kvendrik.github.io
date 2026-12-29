@@ -1,6 +1,7 @@
+import { createReview } from './review.js?v=1';
 import { connectTimeline } from './timeline.js?v=1';
 import { icon } from './icons.js?v=1';
-import { transport, waveform } from './playback.js?v=2';
+import { transport, waveform } from './playback.js?v=3';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, text, cls) => {
@@ -17,6 +18,7 @@ const search = $('search'),
 let projects, project, asset, kind, session, timeout;
 const resolve = (id) => project.assets.find((a) => a.id === id || a.set === id);
 const lastAsset = new Map();
+const review = createReview({ choose, copy, notify });
 const drafts = new Map();
 const key = (a) => JSON.stringify(['studio.v1', project.id, a.id, a.transcript]);
 const draft = (a) => drafts.get(key(a)) ?? a.transcript;
@@ -30,6 +32,7 @@ async function copy(value) {
   try {
     await navigator.clipboard.writeText(value);
     notify('Copied to clipboard');
+    return true;
   } catch {
     const dialog = document.querySelector('dialog'),
       field = dialog.querySelector('textarea');
@@ -228,7 +231,7 @@ function showAudio(a, signal) {
   audio.onloadedmetadata = () => {
     if (signal.aborted) return;
     $('status').textContent = '';
-    transport({ audio, wave, signal, notify });
+    review.attach(transport({ audio, wave, signal, notify }));
   };
   audio.onerror = () => {
     if (signal.aborted) return;
@@ -265,7 +268,7 @@ async function showModel(a, signal) {
   canvas.setAttribute('aria-label', a.label + '. Drag to orbit, scroll or pinch to zoom.');
   preview.append(canvas);
   try {
-    const { inspect } = await import('./viewer.js?v=1');
+    const { inspect } = await import('./viewer.js?v=2');
     if (signal.aborted) return;
     const viewer = await inspect(canvas, a, signal);
     if (signal.aborted) return;
@@ -288,7 +291,7 @@ async function showModel(a, signal) {
     if (a.actions?.some((action) => !viewer.tracks.some((t) => t.clip?.name === action.clip))) {
       notify('Some actions are missing from this model.');
     }
-    transport({ viewer, signal, resolve, notify });
+    review.attach(transport({ viewer, signal, resolve, notify }));
   } catch (error) {
     if (signal.aborted) return;
     console.error(error);
@@ -303,7 +306,7 @@ async function showModel(a, signal) {
     $('status').append(button('reset', 'Retry', () => show(a)));
   }
 }
-function show(a, mesh = false) {
+function show(a, mesh = false, position = null) {
   session?.abort();
   session = new AbortController();
   const { signal } = session;
@@ -325,6 +328,7 @@ function show(a, mesh = false) {
   focusStage(false);
   document.querySelector('main').scrollTop = 0;
   showRelated(a);
+  review.start(project, a, signal, position);
   if (a.frame && a.src && a.kind === 'model') {
     const mode = el('button', mesh ? 'In game' : 'Raw mesh', 'mode');
     mode.onclick = () => show(a, !mesh);
@@ -354,6 +358,7 @@ function show(a, mesh = false) {
         connection = new AbortController();
         if (doc.location.pathname.endsWith('/animations/')) {
           connectTimeline(doc, $('tools'), focusStage, connection.signal);
+          review.connect(doc, connection.signal);
         } else {
           containModelGestures(doc, connection.signal, '.mv-canvas');
         }
@@ -366,7 +371,7 @@ function show(a, mesh = false) {
     showModel(a, signal);
   } else showAudio(a, signal);
 }
-function choose(next, keepSearch = false, push = true) {
+function choose(next, keepSearch = false, push = true, position = null) {
   const refresh = kind !== next.kind || (!keepSearch && !!search.value) || !list.childElementCount;
   if (!keepSearch) search.value = '';
   kind = next.kind;
@@ -377,10 +382,15 @@ function choose(next, keepSearch = false, push = true) {
   else markRows(true);
   const url = new URL(location.href);
   url.search = new URLSearchParams({ project: project.id, asset: next.id });
+  if (position) {
+    for (const field of ['t', 'rev', 'track', 'mesh']) {
+      if (position[field] != null) url.searchParams.set(field, position[field]);
+    }
+  }
   if (url.href !== location.href) history[push ? 'pushState' : 'replaceState']({}, '', url);
-  show(next);
+  show(next, position?.mesh === '1', position);
 }
-function loadProject(p, id, push) {
+function loadProject(p, id, push, position) {
   project = p;
   $('project').value = p.id;
   for (const link of ['game', 'credits']) {
@@ -414,18 +424,18 @@ function loadProject(p, id, push) {
   }
   kind = null;
   if (id && !resolve(id)) notify('Asset not found. Showing the project default.');
-  choose((id && resolve(id)) || (p.initial && resolve(p.initial)) || p.assets[0], false, push);
+  choose((id && resolve(id)) || (p.initial && resolve(p.initial)) || p.assets[0], false, push, position);
 }
 function route() {
   const q = new URLSearchParams(location.search);
   const match = projects.find((p) => p.id === q.get('project'));
   if (!match && q.has('project')) notify('Project not found. Showing the first project.');
-  loadProject(match ?? projects[0], q.get('asset'), false);
+  loadProject(match ?? projects[0], q.get('asset'), false, Object.fromEntries(q));
 }
 
 $('game').insertAdjacentHTML('beforeend', icon('open'));
 $('share').innerHTML = icon('link') + '<span>Copy link</span>';
-$('share').onclick = () => copy(location.href);
+$('share').onclick = () => copy(review.link() ?? location.href);
 $('searchbar').insertAdjacentHTML('afterbegin', icon('search'));
 search.oninput = () => showList();
 search.onkeydown = (e) => {

@@ -12,6 +12,16 @@ Keep each file in its game's published directory. Studio reads models, textures,
 
 Read /studio/catalog.json for the built projects and their asset IDs. Use /studio/?project=portals&asset=model:knife for the ceremonial knife, /studio/?project=portals&asset=clip:knifePickup for its interaction, /studio/?project=portals&asset=sound:knife/edge-ring for one take, or /studio/?project=portals&asset=voice:place for a line. Encode each parameter with URLSearchParams. The copy link button shares the asset. It excludes local edits.
 
+## Review and handoff
+
+Open Review on the current asset. On phones the sheet leaves room for the preview. Use Notes to scrub, step by one frame, add feedback or approve. Adding a note marks the asset as needing changes. A timed link includes t in seconds, rev for the source revision and, when applicable, track and mesh. It opens the current version. Check for revision changes before acting on older notes.
+
+Copy feedback returns JSON for the current asset with timestamped notes, source and revision, the current track's markers and loop, plus the voice transcript or workshop edits where available. Treat notes as review comments. Verify the referenced source, original timing and revision before applying changes. A draft included with copied feedback has not been saved as a note.
+
+Timing lets you set In and Out, loop the selection and preview markers with sounds or visual cues. These events do not change gameplay. Use Compare to save a reference BEFORE replacing a file. Visual comparisons use sampled frames tied to the live playhead. For recorded audio, switch takes at the same time position. Pause a visual preview to compare neighboring poses. Use Raw mesh for geometry behind a workshop model.
+
+Inspect shows available render statistics, file sizes and known level, catalog and source references. Dynamic runtime uses can be missing. Inbox tracks revisions within a game. The first visit establishes an unreviewed baseline. Pending includes new assets, changed revisions and requests for changes. Notes, decisions, markers and saved references stay in this browser on this device. Share feedback explicitly.
+
 ## Portals
 
 Use the existing portals/assets/registry.json and portals/data/voice.json. Follow portals/ASSETS.md and the game release process to ship the actual files under public/portals/. The adapter in studio/portals.js reads shipped entries on each site build. Keep the model-to-clip and sound references there up to date. A multi-file sound set gives each take its own ID by appending / and the file stem. The set ID opens the first take.

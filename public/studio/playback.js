@@ -108,6 +108,26 @@ export function transport({ viewer, audio, wave, resolve, signal, notify }) {
     };
   }
   $('transport').hidden = false;
+  const control = {
+    viewer, audio,
+    get duration() { return current.duration; },
+    get track() { return current.label ?? ''; },
+    get time() { return audio?.currentTime ?? time; },
+    get playing() { return playing; },
+    play: toggle,
+    seek(value) {
+      time = Math.min(current.duration, Math.max(0, value));
+      sync();
+      paint();
+    },
+    select(label) {
+      const index = tracks.findIndex((t) => t.label === label);
+      if (index >= 0 && current !== tracks[index]) {
+        select.selectedIndex = index;
+        select.onchange();
+      }
+    },
+  };
   signal.addEventListener(
     'abort',
     () => {
@@ -117,6 +137,7 @@ export function transport({ viewer, audio, wave, resolve, signal, notify }) {
     },
     { once: true },
   );
+  return control;
 }
 
 export async function waveform(wave, src, signal) {
