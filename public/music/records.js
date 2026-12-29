@@ -368,5 +368,370 @@ export default [
         ]
       ]
     ]
+  },
+  {
+    "id": "open-this-wall",
+    "title": "open this wall",
+    "artist": "berlioz",
+    "year": 2024,
+    "spotify": "https://open.spotify.com/album/1NjMj1u1EQxn8oESg40bPA",
+    "variant": "Porcelain & vermilion",
+    "format": "LP",
+    "rpm": "33⅓",
+    "concept": true,
+    "sides": [
+      [
+        [
+          "ascension",
+          192
+        ],
+        [
+          "open this wall",
+          157
+        ],
+        [
+          "peace",
+          219
+        ],
+        [
+          "hot slow",
+          216
+        ],
+        [
+          "ode to rahsaan",
+          210
+        ],
+        [
+          "nytmp",
+          163
+        ]
+      ],
+      [
+        [
+          "joycelyn's dance",
+          199
+        ],
+        [
+          "indigo dream",
+          174
+        ],
+        [
+          "free fall",
+          207
+        ],
+        [
+          "something will happen",
+          180
+        ],
+        [
+          "outro",
+          164
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "kind-of-blue",
+    "title": "Kind Of Blue",
+    "artist": "Miles Davis",
+    "year": 1959,
+    "spotify": "https://open.spotify.com/album/1weenld61qoidwYuZ1GESA",
+    "variant": "Midnight blue",
+    "format": "LP",
+    "rpm": "33⅓",
+    "concept": true,
+    "sides": [
+      [
+        [
+          "So What",
+          548
+        ],
+        [
+          "Freddie Freeloader",
+          588
+        ],
+        [
+          "Blue in Green",
+          336
+        ]
+      ],
+      [
+        [
+          "All Blues",
+          693
+        ],
+        [
+          "Flamenco Sketches",
+          561
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "jazzmatazz-volume-1",
+    "title": "Jazzmatazz Volume 1",
+    "artist": "Guru",
+    "year": 1993,
+    "spotify": "https://open.spotify.com/album/64J8girYqmK86ebqBayrjQ",
+    "variant": "Citrine smoke",
+    "format": "LP",
+    "rpm": "33⅓",
+    "concept": true,
+    "sides": [
+      [
+        [
+          "Introduction",
+          80
+        ],
+        [
+          "Loungin'",
+          280
+        ],
+        [
+          "When You're Near",
+          243
+        ],
+        [
+          "Transit Ride",
+          238
+        ],
+        [
+          "No Time To Play",
+          294
+        ],
+        [
+          "Down The Backstreets",
+          288
+        ]
+      ],
+      [
+        [
+          "Respectful Dedications",
+          54
+        ],
+        [
+          "Take A Look (At Yourself)",
+          239
+        ],
+        [
+          "Trust Me",
+          268
+        ],
+        [
+          "Slicker Than Most",
+          157
+        ],
+        [
+          "Le Bien, Le Mal",
+          202
+        ],
+        [
+          "Sights In The City",
+          311
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "the-massacre",
+    "title": "The Massacre",
+    "artist": "50 Cent",
+    "year": 2005,
+    "spotify": "https://open.spotify.com/album/2pidzXTaHV4WaIJYRxKDCH",
+    "variant": "Cobalt marble",
+    "format": "2 × LP",
+    "rpm": "33⅓",
+    "concept": true,
+    "sides": [
+      [
+        [
+          "Intro",
+          41
+        ],
+        [
+          "In My Hood",
+          231
+        ],
+        [
+          "This Is 50",
+          184
+        ],
+        [
+          "I'm Supposed To Die Tonight",
+          231
+        ],
+        [
+          "Piggy Bank",
+          255
+        ],
+        [
+          "GATman And Robbin",
+          227
+        ]
+      ],
+      [
+        [
+          "Candy Shop",
+          209
+        ],
+        [
+          "Outta Control",
+          202
+        ],
+        [
+          "Get In My Car",
+          246
+        ],
+        [
+          "Ski Mask Way",
+          186
+        ],
+        [
+          "A Baltimore Love Thing",
+          258
+        ]
+      ],
+      [
+        [
+          "Ryder Music",
+          232
+        ],
+        [
+          "Disco Inferno",
+          214
+        ],
+        [
+          "Just A Lil Bit",
+          238
+        ],
+        [
+          "Gunz Come Out",
+          265
+        ],
+        [
+          "My Toy Soldier",
+          224
+        ]
+      ],
+      [
+        [
+          "Position Of Power",
+          192
+        ],
+        [
+          "Build You Up",
+          176
+        ],
+        [
+          "God Gave Me Style",
+          182
+        ],
+        [
+          "So Amazing",
+          197
+        ],
+        [
+          "I Don't Need 'Em",
+          201
+        ],
+        [
+          "Hate It Or Love It - G-Unit Remix",
+          264
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "iceman",
+    "title": "ICEMAN",
+    "artist": "Drake",
+    "year": 2026,
+    "spotify": "https://open.spotify.com/album/0OAv7DCME2AV4q1KPO95HY",
+    "variant": "Glacier",
+    "format": "2 × LP",
+    "rpm": "33⅓",
+    "concept": true,
+    "sides": [
+      [
+        [
+          "Make Them Cry",
+          308
+        ],
+        [
+          "Dust",
+          189
+        ],
+        [
+          "Whisper My Name",
+          223
+        ],
+        [
+          "Janice STFU",
+          237
+        ]
+      ],
+      [
+        [
+          "Ran To Atlanta",
+          247
+        ],
+        [
+          "Shabang",
+          189
+        ],
+        [
+          "Make Them Pay",
+          302
+        ],
+        [
+          "Burning Bridges",
+          226
+        ],
+        [
+          "National Treasures",
+          201
+        ]
+      ],
+      [
+        [
+          "B's On The Table",
+          138
+        ],
+        [
+          "What Did I Miss?",
+          194
+        ],
+        [
+          "Plot Twist",
+          196
+        ],
+        [
+          "2 Hard 4 The Radio",
+          184
+        ],
+        [
+          "Make Them Remember",
+          324
+        ]
+      ],
+      [
+        [
+          "Little Birdie",
+          177
+        ],
+        [
+          "Don’t Worry",
+          246
+        ],
+        [
+          "Firm Friends",
+          302
+        ],
+        [
+          "Make Them Know",
+          248
+        ]
+      ]
+    ]
   }
 ];

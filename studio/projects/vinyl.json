@@ -516,6 +516,441 @@
         "model:vacation",
         "model:vacation-lp"
       ]
+    },
+    {
+      "id": "model:open-this-wall",
+      "kind": "model",
+      "label": "open this wall",
+      "group": "berlioz · open this wall",
+      "src": "/vinyl/open-this-wall/open-this-wall.glb",
+      "thumb": "/vinyl/open-this-wall/open-this-wall.webp",
+      "view": [
+        14,
+        10
+      ],
+      "credit": "berlioz · 2024 · Concept pressing",
+      "actions": [
+        {
+          "clip": "Unsleeve",
+          "label": "Unsleeve & flip"
+        }
+      ],
+      "related": [
+        "model:open-this-wall-lp",
+        "model:open-this-wall-jacket"
+      ]
+    },
+    {
+      "id": "model:open-this-wall-lp",
+      "kind": "model",
+      "label": "Porcelain & vermilion",
+      "group": "berlioz · open this wall",
+      "src": "/vinyl/open-this-wall/record.glb",
+      "thumb": "/vinyl/open-this-wall/record.webp",
+      "view": [
+        18,
+        12
+      ],
+      "credit": "open this wall · Porcelain & vermilion",
+      "actions": [
+        {
+          "clip": "Spin",
+          "label": "33⅓ RPM"
+        },
+        {
+          "clip": "Flip",
+          "label": "Flip record"
+        }
+      ],
+      "related": [
+        "model:open-this-wall",
+        "model:open-this-wall-jacket"
+      ]
+    },
+    {
+      "id": "model:open-this-wall-jacket",
+      "kind": "model",
+      "label": "Record sleeve",
+      "group": "berlioz · open this wall",
+      "src": "/vinyl/open-this-wall/jacket.glb",
+      "thumb": "/vinyl/open-this-wall/jacket.webp",
+      "view": [
+        -15,
+        7
+      ],
+      "credit": "open this wall · berlioz",
+      "actions": [
+        {
+          "clip": "Sleeve",
+          "label": "Front & back"
+        }
+      ],
+      "related": [
+        "model:open-this-wall",
+        "model:open-this-wall-lp"
+      ]
+    },
+    {
+      "id": "model:kind-of-blue",
+      "kind": "model",
+      "label": "Kind Of Blue",
+      "group": "Miles Davis · Kind Of Blue",
+      "src": "/vinyl/kind-of-blue/kind-of-blue.glb",
+      "thumb": "/vinyl/kind-of-blue/kind-of-blue.webp",
+      "view": [
+        14,
+        10
+      ],
+      "credit": "Miles Davis · 1959 · Concept pressing",
+      "actions": [
+        {
+          "clip": "Unsleeve",
+          "label": "Unsleeve & flip"
+        }
+      ],
+      "related": [
+        "model:kind-of-blue-lp",
+        "model:kind-of-blue-jacket"
+      ]
+    },
+    {
+      "id": "model:kind-of-blue-lp",
+      "kind": "model",
+      "label": "Midnight blue",
+      "group": "Miles Davis · Kind Of Blue",
+      "src": "/vinyl/kind-of-blue/record.glb",
+      "thumb": "/vinyl/kind-of-blue/record.webp",
+      "view": [
+        18,
+        12
+      ],
+      "credit": "Kind Of Blue · Midnight blue",
+      "actions": [
+        {
+          "clip": "Spin",
+          "label": "33⅓ RPM"
+        },
+        {
+          "clip": "Flip",
+          "label": "Flip record"
+        }
+      ],
+      "related": [
+        "model:kind-of-blue",
+        "model:kind-of-blue-jacket"
+      ]
+    },
+    {
+      "id": "model:kind-of-blue-jacket",
+      "kind": "model",
+      "label": "Record sleeve",
+      "group": "Miles Davis · Kind Of Blue",
+      "src": "/vinyl/kind-of-blue/jacket.glb",
+      "thumb": "/vinyl/kind-of-blue/jacket.webp",
+      "view": [
+        -15,
+        7
+      ],
+      "credit": "Kind Of Blue · Miles Davis",
+      "actions": [
+        {
+          "clip": "Sleeve",
+          "label": "Front & back"
+        }
+      ],
+      "related": [
+        "model:kind-of-blue",
+        "model:kind-of-blue-lp"
+      ]
+    },
+    {
+      "id": "model:jazzmatazz-volume-1",
+      "kind": "model",
+      "label": "Jazzmatazz Volume 1",
+      "group": "Guru · Jazzmatazz Volume 1",
+      "src": "/vinyl/jazzmatazz-volume-1/jazzmatazz-volume-1.glb",
+      "thumb": "/vinyl/jazzmatazz-volume-1/jazzmatazz-volume-1.webp",
+      "view": [
+        14,
+        10
+      ],
+      "credit": "Guru · 1993 · Concept pressing",
+      "actions": [
+        {
+          "clip": "Unsleeve",
+          "label": "Unsleeve & flip"
+        }
+      ],
+      "related": [
+        "model:jazzmatazz-volume-1-lp",
+        "model:jazzmatazz-volume-1-jacket"
+      ]
+    },
+    {
+      "id": "model:jazzmatazz-volume-1-lp",
+      "kind": "model",
+      "label": "Citrine smoke",
+      "group": "Guru · Jazzmatazz Volume 1",
+      "src": "/vinyl/jazzmatazz-volume-1/record.glb",
+      "thumb": "/vinyl/jazzmatazz-volume-1/record.webp",
+      "view": [
+        18,
+        12
+      ],
+      "credit": "Jazzmatazz Volume 1 · Citrine smoke",
+      "actions": [
+        {
+          "clip": "Spin",
+          "label": "33⅓ RPM"
+        },
+        {
+          "clip": "Flip",
+          "label": "Flip record"
+        }
+      ],
+      "related": [
+        "model:jazzmatazz-volume-1",
+        "model:jazzmatazz-volume-1-jacket"
+      ]
+    },
+    {
+      "id": "model:jazzmatazz-volume-1-jacket",
+      "kind": "model",
+      "label": "Record sleeve",
+      "group": "Guru · Jazzmatazz Volume 1",
+      "src": "/vinyl/jazzmatazz-volume-1/jacket.glb",
+      "thumb": "/vinyl/jazzmatazz-volume-1/jacket.webp",
+      "view": [
+        -15,
+        7
+      ],
+      "credit": "Jazzmatazz Volume 1 · Guru",
+      "actions": [
+        {
+          "clip": "Sleeve",
+          "label": "Front & back"
+        }
+      ],
+      "related": [
+        "model:jazzmatazz-volume-1",
+        "model:jazzmatazz-volume-1-lp"
+      ]
+    },
+    {
+      "id": "model:the-massacre",
+      "kind": "model",
+      "label": "The Massacre",
+      "group": "50 Cent · The Massacre",
+      "src": "/vinyl/the-massacre/the-massacre.glb",
+      "thumb": "/vinyl/the-massacre/the-massacre.webp",
+      "view": [
+        11,
+        9
+      ],
+      "credit": "50 Cent · 2005 · Concept pressing",
+      "actions": [
+        {
+          "clip": "Unsleeve",
+          "label": "Reveal both LPs"
+        }
+      ],
+      "related": [
+        "model:the-massacre-lp",
+        "model:the-massacre-lp2",
+        "model:the-massacre-jacket"
+      ]
+    },
+    {
+      "id": "model:the-massacre-lp",
+      "kind": "model",
+      "label": "LP 1 · A / B",
+      "group": "50 Cent · The Massacre",
+      "src": "/vinyl/the-massacre/record.glb",
+      "thumb": "/vinyl/the-massacre/record.webp",
+      "view": [
+        18,
+        12
+      ],
+      "credit": "The Massacre · Cobalt marble",
+      "actions": [
+        {
+          "clip": "Spin",
+          "label": "33⅓ RPM"
+        },
+        {
+          "clip": "Flip",
+          "label": "Flip record"
+        }
+      ],
+      "related": [
+        "model:the-massacre",
+        "model:the-massacre-lp2",
+        "model:the-massacre-jacket"
+      ]
+    },
+    {
+      "id": "model:the-massacre-lp2",
+      "kind": "model",
+      "label": "LP 2 · C / D",
+      "group": "50 Cent · The Massacre",
+      "src": "/vinyl/the-massacre/record-2.glb",
+      "thumb": "/vinyl/the-massacre/record-2.webp",
+      "view": [
+        -16,
+        11
+      ],
+      "credit": "The Massacre · Cobalt marble",
+      "actions": [
+        {
+          "clip": "Spin",
+          "label": "33⅓ RPM"
+        },
+        {
+          "clip": "Flip",
+          "label": "Flip record"
+        }
+      ],
+      "related": [
+        "model:the-massacre",
+        "model:the-massacre-lp",
+        "model:the-massacre-jacket"
+      ]
+    },
+    {
+      "id": "model:the-massacre-jacket",
+      "kind": "model",
+      "label": "Gatefold",
+      "group": "50 Cent · The Massacre",
+      "src": "/vinyl/the-massacre/jacket.glb",
+      "thumb": "/vinyl/the-massacre/jacket.webp",
+      "view": [
+        -15,
+        7
+      ],
+      "credit": "The Massacre · 50 Cent",
+      "actions": [
+        {
+          "clip": "Gatefold",
+          "label": "Open gatefold"
+        },
+        {
+          "clip": "Sleeve",
+          "label": "Front & back"
+        }
+      ],
+      "related": [
+        "model:the-massacre",
+        "model:the-massacre-lp",
+        "model:the-massacre-lp2"
+      ]
+    },
+    {
+      "id": "model:iceman",
+      "kind": "model",
+      "label": "ICEMAN",
+      "group": "Drake · ICEMAN",
+      "src": "/vinyl/iceman/iceman.glb",
+      "thumb": "/vinyl/iceman/iceman.webp",
+      "view": [
+        11,
+        9
+      ],
+      "credit": "Drake · 2026 · Concept pressing",
+      "actions": [
+        {
+          "clip": "Unsleeve",
+          "label": "Reveal both LPs"
+        }
+      ],
+      "related": [
+        "model:iceman-lp",
+        "model:iceman-lp2",
+        "model:iceman-jacket"
+      ]
+    },
+    {
+      "id": "model:iceman-lp",
+      "kind": "model",
+      "label": "LP 1 · A / B",
+      "group": "Drake · ICEMAN",
+      "src": "/vinyl/iceman/record.glb",
+      "thumb": "/vinyl/iceman/record.webp",
+      "view": [
+        18,
+        12
+      ],
+      "credit": "ICEMAN · Glacier",
+      "actions": [
+        {
+          "clip": "Spin",
+          "label": "33⅓ RPM"
+        },
+        {
+          "clip": "Flip",
+          "label": "Flip record"
+        }
+      ],
+      "related": [
+        "model:iceman",
+        "model:iceman-lp2",
+        "model:iceman-jacket"
+      ]
+    },
+    {
+      "id": "model:iceman-lp2",
+      "kind": "model",
+      "label": "LP 2 · C / D",
+      "group": "Drake · ICEMAN",
+      "src": "/vinyl/iceman/record-2.glb",
+      "thumb": "/vinyl/iceman/record-2.webp",
+      "view": [
+        -16,
+        11
+      ],
+      "credit": "ICEMAN · Glacier",
+      "actions": [
+        {
+          "clip": "Spin",
+          "label": "33⅓ RPM"
+        },
+        {
+          "clip": "Flip",
+          "label": "Flip record"
+        }
+      ],
+      "related": [
+        "model:iceman",
+        "model:iceman-lp",
+        "model:iceman-jacket"
+      ]
+    },
+    {
+      "id": "model:iceman-jacket",
+      "kind": "model",
+      "label": "Gatefold",
+      "group": "Drake · ICEMAN",
+      "src": "/vinyl/iceman/jacket.glb",
+      "thumb": "/vinyl/iceman/jacket.webp",
+      "view": [
+        -15,
+        7
+      ],
+      "credit": "ICEMAN · Drake",
+      "actions": [
+        {
+          "clip": "Gatefold",
+          "label": "Open gatefold"
+        },
+        {
+          "clip": "Sleeve",
+          "label": "Front & back"
+        }
+      ],
+      "related": [
+        "model:iceman",
+        "model:iceman-lp",
+        "model:iceman-lp2"
+      ]
     }
   ]
 }

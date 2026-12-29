@@ -51,9 +51,9 @@ body::before {
   background: radial-gradient(ellipse at 50% 32%, transparent 15%, rgb(10 11 15 / .36) 92%),
     linear-gradient(rgb(10 11 14 / .29), rgb(10 11 14 / .16) 36%, rgb(9 9 12 / .51) 72%, rgb(8 8 10 / .82));
 }
-.actions, .listen, .sheet-head, .sheet-foot, .sheet-foot a { display: flex; align-items: center }
+.actions, .listen, .sheet-head { display: flex; align-items: center }
 .circle { display: grid; place-items: center; width: 46px; height: 46px; flex: none; border-radius: 50% }
-.circle,.listen,#inspect { transition: transform 160ms var(--ease-out), background-color 160ms ease, color 160ms ease }
+.circle,.listen { transition: transform 160ms var(--ease-out), background-color 160ms ease, color 160ms ease }
 .glass { box-shadow: inset 0 0 0 1px #ffffff20, inset 0 1px 1px #ffffff17, 0 3px 12px #0000000a; background: #ffffff12 }
 main { touch-action: pinch-zoom; overflow: clip; display: flex; flex-direction: column; justify-content: center; min-height: 0; gap: clamp(24px, 5.3svh, 66px); position: relative }
 #stage { position: relative; height: calc(var(--size) + 2.4svh); flex-shrink: 0; touch-action: pinch-zoom; cursor: grab }
@@ -89,6 +89,7 @@ main { touch-action: pinch-zoom; overflow: clip; display: flex; flex-direction: 
 .record.pressed { scale: .98 }
 .record:focus-visible .sleeve { outline: 3px solid white; outline-offset: 5px }
 #details {
+  position: relative;
   text-align: center;
   z-index: 1;
   pointer-events: none;
@@ -148,22 +149,18 @@ dialog::backdrop { background: transparent }
 #sheetTitle { font-size: 21px; line-height: 1.12; letter-spacing: -.045em }
 #summary { color: var(--muted); font-size: 14px; margin-top: 5px }
 #dismiss { margin-left: auto; width: 40px; height: 40px }
-#songs { overflow: auto; overscroll-behavior: contain; padding: 0 24px 18px; outline-offset: -4px; min-height: 0 }
+#songs { overflow: auto; overscroll-behavior: contain; padding: 0 24px max(18px, env(safe-area-inset-bottom)); outline-offset: -4px; min-height: 0 }
 #songs h3 { margin: 22px 0 6px; font-size: 13px; font-weight: 600; color: var(--muted) }
 #songs ol { padding: 0; list-style: none }
 #songs li { display: flex; align-items: baseline; gap: 12px; padding: 12px 0; font-size: 16px; letter-spacing: -.015em }
 #songs li + li { border-top: 1px solid #ffffff11 }
 #songs span { min-width: 19px; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums }
 #songs span:last-child { margin-left: auto }
-.sheet-foot { justify-content: space-between; font-size: 13px; line-height: 1.5; color: var(--muted); padding: 12px 22px; gap: 14px; border-top: 1px solid #fff2 }
-.sheet-foot a { flex-shrink: 0; height: 44px; color: white; gap: 7px; font-size: 15px; font-weight: 540 }
-.sheet-foot svg { width: 18px; height: 18px }
 @media (hover: hover) and (pointer: fine) {
   .circle:hover { background-color: #ffffff26 }
   .actions .glass:hover { background-color: #ffffff19 }
-  #inspect:hover { color: #ccc }
 }
-.circle:active, .listen:active, #inspect:active { transform: scale(.97) }
+.circle:active, .listen:active { transform: scale(.97) }
 .glass:active, .actions .glass:active { background-color: #ffffff28 }
 @media(max-width: 700px) {
   #album { font-size: clamp(24px,7.6vw,36px) }
@@ -171,7 +168,6 @@ dialog::backdrop { background: transparent }
   main { gap: 6svh }
   .sheet-head { padding: 20px 17px; gap: 11px }
   dialog { margin: auto 0 0; width: 100%; max-height: 85dvh; border-radius: 26px 26px 0 0; padding-bottom: env(safe-area-inset-bottom) }
-  .sheet-foot { padding: 10px 19px }
   #sheetTitle { font-size: 19px }
   #summary { font-size: 13px }
   #mini { width: 52px; height: 52px }
@@ -192,10 +188,10 @@ dialog::backdrop { background: transparent }
   .actions { gap: 8px }
 }
 @media(prefers-reduced-motion: reduce) {
-  .circle, .listen, #inspect { transition: color 125ms, background-color 125ms }
+  .circle, .listen { transition: color 125ms, background-color 125ms }
   .record { transition: none }
   .record.pressed { scale: 1 }
-  .circle:active, .listen:active, #inspect:active { transform: none }
+  .circle:active, .listen:active { transform: none }
 }
 .open .sleeve, .open .disc { pointer-events: auto }
 @media (max-width: 700px) {
@@ -211,10 +207,30 @@ dialog::backdrop { background: transparent }
 @media (max-height: 480px) and (orientation: landscape) {
   .sheet-head { padding-block: 10px }
   #mini { width: 40px; height: 40px }
-  .sheet-foot { padding-block: 3px }
   dialog { max-height: 96dvh }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .actions .glass { background: #28292b; box-shadow: inset 0 0 0 1px #ffffff73; color: white }
   #byline { color: white }
+}
+
+/* Sound is opt-in and only available in the listening prototype. */
+#sound[hidden] { display: none }
+#sound svg { grid-area: 1 / 1; width: 21px; height: 21px; stroke-width: 1.9 }
+#sound .progress { width: 46px; height: 46px; stroke-width: 1.75; stroke-dasharray: 1; stroke-dashoffset: 1; transform: rotate(-90deg); opacity: 0 }
+#sound .on, #sound[aria-pressed=true] .off { opacity: 0; transform: scale(.7) }
+#sound[aria-pressed=true] .on, #sound[aria-pressed=true] .progress { opacity: 1 }
+#sound[aria-pressed=true] .on { transform: none }
+#sound[aria-pressed=true] { background-color: #ffffff26 }
+#sound :is(.on,.off) { transform-origin: 79% 50%; transition: opacity 115ms ease, transform 165ms var(--ease-out) }
+#demoNotice { position: absolute; width: 100%; margin-top: 13px; font-size: 13px; letter-spacing: -.01em; color: var(--muted) }
+@media (max-width: 340px), (max-height: 540px) and (orientation: landscape) {
+  #details:has(#sound:not([hidden])) .actions { gap: 7px }
+  #details:has(#sound:not([hidden])) .listen { padding-inline: 12px; font-size: 14px; gap: 6px; white-space: nowrap }
+}
+@media (max-width: 605px) and (orientation: landscape) {
+  #details:has(#sound:not([hidden])) .listen { font-size: 0; width: 46px; padding: 0; justify-content: center; gap: 0 }
+}
+@media (prefers-reduced-motion: reduce) {
+  #sound :is(.on,.off) { transition: none }
 }

@@ -1,4 +1,4 @@
-import releases from './records.js';
+import releases from './records.js?v=8';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), shelf = $('shelf'), sheet = $('sheet');
@@ -36,6 +36,9 @@ const nodes = releases.map((r, i) => {
   album.setAttribute('aria-label', r.title + ' by ' + r.artist);
   album.innerHTML = '<span class="disc"><img draggable="false" alt="" src="/vinyl/' + r.id + '/disc.webp"></span>' +
     '<span class="sleeve"><img draggable="false" alt="" src="' + art(r) + '"></span>';
+  if (Math.abs(distance(i - selected)) > 1) {
+    for (const image of album.querySelectorAll('img')) image.fetchPriority = 'low';
+  }
   shelf.append(album);
   return {
     album, bg,
@@ -45,10 +48,16 @@ const nodes = releases.map((r, i) => {
   };
 });
 
+let preview;
+if (new URLSearchParams(location.search).get('preview') === '1') {
+  import('./preview.js?v=1').then(({setupPreview}) => {
+    preview = setupPreview(nodes, () => selected);
+  });
+}
+
 let step, spacing, depth, width;
 let frame = 0, drag = null, wheelEnd, wheelActive = false;
 let intro = reduce.matches ? 1 : 0;
-const studioUrl = r => '/studio/?project=vinyl&asset=model%3A' + r.id;
 const title = r => r.title + ' — ' + r.artist;
 
 // The backdrop follows a committed selection, never the transient shelf position.
@@ -109,7 +118,9 @@ function scrubDetails() {
   // Follow slow gestures exactly. A coalesced flick can cross the entire
   // fade in one event, so limit how much the text can change in one frame.
   const now = performance.now();
-  const limit = Math.min(24, now - departure.time) / 60;
+  const elapsed = now - departure.time;
+  const limit = (target === departure.target ? elapsed : Math.min(24, elapsed)) / 60;
+  departure.target = target;
   departure.time = now;
   const amount = clamp(target, visibility - limit, visibility + limit);
   compose(amount, departure.travel + delta);
@@ -144,6 +155,7 @@ function hideDetails() {
     for (const fade of fades) fade.cancel();
   }
   details.inert = true;
+  preview?.scrub();
 }
 function showDetails(index) {
   const prior = nodes[selected].album;
@@ -170,7 +182,6 @@ function showDetails(index) {
   $('album').textContent = r.title;
   $('byline').innerHTML = '<b>' + r.artist + '</b><span>·</span>' + r.year + '<span>·</span>' + r.sides.flat().length + ' tracks';
   $('listen').href = r.spotify;
-  $('inspect').href = studioUrl(r);
   $('tracks').setAttribute('aria-label','Show ' + r.title + ' track list');
   document.title = title(r) + ' · On Rotation';
   restoreDetails(true);
@@ -183,13 +194,17 @@ function paint() {
   for (const [i, {album, sleeve, disc, print}] of nodes.entries()) {
     const d = distance(i - position);
     const t = Math.abs(d), turn = Math.min(t, 1);
+    if (t > 2.78) {
+      if (album.style.visibility !== 'hidden') album.style.visibility = 'hidden';
+      continue;
+    }
     const x = Math.sign(d) * (turn * spacing + Math.max(0, t - 1) * width * .54);
     const angle = reduce.matches ? 0 : -Math.sign(d) * turn * 43;
-    const opacity = t >= 2.8 ? 0 : Math.max(0, 1 - .53 * turn - .265 * Math.max(0,t - 1));
+    const opacity = Math.max(0, 1 - .53 * turn - .265 * Math.max(0,t - 1));
     album.style.transform = 'translate3d(' + x + 'px,0,0) perspective(' + depth + 'px) rotateY(' + angle + 'deg) scale(' + (1 - .235 * turn - .12 * Math.max(0,t-1)) + ')';
     album.style.zIndex = String(Math.round(100 - t * 30));
     album.style.opacity = opacity;
-    album.style.visibility = t > 2.78 ? 'hidden' : 'visible';
+    album.style.visibility = 'visible';
 
     const reveal = intro * (1 - turn) ** 2 * (1 + turn);
     sleeve.style.transform = 'translate3d(' + (-29 * reveal) + '%,0,0)';
@@ -229,6 +244,7 @@ function settle(target, { instant = false, touch = false, speed = 0 } = {}) {
     position = goal = index;
     if (touch && selected !== index) pulse();
     showDetails(index);
+    preview?.settled();
     const hash = '#' + releases[index].id;
     if (location.hash !== hash) history.replaceState(null, '', hash);
   };
@@ -356,7 +372,6 @@ function showTracks() {
   $('mini').src = art(r);
   $('sheetTitle').textContent = r.title;
   $('summary').textContent = r.artist + ' · ' + r.year + ' · ' + Math.round(duration/60) + ' min';
-  $('pressing').textContent = [r.variant, r.format, r.rpm+' RPM',r.concept && 'Concept pressing'].filter(Boolean).join(' · ');
   songs.replaceChildren();
   r.sides.forEach((side,i) => {
     const header = document.createElement('h3');
