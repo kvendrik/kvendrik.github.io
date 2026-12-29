@@ -305,4 +305,39 @@
       }
     };
   }
+
+  // Keep the video out of the initial page load. A normal download also works
+  // on browsers without file sharing or when a share sheet is unavailable.
+  const video = get('share-video');
+  if (video && navigator.share && navigator.canShare?.({files:[new File([''],video.download,{type:'video/mp4'})]})) {
+    let file, busy = false;
+    video.textContent = 'Share video';
+    video.onclick = async event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (busy) return;
+      busy = true;
+      try {
+        if (!file) {
+          video.textContent = 'Loading…';
+          const response = await fetch(video.href);
+          if (!response.ok) throw Error('Video unavailable');
+          file = new File([await response.blob()],video.download,{type:'video/mp4'});
+        }
+        if (navigator.userActivation && !navigator.userActivation.isActive) {
+          video.textContent = 'Tap to share';
+          return;
+        }
+        video.textContent = 'Share video';
+        await navigator.share({ files:[file], text:'https://kvendrik.com/wine/' });
+      } catch (error) {
+        if (error.name !== 'AbortError') {
+          video.textContent = 'Save video';
+          video.onclick = null;
+        }
+      } finally {
+        busy = false;
+      }
+    };
+  }
 })();

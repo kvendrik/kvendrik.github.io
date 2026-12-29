@@ -86,17 +86,20 @@ const summary = [['Tried', stats.total], ['Average', fixed(average)], ['To try',
 const values = chart.flatMap(r => [r.mine, r.crowd]);
 const lo = Math.min(3.3, ...values), hi = Math.max(4.5, ...values);
 const x = v => fixed((v - lo) / (hi - lo) * 100) + '%';
-// Keep familiar examples where available and fill any gaps with other chart rows.
-const examples = [['Pinot Noir', 'Burgundy'], ['Negroamaro', 'Puglia'], ['Nebbiolo', 'Piedmont']];
-const selected = examples.map(([g, r]) => chart.find(c => key(c.grape) === key(g) && key(c.region) === key(r))).filter(Boolean);
-const previewRows = [...new Set([...selected, ...chart])].slice(0, 3);
-const previewAlt = ['Wine by Koen Vendrik.', ...previewRows.map(c => `${c.grape} (${c.region}) ${signed(c.diff)} vs. Vivino.`)].join(' ');
-let previewUrl = 'https://kvendrik.com/wine/og.png';
+// Use a stable cover for the journal and refresh the caption with each rated visit.
+const latest = tastings.find(t => t.rating != null);
+const count = stats.total + (stats.total === 1 ? ' wine tasted.' : ' wines tasted.');
+const lastLine = latest && [latest.wine, latest.vintage].filter(Boolean).join(' ') + ' by ' + latest.winery;
+const previewDescription = latest && lastLine.length<=106
+  ? count + ' Last tried · ' + lastLine + ' · ' + latest.rating.toFixed(1) + '/5'
+  : count + ' My ratings, favourites and the bottles I want to try next.';
+const previewAlt = 'A burgundy wine glass and “Wine. Koen Vendrik” printed on a cream label, against a deep red background.';
 if (process.argv.includes('--preview')) {
-  const { renderPreview } = await import('./wine-preview.mjs');
-  const png = await renderPreview(previewRows, lo, hi);
-  fs.writeFileSync(`${DIR}/og.png`, png);
-  previewUrl += '?v=' + createHash('sha256').update(png).digest('hex').slice(0, 12);
+  // Keep the older PNG address working for existing links.
+  const {createCanvas,loadImage} = await import('@napi-rs/canvas');
+  const cover = createCanvas(1200,630);
+  cover.getContext('2d').drawImage(await loadImage(DIR+'/og.jpg'),0,0);
+  fs.writeFileSync(DIR+'/og.png',cover.toBuffer('image/png'));
 }
 
 const groups = chartGroups();
@@ -173,10 +176,14 @@ for (const path of ['SKILL.md', 'scripts/tasting.py', 'scripts/wishlist.py']) {
   fs.copyFileSync(`${DIR}/${path}`, `${log}/${path}`);
 }
 const assetVersion = file => createHash('sha256').update(fs.readFileSync(DIR + '/' + file)).digest('hex').slice(0,12);
+const mediaBase = 'https://kvendrik.com/wine/';
+const mediaFile = name => name + '?v=' + assetVersion(name);
+const videoFile = mediaFile('wine.mp4');
 const presets = JSON.parse(fs.readFileSync(DIR + '/bottles.json', 'utf8'));
 const sections = {
   LAST: lastTried(tastings, wines, presets, assetVersion('bottle.js')),
-  PREVIEW: previewUrl, ALT: esc(previewAlt), SUMMARY: summary, INTRO: chartIntro, CHART: chartRows, NOTE: chartNote,
+  PREVIEW: mediaBase + mediaFile('og.jpg'), VIDEO: mediaBase + videoFile, VIDEOFILE: videoFile,
+  ALT: esc(previewAlt), DESCRIPTION: esc(previewDescription), SUMMARY: summary, INTRO: chartIntro, CHART: chartRows, NOTE: chartNote,
   LEDE: esc(prefs.intro), LIKES: esc(prefs.likes), LESS: esc(prefs.less), CURIOUS: esc(prefs.curious),
   ...highlights(top, favourites),
   ...plots, GROUPS: groups.menu(), LO: lo.toFixed(1), HI: hi.toFixed(1),

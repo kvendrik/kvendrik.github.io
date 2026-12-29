@@ -64,7 +64,8 @@ test('render published tastings without modifying the original export', t => {
   const cwd = mkdtempSync(join(tmpdir(), 'wine-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   for (const name of ['scripts/wine-template.html', 'public/wine/ratings.csv', 'public/wine/producers.md',
-    'public/wine/wishlist-and-cellar.csv', 'public/wine/journal.js', 'public/wine/bottle.js', 'public/wine/bottles.json', 'public/wine/SKILL.md',
+    'public/wine/wishlist-and-cellar.csv', 'public/wine/og.jpg', 'public/wine/wine.mp4',
+    'public/wine/journal.js', 'public/wine/bottle.js', 'public/wine/bottles.json', 'public/wine/SKILL.md',
     'public/wine/scripts/tasting.py', 'public/wine/scripts/wishlist.py', 'public/wine/taste-profile.md']) cpSync(name, join(cwd, name));
   const prefsPath = join(cwd,'public/wine/preferences.json');
   const prefs = {intro:'Hello', likes:'Red', less:'White', curious:'Pink', favourites:[], wishlistNotes:[]};
@@ -144,10 +145,23 @@ test('render published tastings without modifying the original export', t => {
     assert.equal(readFileSync(join(cwd,'public/wine/skills/log-wine',name),'utf8'),readFileSync('public/wine/'+name,'utf8'));
   }
   const alt = html => html.match(/property="og:image:alt" content="([^"]+)"/)[1];
-  assert.match(alt(empty), /Negroamaro \(Puglia\) \+0\.20 vs\. Vivino/);
+  const caption = html => html.match(/property="og:description" content="([^"]+)"/)[1];
+  assert.match(alt(empty), /Wine. Koen Vendrik/);
+  assert.match(caption(empty), /^85 wines tasted/);
+  assert.doesNotMatch(caption(empty), /Last tried/);
+  for (const [kind, name] of [['image','og.jpg'],['video','wine.mp4']]) {
+    const url = new URL(empty.match(new RegExp('property="og:'+kind+'" content="([^"]+)"'))[1]);
+    assert.equal(url.origin,'https://kvendrik.com');
+    assert.equal(url.pathname,'/wine/'+name);
+    assert.match(url.searchParams.get('v'),/^[0-9a-f]{12}$/);
+    if (kind==='video') assert.ok(empty.includes('id="share-video" href="'+url.href.split("/").pop()+'"'));
+    else assert.ok(empty.includes('name="twitter:image" content="'+url.href+'"'));
+  }
   const updated = render([{ ...bottle, winery: 'Example Estate', wine: 'Red', grapes: 'Negroamaro',
     region: 'Puglia', rating: 1, vivino_avg: 4.2 }]);
-  assert.match(alt(updated), /Negroamaro \(Puglia\) −0\.65 vs\. Vivino/);
+  assert.equal(alt(updated), alt(empty));
+  assert.equal(caption(updated), '86 wines tasted. Last tried · Red 2021 by Example Estate · 1.0/5');
+  assert.match(updated, /Negroamaro.*?difference −0\.65/);
   assert.ok(profile().includes('−0.65'));
   const addedWish = 'wishlist,Example Estate,New Wine,2025,,,\n';
   const csv = join(cwd, 'public/wine/wishlist-and-cellar.csv');
@@ -161,6 +175,7 @@ test('render published tastings without modifying the original export', t => {
     { ...bottle, winery: 'Hubert Lamy', wine: 'Clos <A>', rating: 5, date: '2026-01-04' }]);
   assert.ok(html.indexOf('</header>') < html.indexOf('id="h-last"'));
   assert.ok(html.indexOf('id="h-last"') < html.indexOf('id="h-taste"'));
+  assert.match(caption(html), /Clos &lt;A&gt; 2021 by Hubert Lamy · 5\.0\/5/);
   assert.match(html, /data-wine="Clos &lt;A&gt;" data-winery="Hubert Lamy"/);
   assert.match(html, /src="\/wine\/bottle\.js\?v=/);
   assert.deepEqual(summary(html).slice(0, 2), [total + 2, rated + 1]);
