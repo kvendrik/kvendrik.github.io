@@ -89,11 +89,14 @@ function showDetails(index) {
   const prior = nodes[selected].album;
   const album = nodes[index].album;
   backdrop(index);
+  // Grabbing a passing cover can give it focus even after it moves offscreen.
+  if (shelf.contains(document.activeElement) && album !== document.activeElement) {
+    album.focus({preventScroll:true});
+  }
   if (prior === album && album.classList.contains('open')) {
     details.inert = false;
     return;
   }
-  const refocus = prior === document.activeElement;
   prior.tabIndex = -1;
   prior.classList.remove('open');
   prior.removeAttribute('aria-current');
@@ -104,7 +107,6 @@ function showDetails(index) {
   album.classList.add('open');
   album.setAttribute('aria-current','true');
   album.setAttribute('aria-label','View tracks for ' + title(r));
-  if (refocus && prior !== album) album.focus({preventScroll:true});
   $('album').textContent = r.title;
   $('byline').innerHTML = '<b>' + r.artist + '</b><span>·</span>' + r.year + '<span>·</span>' + r.sides.flat().length + ' tracks';
   $('listen').href = r.spotify;
