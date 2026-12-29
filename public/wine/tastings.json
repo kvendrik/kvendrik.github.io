@@ -15,10 +15,22 @@
     "winery": "Rosalie Curtin",
     "wine": "Daughter of Pearl",
     "vintage": "2023",
-    "rating": 4.0,
+    "rating": 4,
     "grapes": "Riesling",
     "region": "Mosel",
     "country": "Germany",
+    "type": "White Wine"
+  },
+  {
+    "date": "2026-12-29",
+    "winery": "Domaine Jaeger-Defaix",
+    "wine": "Rully Premier Cru Rabourcé",
+    "vintage": "2024",
+    "rating": 4.3,
+    "notes": "So good.",
+    "grapes": "Chardonnay",
+    "region": "Burgundy",
+    "country": "France",
     "type": "White Wine"
   }
 ]
