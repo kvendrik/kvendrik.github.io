@@ -3,12 +3,14 @@
     "date": "2026-12-27",
     "winery": "Matassa",
     "wine": "Cuvée Marguerite",
-    "vintage": "2024"
+    "vintage": "2024",
+    "rating": 4.3
   },
   {
     "date": "2026-12-28",
     "winery": "Rosalie Curtin",
     "wine": "Daughter of Pearl",
-    "vintage": "2023"
+    "vintage": "2023",
+    "rating": 4.0
   }
 ]
