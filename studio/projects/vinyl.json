@@ -1,0 +1,47 @@
+{
+  "id": "vinyl",
+  "label": "Vinyl",
+  "credits": "/vinyl/orange-print/credits.txt",
+  "initial": "model:orange-print",
+  "assets": [
+    {
+      "id": "model:orange-print",
+      "kind": "model",
+      "label": "Orange Print",
+      "group": "Larry June",
+      "src": "/vinyl/orange-print/orange-print.glb",
+      "thumb": "/vinyl/orange-print/orange-print.webp",
+      "view": [15, 11],
+      "credit": "Larry June · ERE655 · 2021",
+      "actions": [{ "label": "Unsleeve & flip", "clip": "Unsleeve" }],
+      "related": ["model:orange-print-lp", "model:orange-print-jacket"]
+    },
+    {
+      "id": "model:orange-print-lp",
+      "kind": "model",
+      "label": "Orange vinyl",
+      "group": "Larry June",
+      "src": "/vinyl/orange-print/record.glb",
+      "thumb": "/vinyl/orange-print/record.webp",
+      "view": [18, 12],
+      "credit": "Orange Print · 12″ LP",
+      "actions": [
+        { "label": "33⅓ RPM", "clip": "Spin" },
+        { "label": "Flip record", "clip": "Flip" }
+      ],
+      "related": ["model:orange-print", "model:orange-print-jacket"]
+    },
+    {
+      "id": "model:orange-print-jacket",
+      "kind": "model",
+      "label": "Record sleeve",
+      "group": "Larry June",
+      "src": "/vinyl/orange-print/jacket.glb",
+      "thumb": "/vinyl/orange-print/jacket.webp",
+      "view": [-15, 7],
+      "credit": "Orange Print · The Freeminded / EMPIRE",
+      "actions": [{ "label": "Front & back", "clip": "Sleeve" }],
+      "related": ["model:orange-print", "model:orange-print-lp"]
+    }
+  ]
+}
