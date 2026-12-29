@@ -34,6 +34,12 @@ test('render published tastings without modifying the original export', t => {
   assert.match(empty, /id="fame"><li><span><b>Pierre Naigeon/);
   const [total, rated, average, left] = summary(empty);
   assert.match(empty, /href="\/wine\/SKILL.md"/);
+  const alt = html => html.match(/property="og:image:alt" content="([^"]+)"/)[1];
+  assert.match(alt(empty), /Negroamaro \(Puglia\) \+0\.20 vs\. Vivino/);
+  const updated = render([{ ...bottle, winery: 'Example Estate', wine: 'Red', grapes: 'Negroamaro',
+    region: 'Puglia', rating: 1, vivino_avg: 4.2 }]);
+  assert.match(alt(updated), /Negroamaro \(Puglia\) −0\.65 vs\. Vivino/);
+  assert.ok(profile().includes('−0.65'));
   const addedWish = 'wishlist,Example Estate,New Wine,2025,,,\n';
   const csv = join(cwd, 'public/wine/wishlist-and-cellar.csv');
   const original = readFileSync(csv, 'utf8');
@@ -113,4 +119,11 @@ test('public instructions link to the update helpers', () => {
     assert.ok(skill.includes('https://kvendrik.com/wine/scripts/' + script));
     assert.ok(readFileSync('public/wine/scripts/' + script, 'utf8').includes('__main__'));
   }
+});
+
+test('round crowd comparisons only after averaging', () => {
+  const { paired } = summarize([{ score: 4, vivino_avg: 4.144 }, { score: 4, vivino_avg: 4.145 }]);
+  assert.equal(fixed(paired.crowd), '4.14');
+  assert.equal(signed(paired.diff), '−0.14');
+  assert.equal(fixed(4.125), '4.13');
 });

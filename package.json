@@ -2,9 +2,10 @@
   "name": "kvendrik.github.io",
   "scripts": {
     "dev": "concurrently -k \"bunx chokidar \\\"src/index.html\\\" \\\"public/bio.md\\\" \\\"public/writing/**/*.md\\\" \\\"scripts/build.ts\\\" \\\"studio/**/*\\\" \\\"scripts/studio.mjs\\\" \\\"portals/assets/registry.json\\\" \\\"portals/data/voice.json\\\" -c \\\"bun run build\\\" --initial\" \"live-server public --port=8000 --ignore=node_modules\"",
-    "build": "bun scripts/build.ts && bun scripts/philosophy-pages.mjs && bun scripts/investing-pages.mjs && bun scripts/wine-page.mjs && bun scripts/skills-sync.mjs && bun scripts/studio.mjs"
+    "build": "bun scripts/build.ts && bun scripts/philosophy-pages.mjs && bun scripts/investing-pages.mjs && bun scripts/wine-page.mjs --preview && bun scripts/skills-sync.mjs && bun scripts/studio.mjs"
   },
   "devDependencies": {
+    "@napi-rs/canvas": "1.2.1",
     "@types/node": "^22.10.0",
     "chokidar-cli": "^3.0.0",
     "concurrently": "^9.1.2",

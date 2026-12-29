@@ -56,9 +56,9 @@ function groupsFor(wine) {
   });
 }
 
-// Work in hundredths before averaging to avoid rounding a 4.125 down to 4.12.
+// Preserve the full precision of crowd scores until display.
 export const mean = (rows, field) => rows.length
-  ? rows.reduce((sum, r) => sum + Math.round(100 * r[field]), 0) / rows.length / 100 : null;
+  ? rows.reduce((sum, r) => sum + r[field], 0) / rows.length : null;
 export const fixed = n => n == null ? '—' : (Math.round((n + 1e-10) * 100) / 100).toFixed(2);
 export function signed(n) {
   const amount = Math.round((Math.abs(n) + 1e-10) * 100);

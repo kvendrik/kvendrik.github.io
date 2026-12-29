@@ -3,6 +3,7 @@
 //   that fetches /wine gets everything in one request and llms.txt stays the single source;
 // - combines public tastings with Vivino ratings for the journal, top five and wishlist.
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import { readTastings } from './wine-journal.mjs';
 import { consolidate, summarize, norm, key, fixed, signed } from './wine-stats.mjs';
 
@@ -112,7 +113,20 @@ const summary = [['Tried', stats.total], ['Rated', ranked.length], ['Average', f
 
 const values = chart.flatMap(r => [r.mine, r.crowd]);
 const lo = Math.min(3.3, ...values), hi = Math.max(4.5, ...values);
-const x = v => ((v - lo) / (hi - lo) * 100).toFixed(2) + '%';
+const x = v => fixed((v - lo) / (hi - lo) * 100) + '%';
+// Keep familiar examples where available and fill any gaps with other chart rows.
+const examples = [['Pinot Noir', 'Burgundy'], ['Negroamaro', 'Puglia'], ['Nebbiolo', 'Piedmont']];
+const selected = examples.map(([g, r]) => chart.find(c => key(c.grape) === key(g) && key(c.region) === key(r))).filter(Boolean);
+const previewRows = [...new Set([...selected, ...chart])].slice(0, 3);
+const previewAlt = ['Pick me a wine.', ...previewRows.map(c => `${c.grape} (${c.region}) ${signed(c.diff)} vs. Vivino.`)].join(' ');
+let previewUrl = 'https://kvendrik.com/wine/og.png';
+if (process.argv.includes('--preview')) {
+  const { renderPreview } = await import('./wine-preview.mjs');
+  const png = await renderPreview(previewRows, lo, hi);
+  fs.writeFileSync(`${DIR}/og.png`, png);
+  previewUrl += '?v=' + createHash('sha256').update(png).digest('hex').slice(0, 12);
+}
+
 const chartRows = chart.map(({grape, region, count, mine, crowd, diff}) => {
   const down = diff < 0 ? ' down' : '';
   const a = x(Math.min(mine, crowd)), b = x(Math.max(mine, crowd));
@@ -167,7 +181,7 @@ fs.writeFileSync(profilePath, profile.replace(block, () => `<!-- STATS -->\n${pr
 
 const llms = fs.readFileSync(`${DIR}/llms.txt`, 'utf8');
 const sections = {
-  SUMMARY: summary, INTRO: chartIntro, CHART: chartRows, NOTE: chartNote,
+  PREVIEW: previewUrl, ALT: esc(previewAlt), SUMMARY: summary, INTRO: chartIntro, CHART: chartRows, NOTE: chartNote,
   HIGHER: higher, LOWER: lower, JOURNAL: recent, TITLE: fameTitle, FAME: fame,
   LLMS: esc(llms).replace(/&quot;/g, '"'), TRY: tryHtml, LEFT: remaining, WISHES: wishes.length
 };
