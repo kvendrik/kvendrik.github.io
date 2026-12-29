@@ -1,3 +1,4 @@
+import { connectTimeline } from './timeline.js?v=1';
 import { icon } from './icons.js?v=1';
 import { transport, waveform } from './playback.js?v=2';
 
@@ -304,6 +305,7 @@ function show(a, mesh = false) {
   const { signal } = session;
   preview.replaceChildren();
   $('meta').replaceChildren();
+  $('tools').classList.remove('editing');
   $('tools').replaceChildren();
   $('transcript').hidden = true;
   $('status').textContent = 'Loading…';
@@ -330,16 +332,25 @@ function show(a, mesh = false) {
     frame.title = a.label;
     frame.allow = 'fullscreen; autoplay';
     frame.src = a.frame;
+    let connection;
+    signal.addEventListener('abort', () => connection?.abort(), { once: true });
     frame.onload = () => {
       if (signal.aborted) return;
+      connection?.abort();
+      $('tools').querySelector('.timing')?.remove();
+      $('tools').classList.remove('editing');
       $('status').textContent = '';
-      // Keep the game and its standalone editing tools untouched. Only style our embedded view.
+      // Adapt the embedded workshop only. The standalone game keeps its own controls.
       const doc = frame.contentDocument;
       if (doc && /^\/portals\/workshop\/(animations|models)\/$/.test(doc.location.pathname)) {
         const sheet = doc.createElement('link');
         sheet.rel = 'stylesheet';
-        sheet.href = '/studio/portals.css?v=1';
+        sheet.href = '/studio/portals.css?v=2';
         doc.head.append(sheet);
+        if (doc.location.pathname.endsWith('/animations/')) {
+          connection = new AbortController();
+          connectTimeline(doc, $('tools'), focusStage, connection.signal);
+        }
       }
     };
     preview.append(frame);
@@ -440,12 +451,16 @@ if (viewport) {
 }
 document.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return;
+  if (e.key === 'Escape' && $('tools').classList.contains('editing')) {
+    $('timeline-edit').click();
+    return;
+  }
   if (e.key === 'Escape') {
     drawer(false);
     if ($('expand')) focusStage(false);
   }
   if (e.target.closest('input, textarea, select')) return;
-  if (e.key === '/') {
+  if (e.key === '/' && !$('tools').classList.contains('editing')) {
     e.preventDefault();
     if (compact.matches) {
       focusStage(false);

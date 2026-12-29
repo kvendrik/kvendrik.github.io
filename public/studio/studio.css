@@ -232,3 +232,12 @@ body.keyboard { position:fixed; left:0; right:0; padding-bottom:0 }
   #copy { padding-inline:6px }
   #stage.model #meta span { display:none }
 }
+
+/* The compact editing bar lives outside the game so changing modes keeps the frame. */
+.timing { display:flex; align-items:center; font-size:12px; color:var(--muted); padding:0 8px }
+#tools .timing button { width:auto; min-width:44px; padding:0 8px; color:var(--ink); font-size:14px }
+.timing:has(button) { padding:0 }
+#tools:not(.editing) .timing button:not(:first-child), #tools.editing > :not(.timing) { display:none }
+.focus .embedded #tools.editing { grid-column:1/-1; width:100%; justify-content:center }
+#tools.editing .timing { width:100%; max-width:540px; justify-content:space-between }
+#tools.editing #timeline-edit { color:var(--paper); background:var(--ink); font-weight:600; padding-inline:12px }

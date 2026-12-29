@@ -16,6 +16,10 @@ Use the existing portals/assets/registry.json and portals/data/voice.json. Follo
 
 On phones, tap the library icon to choose an asset. Drag across a waveform to seek. For the full workshop editor, use the arrow in the preview toolbar.
 
+For timing review, open /studio/?project=portals&asset=clip:cast and scrub the ruler. On phones tap Edit, choose Sound, tap +1f to delay it one frame, then replay. Use Undo or Redo to compare. Done exits editing and keeps the local draft. Portals can preview these overrides in open game tabs in the same browser. Knife clips are view only.
+
+In an editable timeline, Copy edits produces the Portals workshop’s timing changes across clips, including changed key times. Paste this text separately from transcript JSON. Check the original values against the game source before applying changes. Neither Done nor Copy edits publishes changes to the game.
+
 The game workshop renders procedural hands, the knife material and playable timelines. The raw mesh button isolates the knife geometry. The workshop's Music section handles procedural scores. All recorded audio has independent playback in Studio.
 
 ## Another game
@@ -48,4 +52,4 @@ A model src accepts standard glTF 2.0 or GLB with uncompressed geometry. Keep li
 
 Run bun install and bun run build at the repo root. Run bun test studio/portals.test.js. Serve public/ with bun dev, open the exact review link at http://localhost:8000 and check the framing, playback, audio and transcript. Do not edit the generated catalog.json or viewer.js. The viewer source lives in studio/viewer.js.
 
-Copy text returns a single edited line. Copy edits returns JSON for every changed line in the selected project, including its id, file, original and revised transcript. Drafts are local to the browser and keyed by the original wording. Before applying pasted edits, compare the original with the current source, flag conflicts and update the game source. Text edits alone leave the recording unchanged. If a new performance is requested, replace the audio and review duration, word timings, captions and cues together.
+For voice assets, Copy text returns a single edited line. Copy edits returns JSON for every changed line in the selected project, including its id, file, original and revised transcript. Drafts are local to the browser and keyed by the original wording. Before applying pasted edits, compare the original with the current source, flag conflicts and update the game source. Text edits alone leave the recording unchanged. If a new performance is requested, replace the audio and review duration, word timings, captions and cues together.
