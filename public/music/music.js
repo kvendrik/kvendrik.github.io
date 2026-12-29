@@ -10,8 +10,13 @@ const distance = n => wrap(n + count / 2) - count / 2;
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 const art = r => '/vinyl/' + r.id + '/cover.webp';
 const initial = () => Math.max(0, releases.findIndex(r => r.id === location.hash.slice(1)));
+let position = initial(), goal = position, selected = position;
 const nodes = releases.map((r, i) => {
   const bg = new Image();
+  if (i === selected) {
+    bg.fetchPriority = 'high';
+    bg.classList.add('current');
+  }
   bg.src = art(r);
   bg.alt = '';
   $('wash').append(bg);
@@ -19,6 +24,7 @@ const nodes = releases.map((r, i) => {
   album.type = 'button';
   album.tabIndex = -1;
   album.className = 'record';
+  album.setAttribute('aria-haspopup','dialog');
   album.dataset.index = i;
   album.setAttribute('aria-label', r.title + ' by ' + r.artist);
   album.innerHTML = '<span class="disc"><img draggable="false" alt="" src="/vinyl/' + r.id + '/disc.webp"></span>' +
@@ -32,20 +38,61 @@ const nodes = releases.map((r, i) => {
   };
 });
 
-let position = initial(), goal = position, selected = position, preview = selected;
 let step, spacing, depth, width;
 let frame = 0, drag = null, wheelEnd, wheelActive = false;
 let intro = reduce.matches ? 1 : 0;
 const studioUrl = r => '/studio/?project=vinyl&asset=model%3A' + r.id;
 const title = r => r.title + ' — ' + r.artist;
 
-// Leave the space below the sleeve intact. Only the artwork changes during a drag.
+// The backdrop follows a committed selection, never the transient shelf position.
+// Freeze an unfinished dissolve if another gesture starts, then continue from
+// the visible blend when the new record is seated.
+const wash = $('wash');
+const backgroundWeights = () => nodes.map(({bg}) => Number(getComputedStyle(bg).opacity));
+function backdrop(index) {
+  const next = nodes[index].bg;
+  if (next.classList.contains('current') && !next.style.opacity) return;
+  if (!next.complete) {
+    next.onload = () => {
+      if (selected === index && !details.inert) backdrop(index);
+    };
+    return;
+  }
+  if (!next.naturalWidth) return;
+  const weights = backgroundWeights();
+  for (const fade of wash.getAnimations({subtree:true})) fade.cancel();
+  nodes.forEach(({bg}, i) => {
+    const target = Number(i === index);
+    bg.style.removeProperty('opacity');
+    bg.classList.toggle('current', i === index);
+    if (weights[i] !== target) {
+      bg.animate({opacity:[weights[i],target]}, {
+        duration: reduce.matches ? 125 : 280,
+        easing:'ease'
+      });
+    }
+  });
+}
 function hideDetails() {
+  if (details.inert) return;
+  const fades = wash.getAnimations({subtree:true});
+  if (fades.length) {
+    // Pausing a composited fade can apply a later frame in WebKit. Pin the
+    // actual rendered mix before handing control back to the gesture.
+    const weights = backgroundWeights();
+    nodes.forEach(({bg}, i) => { bg.style.opacity = weights[i]; });
+    for (const fade of fades) fade.cancel();
+  }
   details.inert = true;
 }
 function showDetails(index) {
   const prior = nodes[selected].album;
   const album = nodes[index].album;
+  backdrop(index);
+  if (prior === album && album.classList.contains('open')) {
+    details.inert = false;
+    return;
+  }
   const refocus = prior === document.activeElement;
   prior.tabIndex = -1;
   prior.classList.remove('open');
@@ -70,9 +117,7 @@ function showDetails(index) {
 // Fractional distance is the single source of truth for both the shelf and the
 // vinyl. Dragging, reversing, interrupting a snap and letting go use the same pose.
 function paint() {
-  preview = wrap(Math.round(position));
-  for (const [i, {album, bg, sleeve, disc, print}] of nodes.entries()) {
-    bg.classList.toggle('current', i === preview);
+  for (const [i, {album, sleeve, disc, print}] of nodes.entries()) {
     const d = distance(i - position);
     const t = Math.abs(d), turn = Math.min(t, 1);
     const x = Math.sign(d) * (turn * spacing + Math.max(0, t - 1) * width * .54);
@@ -108,7 +153,7 @@ function cancel() {
   clearTimeout(wheelEnd);
   wheelActive = false;
 }
-function settle(target, { instant = false, touch = false } = {}) {
+function settle(target, { instant = false, touch = false, speed = 0 } = {}) {
   cancel();
   goal = Math.round(target);
   const index = wrap(goal), from = position;
@@ -124,15 +169,15 @@ function settle(target, { instant = false, touch = false } = {}) {
   };
   if (instant || reduce.matches || Math.abs(from - goal) < .001) return finish();
 
-  // Damped spring with a 0.5 s envelope and 0.2 bounce. Release the sleeve
-  // as soon as the record comes to rest. A new drag takes over mid-flight.
+  // Carry release velocity into the spring, capped to avoid crossing the stop.
   const damping = 1 - .2, omega = -Math.log(.001) / (.5 * damping);
   const wd = omega * Math.sqrt(1 - damping * damping), start = performance.now();
+  const velocity = clamp(speed * 1000 / (step * (goal - from)), 0, damping * omega);
   function tick(now) {
     const t = Math.max(0, (now - start) / 1000);
     const residual = Math.exp(-damping * omega * t) *
-      (Math.cos(wd * t) + damping * omega / wd * Math.sin(wd * t));
-    if (t >= .5 || residual < .01) return finish();
+      (Math.cos(wd * t) + (damping * omega - velocity) / wd * Math.sin(wd * t));
+    if (t >= .5 || residual <= 0 || Math.abs((goal - from) * residual) * spacing < .5) return finish();
     position = goal + (from - goal) * residual;
     paint();
     frame = requestAnimationFrame(tick);
@@ -154,9 +199,11 @@ surface.addEventListener('touchmove', e => {
 surface.addEventListener('pointerdown', e => {
   if (!e.isPrimary || e.button !== 0 || drag || sheet.open || e.target.closest('.actions')) return;
   cancel();
+  const button = e.target.closest('.record');
+  if (button && !details.inert) button.classList.add('pressed');
   drag = {
     id:e.pointerId, x:e.clientX, start:e.clientX, y:e.clientY, origin:position, time:e.timeStamp,
-    choice:e.target.closest('[data-index]')?.dataset.index, velocity:0, moved:false,
+    button, velocity:0, moved:false,
     touch:e.pointerType === 'touch'
   };
   surface.setPointerCapture(e.pointerId);
@@ -167,11 +214,17 @@ surface.addEventListener('pointermove', e => {
   if (!drag.moved && Math.abs(dx) < 4) return;
   if (!drag.moved) {
     drag.moved = true;
+    drag.button?.classList.remove('pressed');
     stage.classList.add('dragging');
     hideDetails();
   }
   const dt = e.timeStamp - drag.time;
-  if (dt > 0) drag.velocity = .4 * drag.velocity + .6 * (drag.x - e.clientX) / dt;
+  if (dt > 0) {
+    const sample = (drag.x - e.clientX) / Math.max(8, dt);
+    // Drop stale momentum on a change of direction or after holding still.
+    drag.velocity = dt > 80 || sample * drag.velocity < 0
+      ? sample : .4 * drag.velocity + .6 * sample;
+  }
   drag.x = e.clientX;
   drag.time = e.timeStamp;
   position = drag.origin + dx / step;
@@ -181,16 +234,18 @@ function endDrag(e) {
   if (!drag || e.pointerId !== drag.id) return;
   const d = drag;
   drag = null;
+  d.button?.classList.remove('pressed');
   stage.classList.remove('dragging');
   if (surface.hasPointerCapture(e.pointerId)) surface.releasePointerCapture(e.pointerId);
-  if (e.type !== 'pointerup') return settle(position);
+  if (e.type !== 'pointerup') return settle(position + distance(selected - position));
   if (!d.moved) {
-    if (d.choice === undefined || Math.abs(d.y - e.clientY) > 8) return settle(position);
-    if (+d.choice === selected && Math.abs(position-selected) < .01) return showTracks();
-    return choose(+d.choice, d);
+    if (!d.button || Math.abs(d.y - e.clientY) > 8) return settle(position);
+    const choice = Number(d.button.dataset.index);
+    if (choice === selected && !details.inert) return showTracks();
+    return choose(choice, d);
   }
-  const speed = e.timeStamp - d.time > 90 ? 0 : d.velocity;
-  settle(position + clamp(speed * 60 / step, -.36, .36), d);
+  const speed = e.timeStamp - d.time > 65 ? 0 : d.velocity;
+  settle(position + clamp(speed * 60 / step, -.36, .36), {touch:d.touch, speed});
 }
 for (const type of ['pointerup','pointercancel','lostpointercapture']) surface.addEventListener(type, endDrag);
 stage.addEventListener('click', e => {
@@ -230,8 +285,7 @@ addEventListener('keydown', e => {
 addEventListener('hashchange', () => choose(initial()));
 const time = t => Math.floor(t/60) + ':' + String(t%60).padStart(2,'0');
 function showTracks() {
-  if (sheet.open) return;
-  choose(preview,{instant:true});
+  if (sheet.open || details.inert || drag) return;
   const r = releases[selected], songs = $('songs');
   const duration = r.sides.flat().reduce((s,track) => s+track[1],0);
   $('mini').src = art(r);
@@ -258,52 +312,87 @@ function showTracks() {
   songs.scrollTop=0;
   sheetMotion(false);
 }
-let sheetAnimation;
-function sheetMotion(exit, startAt) {
-  const phone = matchMedia('(max-width:700px)').matches;
-  const closed = reduce.matches ? {opacity:0} : phone ? {transform:'translateY(100%)'} : {opacity:0,transform:'scale(.96) translateY(8px)'};
+const dimmer = $('dimmer');
+const handle = sheet.querySelector('.sheet-head');
+const phone = matchMedia('(max-width:700px)');
+let sheetAnimation, shadeAnimation, pull;
+
+function stopSheetMotion() {
+  sheetAnimation?.cancel();
+  shadeAnimation?.cancel();
+}
+function sheetMotion(exit, returning = false) {
+  const slide = phone.matches && !reduce.matches;
+  const closed = reduce.matches ? {opacity:0}
+    : slide ? {transform:'translateY(100%)'}
+    : {opacity:0,transform:'translateY(8px) scale(.96)'};
   const shown = reduce.matches ? {opacity:1} : {opacity:1,transform:'none'};
   const now = getComputedStyle(sheet);
-  const from = startAt || (exit ? {opacity:now.opacity,transform:now.transform} : closed);
-  sheetAnimation?.cancel();
+  const from = exit || returning ? {opacity:now.opacity,transform:now.transform} : closed;
+  const shadeFrom = Number(getComputedStyle(dimmer).opacity);
+  stopSheetMotion();
   sheet.style.transform = '';
-  sheetAnimation = sheet.animate([from,exit ? closed : shown],{
-    duration:reduce.matches ? 150 : phone ? (exit?250:380) : (exit?160:200),
-    easing:getComputedStyle(document.documentElement).getPropertyValue(phone?'--ease-drawer':'--ease-out').trim()
-  });
-  if (exit) sheetAnimation.onfinish = () => sheet.close();
+  dimmer.style.opacity = exit ? 0 : 1;
+  const timing = {
+    duration:reduce.matches ? 150 : slide ? (exit || returning ? 250 : 380) : (exit ? 160 : 200),
+    easing:getComputedStyle(document.documentElement).getPropertyValue(slide ? '--ease-drawer' : '--ease-out').trim(),
+    fill:'both'
+  };
+  sheetAnimation = sheet.animate([from,exit ? closed : shown],timing);
+  shadeAnimation = dimmer.animate({opacity:[shadeFrom,exit ? 0 : 1]},timing);
+  sheetAnimation.onfinish = () => {
+    if (exit) sheet.close();
+    stopSheetMotion();
+  };
+}
+function dismissSheet() {
+  pull = null;
+  sheetMotion(true);
 }
 $('tracks').onclick = showTracks;
-$('dismiss').onclick = () => sheetMotion(true);
-sheet.addEventListener('cancel',e => {e.preventDefault();sheetMotion(true)});
+$('dismiss').onclick = dismissSheet;
+sheet.addEventListener('cancel',e => {e.preventDefault();dismissSheet()});
 sheet.addEventListener('pointerdown',e => {
   if (e.target !== sheet) return;
   const r = sheet.getBoundingClientRect();
-  if (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) sheetMotion(true);
+  if (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) dismissSheet();
 });
-const handle = sheet.querySelector('.sheet-head');
-let pull;
+
+// Grab the sheet at its current position even during the entrance animation.
 handle.addEventListener('pointerdown', e => {
-  if (!e.isPrimary || e.button !== 0 || e.target.closest('button') ||
-      !matchMedia('(max-width:700px)').matches) return;
-  pull = { id:e.pointerId, y:e.clientY, start:e.timeStamp, dy:0 };
+  if (!e.isPrimary || e.button !== 0 || e.target.closest('button') || !phone.matches || pull) return;
+  const transform = getComputedStyle(sheet).transform;
+  const offset = transform === 'none' ? 0 : new DOMMatrix(transform).m42;
+  pull = { id:e.pointerId, y:e.clientY, time:e.timeStamp, dy:offset, height:sheet.offsetHeight, velocity:0 };
+  if (!reduce.matches) {
+    dimmer.style.opacity = getComputedStyle(dimmer).opacity;
+    sheet.style.transform = transform;
+    stopSheetMotion();
+  }
   handle.setPointerCapture(e.pointerId);
 });
 handle.addEventListener('pointermove', e => {
   if (!pull || e.pointerId !== pull.id) return;
-  pull.dy = Math.max(0, e.clientY - pull.y);
-  if (!reduce.matches) sheet.style.transform = 'translateY(' + pull.dy + 'px)';
+  const dy = e.clientY - pull.y;
+  pull.velocity = dy / Math.max(8, e.timeStamp - pull.time);
+  pull.dy = clamp(pull.dy + dy, 0, pull.height);
+  pull.y = e.clientY;
+  pull.time = e.timeStamp;
+  if (!reduce.matches) {
+    sheet.style.transform = 'translateY(' + pull.dy + 'px)';
+    dimmer.style.opacity = 1 - pull.dy / pull.height;
+  }
 });
 function releaseSheet(e) {
   if (!pull || e.pointerId !== pull.id) return;
-  const {dy,start} = pull;
+  const {dy,time,height,velocity} = pull;
   pull = null;
-  const close = e.type === 'pointerup' && (dy > sheet.offsetHeight * .24 || (dy > 32 && dy/(e.timeStamp - start) > .52));
-  sheetMotion(close,{opacity:1,transform:getComputedStyle(sheet).transform});
+  const speed = e.timeStamp - time < 65 ? velocity : 0;
+  const close = e.type === 'pointerup' && speed > -.11 &&
+    (dy > height * .24 || (dy > 32 && speed > .52));
+  sheetMotion(close,true);
 }
-handle.addEventListener('pointerup', releaseSheet);
-handle.addEventListener('pointercancel', releaseSheet);
-handle.addEventListener('lostpointercapture', releaseSheet);
+for (const type of ['pointerup','pointercancel','lostpointercapture']) handle.addEventListener(type, releaseSheet);
 
 resize();
 showDetails(selected);
