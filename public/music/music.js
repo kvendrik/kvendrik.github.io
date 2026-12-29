@@ -73,8 +73,61 @@ function backdrop(index) {
     }
   });
 }
+// A gesture owns the whole composition. Pin both the colour mix and the
+// current pose when a finger interrupts the return to rest.
+const actions = details.querySelector('.actions');
+let visibility = 1, travel = 0, poseFrame = 0, departure;
+function compose(amount, offset) {
+  visibility = amount;
+  travel = offset;
+  const lift = reduce.matches ? 0 : 1 - amount;
+  details.style.visibility = amount === 0 ? 'hidden' : 'visible';
+  details.style.opacity = amount;
+  details.style.transform = lift ? 'translate3d(0,' + 8 * lift + 'px,0)' : '';
+  // The controls recede first and settle just behind the title.
+  actions.style.opacity = amount;
+  actions.style.transform = lift ? 'translate3d(0,' + 5 * lift + 'px,0)' : '';
+
+  // Move the existing cover beneath the fixed vignette. Constrain the pan
+  // inside the zoomed edges even when scrubbing through several records.
+  const pan = reduce.matches ? 0 : Math.tanh(offset * .75);
+  const depth = Math.abs(pan);
+  wash.style.transform = pan ? 'translate3d(' + -2.8 * pan + '%,0,0) scale(' + (1 + .088 * depth) + ')' : '';
+  wash.style.opacity = pan ? .63 - .13 * depth : '';
+}
+function scrubDetails() {
+  const delta = position - departure.position;
+  const t = Math.min(1, Math.abs(delta) / .21);
+  const target = departure.visibility * (1 - t * t * (3 - 2 * t));
+  // Follow slow gestures exactly. A coalesced flick can cross the entire
+  // fade in one event, so limit how much the text can change in one frame.
+  const now = performance.now();
+  const limit = Math.min(24, now - departure.time) / 60;
+  departure.time = now;
+  const amount = clamp(target, visibility - limit, visibility + limit);
+  compose(amount, departure.travel + delta);
+  cancelAnimationFrame(poseFrame);
+  if (amount !== target) poseFrame = requestAnimationFrame(scrubDetails);
+}
+function restoreDetails(changed) {
+  cancelAnimationFrame(poseFrame);
+  departure = null;
+  details.inert = false;
+  const from = changed ? 0 : visibility, offset = travel;
+  if (from === 1 && !offset) return;
+  const start = performance.now(), duration = reduce.matches ? 125 : 280;
+  function tick(now) {
+    const t = clamp((now - start) / duration, 0, 1);
+    const remaining = (1 - t) ** 3;
+    compose(1 - (1 - from) * remaining, offset * remaining);
+    if (t < 1) poseFrame = requestAnimationFrame(tick);
+  }
+  tick(start);
+}
 function hideDetails() {
   if (details.inert) return;
+  cancelAnimationFrame(poseFrame);
+  departure = {position, visibility, travel, time: performance.now() - 12};
   const fades = wash.getAnimations({subtree:true});
   if (fades.length) {
     // Pausing a composited fade can apply a later frame in WebKit. Pin the
@@ -94,7 +147,7 @@ function showDetails(index) {
     album.focus({preventScroll:true});
   }
   if (prior === album && album.classList.contains('open')) {
-    details.inert = false;
+    if (details.inert) restoreDetails(false);
     return;
   }
   prior.tabIndex = -1;
@@ -113,12 +166,13 @@ function showDetails(index) {
   $('inspect').href = studioUrl(r);
   $('tracks').setAttribute('aria-label','Show ' + r.title + ' track list');
   document.title = title(r) + ' · On Rotation';
-  details.inert = false;
+  restoreDetails(true);
 }
 
 // Fractional distance is the single source of truth for both the shelf and the
 // vinyl. Dragging, reversing, interrupting a snap and letting go use the same pose.
 function paint() {
+  if (departure) scrubDetails();
   for (const [i, {album, sleeve, disc, print}] of nodes.entries()) {
     const d = distance(i - position);
     const t = Math.abs(d), turn = Math.min(t, 1);
@@ -162,8 +216,10 @@ function settle(target, { instant = false, touch = false, speed = 0 } = {}) {
   if (Math.abs(from - goal) > .001 && !instant && !reduce.matches) hideDetails();
   const finish = () => {
     frame = 0;
-    position = goal = index;
+    // Keep the unwrapped distance through the last paint, including 5 → 0.
+    position = goal;
     paint();
+    position = goal = index;
     if (touch && selected !== index) pulse();
     showDetails(index);
     const hash = '#' + releases[index].id;

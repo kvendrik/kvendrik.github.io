@@ -37,7 +37,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 .symbols { position: absolute; width: 0; height: 0 }
 #wash, body::before, #wash img { position: absolute; inset: 0; pointer-events: none }
 /* Blend the two covers together before applying the common dimming layer. */
-#wash { z-index: -2; overflow: hidden; isolation: isolate; opacity: .63 }
+#wash { z-index: -2; overflow: hidden; isolation: isolate; opacity: .63; will-change: transform, opacity }
 #wash img {
   width: 100%; height: 100%; object-fit: cover; transform: scale(1.13);
   filter: blur(18px) saturate(1.25);
@@ -92,10 +92,9 @@ main { touch-action: pinch-zoom; overflow: clip; display: flex; flex-direction: 
   text-align: center;
   z-index: 1;
   pointer-events: none;
-  transition: opacity 200ms var(--ease-out);
 }
-/* Reserve the title and controls' height even with the whole group hidden. */
-#details[inert] { opacity: 0; visibility: hidden; transition: none }
+/* The scrub controls visibility independently of the interaction lock. */
+#details[inert] .glass { pointer-events: none }
 #names { padding: 0 14px }
 #album { font-size: clamp(28px, 4.65svh, 52px); font-weight: 650; letter-spacing: -.053em; line-height: 1.15; text-wrap: balance }
 #byline { margin-top: 9px; color: var(--muted); line-height: 1.35; font-size: clamp(16px,2.1svh,20px); font-weight: 450; letter-spacing: -.02em }
@@ -193,8 +192,10 @@ dialog::backdrop { background: transparent }
   .actions { gap: 8px }
 }
 @media(prefers-reduced-motion: reduce) {
-  *,*::before,*::after { transition-property: opacity, color, background-color !important; transition-duration: 125ms !important }
+  .circle, .listen, #inspect { transition: color 125ms, background-color 125ms }
+  .record { transition: none }
   .record.pressed { scale: 1 }
+  .circle:active, .listen:active, #inspect:active { transform: none }
 }
 .open .sleeve, .open .disc { pointer-events: auto }
 @media (max-width: 700px) {
