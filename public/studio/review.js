@@ -328,7 +328,8 @@ export function createReview({ choose, copy, notify }) {
       h = game?.height || box.height;
     const bottom = panel.left < area.left + 40;
     const width = (bottom ? area.right : panel.left) - area.left;
-    const height = (bottom ? panel.top : area.bottom) - area.top;
+    // offsetTop ignores the sheet's animated entrance and any active drag.
+    const height = (bottom ? sheet.offsetTop : area.bottom) - area.top;
     if (width <= 0 || height <= 0 || !h || !w) return;
     const scale = Math.min(
       1,
@@ -340,7 +341,6 @@ export function createReview({ choose, copy, notify }) {
     preview.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(' + scale + ')';
   }
   $('review').onclick = () => open();
-  $('closeReview').onclick = () => sheet.close();
   sheet.addEventListener('close', () => {
     running?.abort();
     document.body.classList.remove('reviewing');

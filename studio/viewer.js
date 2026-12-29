@@ -41,7 +41,18 @@ export async function inspect(canvas, asset, signal) {
   const orbit = new OrbitControls(camera, canvas);
   orbit.minDistance = 0.45;
   orbit.maxDistance = 14;
+  // During a pinch OrbitControls already pans with the midpoint. Projecting
+  // zoom onto a moving touch point as well can fling the subject off screen.
   orbit.zoomToCursor = true;
+  canvas.addEventListener('pointerdown', (event) => {
+    const touch = event.pointerType === 'touch';
+    orbit.zoomToCursor = !touch;
+    // The longest model dimension is normalized to two units. Keep the
+    // pinch's incidental pan near the model, while still allowing detail work.
+    orbit.maxTargetRadius = touch ? 0.65 : Infinity;
+    orbit.panSpeed = touch ? 0.4 : 1;
+  }, { capture: true, signal });
+  canvas.addEventListener('wheel', () => { orbit.zoomToCursor = true; }, { capture: true, passive: true, signal });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.toneMapping = T.ACESFilmicToneMapping;
   const pmrem = new T.PMREMGenerator(renderer);
@@ -126,9 +137,11 @@ export async function inspect(canvas, asset, signal) {
     stats.drawCalls = renderer.info.render.calls;
     stats.renderMs = performance.now() - start;
   };
+  const fitDistance = () => Math.min(orbit.maxDistance,
+    Math.max(size.y, Math.hypot(size.x, size.z) / camera.aspect, 1.6) * 2.45);
   function reset() {
     const [yaw, pitch] = asset.view ?? [25, 12];
-    const radius = Math.max(size.y, Math.hypot(size.x, size.z) / camera.aspect, 1.6) * 2.45;
+    const radius = fitDistance();
     orbit.target.set(0, 0, 0);
     camera.position.setFromSphericalCoords(
       radius,
@@ -138,13 +151,22 @@ export async function inspect(canvas, asset, signal) {
     orbit.update();
     draw();
   }
+  let framed = false;
   function resize() {
     const { clientWidth: w, clientHeight: h } = canvas;
     if (!w || !h) return;
+    const previous = fitDistance();
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    reset();
+    if (!framed) {
+      framed = true;
+      return reset();
+    }
+    // Preserve the inspected angle and relative zoom through rotation and focus.
+    camera.position.sub(orbit.target).multiplyScalar(fitDistance() / previous).add(orbit.target);
+    orbit.update();
+    draw();
   }
   orbit.addEventListener('change', draw);
   const observer = new ResizeObserver(resize);

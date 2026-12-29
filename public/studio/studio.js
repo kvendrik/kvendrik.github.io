@@ -1,6 +1,7 @@
-import { createReview } from './review.js?v=1';
+import { bottomBar, mountControls } from './mobile.js?v=1';
+import { createReview } from './review.js?v=2';
 import { connectTimeline } from './timeline.js?v=1';
-import { icon } from './icons.js?v=1';
+import { icon } from './icons.js?v=2';
 import { transport, waveform } from './playback.js?v=3';
 
 const $ = (id) => document.getElementById(id);
@@ -61,10 +62,21 @@ function external(url, title) {
 function drawer(open) {
   document.body.classList.toggle('browse', open);
   $('browse').setAttribute('aria-expanded', open);
-  $('browse').innerHTML = icon(open ? 'close' : 'menu');
+  $('browse').innerHTML = bottomBar.matches ? icon('library') + 'Library' : icon(open ? 'close' : 'menu');
+  const modal = open && bottomBar.matches;
+  document.querySelector('header').inert = modal;
+  $('dock').inert = modal;
+  if (!open) $('library').dispatchEvent(new Event('dismiss'));
+  if (modal) $('closeLibrary').focus({ preventScroll: true });
   document.querySelector('main').inert = open && compact.matches;
   if (open && !search.value && kind === asset?.kind) markRows(true);
   if (!open && document.activeElement === search) search.blur();
+  if (!open && asset && !sequence.includes(asset)) {
+    kind = asset.kind;
+    search.value = '';
+    showList();
+  }
+  if (!open && asset) syncSteps();
 }
 function focusStage(on) {
   document.body.classList.toggle('focus', on);
@@ -74,6 +86,18 @@ function focusStage(on) {
   control.setAttribute('aria-label', control.title);
 }
 
+// Walk the same grouped order shown in the library, including filtered results.
+let sequence = [];
+function syncSteps() {
+  const pos = sequence.indexOf(asset);
+  $('index').textContent = pos < 0 ? '—' : (pos + 1) + ' / ' + sequence.length;
+  $('previous').disabled = pos <= 0;
+  $('next').disabled = pos < 0 || pos + 1 >= sequence.length;
+}
+function step(delta) {
+  const pos = sequence.indexOf(asset);
+  if (pos >= 0 && sequence[pos + delta]) choose(sequence[pos + delta], true);
+}
 function showList(reveal = false) {
   const query = search.value.trim().toLowerCase();
   document
@@ -98,6 +122,7 @@ function showList(reveal = false) {
   }
   const unit = query ? 'result' : kind === 'voice' ? 'line' : kind;
   $('count').textContent = total + ' ' + unit + (total === 1 ? '' : 's');
+  sequence = [...groups.values()].flat();
   list.replaceChildren();
   if (!total) list.append(el('p', 'No matching assets.'));
   for (const [label, items] of groups) {
@@ -268,7 +293,7 @@ async function showModel(a, signal) {
   canvas.setAttribute('aria-label', a.label + '. Drag to orbit, scroll or pinch to zoom.');
   preview.append(canvas);
   try {
-    const { inspect } = await import('./viewer.js?v=2');
+    const { inspect } = await import('./viewer.js?v=3');
     if (signal.aborted) return;
     const viewer = await inspect(canvas, a, signal);
     if (signal.aborted) return;
@@ -353,7 +378,7 @@ function show(a, mesh = false, position = null) {
       if (doc && /^\/portals\/workshop\/(animations|models)\/$/.test(doc.location.pathname)) {
         const sheet = doc.createElement('link');
         sheet.rel = 'stylesheet';
-        sheet.href = '/studio/portals.css?v=3';
+        sheet.href = '/studio/portals.css?v=4';
         doc.head.append(sheet);
         connection = new AbortController();
         if (doc.location.pathname.endsWith('/animations/')) {
@@ -377,9 +402,9 @@ function choose(next, keepSearch = false, push = true, position = null) {
   kind = next.kind;
   asset = next;
   lastAsset.set(project.id, next.id);
-  drawer(false);
   if (refresh) showList(true);
   else markRows(true);
+  drawer(false);
   const url = new URL(location.href);
   url.search = new URLSearchParams({ project: project.id, asset: next.id });
   if (position) {
@@ -388,6 +413,9 @@ function choose(next, keepSearch = false, push = true, position = null) {
     }
   }
   if (url.href !== location.href) history[push ? 'pushState' : 'replaceState']({}, '', url);
+  if (installed) {
+    try { localStorage.setItem('studio.resume', JSON.stringify([project.id, next.id])); } catch {}
+  }
   show(next, position?.mesh === '1', position);
 }
 function loadProject(p, id, push, position) {
@@ -426,20 +454,31 @@ function loadProject(p, id, push, position) {
   if (id && !resolve(id)) notify('Asset not found. Showing the project default.');
   choose((id && resolve(id)) || (p.initial && resolve(p.initial)) || p.assets[0], false, push, position);
 }
+const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 function route() {
   const q = new URLSearchParams(location.search);
+  if (installed && !q.size) {
+    try {
+      const [game, id] = JSON.parse(localStorage.getItem('studio.resume') || '[]');
+      if (projects.some((p) => p.id === game && p.assets.some((a) => a.id === id))) {
+        q.set('project', game);
+        q.set('asset', id);
+      }
+    } catch {}
+  }
   const match = projects.find((p) => p.id === q.get('project'));
   if (!match && q.has('project')) notify('Project not found. Showing the first project.');
   loadProject(match ?? projects[0], q.get('asset'), false, Object.fromEntries(q));
 }
 
+mountControls({ icon, drawer, step });
 $('game').insertAdjacentHTML('beforeend', icon('open'));
 $('share').innerHTML = icon('link') + '<span>Copy link</span>';
 $('share').onclick = () => copy(review.link() ?? location.href);
 $('searchbar').insertAdjacentHTML('afterbegin', icon('search'));
 search.oninput = () => showList();
 search.onkeydown = (e) => {
-  if (e.key === 'Enter') list.querySelector('button')?.click();
+  if (e.key === 'Enter' && !e.isComposing) list.querySelector('button')?.click();
 };
 $('browse').onclick = () => drawer(!document.body.classList.contains('browse'));
 $('scrim').onclick = () => drawer(false);
@@ -504,5 +543,6 @@ try {
 } catch (error) {
   console.error(error);
   document.querySelector('h1').textContent = 'Studio could not load its catalog.';
-  $('status').textContent = 'Run bun run build and reload the page.';
+  $('status').textContent = 'Check your connection.';
+  $('status').append(button('reset', 'Retry', () => location.reload()));
 }

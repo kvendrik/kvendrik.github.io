@@ -1,4 +1,8 @@
 const paths = {
+  library: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  review: 'M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M8 9h8 M8 13h5',
+  previous: 'm15 5-7 7 7 7',
+  next: 'm9 5 7 7-7 7',
   model: 'M12 2 21 7v10l-9 5-9-5V7z M3 7l9 5 9-5M12 12v10',
   clip: 'M3 5h18v14H3z M9.5 9l5 3-5 3z M3 9h3M3 15h3M18 9h3M18 15h3',
   sound: 'M2 10v4M6 6v12M10 3v18M14 8v8M18 5v14M22 10v4',

@@ -106,7 +106,7 @@ dialog button { float:right }
 .focus #preview { inset:0; height:100% }
 .focus .embedded #tools { top:0; right:0; border:none }
 .focus .embedded #preview { top:44px; height:calc(100% - 44px) }
-@media(hover:hover) {
+@media(hover:hover) and (pointer:fine) {
   button:enabled:hover, #tools button:hover, a:hover { color:var(--ink); background:var(--rule) }
   #play:hover,#copy:hover,#edits:hover { background:var(--soft); color:var(--paper) }
 }

@@ -1,0 +1,15 @@
+{
+  "name": "Studio · Koen Vendrik",
+  "short_name": "Studio",
+  "description": "Review game models, motion, audio and dialogue.",
+  "id": "/studio/",
+  "start_url": "/studio/",
+  "scope": "/studio/",
+  "display": "standalone",
+  "background_color": "#0f0e0d",
+  "theme_color": "#0f0e0d",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

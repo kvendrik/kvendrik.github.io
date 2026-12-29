@@ -2,7 +2,7 @@
 
 Use /studio/ to hand off a game asset for review. Send a link to the specific asset, say what changed, and name the interaction to try. Everything under public/ and every field of a project manifest is public. Keep private prompts, credentials and unreleased material out.
 
-Select the game name in the header to switch games. Studio remembers the last asset opened in each game until reload. Use a project-specific URL to start a new review.
+Select the game name in the header to switch games. Studio remembers the last asset opened in each game until reload. Add /studio/ to the Home Screen for a standalone window that resumes the last asset on launch. It needs a network connection. Explicit asset links take priority. Use a project-specific URL to start a new review.
 
 ## Asset locations
 
@@ -26,7 +26,7 @@ Inspect shows available render statistics, file sizes and known level, catalog a
 
 Use the existing portals/assets/registry.json and portals/data/voice.json. Follow portals/ASSETS.md and the game release process to ship the actual files under public/portals/. The adapter in studio/portals.js reads shipped entries on each site build. Keep the model-to-clip and sound references there up to date. A multi-file sound set gives each take its own ID by appending / and the file stem. The set ID opens the first take.
 
-On phones, tap the library icon to choose an asset. Drag across a waveform to seek. For the full workshop editor, use the arrow in the preview toolbar.
+On phones in portrait, tap Library or use the bottom arrows to move through the current results. Drag the top of Library or Review down to dismiss it. In landscape the menu and Review move to the header. Drag across a waveform to seek. For the full workshop editor, use the arrow in the preview toolbar.
 
 For timing review, open /studio/?project=portals&asset=clip:cast and scrub the ruler. On phones tap Edit, choose Sound, tap +1f to delay it one frame, then replay. Use Undo or Redo to compare. Done exits editing and keeps the local draft. Portals can preview these overrides in open game tabs in the same browser. Knife clips are view only.
 
