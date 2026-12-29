@@ -41,13 +41,10 @@ function aliases(name) {
   return name.replace(/\(.*?\)/g, '').split('/').map((n) => norm(n).replace(/^(domaine|maison) /, '')).filter((n) => n.length > 2);
 }
 
-// Prefer an exact rated match for the linked entry, then an unscored visit.
-const byRating = [...ranked, ...wines.filter(w => w.score == null)];
-const tried = matches => byRating.find(matches);
-
+// A completed wish leaves the list even when the wine has no score.
 function triedProducer(name) {
   const names = aliases(name);
-  return tried(r => names.some(alias => ` ${norm(r.winery)} `.includes(` ${alias} `)));
+  return wines.some(r => names.some(alias => ` ${norm(r.winery)} `.includes(` ${alias} `)));
 }
 
 // Pablo's producers, once each, in his order, from the tables in producers.md.
@@ -61,15 +58,26 @@ for (const line of fs.readFileSync(`${DIR}/producers.md`, 'utf8').split('\n')) {
 // A blank wishlist vintage accepts any year. A named vintage needs a confirmed match.
 const wishlist = parseCsv(fs.readFileSync(`${DIR}/wishlist-and-cellar.csv`, 'utf8')).filter((w) => w.list === 'wishlist');
 function triedWine(w) {
-  return tried(r => key(r.winery) === key(w.winery) && key(r.wine) === key(w.wine)
+  return wines.find(r => key(r.winery) === key(w.winery) && key(r.wine) === key(w.wine)
     && (!w.vintage || w.vintage === r.vintage));
 }
 
-const wishes = wishlist.map(w => ({ ...w, match: triedWine(w) }));
-const remaining = wishes.filter(w => !w.match).length;
-const producers = [...pablo.values()].sort((a,b) => a.localeCompare(b,'en')).map(name => ({ name, match: triedProducer(name) }));
-const producersLeft = producers.filter(p => !p.match).length;
-const prefs = readPreferences(fs.readFileSync(`${DIR}/preferences.json`, 'utf8'), wines, wishes);
+const prefs = readPreferences(fs.readFileSync(`${DIR}/preferences.json`, 'utf8'), wines, wishlist);
+const reasons = new Map(prefs.wishlistNotes.map(r => [bottleId(r), r.reason]));
+const savedReasons = new Map();
+const todo = [];
+for (const wish of wishlist) {
+  const match = triedWine(wish);
+  const reason = reasons.get(bottleId(wish));
+  if (!match) todo.push({ ...wish, reason });
+  else if (reason) {
+    const id = bottleId(match);
+    if (!savedReasons.has(id)) savedReasons.set(id, []);
+    savedReasons.get(id).push(reason);
+  }
+}
+const producers = [...pablo.values()].filter(name => !triedProducer(name));
+const remaining = todo.length + producers.length;
 const favourites = prefs.favourites.map(f => ({ ...wines.find(w => bottleId(w) === bottleId(f)), reason: f.reason }));
 
 const summary = [['Tried', stats.total], ['Rated', ranked.length], ['Average', fixed(average)], ['To try', remaining]]
@@ -110,7 +118,7 @@ const chartNote = chart.length
 const md = s => esc(s).replace(/[\r\n]+/g, ' ').replace(/[|]/g, '&#124;');
 const profileStats = [
   `${stats.total} distinct wines tried, ${ranked.length} rated. Personal average ${fixed(average)} out of 5.`,
-  `${remaining} of ${wishes.length} wishlist wines and ${producersLeft} of ${producers.length} suggested producers remain untried.`,
+  `${remaining} wishlist entries remain. ${todo.length} of ${wishlist.length} wishlist wines and ${producers.length} of ${pablo.size} suggested producers remain untried.`,
   'Count each producer, wine and vintage once. Use the latest explicit rating. An unscored visit contributes no score. Wishes and cellar entries do not count as tastings.',
   '',
   '## Current preferences',
@@ -156,11 +164,11 @@ for (const path of ['SKILL.md', 'scripts/tasting.py', 'scripts/wishlist.py']) {
 const sections = {
   PREVIEW: previewUrl, ALT: esc(previewAlt), SUMMARY: summary, INTRO: chartIntro, CHART: chartRows, NOTE: chartNote,
   LEDE: esc(prefs.intro), LIKES: esc(prefs.likes), LESS: esc(prefs.less), CURIOUS: esc(prefs.curious),
-  ...highlights(top, favourites, tastings),
+  ...highlights(top, favourites),
   ...breakdown(wines, ranked, styles, tastings),
-  TOTAL: stats.total, RATED: ranked.length, IMPORTED: history.length,
-  JOURNAL: collection(wines, favourites),
-  TRY: wishlistView(wishes, producers, prefs.wishlistNotes),
+  RATED: ranked.length, IMPORTED: history.length,
+  JOURNAL: collection(wines, favourites, savedReasons),
+  TRY: wishlistView(todo, producers),
   VERSION: createHash('sha256').update(fs.readFileSync(`${DIR}/journal.js`)).digest('hex').slice(0,12)
 };
 const html = fs.readFileSync('scripts/wine-template.html', 'utf8')

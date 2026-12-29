@@ -16,19 +16,18 @@ const visit = t => `<div class="visit"><div>${date(t.date)}${note(t.notes)}</div
 const type = w => w.type?.replace(/ wine$/i,'') || 'Unknown';
 const grapes = w => (w.grapes || '').split(';').map(g => g.trim()).filter(Boolean);
 
-export function highlights(top, favourites, tastings) {
-  function row(w, rating, when, reason) {
-    return `<li><a href="#${anchor(w)}"><div>${when ? date(when) : ''}${name(w)}${note(reason)}</div>${score(rating)}</a></li>`;
+export function highlights(top, favourites) {
+  function row(w) {
+    return `<li><a href="#${anchor(w)}"><div>${name(w)}${note(w.reason)}</div>${score(w.score)}</a></li>`;
   }
   return {
-    PERSONAL: favourites.length ? `<h3>Personal favourites</h3><ul class="rows">${favourites.map(w => row(w, w.score, null, w.reason)).join('')}</ul>` : '',
-    FAME: top.map(w => row(w,w.score)).join(''),
-    RECENT: tastings.length ? `<h3>Recently tried</h3><ul class="rows recent">${tastings.slice(0,5).map(t => row(t, t.rating, t.date, t.notes)).join('')}</ul>` : ''
+    PERSONAL: favourites.length ? `<h3>Personal favourites</h3><ul class="rows">${favourites.map(row).join('')}</ul>` : '',
+    FAME: top.map(row).join('')
   };
 }
 
 // Render every wine in HTML. The client only filters, reorders and reveals these rows.
-export function collection(wines, favourites) {
+export function collection(wines, favourites, savedReasons) {
   const hearts = new Set(favourites.map(bottleId));
   return [...wines].sort((a,b) => (b.visits[0]?.date || '').localeCompare(a.visits[0]?.date || '') || alpha(a,b)).map(w => {
     const area = areaFor(w);
@@ -41,34 +40,98 @@ export function collection(wines, favourites) {
     };
     const attrs = Object.entries(data).map(([k,v]) => `data-${k}="${esc(v)}"`).join(' ');
     const heart = hearts.has(bottleId(w)) ? '<span class="heart" aria-label="Personal favourite">♥</span>' : '';
-    return `<li class="bottle" id="${anchor(w)}" ${attrs}><details>
-      <summary>${name(w)}${heart}${score(w.score)}</summary>
-      <div class="history">${facts.length ? `<p>${esc(facts.join(' · '))}</p>` : ''}
-      ${w.visits.map(visit).join('')}${original}
-      ${w.vivino_avg != null ? `<div class="visit crowd"><span>Vivino average</span>${w.vivino_avg}</div>` : ''}
-      </div></details></li>`;
+    const [latest, ...earlier] = w.visits;
+    const when = latest ? `<span class="stamp">${date(latest.date)}${earlier.length ? ` · ${w.visits.length} tastings` : ''}</span>` : '';
+    const reaction = latest?.notes ? `<span class="remark">${esc(latest.notes)}</span>` : '';
+    const previous = latest && latest.rating == null && w.score != null;
+    const rating = previous ? `<span class="prior"><span class="mono">Prior</span>${score(w.score)}</span>` : score(w.score);
+    const heading = `<span class="entry-text">${when}${name(w)}${reaction}</span>${heart}${rating}`;
+    const reasons = savedReasons.get(bottleId(w)) || [];
+    const detail = [
+      facts.length ? `<p>${esc(facts.join(' · '))}</p>` : '',
+      ...reasons.map(reason => `<p class="remark"><b>Why I saved it</b> · ${esc(reason)}</p>`),
+      ...earlier.map(visit), original,
+      w.vivino_avg != null ? `<div class="visit crowd"><span>Vivino average</span>${w.vivino_avg}</div>` : ''
+    ].join('');
+    // A date-only entry needs no empty disclosure. Keep it linkable like any other wine.
+    const content = detail
+      ? `<details><summary class="entry">${heading}</summary><div class="history">${detail}</div></details>`
+      : `<div class="entry" tabindex="-1">${heading}</div>`;
+    return `<li class="bottle" id="${anchor(w)}" ${attrs}>${content}</li>`;
   }).join('\n');
 }
 
-export function wishlistView(wishes, producers, reasons) {
-  function item(w) {
-    const reason = reasons.find(r => bottleId(r) === bottleId(w))?.reason;
-    const content = `<div>${name(w)}${note(reason)}</div>`;
-    return w.match ? `<li><a href="#${anchor(w.match)}">${content}${score(w.match.score) || '<span class="mono">Tried</span>'}</a></li>`
-      : `<li class="wish">${content}</li>`;
-  }
-  const todo = wishes.filter(w => !w.match).sort(alpha);
-  const done = wishes.filter(w => w.match).sort(alpha);
-  const suggestions = producers.map(p => {
-    const text = esc(p.name);
-    return `<li>${p.match ? `<a href="#${anchor(p.match)}"><s>${text}</s>${score(p.match.score) || 'Tried'}</a>` : text}</li>`;
+export function wishlistView(todo, producers) {
+  const entries = [...todo, ...producers.map(winery => ({ winery, pablo: true }))].sort(alpha);
+  if (!entries.length) return '<p>All caught up.</p>';
+  const items = entries.map(w => {
+    const source = w.pablo ? '<span class="source">from Pablo</span>' : '';
+    return `<li class="wish"><div>${name(w)}${note(w.reason)}</div>${source}</li>`;
   });
-  return `<h3>Bottles <sup>${todo.length}</sup></h3>
-    ${todo.length ? `<ul class="rows">${todo.map(item).join('')}</ul>` : '<p>All caught up.</p>'}
-    <details class="fold" id="producers"><summary>Pablo’s producers <sup>${producers.filter(p => !p.match).length} left</sup></summary>
-    <p class="note">A list of Burgundy producers my friend Pablo recommended.</p><ul class="producers">${suggestions.join('')}</ul></details>
-    ${done.length ? `<details class="fold" id="tried"><summary>Already tried <sup>${done.length}</sup></summary>
-    <ul class="rows done">${done.map(item).join('')}</ul></details>` : ''}`;
+  return `<p class="mono" id="wish-count">${todo.length} ${todo.length === 1 ? 'bottle' : 'bottles'} · ${producers.length} ${producers.length === 1 ? 'producer' : 'producers'}</p>
+    <ul class="rows" id="wishes" aria-labelledby="h-try">${items.join('')}</ul>
+    <button class="btn" type="button" hidden id="more-wishes" aria-controls="wishes">Show full wishlist</button>`;
+}
+
+// Each glass links to that subset of the journal. Numbers carry the data, the
+// outlines distinguish the styles without depending on colour.
+const glasses = {
+  Red: `<ellipse cx="48" cy="21" rx="24" ry="3"/>
+    <path d="M24 21C22 34 14 48 15 61Q17 84 46 86L46 120Q46 125 27 127Q20 131 48 131T69 127Q50 125 50 120L50 86Q79 84 81 61C82 48 74 34 72 21"/>
+    <path fill="currentColor" d="M18 57C30 62 62 51 78 57Q79 81 48 83Q17 81 18 57"/>
+    <path d="M18 57Q41 49 78 57M27 30L23 43M22 47l-1 4"/>
+    <path stroke="var(--paper)" d="M24 63q2 10 14 14m5 1h2M78 57q-15 9-60 1"/> `,
+  White: `<ellipse cx="48" cy="18" rx="18" ry="2.5"/>
+    <path d="M30 18C28 36 21 43 23 58Q25 74 43 79Q47 80 46 89L46 119Q46 125 29 127Q23 131 48 131T67 127Q50 125 50 119V89Q49 80 53 79Q71 74 73 58C75 43 68 36 66 18"/>
+    <path d="M26 51Q48 56 70 51C70 82 26 82 26 51Z" fill="var(--fill)"/>
+    <path d="M26 51Q48 47 70 51M32 30l-4 14M34 65l3 3m4 2 4 2M42 127h10"/> `,
+  Sparkling: `<ellipse cx="48" cy="6" rx="13" ry="2"/>
+    <path d="M35 6C32 32 32 65 43 79Q47 83 46 94V120Q46 125 30 127Q24 131 48 131T66 127Q50 125 50 120V94Q49 83 53 79C64 65 64 32 61 6"/>
+    <path d="M37 24Q49 27 59 24C61 52 54 74 48 78C42 74 35 52 37 24Z" fill="var(--band)"/>
+    <g fill="currentColor" stroke="none"><circle cx="47" cy="64" r="1.5"/><circle cx="50" cy="55" r="1.4"/><circle cx="45" cy="46" r="1.8"/><circle cx="53" cy="43" r="1.1"/><circle cx="48" cy="34" r="1.7"/><circle cx="52" cy="19" r="1.6"/><circle cx="45" cy="15" r="1.2"/></g>`,
+  Dessert: `<ellipse cx="48" cy="49" rx="18" ry="2.8"/>
+    <path d="M30 49Q30 60 26 72Q23 91 45 95Q50 108 44 120Q43 124 31 127Q24 131 48 131T65 127Q53 124 52 120Q46 108 51 95Q73 91 70 72Q66 60 66 49"/>
+    <path fill="currentColor" d="M29 70Q48 66 67 70Q69 91 48 92Q27 91 29 70"/>
+    <path stroke="var(--paper)" d="M29 71Q48 75 67 71M34 77q1 6 8 9"/><path d="M34 56l-2 8"/> `,
+  Orange: `<ellipse cx="48" cy="27" rx="20" ry="3"/>
+    <path d="M28 27L20 58Q18 79 44 85Q46 85 46 90V120Q46 124 29 127Q22 131 48 131T67 127Q50 124 50 120V90Q50 85 52 85Q78 79 76 58L68 27"/>
+    <path fill="var(--down)" d="M24 55Q48 60 72 55Q77 79 48 82Q19 79 24 55Z"/>
+    <path d="M24 55Q48 50 72 55M31 36l-3 11M29 63q2 8 10 11m4 1 2 1"/>`,
+  Rosé: `<ellipse cx="48" cy="36" rx="30" ry="3"/>
+    <path d="M18 36Q21 64 46 70V121Q44 126 27 128Q24 131 48 131T69 128Q52 126 50 121V70Q75 64 78 36Z"/>
+    <path fill="var(--down)" d="M24 46Q48 51 72 46Q48 85 24 46Z"/>`
+};
+const plain = `<ellipse cx="48" cy="26" rx="22" ry="3"/>
+  <path d="M26 26C26 49 8 75 43 85Q47 86 46 93V119Q46 125 27 128Q23 131 48 131T69 128Q50 125 50 119V93Q49 86 53 85C88 75 70 49 70 26"/>
+  <path d="M29 40l-3 15m0 7 1 4M69 69q-3 6-10 8"/>`;
+
+function flight(types) {
+  return types.map(([label,count]) => `<li><a href="?type=${encodeURIComponent(label)}#h-journal">
+    <svg aria-hidden="true" viewBox="0 0 96 138" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${Object.hasOwn(glasses,label) ? glasses[label] : plain}</svg>
+    <b>${count}</b><span>${esc(label)}</span></a></li>`).join('');
+}
+
+// A common scale across all rows. One bottle represents one distinct wine.
+function rack(countries) {
+  const max = countries[0]?.[1] || 1;
+  const rows = countries.map(([label,count]) => {
+    const bottles = Array.from({length:count}, (_,i) => `<use href="#mini-bottle" x="${12*i}"/>`).join('');
+    return `<li><a href="?country=${encodeURIComponent(label)}#h-journal"><span>${esc(label)}</span>
+      <svg viewBox="0 0 ${max*12} 32" preserveAspectRatio="xMinYMid meet" aria-hidden="true">${bottles}</svg><b>${count}</b></a></li>`;
+  });
+  const group = items => `<ul class="rack">${items.join('')}</ul>`;
+  return group(rows.slice(0,5)) + (rows.length > 5
+    ? `<details class="fold"><summary>Other origins <sup>${rows.length - 5}</sup></summary>${group(rows.slice(5))}</details>` : '');
+}
+
+// A dot is one rated wine. Each column covers a disjoint range.
+function distribution(histogram) {
+  const columns = 5, height = Math.max(1, ...histogram.map(([,n]) => Math.ceil(n/columns))) * 10;
+  return histogram.map(([range, count]) => {
+    const dots = Array.from({length:count}, (_,i) =>
+      `<circle cx="${5+10*(i%columns)}" cy="${height-5-10*Math.floor(i/columns)}" r="4"/>`).join('');
+    return `<li><b>${count}</b><svg viewBox="0 0 50 ${height}" aria-hidden="true">${dots}</svg><span>${range}</span></li>`;
+  }).join('');
 }
 
 export function breakdown(wines, ranked, styles, tastings) {
@@ -92,8 +155,9 @@ export function breakdown(wines, ranked, styles, tastings) {
   }
   const years = [...yearly].map(([y,rows]) => [y + ' (' + rows.length + ')', mean(rows, 'rating'), fixed(mean(rows,'rating'))]);
   return {
-    COUNTRIES: bars(counts(w => w.country || 'Unknown')),
-    TYPES: bars(counts(type)), SCORES: bars(histogram),
+    COUNTRIES: rack(counts(w => w.country || 'Unknown')),
+    TYPES: flight(counts(type).sort(([a],[b]) => Number(a === 'Unknown') - Number(b === 'Unknown'))),
+    SCORES: distribution(histogram.reverse()),
     STYLES: best.length ? `<h3>Highest rated styles</h3><ul class="bars wide">${bars(best,5)}</ul><p class="note">My average across at least two rated wines. The number in brackets is the sample size.</p>` : '',
     YEARS: years.length >= 2 ? `<h3>My ratings over time</h3><ul class="bars">${bars(years,5)}</ul><p class="note">Yearly averages across dated, scored tastings, including repeat visits. The number in brackets counts visits.</p>` : ''
   };

@@ -36,6 +36,7 @@ test('render published tastings without modifying the original export', t => {
   const empty = render([]);
   assert.doesNotMatch(empty, /__FAME__|__JOURNAL__/);
   const journal = html => html.match(/<section class="journal"[\s\S]*?<\/section>/)[0];
+  const wishSection = html => html.match(/<section aria-labelledby="h-try">[\s\S]*?<\/section>/)[0];
   const archive = html => Array.from(journal(html).matchAll(/<li class="bottle".*?data-name="([^"]+)"[\s\S]*?<\/li>/g),
     ([row, title]) => [title, row.match(/My Vivino rating<\/span><span class="score">([^<]+)/)?.[1]]).filter(r => r[1]).sort();
   assert.match(journal(empty), /id="h-journal"/);
@@ -44,12 +45,28 @@ test('render published tastings without modifying the original export', t => {
   assert.ok(archive(empty).some(([t,n]) => t === 'Pierre Naigeon Bourgogne Hautes-Côtes de Nuits 2020' && n === '4.8'));
   assert.ok(archive(empty).some(([t,n]) => t === 'Lowel Pinot Noir' && n === '3.8'));
   assert.match(empty, /id="fame"><li>.*?<b>Pierre Naigeon/);
-  assert.match(empty, /<span>Italy<\/span>.*?<b>28<\/b>/);
+  assert.match(empty, /href="\?country=Italy#h-journal"><span>Italy<\/span>\s*<svg[^>]*>.*?<\/svg><b>28<\/b>/);
+  assert.doesNotMatch(empty, /<nav|Recently tried|>All wines|Already tried|id="tried"|Pablo’s producers/);
+  assert.ok(empty.indexOf('id="h-stats"') < empty.indexOf('id="h-journal"'));
+  assert.equal(journal(empty).match(/<ul\b/g).length, 1);
+  assert.equal(wishSection(empty).match(/<ul\b/g).length, 1);
   assert.doesNotMatch(empty, /<span>it<\/span>/);
   const [total, rated, average, left] = summary(empty);
+  assert.equal(wishSection(empty).match(/class="wish"/g).length, left);
+  assert.equal(wishSection(empty).match(/>from Pablo</g).length, 52);
+  function checkCharts(page) {
+    const [tried, scored] = summary(page);
+    const flight = page.match(/<ul class="flight"[\s\S]*?<\/ul>/)[0];
+    const dots = page.match(/<ul class="distribution">[\s\S]*?<\/ul>/)[0];
+    assert.equal([...flight.matchAll(/<b>(\d+)<\/b>/g)].reduce((n,m) => n + Number(m[1]), 0), tried);
+    assert.equal(page.match(/href="#mini-bottle"/g).length, tried);
+    assert.equal(dots.match(/<circle /g).length, scored);
+  }
+  checkCharts(empty);
   const revisited = render([{ date: '2026-01-03', winery: 'Pierre Naigeon',
     wine: 'Bourgogne Hautes-Côtes de Nuits', vintage: '2020', rating: 3.2 }]);
   assert.deepEqual(summary(revisited).slice(0, 2), [total, rated]);
+  checkCharts(revisited);
   assert.deepEqual(archive(revisited), archive(empty));
   assert.match(journal(revisited), /<time .*?Pierre Naigeon.*?class="score">3\.2/);
   for (const agent of ['pick-wine','log-wine']) assert.ok(empty.includes('/wine/skills/' + agent + '/SKILL.md'));
@@ -85,20 +102,26 @@ test('render published tastings without modifying the original export', t => {
   assert.match(html, /Bright &amp; &lt;script&gt;/);
   assert.doesNotMatch(html, /<script>bad|<A>|NaN|undefined/);
   assert.match(html, /id="fame"><li>.*?<b>Hubert Lamy/);
-  assert.match(html, /id="tried"[\s\S]*?href="#wine-gutoggau-theodora-2021".*?>Tried</);
-  assert.match(html, /<s>Hubert Lamy<\/s><span class="score">5\.0/);
+  assert.doesNotMatch(wishSection(html), /Gut Oggau|Hubert Lamy/);
+  assert.match(journal(html), /id="wine-gutoggau-theodora-2021"/);
+  assert.match(journal(html), /Hubert Lamy.*?class="score">5\.0/);
+  assert.equal(summary(html)[3], left - 2);
+  assert.equal(wishSection(html).match(/>from Pablo</g).length, 51);
+  checkCharts(html);
   for (const vintage of ['2022', 'NV', undefined]) {
     const otherYear = render([{ ...bottle, vintage, rating: 4.7 }]);
     assert.match(otherYear, /class="wish"><div><span class="nm"><b>Gut Oggau<\/b><small>Theodora 2021/);
   }
   const anyYear = render([{ ...bottle, winery: 'Vie di Romans', wine: 'Chardonnay', rating: 4.1 }]);
-  assert.match(anyYear, /id="tried"[\s\S]*?href="#wine-viediromans-chardonnay-2021".*?>4\.1</);
+  assert.doesNotMatch(wishSection(anyYear), /Vie di Romans/);
+  assert.match(journal(anyYear), /wine-viediromans-chardonnay-2021/);
   const identity = { winery: bottle.winery, wine: bottle.wine, vintage: bottle.vintage };
   writeFileSync(prefsPath, JSON.stringify({ ...prefs, favourites:[{ ...identity, reason:'Smoky <oak>' }],
     wishlistNotes:[{...identity, reason:'Try alongside the 2022'}] }));
   const curated = render([{...bottle,rating:3.1}, {...bottle,rating:3.9,date:'2025-01-03'}]);
   assert.match(curated, /Personal favourites[\s\S]*?Smoky &lt;oak&gt;/);
-  assert.match(curated, /Try alongside the 2022/);
+  assert.match(journal(curated), /Why I saved it.*?Try alongside the 2022/);
+  assert.doesNotMatch(wishSection(curated), /Try alongside the 2022/);
   assert.match(profile(), /Smoky &lt;oak&gt;/);
   assert.match(curated, /My ratings over time/);
   assert.match(curated, /data-name="Gut Oggau Theodora 2021"[\s\S]*?datetime="2026-01-03"[\s\S]*?datetime="2025-01-03"/);

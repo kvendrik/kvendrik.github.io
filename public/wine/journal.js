@@ -18,23 +18,41 @@
   const fields = ['q', 'sort', ...filters];
   const visible = 6;
   let expanded = false;
+  let order = '', ordered = rows;
+  // WebKit can lose :target when the URL is updated to reveal a hidden wine.
+  function markCurrent() {
+    const item = get(location.hash.slice(1));
+    list.querySelector('[aria-current]')?.removeAttribute('aria-current');
+    if (item?.matches('.bottle')) item.setAttribute('aria-current', 'location');
+  }
+  function filterLabel() {
+    const active = filters.filter(f => get(f).value);
+    const label = get('filter-label');
+    const single = active.length === 1 && !get('filters').open;
+    label.textContent = single ? get(active[0]).selectedOptions[0].textContent :
+      'Filters' + (active.length ? ' (' + active.length + ')' : '');
+    label.parentNode.setAttribute('aria-label', single ? 'Filters, ' + label.textContent : label.textContent);
+  }
+  get('filters').addEventListener('toggle', filterLabel);
   function render() {
     const words = normal(get('q').value).split(' ');
     const rating = get('rating').value;
     const active = filters.filter(f => get(f).value);
-    const hits = rows.filter(r =>
+    const sort = get('sort').value;
+    if (order !== sort) {
+      order = sort;
+      ordered = [...rows];
+      if (sort === 'score') ordered.sort((a,b) => Number(b.rating)-Number(a.rating));
+      if (sort === 'name') ordered.sort((a,b) => collator.compare(a.name,b.name));
+      list.append(...ordered.map(r => r.node));
+    }
+    const hits = ordered.filter(r =>
       words.every(word => r.search.includes(word)) &&
       facets.every(f => !get(f).value || (f === 'grape' ? r.grape.includes(get(f).value) : r[f] === get(f).value)) &&
       (!rating || (rating === 'none' ? !r.rating : r.rating && Number(r.rating) >= Number(rating))));
-    const sort = get('sort').value;
-    if (sort === 'score') hits.sort((a,b) => Number(b.rating)-Number(a.rating));
-    if (sort === 'name') hits.sort((a,b) => collator.compare(a.name,b.name));
-    rows.forEach(r => { r.node.hidden = true; });
-    hits.forEach(({node},i) => {
-      node.hidden = !expanded && i >= visible;
-      list.append(node);
-    });
-    get('filter-count').textContent = active.length ? ' (' + active.length + ')' : '';
+    const shown = new Set(expanded ? hits : hits.slice(0,visible));
+    for (const row of rows) row.node.hidden = !shown.has(row);
+    filterLabel();
     get('result').textContent = hits.length === 0 ? 'No matching wines' :
       hits.length === rows.length ? rows.length + ' wines' : hits.length + ' of ' + rows.length + ' wines';
     get('clear').hidden = !active.length && !get('q').value && !sort;
@@ -53,12 +71,13 @@
     else url.searchParams.delete('all');
     if (hash !== undefined) url.hash = hash;
     history.replaceState(null,'',url);
+    markCurrent();
   }
   function restore() {
     const params = new URLSearchParams(location.search);
     for (const id of fields) get(id).value = params.get(id) || '';
     expanded = params.get('all') === '1';
-    if (filters.some(f => get(f).value)) get('filters').open = true;
+    get('filters').open = filters.filter(f => get(f).value).length > 1;
     render();
   }
   function search() {
@@ -72,17 +91,24 @@
   get('clear').onclick = () => {
     controls.reset();
     search();
-    get('q').focus({preventScroll:true});
+    get('filters').querySelector('summary').focus({preventScroll:true});
   };
   more.onclick = () => {
     expanded = !expanded;
     render();
     save('collection');
-    if (expanded) list.querySelectorAll('li:not([hidden]) summary')[visible].focus({preventScroll:true});
-    else get('collection').scrollIntoView();
+    if (expanded) {
+      const next = list.querySelectorAll('li:not([hidden]) .entry')[visible];
+      next.focus({preventScroll:true});
+      next.scrollIntoView({block:'nearest'});
+    } else get('collection').scrollIntoView();
   };
   function reveal() {
-    const item = get(location.hash.slice(1));
+    markCurrent();
+    const aliases = { 'all-wines': 'h-journal', tried: 'h-journal', producers: 'h-try' };
+    const id = location.hash.slice(1);
+    if (Object.hasOwn(aliases,id)) return get(aliases[id]).scrollIntoView();
+    const item = get(id);
     if (!item) return;
     if (item.matches('.bottle')) {
       if (item.hidden) {
@@ -91,11 +117,44 @@
         render();
         save();
       }
-      item.firstElementChild.open = true;
-      item.querySelector('summary').focus({preventScroll:true});
+      const details = item.querySelector('details');
+      if (details) details.open = true;
+      item.querySelector('.entry').focus({preventScroll:true});
       item.scrollIntoView({block:'start'});
     }
     if (item.matches('details.fold')) item.open = true;
+  }
+  const wishes = get('wishes'), wishButton = get('more-wishes');
+  if (wishes && wishes.children.length > 12) {
+    const extra = [...wishes.children].slice(12);
+    function showWishes(open) {
+      extra.forEach(item => { item.hidden = !open; });
+      wishButton.textContent = open ? 'Show fewer' : 'Show all ' + wishes.children.length + ' wishes';
+      wishButton.setAttribute('aria-expanded', String(open));
+    }
+    wishButton.hidden = false;
+    showWishes(false);
+    wishButton.onclick = () => {
+      const open = extra[0].hidden;
+      showWishes(open);
+      if (open) {
+        extra[0].tabIndex = -1;
+        extra[0].focus({preventScroll:true});
+        extra[0].scrollIntoView({block:'nearest'});
+      } else get('h-try').scrollIntoView();
+    };
+  }
+  // Keep the chart and journal in the same document. Back returns to the chart.
+  for (const link of document.querySelectorAll('.flight a, .rack a')) {
+    link.addEventListener('click', event => {
+      if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      history.pushState(null, '', link.href);
+      markCurrent();
+      restore();
+      get('h-journal').focus({preventScroll:true});
+      get('h-journal').scrollIntoView();
+    });
   }
   // An incoming anchor can point to any bottle, even outside the first six.
   restore();
