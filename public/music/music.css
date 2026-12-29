@@ -4,7 +4,6 @@
   --ease-drawer: cubic-bezier(.32,.72,0,1);
   --size: min(52vw, 46vh, 500px);
   --size: min(53.5vw, 46svh, 510px);
-  --gutter: clamp(18px, 3.2vw, 52px);
   --muted: rgb(255 255 255 / .69);
   font: 16px -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -13,12 +12,15 @@
 }
 * { box-sizing: border-box }
 body, h1, h2, p, ol { margin: 0 }
+html { height: 100%; overflow: hidden; overscroll-behavior: none }
 body {
+  position: fixed;
+  inset: 0;
   isolation: isolate;
   height: 100vh;
   height: 100dvh;
   display: grid;
-  grid-template-columns: minmax(0,1fr); grid-template-rows: auto 1fr auto;
+  grid-template: minmax(0,1fr) / minmax(0,1fr);
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   overflow: hidden;
   overscroll-behavior: none;
@@ -46,16 +48,12 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
   background: radial-gradient(ellipse at 50% 32%, transparent 15%, rgb(10 11 15 / .36) 92%),
     linear-gradient(rgb(10 11 14 / .29), rgb(10 11 14 / .16) 36%, rgb(9 9 12 / .51) 72%, rgb(8 8 10 / .82));
 }
-header, h1, .tools, .actions, .listen, nav, #strip, .sheet-head, .sheet-foot, .sheet-foot a { display: flex; align-items: center }
-header { justify-content: space-between; padding: clamp(14px, 3.3svh, 36px) var(--gutter) 0; z-index: 1; pointer-events: none }
-.tools { gap: 10px; pointer-events: auto }
-h1 { font-weight: 600; letter-spacing: -.045em; font-size: 21px; gap: 10px }
-h1 svg { width: 30px; height: 30px; stroke-width: 1.95 }
+.actions, .listen, .sheet-head, .sheet-foot, .sheet-foot a { display: flex; align-items: center }
 .circle { display: grid; place-items: center; width: 46px; height: 46px; flex: none; border-radius: 50% }
 .circle,.listen,#inspect { transition: transform 160ms var(--ease-out), background-color 160ms ease, color 160ms ease }
 .glass { box-shadow: inset 0 0 0 1px #ffffff20, inset 0 1px 1px #ffffff17, 0 3px 12px #0000000a; background: #ffffff12 }
-main { overflow-x: clip; display: flex; flex-direction: column; justify-content: center; min-height: 0; gap: clamp(24px, 5.3svh, 66px); position: relative }
-#stage { position: relative; height: calc(var(--size) + 2.4svh); flex-shrink: 0; touch-action: pan-y pinch-zoom; cursor: grab }
+main { touch-action: pinch-zoom; overflow: clip; display: flex; flex-direction: column; justify-content: center; min-height: 0; gap: clamp(24px, 5.3svh, 66px); position: relative }
+#stage { position: relative; height: calc(var(--size) + 2.4svh); flex-shrink: 0; touch-action: pinch-zoom; cursor: grab }
 #stage::before { content: ""; position: absolute; inset: -5svh 0 -3svh }
 #shelf { position: absolute; inset: 0; overflow: visible }
 #stage, #shelf { -webkit-touch-callout: none }
@@ -63,17 +61,17 @@ main { overflow-x: clip; display: flex; flex-direction: column; justify-content:
 .record {
   display: block; position: absolute; top: 50%; left: 50%; width: var(--size); height: var(--size);
   margin: calc(-.5 * var(--size)) 0 0 calc(-.5 * var(--size));
-  will-change: transform, opacity; touch-action: pan-y pinch-zoom;
+  will-change: transform, opacity; touch-action: pinch-zoom;
   border-radius: 4px; cursor: pointer;
 }
 .record * { pointer-events: none }
 .sleeve, .disc {
   position: absolute; inset: 0;
-  transition: transform 260ms var(--ease-out);
+  will-change: transform;
   transform: translate3d(0,0,0);
 }
 .disc { inset: 2.3%; border-radius: 50%; background: #18181a; box-shadow: 0 12px 26px -4px #0007, 0 2px 3px #0008; overflow: hidden }
-.disc img { width: 100%; height: 100%; border-radius: inherit; transition: transform 280ms var(--ease-out); transform: rotate(-21deg) }
+.disc img { width: 100%; height: 100%; border-radius: inherit; transform: rotate(-21deg) }
 .sleeve {
   border-radius: max(2px, calc(var(--size) * .009));
   box-shadow: 0 24px 40px -11px #0009, 0 5px 12px -1px #0004, 2px 0 3px #0005;
@@ -82,33 +80,50 @@ main { overflow-x: clip; display: flex; flex-direction: column; justify-content:
 .sleeve img { width: 100%; height: 100%; border-radius: inherit }
 .sleeve::before,.sleeve::after { content: ""; position: absolute; inset: 0; border-radius: inherit }
 .sleeve::before { background: linear-gradient(90deg, #0004, #fff2 .48%, #0001 1%, transparent 1.9%), linear-gradient(140deg, #fff1 2%, transparent 36%); box-shadow: inset 0 0 0 1px #ffffff26 }
-.sleeve::after { inset: 5.5% -5.4% 5.5% 100%; background: linear-gradient(90deg, #0009, transparent); mask-image: linear-gradient(transparent,black 10% 90%,transparent); opacity: 0; transition: opacity 180ms ease }
-.open .sleeve { transform: translate3d(-29%,0,0) }
-.open .disc { transform: translate3d(32.8%,0,0) }
-.open .disc img { transform: rotate(0) }
-.open .sleeve::after { opacity: 1 }
-.record:not(.open) .disc { box-shadow: none }
-#details { text-align: center; z-index: 1; pointer-events: none }
-#names { padding: 0 14px; transition: opacity 160ms ease, transform 200ms var(--ease-out) }
-.moving #names { opacity: .52; transform: translateY(3px) }
+.sleeve::after { inset: 5.5% -5.4% 5.5% 100%; background: linear-gradient(90deg, #0009, transparent); mask-image: linear-gradient(transparent,black 10% 90%,transparent); opacity: var(--shade, 0) }
+.record:focus-visible { outline: none }
+.record:focus-visible .sleeve { outline: 3px solid white; outline-offset: 5px }
+#details {
+  text-align: center;
+  z-index: 1;
+  pointer-events: none;
+  transition: opacity 180ms var(--ease-out);
+}
+/* Reserve the title and controls' height even with the whole group hidden. */
+#details[inert] { opacity: 0; visibility: hidden; transition: none }
+#names { padding: 0 14px }
 #album { font-size: clamp(28px, 4.65svh, 52px); font-weight: 650; letter-spacing: -.053em; line-height: 1.15; text-wrap: balance }
 #byline { margin-top: 9px; color: var(--muted); line-height: 1.35; font-size: clamp(16px,2.1svh,20px); font-weight: 450; letter-spacing: -.02em }
 #byline b { color: #fffffff5; font-weight: 500 }
 #byline span { margin: 0 8px; opacity: .87 }
-.actions { justify-content: center; gap: 12px; margin-top: clamp(19px, 3.2svh, 36px) }
-.actions > * { pointer-events: auto; height: 50px }
-.listen { background: white; color: #111; padding: 0 23px 0 19px; border-radius: 100px; gap: 10px; font-size: 16px; font-weight: 600; letter-spacing: -.025em; box-shadow: 0 3px 18px #0001 }
-.listen svg { width: 24px; height: 24px }
-#tracks { width: 50px }
-nav { justify-content: center; gap: clamp(7px, 1.8vw, 28px); padding: 0 0 clamp(19px, 4.5svh, 52px); z-index: 1 }
-nav .circle { color: #fffd; width: 44px; height: 44px }
-nav .circle svg { height: 19px; width: 19px }
-#prev svg { transform: rotate(180deg) }
-#strip { touch-action: none; isolation: isolate; position: relative }
-.tile { display: grid; place-items: center; width: min(10.9vw,54px); height: 54px; touch-action: none; border-radius: 7px }
-.tile img { width: 86%; aspect-ratio: 1; border-radius: 9%; box-shadow: 0 3px 9px #0004; opacity: .58; transition: opacity 180ms ease, transform 200ms var(--ease-out) }
-.tile[aria-current] img { opacity: 1; transform: scale(1.07) }
-.marker { position: absolute; top: 50%; left: 0; aspect-ratio: 1; box-shadow: 0 0 0 2px white, 0 2px 10px #0005; border-radius: 13%; pointer-events: none }
+.actions { justify-content: center; gap: 10px; margin-top: clamp(20px, 3.2svh, 36px) }
+.actions .glass {
+  position: relative;
+  pointer-events: auto;
+  height: 46px;
+  color: rgb(255 255 255 / .97);
+  background-color: rgb(20 21 24 / .18);
+  background-image: linear-gradient(125deg, #ffffff20, #ffffff0f 49%, #ffffff19);
+  -webkit-backdrop-filter: saturate(155%) blur(18px);
+  backdrop-filter: saturate(155%) blur(18px);
+  box-shadow: inset 0 1px 2px #ffffff18, inset 0 -1px 3px #ffffff0d, 0 3px 12px #0001;
+}
+.actions .glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(158deg, #ffffff80, #ffffff16 39%, #ffffff09 61%, #ffffff55);
+  -webkit-mask: linear-gradient(white 0 0) content-box, linear-gradient(white 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.listen { padding: 0 19px 0 16px; border-radius: 100px; gap: 8px; font-size: 15px; font-weight: 500; letter-spacing: -.015em }
+.listen svg { width: 21px; height: 21px }
+#tracks { width: 46px }
+#tracks svg { width: 20px; height: 20px; stroke-width: 1.65 }
 dialog {
   margin: auto; padding: 0; color: white; background: #202025ee; border: 1px solid #ffffff20; border-radius: 28px;
   max-width: none; max-height: min(80dvh,790px); width: min(480px, 93vw); overflow: hidden;
@@ -131,22 +146,14 @@ dialog::backdrop { background: rgb(0 0 0 / .48) }
 .sheet-foot { justify-content: space-between; font-size: 13px; line-height: 1.5; color: var(--muted); padding: 12px 22px; gap: 14px; border-top: 1px solid #fff2 }
 .sheet-foot a { flex-shrink: 0; height: 44px; color: white; gap: 7px; font-size: 15px; font-weight: 540 }
 .sheet-foot svg { width: 18px; height: 18px }
-#notice { position: fixed; top: calc(80px + env(safe-area-inset-top)); left: 50%; transform: translate(-50%, -6px); background: #19191bea; padding: 11px 20px; font-size: 15px; border-radius: 40px; opacity: 0; pointer-events: none; z-index: 10; transition: opacity 180ms ease, transform 180ms var(--ease-out) }
-#notice.visible { transform: translate(-50%, 0); opacity: 1 }
 @media (hover: hover) and (pointer: fine) {
   .circle:hover { background-color: #ffffff26 }
-  .listen:hover { background-color: #ededed }
-  .tile:hover img { opacity: 1 }
+  .actions .glass:hover { background-color: #ffffff19 }
   #inspect:hover { color: #ccc }
 }
-.circle:active, .listen:active, #inspect:active, .tile:active img { transform: scale(.97) }
-.glass:active { background-color: #ffffff30 }
+.circle:active, .listen:active, #inspect:active { transform: scale(.97) }
+.glass:active, .actions .glass:active { background-color: #ffffff28 }
 @media(max-width: 700px) {
-  h1 { font-size: 19px; gap: 8px }
-  h1 svg { height: 27px; width: 27px }
-  header { padding-top: 16px }
-  .tools { gap: 8px }
-  .tools .circle { width: 44px; height: 44px }
   #album { font-size: clamp(24px,7.6vw,36px) }
   #byline { font-size: 16px }
   main { gap: 6svh }
@@ -156,33 +163,24 @@ dialog::backdrop { background: rgb(0 0 0 / .48) }
   #sheetTitle { font-size: 19px }
   #summary { font-size: 13px }
   #mini { width: 52px; height: 52px }
-  nav { padding-bottom: clamp(12px,3.8svh,32px) }
 }
 @media (max-height: 700px) {
   :root { --size: min(50vw,39svh) }
   main { gap: 3svh }
-  header { padding-top: 10px }
-  nav { padding-bottom: 9px }
   .actions { margin-top: 17px }
-  .actions > * { height: 46px }
-  #tracks { width: 46px }
   #album { font-size: clamp(23px,6.9vw,30px) }
 }
 @media (max-height: 540px) and (orientation: landscape) {
-  :root { --size: min(27vw,46svh) }
-  body { grid-template-rows: auto 1fr auto }
+  :root { --size: min(27vw,57svh) }
   main { display: grid; grid-template-columns: 52% 48%; gap: 0; align-items: center }
   #stage { overflow: clip; height: 100%; mask-image: linear-gradient(90deg, transparent, black 10% 90%, transparent) }
   #album { font-size: clamp(20px,3.9vw,30px) }
   #byline, .listen { font-size: 14px }
   .listen { padding: 0 12px; gap: 6px }
   .actions { gap: 8px }
-  nav { padding: 0 }
-  .tile { width: min(8vw,40px); height: 44px }
 }
 @media(prefers-reduced-motion: reduce) {
   *,*::before,*::after { transition-property: opacity, color, background-color !important; transition-duration: 125ms !important }
-  .moving #names { transform: none }
 }
 .open .sleeve, .open .disc { pointer-events: auto }
 @media (max-width: 700px) {
@@ -191,7 +189,6 @@ dialog::backdrop { background: rgb(0 0 0 / .48) }
   #dismiss { width: 44px; height: 44px }
 }
 @media (max-width: 352px) {
-  .tile { width: 10vw }
   #summary { font-size: 12px }
   .sheet-head { padding-inline: 13px }
   #sheetTitle { font-size: 17px }
@@ -201,4 +198,8 @@ dialog::backdrop { background: rgb(0 0 0 / .48) }
   #mini { width: 40px; height: 40px }
   .sheet-foot { padding-block: 3px }
   dialog { max-height: 96dvh }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .actions .glass { background: #28292b; box-shadow: inset 0 0 0 1px #ffffff73; color: white }
+  #byline { color: white }
 }

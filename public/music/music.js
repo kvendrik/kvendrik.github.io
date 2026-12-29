@@ -1,7 +1,8 @@
 import releases from './records.js';
 
 const $ = id => document.getElementById(id);
-const stage = $('stage'), shelf = $('shelf'), sheet = $('sheet'), strip = $('strip');
+const stage = $('stage'), shelf = $('shelf'), sheet = $('sheet');
+const surface = document.querySelector('main'), details = $('details');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const count = releases.length;
 const wrap = n => ((n % count) + count) % count;
@@ -23,49 +24,55 @@ const nodes = releases.map((r, i) => {
   album.innerHTML = '<span class="disc"><img draggable="false" alt="" src="/vinyl/' + r.id + '/disc.webp"></span>' +
     '<span class="sleeve"><img draggable="false" alt="" src="' + art(r) + '"></span>';
   shelf.append(album);
-  const tile = document.createElement('button');
-  tile.type = 'button';
-  tile.className = 'tile';
-  tile.dataset.index = i;
-  tile.setAttribute('aria-label', r.title + ' by ' + r.artist);
-  tile.title = r.title;
-  tile.append(bg.cloneNode());
-  tile.firstChild.removeAttribute('class');
-  strip.append(tile);
-  return { album, tile, bg };
+  return {
+    album, bg,
+    sleeve: album.querySelector('.sleeve'),
+    disc: album.querySelector('.disc'),
+    print: album.querySelector('.disc img')
+  };
 });
-const marker = document.createElement('span');
-marker.className = 'marker';
-marker.setAttribute('aria-hidden', 'true');
-strip.append(marker);
 
-let position = initial(), goal = position, selected = position, preview = -1;
-let step, spacing, tileSize, depth, width;
+let position = initial(), goal = position, selected = position, preview = selected;
+let step, spacing, depth, width;
 let frame = 0, drag = null, wheelEnd, wheelActive = false;
-let lastPulse = -1;
+let intro = reduce.matches ? 1 : 0;
 const studioUrl = r => '/studio/?project=vinyl&asset=model%3A' + r.id;
 const title = r => r.title + ' — ' + r.artist;
-function textFor(i) {
-  if (preview === i) return;
-  preview = i;
-  const r = releases[i];
-  for (const [j, node] of nodes.entries()) {
-    node.bg.classList.toggle('current', i === j);
-    if (i === j) node.tile.setAttribute('aria-current', 'true');
-    else node.tile.removeAttribute('aria-current');
-  }
+
+// Leave the space below the sleeve intact. Only the artwork changes during a drag.
+function hideDetails() {
+  details.inert = true;
+}
+function showDetails(index) {
+  const prior = nodes[selected].album;
+  const album = nodes[index].album;
+  const refocus = prior === document.activeElement;
+  prior.tabIndex = -1;
+  prior.classList.remove('open');
+  prior.removeAttribute('aria-current');
+  prior.setAttribute('aria-label',title(releases[selected]));
+  selected = index;
+  const r = releases[index];
+  album.tabIndex = 0;
+  album.classList.add('open');
+  album.setAttribute('aria-current','true');
+  album.setAttribute('aria-label','View tracks for ' + title(r));
+  if (refocus && prior !== album) album.focus({preventScroll:true});
   $('album').textContent = r.title;
   $('byline').innerHTML = '<b>' + r.artist + '</b><span>·</span>' + r.year + '<span>·</span>' + r.sides.flat().length + ' tracks';
   $('listen').href = r.spotify;
-  $('studio').href = $('inspect').href = studioUrl(r);
-  $('tracks').setAttribute('aria-label', 'Show ' + r.title + ' track list');
+  $('inspect').href = studioUrl(r);
+  $('tracks').setAttribute('aria-label','Show ' + r.title + ' track list');
+  document.title = title(r) + ' · On Rotation';
+  details.inert = false;
 }
 
-// The shelf wraps. The small strip always represents the original track order.
+// Fractional distance is the single source of truth for both the shelf and the
+// vinyl. Dragging, reversing, interrupting a snap and letting go use the same pose.
 function paint() {
-  const focus = wrap(Math.round(position));
-  textFor(focus);
-  for (const [i, {album}] of nodes.entries()) {
+  preview = wrap(Math.round(position));
+  for (const [i, {album, bg, sleeve, disc, print}] of nodes.entries()) {
+    bg.classList.toggle('current', i === preview);
     const d = distance(i - position);
     const t = Math.abs(d), turn = Math.min(t, 1);
     const x = Math.sign(d) * (turn * spacing + Math.max(0, t - 1) * width * .54);
@@ -75,31 +82,22 @@ function paint() {
     album.style.zIndex = String(Math.round(100 - t * 30));
     album.style.opacity = opacity;
     album.style.visibility = t > 2.78 ? 'hidden' : 'visible';
+
+    const reveal = intro * (1 - turn) ** 2 * (1 + turn);
+    sleeve.style.transform = 'translate3d(' + (-29 * reveal) + '%,0,0)';
+    disc.style.transform = 'translate3d(' + (32.8 * reveal) + '%,0,0)';
+    print.style.transform = 'rotate(' + (reduce.matches ? 0 : -21 * (1 - reveal)) + 'deg)';
+    sleeve.style.setProperty('--shade', Math.min(1, reveal * 4));
   }
-  const cursor = clamp(focus + distance(position - focus),0,count-1);
-  marker.style.transform = 'translate3d(' + (cursor * tileSize) + 'px,-50%,0)';
 }
 function resize() {
   width = nodes[0].album.offsetWidth;
   depth = width * 2.55;
   spacing = Math.min(width * 1.23, Math.max(width * 1.08, stage.clientWidth * .438));
-  step = Math.min(spacing, stage.clientWidth * .59);
-  tileSize = strip.clientWidth / count;
-  marker.style.width = tileSize + 'px';
+  step = Math.min(spacing * .5, stage.clientWidth * .27, 210);
   paint();
 }
 new ResizeObserver(resize).observe(stage);
-function closeSleeves() {
-  document.body.classList.add('moving');
-  nodes[selected].album.setAttribute('aria-label', title(releases[selected]));
-  for (const {album} of nodes) album.classList.remove('open');
-}
-function openSleeve(i) {
-  document.body.classList.remove('moving');
-  nodes[i].album.classList.add('open');
-  nodes[i].album.setAttribute('aria-label','View tracks for ' + releases[i].title);
-  document.title = title(releases[i]) + ' · On Rotation';
-}
 function pulse() {
   if (reduce.matches || !matchMedia('(any-pointer: coarse)').matches) return;
   navigator.vibrate?.(9);
@@ -114,15 +112,13 @@ function settle(target, { instant = false, touch = false } = {}) {
   cancel();
   goal = Math.round(target);
   const index = wrap(goal), from = position;
-  if (index !== selected) closeSleeves();
+  if (Math.abs(from - goal) > .001 && !instant && !reduce.matches) hideDetails();
   const finish = () => {
     frame = 0;
     position = goal = index;
-    selected = index;
     paint();
-    openSleeve(index);
-    if (touch && lastPulse !== index) pulse();
-    lastPulse = index;
+    if (touch && selected !== index) pulse();
+    showDetails(index);
     const hash = '#' + releases[index].id;
     if (location.hash !== hash) history.replaceState(null, '', hash);
   };
@@ -150,63 +146,60 @@ function advance(amount, opts) {
   settle((frame ? goal : Math.round(position)) + amount, opts);
 }
 
-function bindDrag(el, timeline) {
-  el.addEventListener('pointerdown', e => {
-    if (!e.isPrimary || e.button !== 0 || drag) return;
-    cancel();
-    drag = {
-      id:e.pointerId, x:e.clientX, start:e.clientX, origin:position, time:e.timeStamp,
-      choice:e.target.closest('[data-index]')?.dataset.index, velocity:0, moved:false, el,
-      left:strip.getBoundingClientRect().left, touch:e.pointerType === 'touch'
-    };
-    el.setPointerCapture(e.pointerId);
-  });
-  el.addEventListener('pointermove', e => {
-    if (!drag || drag.id !== e.pointerId || drag.el !== el) return;
-    const dx = drag.start - e.clientX;
-    if (!drag.moved && Math.abs(dx) < 4) return;
-    if (!drag.moved) {
-      drag.moved = true;
-      stage.classList.add('dragging');
-      closeSleeves();
-    }
-    const dt = e.timeStamp - drag.time;
-    if (dt > 0) drag.velocity = .4 * drag.velocity + .6 * (drag.x - e.clientX) / dt;
-    drag.x = e.clientX;
-    drag.time = e.timeStamp;
-    position = timeline
-      ? clamp((e.clientX - drag.left) / tileSize - .5, 0, count - 1)
-      : drag.origin + dx / step;
-    paint();
-  });
-  const end = e => {
-    if (!drag || e.pointerId !== drag.id || drag.el !== el) return;
-    const d = drag;
-    drag = null;
-    stage.classList.remove('dragging');
-    if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
-    if (e.type !== 'pointerup') return settle(position);
-    if (!d.moved) {
-      if (d.choice === undefined) return settle(position);
-      if (!timeline && +d.choice === selected && Math.abs(position-selected) < .01) return showTracks();
-      return choose(+d.choice, d);
-    }
-    const speed = timeline || e.timeStamp - d.time > 90 ? 0 : d.velocity;
-    settle(position + clamp(speed * 105 / step, -.46, .46), d);
+// Keep one-finger swipes on the shelf, including diagonal drags in Safari.
+// Pinch zoom and the independently scrollable track sheet remain native.
+surface.addEventListener('touchmove', e => {
+  if (e.touches.length === 1 && e.cancelable) e.preventDefault();
+}, {passive:false});
+surface.addEventListener('pointerdown', e => {
+  if (!e.isPrimary || e.button !== 0 || drag || sheet.open || e.target.closest('.actions')) return;
+  cancel();
+  drag = {
+    id:e.pointerId, x:e.clientX, start:e.clientX, y:e.clientY, origin:position, time:e.timeStamp,
+    choice:e.target.closest('[data-index]')?.dataset.index, velocity:0, moved:false,
+    touch:e.pointerType === 'touch'
   };
-  for (const type of ['pointerup','pointercancel','lostpointercapture']) el.addEventListener(type, end);
-  el.addEventListener('click', e => {
-    if (e.detail !== 0) return;
-    const choice = e.target.closest('[data-index]')?.dataset.index;
-    if (choice === undefined) return;
-    if (!timeline && +choice === selected) showTracks();
-    else choose(+choice, {instant:true});
-  });
+  surface.setPointerCapture(e.pointerId);
+});
+surface.addEventListener('pointermove', e => {
+  if (!drag || drag.id !== e.pointerId) return;
+  const dx = drag.start - e.clientX;
+  if (!drag.moved && Math.abs(dx) < 4) return;
+  if (!drag.moved) {
+    drag.moved = true;
+    stage.classList.add('dragging');
+    hideDetails();
+  }
+  const dt = e.timeStamp - drag.time;
+  if (dt > 0) drag.velocity = .4 * drag.velocity + .6 * (drag.x - e.clientX) / dt;
+  drag.x = e.clientX;
+  drag.time = e.timeStamp;
+  position = drag.origin + dx / step;
+  paint();
+});
+function endDrag(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag;
+  drag = null;
+  stage.classList.remove('dragging');
+  if (surface.hasPointerCapture(e.pointerId)) surface.releasePointerCapture(e.pointerId);
+  if (e.type !== 'pointerup') return settle(position);
+  if (!d.moved) {
+    if (d.choice === undefined || Math.abs(d.y - e.clientY) > 8) return settle(position);
+    if (+d.choice === selected && Math.abs(position-selected) < .01) return showTracks();
+    return choose(+d.choice, d);
+  }
+  const speed = e.timeStamp - d.time > 90 ? 0 : d.velocity;
+  settle(position + clamp(speed * 60 / step, -.36, .36), d);
 }
-bindDrag(stage, false);
-bindDrag(strip, true);
-$('prev').onclick = e => advance(-1, {instant:e.detail===0, touch:e.pointerType==='touch'});
-$('next').onclick = e => advance(1, {instant:e.detail===0, touch:e.pointerType==='touch'});
+for (const type of ['pointerup','pointercancel','lostpointercapture']) surface.addEventListener(type, endDrag);
+stage.addEventListener('click', e => {
+  if (e.detail !== 0) return;
+  const choice = e.target.closest('[data-index]')?.dataset.index;
+  if (choice === undefined) return;
+  if (+choice === selected) showTracks();
+  else choose(+choice, {instant:true});
+});
 addEventListener('wheel', e => {
   if (sheet.open || drag || e.ctrlKey || e.metaKey) return;
   const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
@@ -218,10 +211,10 @@ addEventListener('wheel', e => {
   }
   if (!wheelActive) {
     cancel();
-    closeSleeves();
+    hideDetails();
     wheelActive = true;
   }
-  position += clamp(delta * (e.deltaMode ? 30 : 1) / Math.min(step,310), -.87, .87);
+  position += clamp(delta * (e.deltaMode ? 30 : 1) / step, -.87, .87);
   paint();
   clearTimeout(wheelEnd);
   wheelEnd = setTimeout(() => settle(position), 100);
@@ -233,7 +226,6 @@ addEventListener('keydown', e => {
   else if (e.key === 'Home' || e.key === 'End') choose(e.key==='Home'?0:count-1,opts);
   else return;
   e.preventDefault();
-  if (strip.contains(document.activeElement)) nodes[selected].tile.focus({preventScroll:true});
 });
 addEventListener('hashchange', () => choose(initial()));
 const time = t => Math.floor(t/60) + ':' + String(t%60).padStart(2,'0');
@@ -312,21 +304,16 @@ function releaseSheet(e) {
 handle.addEventListener('pointerup', releaseSheet);
 handle.addEventListener('pointercancel', releaseSheet);
 handle.addEventListener('lostpointercapture', releaseSheet);
-let notifyTimer;
-$('send').onclick = async () => {
-  const r = releases[preview];
-  const url = new URL('#'+r.id,location.href).href;
-  try {
-    if (navigator.share) return await navigator.share({title:title(r),url});
-    await navigator.clipboard.writeText(url);
-    $('notice').textContent = 'Album link copied';
-    $('notice').classList.add('visible');
-    clearTimeout(notifyTimer);
-    notifyTimer = setTimeout(() => $('notice').classList.remove('visible'),1800);
-  } catch (e) {
-    if (e.name !== 'AbortError') prompt('Copy album link',url);
-  }
-};
+
 resize();
-lastPulse = selected;
-requestAnimationFrame(() => requestAnimationFrame(() => openSleeve(selected)));
+showDetails(selected);
+if (!reduce.matches) {
+  const start = performance.now();
+  function enter(now) {
+    const t = clamp((now - start) / 280, 0, 1);
+    intro = 1 - (1 - t) ** 3;
+    paint();
+    if (t < 1) requestAnimationFrame(enter);
+  }
+  requestAnimationFrame(enter);
+}
