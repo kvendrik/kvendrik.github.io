@@ -93,16 +93,8 @@ function showList(reveal = false) {
     groups.get(group).push(a);
     total++;
   }
-  $('count').textContent =
-    total +
-    ' ' +
-    (query
-      ? total === 1
-        ? 'result'
-        : 'results'
-      : kind === 'voice'
-        ? 'lines'
-        : types[kind].toLowerCase());
+  const unit = query ? 'result' : kind === 'voice' ? 'line' : kind;
+  $('count').textContent = total + ' ' + unit + (total === 1 ? '' : 's');
   list.replaceChildren();
   if (!total) list.append(el('p', 'No matching assets.'));
   for (const [label, items] of groups) {
