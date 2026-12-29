@@ -1,4 +1,4 @@
-import releases from './records.js?v=10';
+import releases from './records.js?v=11';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), shelf = $('shelf'), sheet = $('sheet');
@@ -50,7 +50,7 @@ const nodes = releases.map((r, i) => {
 
 let preview;
 // Audio is optional. The shelf still works if this module is unavailable.
-import('./preview.js?v=3').then(({setupPreview}) => {
+import('./preview.js?v=4').then(({setupPreview}) => {
   preview = setupPreview(nodes, () => selected);
 }).catch(() => {
   $('sound').hidden = $('demoNotice').hidden = true;

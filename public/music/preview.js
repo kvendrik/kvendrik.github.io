@@ -1,59 +1,44 @@
 // Original twelve-second instrumentals. The album links open Spotify.
 export function setupPreview(nodes, currentIndex) {
-  const AudioEngine = window.AudioContext || window.webkitAudioContext;
-  if (!AudioEngine) return;
   const toggle = document.getElementById('sound');
   const message = document.getElementById('demoNotice');
   const progress = toggle.querySelector('circle');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  const buffers = new Map(), turns = new Map();
-  let context, enabled = false, token = 0, index = -1, offset = 0, active;
-  let finished = false, pending, warming, loading;
+
+  // Use one native media player for the entire visit. Safari can route Web
+  // Audio through the ringer, and grants playback permission per element.
+  const player = new Audio();
+  player.preload = 'none';
+  player.setAttribute('playsinline', '');
+  const turns = new Map(), warmed = new Set();
+  let index = -1, enabled = false, finished = false, playing = false;
+  let token = 0, pending, warming, loading, watchdog, ring, fade;
+  const retry = 'Demo unavailable · Tap to retry';
 
   function reflect(note = 'Original demo audio · 12 sec') {
     toggle.setAttribute('aria-pressed', String(enabled));
-    toggle.classList.toggle('playing', !!active);
+    toggle.classList.toggle('playing', playing);
     toggle.title = enabled ? 'Mute demo audio' : 'Play demo audio';
     if (message.textContent !== note) message.textContent = note;
   }
 
-  // Bind clips to releases, not shelf positions. Share in-flight requests
-  // on a reversal and keep at most three decoded buffers in memory.
-  function clip(i, priority = 'auto') {
-    const url = nodes[i].demo;
-    if (!url) return Promise.reject(Error('No demo'));
-    const cached = buffers.get(url);
-    if (cached) {
-      buffers.delete(url);
-      buffers.set(url, cached);
-      return cached.job;
-    }
-    const controller = new AbortController();
-    const job = fetch(url, {priority,signal:controller.signal}).then(response => {
-      if (!response.ok) throw Error('Audio unavailable');
-      return response.arrayBuffer();
-    }).then(data => context.decodeAudioData(data));
-    buffers.set(url, {job, controller});
-    if (buffers.size > 3) {
-      const oldest = buffers.keys().next().value;
-      buffers.get(oldest).controller.abort();
-      buffers.delete(oldest);
-    }
-    job.catch(() => { if (buffers.get(url)?.job === job) buffers.delete(url); });
-    return job;
-  }
-
-  function warmNeighbors(i) {
+  function warmNeighbors() {
     if (navigator.connection?.saveData || /2g/.test(navigator.connection?.effectiveType)) return;
     for (const step of [-1, 1]) {
-      clip((i + step + nodes.length) % nodes.length, 'low').catch(() => {});
+      const url = nodes[(index + step + nodes.length) % nodes.length].demo;
+      if (!url || warmed.has(url)) continue;
+      warmed.add(url);
+      // Let the browser cache the MP3 without creating another player.
+      fetch(url, {priority:'low'}).then(response => {
+        if (!response.ok) throw Error();
+        return response.arrayBuffer();
+      }).catch(() => warmed.delete(url));
     }
   }
 
   function animate() {
-    if (!active) return;
-    active.ring?.cancel();
-    if (motion.matches) {
+    ring?.cancel();
+    if (!playing || motion.matches) {
       turns.get(index)?.pause();
       return;
     }
@@ -63,102 +48,124 @@ export function setupPreview(nodes, currentIndex) {
       ));
     }
     turns.get(index).play();
-    const duration = active.source.buffer.duration;
-    const remaining = Math.max(0, duration - offset - (context.currentTime - active.start));
-    active.ring = progress.animate(
+    const duration = Number.isFinite(player.duration) ? player.duration : 12;
+    const remaining = Math.max(0, duration - player.currentTime);
+    ring = progress.animate(
       {strokeDashoffset:[remaining / duration,0]}, {duration:remaining * 1000,fill:'forwards'}
     );
   }
 
-  // Invalidate a pending load before a new selection can start. Keep the
-  // playhead until a different album actually snaps into place.
-  function pause() {
-    ++token;
+  function cancelTimers() {
     clearTimeout(pending);
     clearTimeout(warming);
     clearTimeout(loading);
-    if (!active) return;
-    const {source,gain,start,ring} = active;
-    active = null;
-    const now = context.currentTime;
-    offset += Math.max(0, now - start);
-    source.onended = null;
-    const level = gain.gain.value;
-    gain.gain.cancelScheduledValues(now);
-    gain.gain.setValueAtTime(level, now);
-    gain.gain.linearRampToValueAtTime(0, now + .045);
-    source.stop(now + .045);
-    turns.get(index)?.pause();
-    ring?.cancel();
+    clearTimeout(watchdog);
+    clearTimeout(fade);
+  }
+
+  // On iPhone the hardware controls volume. On browsers with writable
+  // volume, soften the cut when the user starts dragging mid-phrase.
+  function scrub(soft = true) {
+    ++token;
+    cancelTimers();
+    const shouldFade = soft && playing && !player.paused;
+    playing = false;
+    animate();
     toggle.classList.remove('playing');
+    if (!shouldFade) return player.pause();
+    const start = performance.now();
+    function quiet() {
+      const level = Math.max(0, 1 - (performance.now() - start) / 45);
+      try { player.volume = level; } catch { return player.pause(); }
+      if (!level || player.volume === 1) player.pause();
+      else fade = setTimeout(quiet, 10);
+    }
+    fade = setTimeout(quiet, 10);
   }
 
   function stop(note) {
-    pause();
+    scrub(false);
     enabled = finished = false;
-    offset = 0;
+    index = -1;
     reflect(note);
   }
 
-  async function play(i, request) {
-    loading = setTimeout(() => reflect('Loading demo audio…'), 250);
-    try {
-      context ??= new AudioEngine();
-      const [,buffer] = await Promise.all([context.resume(), clip(i)]);
-      if (request !== token || document.hidden || currentIndex() !== i) return;
-      if (context.state !== 'running') return stop('Tap to resume demo audio');
-      if (offset >= buffer.duration) offset = 0;
-      const source = context.createBufferSource(), gain = context.createGain();
-      const start = context.currentTime;
-      source.buffer = buffer;
-      source.connect(gain).connect(context.destination);
-      gain.gain.setValueAtTime(0, start);
-      gain.gain.linearRampToValueAtTime(.72, start + .09);
-      source.onended = () => {
-        if (request !== token) return;
-        // Sound stays enabled for the next album. Never loop or replay
-        // a completed clip on a tap or an abandoned swipe.
-        finished = true;
-        turns.get(i)?.pause();
-        active.ring?.cancel();
-        active = null;
-        reflect('Demo finished · Sound on');
-      };
-      source.start(start,offset);
-      active = {source,gain,start};
-      reflect();
+  // A resolved play() alone doesn't guarantee that the media clock moves.
+  // Wait for real progress before spinning the disc or starting the ring.
+  function monitor(request, previous) {
+    if (request !== token) return;
+    const time = player.currentTime;
+    if (!player.paused && !player.ended && time > previous) {
+      clearTimeout(loading);
+      clearTimeout(watchdog);
+      if (!playing) {
+        playing = true;
+        reflect();
+        animate();
+        warming = setTimeout(warmNeighbors, 350);
+      }
+    } else if (player.ended) {
+      cancelTimers();
+      playing = false;
+      finished = true;
       animate();
-      warming = setTimeout(() => warmNeighbors(i), 350);
+      reflect('Demo finished · Sound on');
+      return;
+    } else if (player.error) {
+      return stop(retry);
+    } else if (playing) {
+      playing = false;
+      animate();
+      reflect('Loading demo audio…');
+      watchdog = setTimeout(() => stop('Tap to resume demo audio'), 8000);
+    }
+    pending = setTimeout(() => monitor(request, time), playing ? 250 : 80);
+  }
+
+  function play(i, request) {
+    if (request !== token || document.hidden || currentIndex() !== i) return;
+    const src = nodes[i].demo;
+    if (!src) return stop(retry);
+    try {
+      if (index !== i || player.error) {
+        index = i;
+        player.src = src;
+      }
+      player.muted = false;
+      if (player.volume !== 1) player.volume = 1;
+      const start = player.currentTime;
+      // Keep this synchronous with the first tap, before any fetch or await.
+      const result = player.play();
+      loading = setTimeout(() => reflect('Loading demo audio…'), 300);
+      watchdog = setTimeout(() => stop('Tap to retry demo audio'), 10000);
+      pending = setTimeout(() => monitor(request, start), 80);
+      result?.catch(error => {
+        if (request === token) stop(error.name === 'NotAllowedError' ? 'Tap to resume demo audio' : retry);
+      });
     } catch {
-      if (request === token) stop('Demo unavailable · Tap to retry');
-    } finally {
-      if (request === token) clearTimeout(loading);
+      stop(retry);
     }
   }
 
   function settled(instant = false) {
     const i = currentIndex();
-    if (!enabled) {
-      if (i !== index) reflect();
-      return;
-    }
-    if (index === i && (active || finished)) return;
-    pause();
-    if (i !== index) {
-      offset = 0;
-      finished = false;
-      index = i;
-    }
+    if (!enabled) return reflect();
+    if (index === i && (playing || finished)) return;
+    scrub(false);
+    finished = false;
     reflect();
     const request = token;
-    // Rapid arrow presses skip the shelf spring. Let those selections
-    // settle briefly to avoid playing fragments of the passing records.
+    // Rapid keyboard navigation skips the spring. Ignore passing records.
     if (instant) pending = setTimeout(() => play(i, request), 85);
     else play(i, request);
   }
 
   toggle.addEventListener('click', () => {
     if (enabled) return stop();
+    // Request media playback only after explicit opt-in.
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    } catch { /* Older browsers use their native media routing. */ }
     enabled = true;
     settled();
   });
@@ -168,5 +175,5 @@ export function setupPreview(nodes, currentIndex) {
   motion.addEventListener('change', animate);
   reflect();
   toggle.hidden = message.hidden = false;
-  return {scrub:pause,settled};
+  return {scrub,settled};
 }
