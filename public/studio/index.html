@@ -21,8 +21,8 @@
       content="Review the models, motion and sound behind the games."
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="stylesheet" href="studio.css?v=3" />
-    <script type="module" src="studio.js?v=3"></script>
+    <link rel="stylesheet" href="studio.css?v=4" />
+    <script type="module" src="studio.js?v=4"></script>
   </head>
   <body>
     <header>
@@ -35,7 +35,12 @@
       ></button>
       <img class="logo" src="icon.svg" alt="" width="32" height="32" />
       <span class="brand">Studio</span><span class="slash">/</span>
-      <select aria-label="Project" id="project"></select>
+      <label class="picker">
+        <select aria-label="Switch game" id="project"></select>
+        <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="m3 6 5 5 5-5" />
+        </svg>
+      </label>
       <div class="grow"></div>
       <a id="game" target="_blank" rel="noopener" hidden>Open game</a>
       <button id="edits" hidden></button>

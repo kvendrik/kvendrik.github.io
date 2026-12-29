@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Piping Hot · Sound effect</title>
+    <style>
+      html { color-scheme:dark; background:#191816 }
+      body { margin:0; height:100dvh; display:grid; place-items:center; background:radial-gradient(ellipse,#38352f,#191816 74%) }
+      main { display:grid; justify-items:center; gap:20px; color:#cfcac0; font:13px monospace }
+      button { cursor:pointer; touch-action:manipulation; border:0; border-radius:50%; width:88px; height:88px; background:#f2eee5; color:#191816; display:grid; place-items:center }
+      button:active { transform:scale(.94) }
+      button:focus-visible { outline:2px solid white; outline-offset:5px }
+      @media (max-height:160px) { main { display:flex } button { width:56px; height:56px } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <button aria-label="Play effect" disabled>
+        <svg aria-hidden="true" width="36" height="36" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M7 4v16l13-8z" />
+        </svg>
+      </button>
+      <output>Effect unavailable</output>
+    </main>
+    <script src="sound.js"></script>
+    <script src="phone-sound.js"></script>
+    <script>
+      const fx = new URLSearchParams(location.search).get('fx');
+      const play = document.querySelector('button');
+      if (typeof Sound !== 'undefined' && fx && /^[a-z]+$/.test(fx) && !(fx in Object.prototype)) {
+        document.querySelector('output').textContent = 'Sound.fx("' + fx + '")';
+        play.disabled = false;
+        play.onclick = () => {
+          Sound.wake();
+          Sound.fx(fx);
+        };
+      }
+    </script>
+  </body>
+</html>

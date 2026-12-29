@@ -16,6 +16,7 @@ const search = $('search'),
   preview = $('preview');
 let projects, project, asset, kind, session, timeout;
 const resolve = (id) => project.assets.find((a) => a.id === id || a.set === id);
+const lastAsset = new Map();
 const drafts = new Map();
 const key = (a) => JSON.stringify(['studio.v1', project.id, a.id, a.transcript]);
 const draft = (a) => drafts.get(key(a)) ?? a.transcript;
@@ -256,7 +257,18 @@ function showAudio(a, signal) {
   audio.src = a.src;
   waveform(wave, a.src, signal).catch(() => wave.remove());
 }
+// OrbitControls handles pointer gestures but ignores wheel events mid-drag.
+// Cancel the browser's default pan and zoom only over the model surface.
+function containModelGestures(root, signal, selector) {
+  const prevent = (event) => {
+    if (event.cancelable && (!selector || event.target.closest(selector))) event.preventDefault();
+  };
+  for (const type of ['touchmove', 'wheel', 'gesturestart', 'gesturechange']) {
+    root.addEventListener(type, prevent, { passive: false, capture: true, signal });
+  }
+}
 async function showModel(a, signal) {
+  containModelGestures(preview, signal);
   const canvas = el('canvas');
   canvas.setAttribute('aria-label', a.label + '. Drag to orbit, scroll or pinch to zoom.');
   preview.append(canvas);
@@ -345,11 +357,13 @@ function show(a, mesh = false) {
       if (doc && /^\/portals\/workshop\/(animations|models)\/$/.test(doc.location.pathname)) {
         const sheet = doc.createElement('link');
         sheet.rel = 'stylesheet';
-        sheet.href = '/studio/portals.css?v=2';
+        sheet.href = '/studio/portals.css?v=3';
         doc.head.append(sheet);
+        connection = new AbortController();
         if (doc.location.pathname.endsWith('/animations/')) {
-          connection = new AbortController();
           connectTimeline(doc, $('tools'), focusStage, connection.signal);
+        } else {
+          containModelGestures(doc, connection.signal, '.mv-canvas');
         }
       }
     };
@@ -365,6 +379,7 @@ function choose(next, keepSearch = false, push = true) {
   if (!keepSearch) search.value = '';
   kind = next.kind;
   asset = next;
+  lastAsset.set(project.id, next.id);
   drawer(false);
   if (refresh) showList(true);
   else markRows(true);
@@ -478,7 +493,10 @@ try {
   projects = await (await fetch('./catalog.json', { cache: 'no-cache' })).json();
   for (const p of projects) $('project').add(new Option(p.label, p.id));
   $('project').disabled = projects.length === 1;
-  $('project').onchange = () => loadProject(projects[$('project').selectedIndex], null, true);
+  $('project').onchange = () => {
+    const next = projects[$('project').selectedIndex];
+    loadProject(next, lastAsset.get(next.id), true);
+  };
   window.onpopstate = route;
   route();
 } catch (error) {

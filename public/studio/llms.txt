@@ -2,6 +2,8 @@
 
 Use /studio/ to hand off a game asset for review. Send a link to the specific asset, say what changed, and name the interaction to try. Everything under public/ and every field of a project manifest is public. Keep private prompts, credentials and unreleased material out.
 
+Select the game name in the header to switch games. Studio remembers the last asset opened in each game until reload. Use a project-specific URL to start a new review.
+
 ## Asset locations
 
 Keep each file in its game's published directory. Studio reads models, textures, thumbnails, audio and interactive previews from their original URLs. The build writes a catalog of references and the viewer code. Do not copy game assets into public/studio/. Multiple projects can point to the same file. For example, another game can reference /portals/assets/sounds/knife/edge-ring.mp3 without adding a second recording.
@@ -21,6 +23,10 @@ For timing review, open /studio/?project=portals&asset=clip:cast and scrub the r
 In an editable timeline, Copy edits produces the Portals workshop’s timing changes across clips, including changed key times. Paste this text separately from transcript JSON. Check the original values against the game source before applying changes. Neither Done nor Copy edits publishes changes to the game.
 
 The game workshop renders procedural hands, the knife material and playable timelines. The raw mesh button isolates the knife geometry. The workshop's Music section handles procedural scores. All recorded audio has independent playback in Studio.
+
+## Piping Hot
+
+Open /studio/?project=piping-hot&asset=clip:game for gameplay or /studio/?project=piping-hot&asset=sound:jump for a single effect. The preview calls the same Sound.fx used by gameplay. Keep the effect list in studio/piping-hot.js in sync with public/piping-hot/sound.js.
 
 ## Another game
 
@@ -44,12 +50,12 @@ Add one file such as studio/projects/vault.json. Use stable IDs within the proje
   ]
 }
 
-The required project fields are id, label and assets. Each asset needs id, kind, label and a media path. Voice also needs the transcript. Use a frame for a playable interaction or a procedural model. The same-origin page must work in an iframe and handle its own controls and audio. No game code is executed from a URL parameter.
+The required project fields are id, label and assets. Each asset needs id, kind, label and a media path. Voice also needs the transcript. Use a frame for a playable interaction, procedural model or synthesized sound. Sound cues attached to a model action need a recording with a src. The same-origin page must work in an iframe and handle its own controls and audio. No game code is executed from a URL parameter.
 
 A model src accepts standard glTF 2.0 or GLB with uncompressed geometry. Keep linked textures and buffers beside the model, with the paths the glTF uses. Studio discovers embedded animations. An optional action names a clip exactly and starts one recording with it. For layered or timed sound cues, use a clip frame running the game's own sequence. Optional view is [yaw, pitch] in degrees. Rotation is the optional rotation field in XYZ radians. Add related IDs for shortcuts. Use a credit string for attribution and a project credits path for full credits.
 
 ## Verify and hand off
 
-Run bun install and bun run build at the repo root. Run bun test studio/portals.test.js. Serve public/ with bun dev, open the exact review link at http://localhost:8000 and check the framing, playback, audio and transcript. Do not edit the generated catalog.json or viewer.js. The viewer source lives in studio/viewer.js.
+Run bun install and bun run build at the repo root. Run bun test studio. Serve public/ with bun dev, open the exact review link at http://localhost:8000 and check the framing, playback, audio and transcript. Do not edit the generated catalog.json or viewer.js. The viewer source lives in studio/viewer.js.
 
 For voice assets, Copy text returns a single edited line. Copy edits returns JSON for every changed line in the selected project, including its id, file, original and revised transcript. Drafts are local to the browser and keyed by the original wording. Before applying pasted edits, compare the original with the current source, flag conflicts and update the game source. Text edits alone leave the recording unchanged. If a new performance is requested, replace the audio and review duration, word timings, captions and cues together.

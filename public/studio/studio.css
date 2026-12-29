@@ -9,6 +9,7 @@
 }
 * { box-sizing:border-box; scrollbar-width:thin; scrollbar-color:var(--down) transparent }
 [hidden],.mobile,#scrim { display:none!important }
+html { overflow:hidden; overscroll-behavior:none }
 body { margin:0; height:100dvh; display:flex; flex-direction:column; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); overflow:hidden }
 button,a,select,input,textarea { color:inherit; font:inherit; border:0; border-radius:0; background:none; padding:0; margin:0 }
 button,a,select { cursor:pointer; touch-action:manipulation; user-select:none; text-decoration:none }
@@ -24,7 +25,10 @@ a svg { width:15px }
 header { height:68px; padding:0 24px; border-bottom:1px solid var(--rule); gap:12px; flex:none }
 .brand { font:32px Instrument,serif; letter-spacing:-.02em }
 .slash { color:var(--down); font:20px var(--mono); margin:0 4px }
-#project { max-width:32vw; font-size:16px }
+.picker { position:relative; min-width:0; max-width:32vw }
+.picker svg { position:absolute; right:6px; top:14px; width:16px; height:16px; pointer-events:none; color:var(--soft) }
+#project { appearance:none; padding:0 28px 0 6px; max-width:100%; font-size:16px; text-overflow:ellipsis }
+.picker:has(:disabled) svg { display:none }
 header a, #share, #edits { font-size:13px; font-weight:550; padding:0 12px }
 #share { border:1px solid var(--down); min-height:36px; color:var(--ink) }
 #edits,#copy,#play { background:var(--ink); color:var(--paper); padding:0 16px; font-weight:600 }
@@ -59,6 +63,8 @@ main { min-height:0; min-width:0; display:flex; flex-direction:column; overflow:
 #preview, #preview canvas, iframe { position:absolute; inset:0; width:100%; height:100%; border:0 }
 #preview { display:grid; place-items:center }
 #preview canvas { touch-action:none; cursor:grab }
+.model #preview { touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none }
+main:has(.model) { overscroll-behavior:none }
 #preview canvas:active { cursor:grabbing }
 #heading { position:absolute; top:28px; left:32px; right:204px; pointer-events:none; text-shadow:0 1px 5px #0006 }
 h1 { font:400 clamp(36px,3.8vw,60px)/1.04 Instrument,serif; margin:6px 0 0; letter-spacing:-.015em; overflow-wrap:anywhere; text-wrap:balance }
@@ -137,7 +143,7 @@ body.keyboard { position:fixed; left:0; right:0; padding-bottom:0 }
   .mobile { display:flex!important; min-width:44px }
   #share { min-width:44px; height:44px; padding:0; border:none }
   .brand { font-size:26px }
-  #project { font-size:16px; max-width:30vw; min-width:0; text-overflow:ellipsis }
+  .picker { max-width:36vw }
   #edits,#copy { min-height:44px; font-size:13px; padding:0 10px }
   #shell { display:flex }
   main { flex:1 }
@@ -183,6 +189,9 @@ body.keyboard { position:fixed; left:0; right:0; padding-bottom:0 }
   .focus :is(.voice,.sound,.embedded) #preview { grid-row:2/4 }
   .focus .embedded #tools { margin:0 }
   .focus #stage { min-height:0 }
+}
+@media(max-width:440px) {
+  header:has(#edits:not([hidden])) :is(.brand,.slash) { display:none }
 }
 @media(max-width:380px) {
   #draft,#duration,#edits span:first-child { display:none }

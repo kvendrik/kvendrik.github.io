@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import portals from '../studio/portals.js';
+import pipingHot from '../studio/piping-hot.js';
 
-const projects = [portals];
+const projects = [portals, pipingHot];
 for (const file of readdirSync('studio/projects').sort()) {
   if (file.endsWith('.json'))
     projects.push(JSON.parse(readFileSync('studio/projects/' + file, 'utf8')));
@@ -23,8 +24,9 @@ for (const project of projects) {
     if (!a.id || !a.label || !['model', 'clip', 'sound', 'voice'].includes(a.kind))
       fail('invalid asset');
     if (a.kind === 'voice' && typeof a.transcript !== 'string') fail('missing transcript');
-    if (a.kind === 'clip' ? !a.frame : !a.src && !(a.kind === 'model' && a.frame))
-      fail('missing media');
+    if (a.kind === 'clip' && !a.frame) fail('missing clip frame');
+    if (a.kind === 'voice' && !a.src) fail('missing voice recording');
+    if (!a.src && !a.frame) fail('missing media');
     for (const path of [
       project.game,
       project.credits,
@@ -41,8 +43,10 @@ for (const project of projects) {
     }
     for (const action of a.actions ?? []) {
       if (!action.label || !action.clip) fail('missing action label or animation name');
-      if (action.sound && !['sound', 'voice'].includes(byId.get(action.sound)?.kind))
-        fail('unknown cue ' + action.sound);
+      if (action.sound) {
+        const cue = byId.get(action.sound);
+        if (!cue?.src || !['sound', 'voice'].includes(cue.kind)) fail('unknown cue ' + action.sound);
+      }
     }
   }
 }
