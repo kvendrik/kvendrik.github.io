@@ -359,42 +359,29 @@ async function mount() {
   const tools = table.querySelector('.turn-tools'), still = table.querySelector('.bottle-still');
   const dialog = document.getElementById('bottle-dialog'), expand = document.getElementById('enlarge');
   const data = table.dataset;
-  const center = tools.querySelector('[data-turn="0"]');
+  const center = tools.querySelector('.spin-action');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const gl = canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'});
   if (!gl) return;
   await Promise.allSettled(['38px "Instrument Serif"','16px "Allo"','12px "Space Mono"'].map(f=>document.fonts.load(f)));
   const ground = table.querySelector('.ground');
-  const arrows = [...tools.querySelectorAll('button:not([data-turn="0"])')];
-  let model, turn=0, spin=0, frame=0, flipGoal=null, drag=null, pinch=null;
+  const front = tools.querySelector('[data-face="front"]'), back = tools.querySelector('[data-face="back"]');
+  let model, turn=0, spin=0, frame=0, targetFace=null, drag=null, pinch=null;
   let zoom=1, panX=0, panY=0, width=0, height=0, span=320;
   let wheelFrame=0, wheelGoal=1, lastWheel=-Infinity;
-  // From a hand-turned position, find the next label in the chosen direction.
-  // Allow a little play on either side of a face that's already in view.
-  function nextFace(direction) {
-    // A second tap during a flip goes back without waiting for the first one.
-    if (flipGoal!==null) {
-      const next=flipGoal+direction;
-      return next+2*Math.round((turn/Math.PI-next)/2);
-    }
-    return direction*(Math.floor(direction*turn/Math.PI + .055)+1);
-  }
   function paint() {
     frame=0;
     if (!model || canvas.hidden || !width || !height) return;
     model.render(turn,zoom,2*panX/width,-2*panY/height);
     const degrees = (Math.round(turn*360/tau)%360+360)%360;
-    const action = zoom>1 ? 'Fit' : degrees || motion.matches ? 'Front' : '360°';
+    const action = zoom>1 ? 'Fit' : '360°';
     if (center.textContent !== action) {
       center.textContent = action;
-      center.setAttribute('aria-label',action==='Fit' ? 'Reset zoom' : action==='Front' ? 'Show front label' : 'Spin bottle once');
+      center.setAttribute('aria-label',zoom>1 ? 'Reset zoom' : 'Spin bottle once');
     }
-    for (const button of arrows) {
-      const direction=Number(button.dataset.turn);
-      const face=nextFace(direction)%2 ? 'back' : 'front';
-      const label='Flip bottle '+(direction<0 ? 'left' : 'right')+' to '+face+' label';
-      if (button.getAttribute('aria-label')!==label) button.setAttribute('aria-label',label);
-    }
+    center.disabled=motion.matches && zoom===1;
+    front.setAttribute('aria-pressed',degrees===0);
+    back.setAttribute('aria-pressed',degrees===180);
     canvas.setAttribute('aria-valuenow',degrees);
     const face=degrees===0 ? 'Front label' : degrees===180 ? 'Back label' : degrees+' degrees';
     canvas.setAttribute('aria-valuetext',face+', '+Math.round(zoom*100)+'% zoom');
@@ -458,7 +445,7 @@ async function mount() {
   function stop() {
     cancelAnimationFrame(spin);
     spin=0;
-    flipGoal=null;
+    targetFace=null;
   }
   function rotate(delta, duration=420, easeOut=false) {
     stop();
@@ -467,34 +454,32 @@ async function mount() {
     function tick(now) {
       const t = Math.max(0,Math.min(1,(now-start)/duration));
       turn=from+delta*(easeOut ? 1-(1-t)**3 : .5-.5*Math.cos(t*Math.PI));
-      if (t===1) flipGoal=null;
+      if (t===1) targetFace=null;
       repaint();
       spin=t<1 ? requestAnimationFrame(tick) : 0;
     }
     spin=requestAnimationFrame(tick);
   }
-  function flip(direction) {
-    const target=nextFace(direction);
-    rotate(target*Math.PI-turn);
-    if (spin) flipGoal=target;
+  // The labels have fixed positions, even after multiple manual revolutions.
+  // Stop any coast and take the shortest arc from the current rendered angle.
+  function showFace(face) {
+    if (targetFace===face) return;
+    drag=null;
+    const distance=(face==='front' ? 0 : Math.PI)-turn;
+    let delta=Math.atan2(Math.sin(distance),Math.cos(distance));
+    if (Math.abs(Math.abs(delta)-Math.PI)<1e-6) delta=face==='front' ? -Math.PI : Math.PI;
+    rotate(delta,155+245*Math.abs(delta)/Math.PI);
+    if (spin) targetFace=face;
   }
-  function showFace(offset) {
-    rotate(Math.round((turn-offset)/tau)*tau+offset-turn);
-  }
-  for (const button of arrows) button.onclick=()=>flip(Number(button.dataset.turn));
-  center.onclick=()=>{
-    if (zoom>1) fit();
-    else if (center.textContent==='360°') rotate(tau,1450);
-    else showFace(0);
-  };
+  front.onclick=()=>showFace('front');
+  back.onclick=()=>showFace('back');
+  center.onclick=()=>zoom>1 ? fit() : rotate(tau,1450);
   motion.addEventListener('change',()=>{ stop(); stopWheel(); repaint(); });
   canvas.addEventListener('keydown',e=>{
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     switch(e.key) {
-      case 'Home': showFace(0); break;
-      case 'End': showFace(Math.PI); break;
-      case 'ArrowRight': case 'ArrowUp': flip(1); break;
-      case 'ArrowLeft': case 'ArrowDown': flip(-1); break;
+      case 'Home': case 'ArrowLeft': case 'ArrowDown': showFace('front'); break;
+      case 'End': case 'ArrowRight': case 'ArrowUp': showFace('back'); break;
       case '+': case '=': case '-':
         stopWheel();
         zoomAt(zoom*(e.key==='-' ? .8 : 1.25),0,height*.25);

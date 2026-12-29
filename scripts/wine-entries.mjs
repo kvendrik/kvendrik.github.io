@@ -67,12 +67,12 @@ export function lastTried(tastings, wines, presets, version) {
             </svg>
             <canvas hidden class="wine-model" role="slider" tabindex="0" aria-label="Rotate ${esc(title(w))}" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" aria-describedby="turn-hint"></canvas>
           </div>
-          <div class="turn-tools" hidden>
-            <button type="button" data-turn="-1" aria-label="Flip bottle left to back label"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 6 8 12l6 6"/></svg></button>
-            <button type="button" data-turn="0" aria-label="Spin bottle once">360°</button>
-            <button type="button" data-turn="1" aria-label="Flip bottle right to back label"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button>
+          <div class="turn-tools" role="group" aria-label="Bottle view" hidden>
+            <button type="button" data-face="front" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 16 24"><path d="M11 5 4 12l7 7"/></svg><span>Front</span></button>
+            <button type="button" class="spin-action" aria-label="Spin bottle once">360°</button>
+            <button type="button" data-face="back" aria-pressed="false"><span>Back</span><svg aria-hidden="true" viewBox="0 0 16 24"><path d="m5 5 7 7-7 7"/></svg></button>
           </div>
-          <span id="turn-hint" hidden>Drag sideways to rotate. Arrows flip between labels. Home shows the front and End shows the back. Pinch, scroll or use plus and minus to zoom. Drag vertically to move up or down. Press Fit or 0 to reset zoom.</span>
+          <span id="turn-hint" hidden>Drag sideways to rotate. Left or Home shows the front label. Right or End shows the back. Pinch, scroll or use plus and minus to zoom. Drag vertically to move up or down. Press Fit or 0 to reset zoom.</span>
         </div>
       </div>
       <div class="latest-text">
