@@ -27,7 +27,14 @@ test('render published tastings without modifying the original export', t => {
   const prefs = {intro:'Hello', likes:'Red', less:'White', curious:'Pink', favourites:[], wishlistNotes:[]};
   writeFileSync(prefsPath, JSON.stringify(prefs));
   const profile = () => readFileSync(join(cwd, 'public/wine/taste-profile.md'), 'utf8');
-  const summary = html => Array.from(html.split('</dl>')[0].matchAll(/<dd>([^<]+)<\/dd>/g), m => Number(m[1]));
+  const summary = html => {
+    const header = html.split('</dl>')[0];
+    const stats = [...header.matchAll(/<dt class="mono">([^<]+)<\/dt><dd>([^<]+)<\/dd>/g)];
+    assert.deepEqual(stats.map(m => m[1]), ['Tried','Average','To try']);
+    const [tried, average, left] = stats.map(m => Number(m[2]));
+    const scored = html.match(/id="h-ratings">My ratings <sup>(\d+)<\/sup>/)[1];
+    return [tried, Number(scored), average, left];
+  };
   function render(rows) {
     writeFileSync(join(cwd, 'public/wine/tastings.json'), JSON.stringify(rows));
     execFileSync(process.execPath, [join(process.cwd(), 'scripts/wine-page.mjs')], { cwd, env: { ...process.env, WINE_RATINGS: '' } });
@@ -57,11 +64,21 @@ test('render published tastings without modifying the original export', t => {
   function checkCharts(page) {
     const [tried, scored] = summary(page);
     const flight = page.match(/<ul class="flight"[\s\S]*?<\/ul>/)[0];
-    const dots = page.match(/<ul class="distribution">[\s\S]*?<\/ul>/)[0];
+    const dots = page.match(/<ul class="distribution"[\s\S]*?<\/ul>/)[0];
     assert.equal([...flight.matchAll(/<b>(\d+)<\/b>/g)].reduce((n,m) => n + Number(m[1]), 0), tried);
     assert.equal(page.match(/href="#mini-bottle"/g).length, tried);
     assert.equal(dots.match(/<circle /g).length, scored);
+    const rows = [...journal(page).matchAll(/<li class="bottle".*?data-groups="([^"]*)" .*?data-rating="([^"]*)"/g)];
+    assert.equal(rows.length,tried);
+    for (const [,min,max,n] of dots.matchAll(/href="\?rating=([\d.]+)-([\d.]+)#h-journal".*?<b>(\d+)<\/b>/g)) {
+      assert.equal(rows.filter(([, ,score]) => score && +score >= +min && +score <= +max).length, +n);
+    }
+    for (const [,id,n] of page.matchAll(/href="\?group=(paired-[^"]+)#h-journal">See (\d+) wines/g)) {
+      assert.equal(rows.filter(([,groups]) => groups.split(' ').includes(id)).length, +n, id);
+    }
   }
+  assert.ok(empty.includes('href="?group=style-pinotnoir-burgundy#h-journal"'));
+  assert.ok(empty.includes('href="?group=paired-pinotnoir-elsewhere#h-journal"'));
   checkCharts(empty);
   const revisited = render([{ date: '2026-01-03', winery: 'Pierre Naigeon',
     wine: 'Bourgogne Hautes-Côtes de Nuits', vintage: '2020', rating: 3.2 }]);
@@ -124,6 +141,8 @@ test('render published tastings without modifying the original export', t => {
   assert.doesNotMatch(wishSection(curated), /Try alongside the 2022/);
   assert.match(profile(), /Smoky &lt;oak&gt;/);
   assert.match(curated, /My ratings over time/);
+  assert.match(curated, /href="\?group=year-2025#h-journal"/);
+  assert.match(journal(curated), /data-name="Gut Oggau Theodora 2021" data-groups="year-2026 year-2025"/);
   assert.match(curated, /data-name="Gut Oggau Theodora 2021"[\s\S]*?datetime="2026-01-03"[\s\S]*?datetime="2025-01-03"/);
   assert.equal(journal(curated).match(/class="bottle"/g).length, 86);
   assert.doesNotMatch(empty, /Personal favourites|My ratings over time/);
@@ -164,6 +183,9 @@ test('groups compare only matched bottles and count blends once in the totals', 
   assert.equal(stats.total, 4);
   assert.equal(stats.plotted, 2);
   assert.equal(stats.chart.length, 2);
+  assert.equal(stats.styles[0].wines.length, 3);
+  assert.equal(stats.chart[0].wines.length, 2);
+  assert.ok(stats.chart[0].wines.every(w => w.vivino_avg != null && w.score != null));
   assert.equal(stats.styles[0].count, 3);
   assert.equal(stats.chart[0].count, 2);
   assert.equal(signed(stats.chart[0].diff), '+0.15');

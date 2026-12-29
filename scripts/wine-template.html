@@ -35,27 +35,44 @@ h1,h2,h3{font-family:var(--f-display);font-weight:400;line-height:1.05;text-wrap
 :focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .wrap{max-width:760px;margin:0 auto}
 .mono{font-family:var(--f-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
-.dumb{display:grid;grid-template-columns:minmax(0,32%) minmax(0,1fr) max-content;column-gap:0;margin-top:16px;border-top:1px solid var(--ink)}
-.dumb>*{border-bottom:1px solid var(--rule);min-height:60px;display:flex;align-items:center}
-.dumb .n{font-size:15px;overflow-wrap:anywhere;line-height:1.3;padding-block:8px}
-.dumb .n small{display:block;text-wrap:balance;font:400 11px/16px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-.track{position:relative;margin:0 20px}
-.dumb .n{padding-right:4px}
+.dumb{--columns:32% 1fr 4em 24px;margin-top:8px;font-size:15px}
+.n{display:block;font-size:15px;overflow-wrap:anywhere;line-height:1.35}
+.n small{display:block;text-wrap:balance;font:400 11px/16px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.track{position:relative;display:block;margin:0 16px;height:1px;background:var(--rule)}
 .seg{position:absolute;top:50%;height:2px;margin-top:-1px;background:var(--ink)}
 .seg.down{background:var(--down)}
-.dot{position:absolute;top:50%;width:13px;height:13px;margin-top:-6.5px;border-radius:50%;transform:translateX(-50%)}
-.dot.c{background:var(--paper);border:2px solid var(--ink)}
-.dot.c.down{border-color:var(--down)}
+.dot{position:absolute;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;transform:translateX(-50%)}
+.dot.c{background:var(--paper);border:2px solid var(--ink);width:16px;height:16px;margin-top:-8px}
+.dot.c.down{border-color:var(--muted)}
 .dot.k{background:var(--ink)}
-.diff{justify-content:flex-end;font:400 13px var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.diff{text-align:right;font:400 13px var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
 .diff.down{color:var(--muted)}
 .legend{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:16px}
 .legend span{display:inline-flex;align-items:center;gap:8px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:50%}
-@media(max-width:560px){.track{margin:0 12px}.dumb{grid-template-columns:37% 1fr max-content}}
+.scale,.comparison summary{display:grid;grid-template-columns:var(--columns);align-items:center;gap:0}
+.scale{padding-block:8px;border-bottom:1px solid var(--ink)}
+.scale span:nth-child(2){display:flex;justify-content:space-between;margin:0 8px}
+.scale span:last-child{text-align:right}
+.scale i{font-style:normal}
+.comparison{border-bottom:1px solid var(--rule)}
+.comparison summary{min-height:64px;padding:12px 0}
+.comparison[open] .track{background:var(--down)}
+.paired{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;padding:12px 16px;background:var(--card);border-radius:2px}
+.paired dl{display:flex;gap:24px}
+.paired dl>div+div{border-left:1px solid var(--rule);padding-left:24px}
+.paired dd{font:400 clamp(26px,3vw,30px)/1 var(--f-display);margin-top:4px}
+.paired a{display:inline-flex;gap:8px;align-items:center;min-height:48px;text-decoration-color:var(--down)}
+@media(max-width:560px){
+  .track{margin:0 12px}
+  .dumb{--columns:37% 1fr 3em 24px}
+  .paired dl{gap:16px}
+  .paired dl>div+div{padding-left:16px}
+  .scale span:nth-child(2){margin:0 4px}
+}
 @font-face{font-family:"Instrument Serif";src:url("/investing/fonts/instrument-serif-400-normal-latin.woff2") format("woff2");font-display:swap}
 @font-face{font-family:"Space Mono";src:url("/investing/fonts/space-mono-400-normal-latin.woff2") format("woff2");font-display:swap}
-:root{--fill:#DDD3C1;--band:#E6DECD}
+:root{--ease-drawer:cubic-bezier(.32,.72,0,1);--fill:#DDD3C1;--band:#E6DECD}
 [hidden]{display:none!important}
 ol,ul,dl,dd,article{margin:0;padding:0;list-style:none}
 button,select,input{font:inherit;color:var(--ink);border-radius:0}
@@ -78,7 +95,7 @@ header{padding-top:64px}
 .opening{display:flex;justify-content:space-between;align-items:center;gap:24px;margin-top:16px}
 .glass{width:24%;max-width:180px;flex-shrink:0;align-self:center}
 .lede{margin-top:16px;font:400 clamp(24px,3.8vw,32px)/1.3 var(--f-display);max-width:32ch;text-wrap:balance}
-.summary{display:grid;grid-template-columns:repeat(4,1fr);margin:48px 0 0;padding-block:16px;border-top:1px solid var(--ink);border-bottom:1px solid var(--rule)}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);margin:48px 0 0;padding-block:16px;border-top:1px solid var(--ink);border-bottom:1px solid var(--rule)}
 .summary div+div{padding-left:24px;border-left:1px solid var(--rule)}
 .summary dd{margin:4px 0 0;font:400 clamp(30px,5vw,42px)/1 var(--f-display)}
 .status,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -174,21 +191,61 @@ input::placeholder{color:var(--muted)}
 .rack span{text-align:left}
 .rack+.fold summary{font:11px var(--f-mono);text-transform:uppercase;letter-spacing:.1em}
 .rack+.fold[open]{padding-bottom:0}
-.distribution{display:grid;grid-template-columns:repeat(5,1fr);padding-top:16px}
-.distribution li{display:flex;flex-direction:column;align-items:center;gap:12px}
+/* One bottle per wine. Changing the threshold leaves the total in view. */
+.origin-controls{display:flex;align-items:center;gap:12px;margin:0 4px 24px 0}
+.switch{display:grid;grid-template-columns:repeat(3,1fr);position:relative;padding:3px;border:2px solid var(--ink);box-shadow:var(--shadow);width:min(280px,100%);isolation:isolate}
+.switch::before{content:"";position:absolute;inset:3px auto 3px 3px;width:calc((100% - 6px)/3);background:var(--ink);transition:transform .38s var(--ease-drawer);z-index:-1}
+.switch:has(button:nth-child(2)[aria-pressed=true])::before{transform:translateX(100%)}
+.switch:has(button:nth-child(3)[aria-pressed=true])::before{transform:translateX(200%)}
+.switch button{font:11px/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;min-height:44px;position:relative;transition:transform .16s var(--ease),color .16s var(--ease)}
+.switch button[aria-pressed=true]{color:var(--paper)}
+.switch button:focus-visible{outline-offset:3px}
+@supports not selector(:has(a)){.switch:before{display:none}.switch button[aria-pressed=true]{background:var(--ink)}}
+@media(forced-colors:active){.switch button[aria-pressed=true]{outline:2px solid SelectedItem}.rack use.below{opacity:.25}}
+#origin-result{margin-left:8px;font:12px/1.5 var(--f-mono);white-space:nowrap;color:var(--muted)}
+.rack use{transition:fill .16s var(--ease)}
+.rack use.below{fill:var(--fill)}
+.rack [aria-disabled=true]{cursor:default;color:var(--muted)}
+.rack [aria-disabled=true] span{text-decoration:none}
+.distribution{display:grid;grid-template-columns:repeat(5,1fr)}
+.distribution li>*{display:flex;flex-direction:column;align-items:center;gap:12px;text-decoration:none;padding-top:16px}
+.distribution li>div{color:var(--muted)}
 .distribution svg{display:block;max-width:84px;width:80%;fill:var(--ink)}
-.distribution span{width:100%;border-top:1px solid var(--rule);padding-top:8px;text-align:center;font:12px var(--f-mono)}
+.distribution span{width:100%;border-top:1px solid var(--rule);padding:12px 0;text-align:center;font:12px var(--f-mono)}
+.distribution a span,.bars .n>span{text-decoration:underline 1px var(--rule);text-underline-offset:4px}
+.flight li,.distribution li,.rack a,.bars a,.comparison summary{transition:background-color .16s var(--ease),opacity .16s var(--ease)}
+.flight li.inspect,.distribution li.inspect,.rack a[href]:focus-visible,.bars a:focus-visible,.comparison summary:focus-visible{background:var(--card)}
+.flight li.inspect span,.distribution li.inspect span{text-decoration-color:var(--ink)}
+:is(.flight,.distribution).scrubbing li{transition:none}
+:is(.flight,.distribution) a{touch-action:pan-y pinch-zoom;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.probe{margin-top:12px;font-size:13px;line-height:1.5;min-height:3em;color:var(--muted);text-wrap:pretty}
+.probe strong{font-weight:550;color:var(--ink)}
+.probe:has(strong){font-variant-numeric:tabular-nums;color:var(--ink-2)}
+@media(min-width:560px){.probe{min-height:1.5em}}
+@media(hover:hover) and (pointer:fine){
+  .rack a[href]:hover,.bars a:hover,.comparison summary:hover{background:var(--card)}
+  .bars a:hover .n>span{text-decoration-color:var(--ink)}
+}
+@media(prefers-reduced-motion:no-preference){.switch button:active{transform:scale(.95)}}
 @media(max-width:620px){
   .flight a{font-size:clamp(11px,3.2vw,14px);padding-block:16px}
   .flight:has(li:nth-child(6)){grid-template-columns:repeat(3,1fr)}
   .flight svg{width:90%;max-height:102px;stroke-width:2.2}
-  .rack a{font-size:13px;gap:8px;min-height:44px}
+  .rack a{font-size:13px;gap:8px;min-height:48px}
   .distribution span{font-size:clamp(10px,2.85vw,12px)}
 }
-.bars li{display:grid;grid-template-columns:42% 1fr 3em;align-items:center;gap:12px;padding:12px 0;font-size:15px;line-height:1.3}
-.wide li{grid-template-columns:minmax(45%,1fr) 1fr 3em}
-.bars i{height:6px;background:linear-gradient(to right,var(--ink) var(--width),var(--band) var(--width))}
-.bars b{text-align:right;font:12px var(--f-mono)}
+@media(max-width:375px){
+  #origin-result{font-size:11px}
+  .switch button{letter-spacing:.04em}
+  .paired{padding:12px}
+  .paired dl{gap:12px}
+  .paired dl>div+div{padding-left:12px}
+}
+.bars a{display:grid;grid-template-columns:40% 1fr 3em;gap:12px;align-items:center;min-height:64px;padding:12px 0;text-decoration:none}
+.bars i{height:8px;background:linear-gradient(to right,var(--ink) var(--width),var(--band) var(--width));mask:repeating-linear-gradient(90deg,black 0 calc(20% - 2px),transparent calc(20% - 2px) 20%)}
+.bars b{text-align:right;font:400 clamp(22px,2.6vw,26px)/1 var(--f-display)}
+@media(max-width:560px){.bars a{grid-template-columns:44% 1fr 44px}}
+#subset{font-size:15px;margin-bottom:16px;color:var(--ink-2);overflow-wrap:anywhere}
 .agents{margin-top:0;margin-bottom:16px}
 article{border-top:1px solid var(--ink);padding-top:16px;display:flex;flex-direction:column}
 article h3{font-size:30px}
@@ -220,11 +277,11 @@ footer{padding:64px 0 48px;color:var(--muted)}
   .wide li{grid-template-columns:55% 1fr 3em}
 }
 @media(max-width:380px){
-  .summary .mono{font-size:10px;letter-spacing:.04em}
-  .summary div+div{padding-left:8px}
   .rows a,.bottle .entry{gap:12px}
   #filters summary{gap:5px}
   .status{gap:6px}
+  .facets{column-gap:12px}
+  .facets select{padding-inline:8px 24px;background-position:right 6px center}
   .status .mono,#filters summary{font-size:10px;letter-spacing:.04em}
   .status .text{font-size:13px}
   .bottle div.entry{padding-right:27px}
@@ -276,25 +333,36 @@ footer{padding:64px 0 48px;color:var(--muted)}
     <ol class="rows fame" id="fame">__FAME__</ol>
   </section>
 
-  <section aria-labelledby="h-stats">
+  <section aria-labelledby="h-stats" id="stats">
     <h2 id="h-stats">My taste in numbers.</h2>
     <ul class="flight" aria-label="Wines by type">__TYPES__</ul>
-    <p class="note">Select a glass to see those wines in my journal.</p>
-    <h3>Where they’re from</h3>
+    <p class="probe" id="type-readout">Slide across the glasses to compare averages. Select a glass to see the wines.</p>
+    <h3 id="h-origins">Where they’re from</h3>
+    <div class="origin-controls" hidden>
+      <div class="switch" role="group" aria-label="Show wines by my minimum rating">
+        <button type="button" aria-pressed="true" data-min="">All</button>
+        <button type="button" aria-pressed="false" data-min="4">4.0+</button>
+        <button type="button" aria-pressed="false" data-min="4.5">4.5+</button>
+      </div>
+      <span id="origin-result" role="status"></span>
+    </div>
     <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
       <path id="mini-bottle" fill-rule="evenodd" d="M4 1h4v3h-.4v5c0 3 3.1 3.5 3.1 7v14q0 1-1 1H2.3q-1 0-1-1V16c0-3.5 3.1-4 3.1-7V4H4ZM2.6 18v7h6.8v-7Z"/>
     </defs></svg>
     __COUNTRIES__
-    <p class="note">Each bottle represents one wine and vintage. Select a country to see its wines.</p>
-    <h3>My ratings <sup>__RATED__</sup></h3>
-    <ul class="distribution">__SCORES__</ul>
-    <p class="note">Each dot is one wine. If I’ve rated it more than once, I use my latest score.</p>
+    <p class="note">Each dark bottle is one wine. Select a country to see the wines.</p>
+    <h3 id="h-ratings">My ratings <sup>__RATED__</sup></h3>
+    <ul class="distribution" aria-labelledby="h-ratings">__SCORES__</ul>
+    <p class="probe" id="score-readout">Each dot is my latest score for one wine. Select a range to see the wines.</p>
     __STYLES__
     __YEARS__
     <h3 id="h-crowd">Me vs. Vivino</h3>
     <p>__INTRO__</p>
     <div class="legend mono"><span><i style="background:var(--ink)"></i>Me</span><span><i style="border:2px solid var(--ink)"></i>Vivino</span></div>
-    <div class="dumb" id="dumb">__CHART__</div>
+    <div class="dumb" id="dumb">
+      <div class="scale mono" aria-hidden="true"><span>Style</span><span><i>__LO__</i><i>__HI__</i></span><span>Gap</span></div>
+      __CHART__
+    </div>
     <p class="note">__NOTE__</p>
   </section>
 
@@ -317,9 +385,11 @@ footer{padding:64px 0 48px;color:var(--muted)}
             <label>Country<select id="country"><option value="">All countries</option></select></label>
             <label>Region<select id="region"><option value="">All regions</option></select></label>
             <label>Grape<select id="grape"><option value="">All grapes</option></select></label>
-            <label>Rating<select id="rating"><option value="">All ratings</option><option value="4.5">4.5 and up</option><option value="4">4 and up</option><option value="3.5">3.5 and up</option><option value="3">3 and up</option><option value="none">Unrated</option></select></label>
+            <label>Rating<select id="rating"><option value="">All ratings</option><option value="4.5">4.5 and up</option><option value="4">4 and up</option><option value="3.5">3.5 and up</option><option value="3">3 and up</option><option value="none">Unrated</option><optgroup label="Score ranges">__RANGES__</optgroup></select></label>
+            <label>Chart group<select id="group"><option value="">All groups</option>__GROUPS__</select></label>
           </div>
         </details>
+        <p id="subset" hidden></p>
       </form>
       <ul class="rows" id="bottles" aria-labelledby="h-journal">__JOURNAL__</ul>
       <button class="btn" type="button" hidden id="more" aria-controls="bottles">Show all wines</button>

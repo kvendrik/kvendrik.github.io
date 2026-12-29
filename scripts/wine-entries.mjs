@@ -27,7 +27,7 @@ export function highlights(top, favourites) {
 }
 
 // Render every wine in HTML. The client only filters, reorders and reveals these rows.
-export function collection(wines, favourites, savedReasons) {
+export function collection(wines, favourites, savedReasons, groups) {
   const hearts = new Set(favourites.map(bottleId));
   return [...wines].sort((a,b) => (b.visits[0]?.date || '').localeCompare(a.visits[0]?.date || '') || alpha(a,b)).map(w => {
     const area = areaFor(w);
@@ -35,7 +35,7 @@ export function collection(wines, favourites, savedReasons) {
     const facts = [type(w) === 'Unknown' ? '' : type(w), places.join(', '), grapes(w).join(', ')].filter(Boolean);
     const original = w.original ? `<div class="visit imported"><span>My Vivino rating</span>${score(w.original.my_rating)}</div>` : '';
     const data = {
-      name: title(w), type: type(w), country: w.country || 'Unknown', region: area || 'Unknown',
+      name: title(w), groups: groups.forWine(w), type: type(w), country: w.country || 'Unknown', region: area || 'Unknown',
       grape: grapes(w).map(grapeName).join(';') || 'Unknown', rating: w.score ?? '', date: w.visits[0]?.date || ''
     };
     const attrs = Object.entries(data).map(([k,v]) => `data-${k}="${esc(v)}"`).join(' ');
@@ -124,41 +124,78 @@ function rack(countries) {
     ? `<details class="fold"><summary>Other origins <sup>${rows.length - 5}</sup></summary>${group(rows.slice(5))}</details>` : '');
 }
 
-// A dot is one rated wine. Each column covers a disjoint range.
-function distribution(histogram) {
-  const columns = 5, height = Math.max(1, ...histogram.map(([,n]) => Math.ceil(n/columns))) * 10;
-  return histogram.map(([range, count]) => {
+// Use the same score boundaries for the plot and the journal menu.
+const ranges = [[1,2.9],[3,3.4],[3.5,3.9],[4,4.4],[4.5,5]];
+function distribution(ranked) {
+  const bins = ranges.map(([lo,hi]) => {
+    const min = lo.toFixed(1), max = hi.toFixed(1);
+    const count = ranked.filter(w => w.score >= lo && w.score <= hi).length;
+    return { label: min + '–' + max, id: min + '-' + max, count };
+  });
+  const columns = 5, height = Math.max(1, ...bins.map(({count}) => Math.ceil(count/columns))) * 10;
+  const scores = bins.map(({label, id, count}) => {
     const dots = Array.from({length:count}, (_,i) =>
       `<circle cx="${5+10*(i%columns)}" cy="${height-5-10*Math.floor(i/columns)}" r="4"/>`).join('');
-    return `<li><b>${count}</b><svg viewBox="0 0 50 ${height}" aria-hidden="true">${dots}</svg><span>${range}</span></li>`;
+    const content = `<b>${count}</b><svg viewBox="0 0 50 ${height}" aria-hidden="true">${dots}</svg><span>${label}</span>`;
+    return count
+      ? `<li><a href="?rating=${id}#h-journal" aria-label="${count} ${count === 1 ? 'wine' : 'wines'} rated ${label}">${content}</a></li>`
+      : `<li><div aria-label="No wines rated ${label}">${content}</div></li>`;
   }).join('');
+  return {
+    SCORES: scores,
+    RANGES: bins.map(({id,label}) => `<option value="${id}">${label}</option>`).join('')
+  };
 }
 
-export function breakdown(wines, ranked, styles, tastings) {
+// A chart must open the exact bottles behind a number, including blends, distinct
+// vintages and the subset for which Vivino also has a rating.
+export function chartGroups() {
+  const membership = new Map(), options = new Map();
+  function link(kind, id, label, wines) {
+    const value = kind + '-' + id;
+    if (!options.has(kind)) options.set(kind, []);
+    options.get(kind).push(`<option value="${esc(value)}">${esc(label)}</option>`);
+    for (const wine of wines) {
+      const row = bottleId(wine);
+      if (!membership.has(row)) membership.set(row, new Set());
+      membership.get(row).add(value);
+    }
+    return `?group=${encodeURIComponent(value)}#h-journal`;
+  }
+  function menu() {
+    const labels = { style:'Highest rated styles', year:'Tastings by year', paired:'Me vs. Vivino' };
+    return Object.entries(labels).map(([kind,label]) => options.has(kind) ?
+      `<optgroup label="${label}">${options.get(kind).join('')}</optgroup>` : '').join('');
+  }
+  return { link, menu, forWine: w => [...(membership.get(bottleId(w)) || [])].join(' ') };
+}
+
+export function breakdown(wines, ranked, styles, tastings, groups) {
   function counts(fn) {
     const groups = new Map();
     wines.forEach(w => groups.set(fn(w), (groups.get(fn(w)) || 0) + 1));
     return [...groups].sort(([a,x],[b,y]) => y - x || a.localeCompare(b, 'en'));
   }
-  function bars(items, limit) {
-    const max = limit || Math.max(...items.map(r => r[1]), 1);
-    return items.map(([name, value, label]) => `<li><span>${esc(name)}</span><i aria-hidden="true" style="--width:${fixed(100*value/max)}%"></i><b>${esc(label ?? value)}</b></li>`).join('');
+  function bar(url, title, caption, value) {
+    return `<li><a href="${url}"><span class="n"><span>${esc(title)}</span><small>${esc(caption)}</small></span><i aria-hidden="true" style="--width:${fixed(20*value)}%"></i><b>${fixed(value)}</b></a></li>`;
   }
-  const histogram = [[4.5,5],[4,4.4],[3.5,3.9],[3,3.4],[1,2.9]].map(([lo,hi]) =>
-    [lo.toFixed(1) + '–' + hi.toFixed(1), ranked.filter(w => w.score >= lo && w.score <= hi).length]);
-  const best = styles.slice(0,5).map(s => [s.grape + ' · ' + s.region + ' (' + s.count + ')', s.mine, fixed(s.mine)]);
+  const best = styles.slice(0,5).map(s => {
+    const url = groups.link('style', s.id, s.grape + ' · ' + s.region, s.wines);
+    return bar(url, s.grape, s.region + ' · ' + s.count, s.mine);
+  });
   const yearly = new Map();
   for (const t of tastings) if (t.rating != null) {
     const year = t.date.slice(0,4);
     if (!yearly.has(year)) yearly.set(year, []);
     yearly.get(year).push(t);
   }
-  const years = [...yearly].map(([y,rows]) => [y + ' (' + rows.length + ')', mean(rows, 'rating'), fixed(mean(rows,'rating'))]);
+  const years = yearly.size < 2 ? [] : [...yearly].map(([y,rows]) =>
+    bar(groups.link('year', y, y + ' tastings', rows), y, rows.length + (rows.length === 1 ? ' tasting' : ' tastings'), mean(rows,'rating')));
   return {
     COUNTRIES: rack(counts(w => w.country || 'Unknown')),
     TYPES: flight(counts(type).sort(([a],[b]) => Number(a === 'Unknown') - Number(b === 'Unknown'))),
-    SCORES: distribution(histogram.reverse()),
-    STYLES: best.length ? `<h3>Highest rated styles</h3><ul class="bars wide">${bars(best,5)}</ul><p class="note">My average across at least two rated wines. The number in brackets is the sample size.</p>` : '',
-    YEARS: years.length >= 2 ? `<h3>My ratings over time</h3><ul class="bars">${bars(years,5)}</ul><p class="note">Yearly averages across dated, scored tastings, including repeat visits. The number in brackets counts visits.</p>` : ''
+    ...distribution(ranked),
+    STYLES: best.length ? `<h3 id="h-styles">Highest rated styles</h3><ul class="bars wide" aria-labelledby="h-styles">${best.join('')}</ul><p class="note">My average out of five, with at least two wines per style. Select a style to see the wines.</p>` : '',
+    YEARS: years.length ? `<h3>My ratings over time</h3><ul class="bars">${years.join('')}</ul><p class="note">Each year includes all my scored visits. The journal keeps repeat visits together under one wine.</p>` : ''
   };
 }

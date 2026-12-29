@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readTastings, readPreferences } from './wine-journal.mjs';
 import { consolidate, summarize, bottleId, norm, key, fixed, signed } from './wine-stats.mjs';
 
-import { esc, title, highlights, collection, wishlistView, breakdown } from './wine-entries.mjs';
+import { esc, title, highlights, collection, wishlistView, breakdown, chartGroups } from './wine-entries.mjs';
 
 const DIR = 'public/wine';
 const RATINGS = process.env.WINE_RATINGS || `${DIR}/ratings.csv`;
@@ -80,7 +80,7 @@ const producers = [...pablo.values()].filter(name => !triedProducer(name));
 const remaining = todo.length + producers.length;
 const favourites = prefs.favourites.map(f => ({ ...wines.find(w => bottleId(w) === bottleId(f)), reason: f.reason }));
 
-const summary = [['Tried', stats.total], ['Rated', ranked.length], ['Average', fixed(average)], ['To try', remaining]]
+const summary = [['Tried', stats.total], ['Average', fixed(average)], ['To try', remaining]]
   .map(([name, value]) => `<div><dt class="mono">${name}</dt><dd>${value}</dd></div>`).join('');
 
 const values = chart.flatMap(r => [r.mine, r.crowd]);
@@ -99,14 +99,25 @@ if (process.argv.includes('--preview')) {
   previewUrl += '?v=' + createHash('sha256').update(png).digest('hex').slice(0, 12);
 }
 
-const chartRows = chart.map(({grape, region, count, mine, crowd, diff}) => {
+const groups = chartGroups();
+const plots = breakdown(wines, ranked, styles, tastings, groups);
+const chartRows = chart.map(({id, grape, region, count, mine, crowd, diff, wines}) => {
   const down = diff < 0 ? ' down' : '';
   const a = x(Math.min(mine, crowd)), b = x(Math.max(mine, crowd));
-  return `<div class="n"><span>${esc(grape)}<small>${esc(region)} · ${count}</small></span></div>
-    <div class="track" role="img" aria-label="My average ${fixed(mine)}, Vivino ${fixed(crowd)}" title="Me ${fixed(mine)} · Vivino ${fixed(crowd)}">
-      <div class="seg${down}" style="left:${a};width:calc(${b} - ${a})"></div>
-      <div class="dot c${down}" style="left:${x(crowd)}"></div><div class="dot k" style="left:${x(mine)}"></div>
-    </div><div class="diff${down}">${signed(diff)}</div>`;
+  const url = groups.link('paired', id, grape + ' · ' + region, wines);
+  return `<details class="comparison">
+    <summary aria-label="${esc(grape)}, ${esc(region)}, ${count} wines, difference ${signed(diff)}">
+      <span class="n">${esc(grape)}<small>${esc(region)} · ${count}</small></span>
+      <span class="track" aria-hidden="true">
+        <i class="seg${down}" style="left:${a};width:calc(${b} - ${a})"></i>
+        <i class="dot c${down}" style="left:${x(crowd)}"></i><i class="dot k" style="left:${x(mine)}"></i>
+      </span><span class="diff${down}">${signed(diff)}</span>
+    </summary>
+    <div class="paired">
+      <dl><div><dt class="mono">Me</dt><dd>${fixed(mine)}</dd></div><div><dt class="mono">Vivino</dt><dd>${fixed(crowd)}</dd></div></dl>
+      <a href="${url}">See ${count} wines <span aria-hidden="true">↓</span></a>
+    </div>
+  </details>`;
 }).join('');
 const chartIntro = paired.count
   ? `Across ${paired.count} ${paired.count === 1 ? 'wine' : 'wines'} we both rated, I averaged ${fixed(paired.mine)}. The Vivino average was ${fixed(paired.crowd)}.`
@@ -165,9 +176,9 @@ const sections = {
   PREVIEW: previewUrl, ALT: esc(previewAlt), SUMMARY: summary, INTRO: chartIntro, CHART: chartRows, NOTE: chartNote,
   LEDE: esc(prefs.intro), LIKES: esc(prefs.likes), LESS: esc(prefs.less), CURIOUS: esc(prefs.curious),
   ...highlights(top, favourites),
-  ...breakdown(wines, ranked, styles, tastings),
+  ...plots, GROUPS: groups.menu(), LO: lo.toFixed(1), HI: hi.toFixed(1),
   RATED: ranked.length, IMPORTED: history.length,
-  JOURNAL: collection(wines, favourites, savedReasons),
+  JOURNAL: collection(wines, favourites, savedReasons, groups),
   TRY: wishlistView(todo, producers),
   VERSION: createHash('sha256').update(fs.readFileSync(`${DIR}/journal.js`)).digest('hex').slice(0,12)
 };

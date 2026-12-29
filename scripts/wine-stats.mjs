@@ -96,14 +96,15 @@ export function summarize(wines) {
     }
   }
   const styles = [], chart = [], plotted = new Set();
-  for (const { grape, region, rows } of groups.values()) {
+  for (const [group, { grape, region, rows }] of groups) {
+    const id = group.replace('|', '-');
     if (rows.size < 2) continue;
     const all = [...rows];
-    styles.push({ grape, region, count: all.length, mine: mean(all, 'score') });
+    styles.push({ id, wines: all, grape, region, count: all.length, mine: mean(all, 'score') });
     const matched = all.filter(w => w.vivino_avg != null);
     if (matched.length < 2) continue;
     matched.forEach(w => plotted.add(w));
-    chart.push({ grape, region, ...comparison(matched) });
+    chart.push({ id, wines: matched, grape, region, ...comparison(matched) });
   }
   styles.sort((a, b) => b.mine - a.mine || b.count - a.count);
   chart.sort((a, b) => b.diff - a.diff || b.count - a.count);
