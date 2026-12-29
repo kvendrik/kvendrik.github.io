@@ -11,6 +11,7 @@ export function consolidate(history, newestFirst) {
     const score = Number(row.my_rating), crowd = Number(row.vivino_avg);
     wines.set(bottleId(row), {
       winery: row.winery, wine: row.wine, vintage: row.vintage,
+      visits: [], original: row, country: row.country,
       grapes: row.grapes, region: row.region, type: row.type, style: row.style,
       score: score >= 1 && score <= 5 ? score : undefined,
       vivino_avg: crowd >= 1 && crowd <= 5 ? crowd : undefined
@@ -18,14 +19,20 @@ export function consolidate(history, newestFirst) {
   }
   for (const t of [...newestFirst].reverse()) {
     const id = bottleId(t);
-    const wine = wines.get(id) || { winery: t.winery, wine: t.wine, vintage: t.vintage };
+    const wine = wines.get(id) || { winery: t.winery, wine: t.wine, vintage: t.vintage, visits: [] };
+    wine.visits.unshift(t);
     // A later note without a rating must not erase the last score or wine facts.
-    for (const field of ['grapes', 'region', 'type', 'vivino_avg']) {
+    for (const field of ['grapes', 'region', 'country', 'type', 'vivino_avg']) {
       if (t[field] != null) wine[field] = t[field];
     }
-    if (t.region) delete wine.style;
+    if (t.region && norm(t.region) !== norm(wine.original?.region)) delete wine.style;
     if (t.rating != null) wine.score = t.rating;
     wines.set(id, wine);
+  }
+  // Some Vivino rows store an ISO country code next to full country names.
+  const countries = new Intl.DisplayNames(['en'], { type: 'region', fallback: 'none' });
+  for (const wine of wines.values()) {
+    if (/^[A-Za-z]{2}$/.test(wine.country)) wine.country = countries.of(wine.country.toUpperCase()) || wine.country;
   }
   return [...wines.values()];
 }
@@ -42,13 +49,20 @@ const varieties = new Map([
   ['pinotnero', 'Pinot Noir'], ['spatburgunder', 'Pinot Noir'], ['corvinaveronese', 'Corvina']
 ]);
 
+export const grapeName = g => varieties.get(key(g)) || g;
+
+export function areaFor(wine) {
+  if (!wine.region) return '';
+  const area = norm(wine.region + ' ' + (wine.style || ''));
+  return regions.find(([, re]) => re.test(area))?.[0] || wine.region.trim();
+}
+
 function groupsFor(wine) {
   if (!wine.grapes || !wine.region) return [];
-  const area = norm(wine.region + ' ' + (wine.style || ''));
-  const region = regions.find(([, re]) => re.test(area))?.[0] || wine.region.trim();
+  const region = areaFor(wine);
   const grapes = wine.grapes.split(';').map(s => s.trim()).filter(Boolean);
   return grapes.map(g => {
-    const grape = varieties.get(key(g)) || g;
+    const grape = grapeName(g);
     // Keep the original red Pinot comparison separate from sparkling wine.
     const elsewhere = key(grape) === 'pinotnoir' && region !== 'Burgundy'
       && !/sparkling|champagne|white|rose/.test(norm(wine.type + ' ' + region));

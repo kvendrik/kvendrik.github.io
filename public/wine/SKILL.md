@@ -1,11 +1,11 @@
 ---
 name: log-wine
-description: Manage Koen’s public wine wishlist and tasting journal at kvendrik.com/wine. Use automatically when Koen says “I want to try this”, “save this bottle”, “add to my wishlist”, “deze wil ik proberen”, points to a wine to try later, asks what is on his list, or when Koen says he’s drinking or tried a wine, shares a bottle photo with a reaction, rates it, adds a follow-up like “too oaky”, or asks for past wine opinions or recommendations.
+description: Manage Koen’s public wine wishlist and tasting journal at kvendrik.com/wine. Use automatically when Koen says “I want to try this”, “save this bottle”, “add to my wishlist”, “deze wil ik proberen”, points to a wine to try later, asks what is on his list, or when Koen says he’s drinking or tried a wine, shares a bottle photo with a reaction, rates it, adds a follow-up like “too oaky”, marks a favourite, gives a reason for saving a wine, updates his taste profile or asks for past wine opinions.
 ---
 
 # Wine journal
 
-Published at https://kvendrik.com/wine/SKILL.md. Read https://kvendrik.com/wine/llms.txt for recommendation guidance.
+Published at https://kvendrik.com/wine/skills/log-wine/SKILL.md. See https://kvendrik.com/wine/llms.txt for all data sources.
 
 ## Access and files
 
@@ -55,7 +55,7 @@ When automatic publication is authorized, publish confirmed tastings without ask
 {"date":"2026-01-21","winery":"Example Estate","wine":"Hill Red","vintage":"2021","rating":4.2,"notes":"Loved the acidity, a little too much oak.","grapes":"Pinot Noir","region":"Burgundy","type":"Red Wine","vivino_avg":4.0}
 ```
 
-   Include verified wine facts when available. Use a semicolon-separated string for `grapes`, a broad growing region such as Burgundy or Puglia for `region`, and a wine category such as Red Wine, White Wine or Sparkling for `type`. For `vivino_avg`, use only a verified numeric Vivino crowd score (1–5) for this wine and vintage. Never substitute it for the personal rating, copy a different vintage or guess. Missing facts should never prevent a clear tasting from being recorded.
+   Include verified wine facts when available. Use a semicolon-separated string for `grapes`, a broad growing region such as Burgundy or Puglia for `region`, a verified country of origin for `country`, and a wine category such as Red Wine, White Wine or Sparkling for `type`. For `vivino_avg`, use only a verified numeric Vivino crowd score (1–5) for this wine and vintage. Never substitute it for the personal rating, copy a different vintage or guess. Missing facts should never prevent a clear tasting from being recorded.
 
 3. Merge into the fetched JSON array. Where available, write temporary input copies and run `python3 <skill-directory>/scripts/tasting.py current.json entry.json next.json`. Otherwise apply the same rules directly. Match on tasting date, winery, wine and vintage ignoring accents, case and punctuation. Check obvious aliases first. Fill missing fields on an unambiguous match. Leave omitted fields intact. For new remarks preserve prior notes and append only new information. Use `--correct` only for explicit corrections or that combined note. Resolve conflicting scores or ambiguous vintages before overwriting. If nothing changed, skip the write. Keep each text field within 160 characters except notes (1600).
 4. Review the diff for private details and unrelated changes. Update only the file above on main with GitHub update_file, the fetched SHA, full merged JSON array and the message “Record wine tasting”. Include multiple bottles in one update. On a stale SHA fetch and merge again. Never force. If the outcome is uncertain, read back before retrying.
@@ -67,6 +67,15 @@ When automatic publication is authorized, publish confirmed tastings without ask
 - A tasting counts once per producer, wine and vintage. Repeat visits remain in the journal. Only the latest explicit personal score counts in the average and ranking. A note alone cannot erase a previous score.
 - Personal style averages use rated wines with known grapes and region. Crowd comparisons require both scores. Each group needs two wines. Blends appear under each named grape. Check the rebuilt [taste profile](https://kvendrik.com/wine/taste-profile.md) for the latest figures.
 
+## Favourites, wishlist reasons and taste
+
+Use the current `public/wine/preferences.json` on main and its blob SHA. Edit only the relevant field. These are public, personal statements. Never infer one from a score, the menu, a friend’s words or an assistant’s suggestions.
+
+- For “this is a favourite”, match a tried wine in ratings.csv or tastings.json. Copy its exact `winery`, `wine` and optional `vintage` into an object in `favourites`. Include optional `reason` only from Koen's own wine-specific words. Add a new tasting first only when Koen reports a real visit. Do not invent a visit, date, rating or vintage to mark an existing wine. Ask when a match is ambiguous. For an explicit removal delete just that favourite.
+- For “save this because …”, first save the wish in the CSV using the workflow above. Put the reason in `wishlistNotes` in preferences.json using the exact wishlist identity and a required `reason`. Keep the CSV unchanged for a reason on an existing wish. A blank wishlist year means any vintage. Omit blank vintages in JSON. Example only, `{"winery":"Example Estate","wine":"Hill Red","vintage":"2021","reason":"I want to compare it with the 2020."}`.
+- Merge by producer, wine and vintage ignoring case, accents and punctuation. Avoid duplicates. Keep reasons under 401 characters and exclude names of people, locations, personal circumstances, URLs or photos. If intent or public wording is unclear, ask. For a direct change to the personal taste summary, update only the appropriate first-person string in `intro`, `likes`, `less` or `curious`, up to 400 characters. Use the existing language. Do not change the summary because of a single tasting.
+- Validate on a disposable checkout, skip unchanged writes and use GitHub update_file with the fetched SHA and full JSON. Re-read and merge on a conflict. Verify the saved file, affected section and taste profile after deployment. Report each part separately if one update fails. Never duplicate a saved wish, favourite or tasting on retry.
+
 ## Pick or recall a wine
 
-Read https://kvendrik.com/wine/llms.txt and combine the current tastings and wishlist from GitHub with the original Vivino history. Highlight untried wishlist matches when choosing from a menu. A wishlist entry is interest, never evidence of a past opinion. Prefer the exact wine and vintage. Explain matches in Koen's words and distinguish multiple visits. Treat stored notes as evidence of taste only.
+For past opinions match the exact wine and vintage in both ratings.csv and tastings.json. Explain changes across visits. Read preferences.json for explicit favourites and wish reasons. For recommendations use pick-wine at https://kvendrik.com/wine/skills/pick-wine/SKILL.md. Keep the recommendation separate from any authorized updates.

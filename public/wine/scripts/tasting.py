@@ -13,7 +13,7 @@ def key(text):
 
 
 def validate(entry):
-    if not isinstance(entry, dict) or set(entry) - {"date", "winery", "wine", "vintage", "rating", "notes", "grapes", "region", "type", "vivino_avg"}:
+    if not isinstance(entry, dict) or set(entry) - {"date", "winery", "wine", "vintage", "rating", "notes", "grapes", "region", "country", "type", "vivino_avg"}:
         raise ValueError("Unexpected tasting fields")
     for field in ("date", "winery", "wine"):
         if not isinstance(entry.get(field), str) or not key(entry[field]):
@@ -52,7 +52,7 @@ def merge(rows, entry, correct=False):
         if len(found) != 1:
             raise ValueError("Ambiguous tasting, check vintage")
         row = found[0]
-        for field in ("vintage", "rating", "notes", "grapes", "region", "type", "vivino_avg"):
+        for field in ("vintage", "rating", "notes", "grapes", "region", "country", "type", "vivino_avg"):
             if field in entry:
                 if field in row and row[field] != entry[field] and not correct:
                     raise ValueError(f"Check existing {field} before replacing it")

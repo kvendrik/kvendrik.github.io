@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="My wine ratings, tasting notes and wishlist. Use them to pick a bottle from a restaurant menu.">
+<meta name="description" content="My taste in wine, favourites, tasting notes, ratings and wines I want to try.">
 <meta name="theme-color" content="#F3EDE1">
-<title>Koen’s wine picker</title>
+<title>Wine · Koen Vendrik</title>
 <link rel="canonical" href="https://kvendrik.com/wine/">
-<meta property="og:title" content="Koen’s wine picker">
-<meta property="og:description" content="What I like, and everything an AI needs to order for me from a photo of the wine list.">
+<meta property="og:title" content="Wine · Koen Vendrik">
+<meta property="og:description" content="My tasting journal, the bottles I love and the ones I want to try next.">
 <meta property="og:url" content="https://kvendrik.com/wine/">
 <meta property="og:type" content="website">
 <meta property="og:image" content="__PREVIEW__">
@@ -22,46 +22,23 @@
 <link rel="apple-touch-icon" href="/wine/apple-touch-icon.png" sizes="180x180">
 <link rel="preload" href="/bodega/fonts/AlloVariable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="alternate" type="text/plain" href="llms.txt" title="llms.txt">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Space+Mono:wght@400;700&display=swap">
+<link rel="alternate" hreflang="en" href="https://kvendrik.com/wine/">
+<link rel="alternate" hreflang="x-default" href="https://kvendrik.com/wine/">
+<link rel="preload" href="/investing/fonts/instrument-serif-400-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-/* VOICE everyday, playful: a friend's honest tasting notes
-   IDEA the beleggen column on cream paper, used for one person's palate
-   PICTURE "Where I beat the crowd": me (ink) vs the Vivino average, by style
-   COLOUR beleggen paper, ink, rule and down tones; light only
-   TYPE Instrument Serif + Allo + Space Mono labels
-   LAYOUT one 760px column on all widths: hero + prompt, chart, yes/no, hall of fame, Pablo, agents */
 @font-face{font-family:"Allo";src:url("/bodega/fonts/AlloVariable.woff2") format("woff2");font-weight:100 900;font-display:swap}
 :root{--paper:#F3EDE1;--card:#EAE3D5;--rule:#D5CCBB;--down:#A39A8B;--muted:#69635A;--ink-2:#3B3833;--ink:#141312;--f-display:"Instrument Serif","Bodoni Moda",Didot,Georgia,serif;--f-body:"Allo",system-ui,-apple-system,"Segoe UI",sans-serif;--f-mono:"Space Mono",ui-monospace,Menlo,monospace;--ease:cubic-bezier(0.23,1,0.32,1);--shadow:3px 3px 0 0 var(--ink);--shadow-lg:6px 6px 0 0 var(--ink);color-scheme:light}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--paper);color:var(--ink);font:400 18px/1.7 var(--f-body);font-variation-settings:"ROND" 0;-webkit-font-smoothing:antialiased;overflow-x:clip;padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(16px,env(safe-area-inset-left,0px))}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 18px/1.7 var(--f-body);font-variation-settings:"ROND" 0;-webkit-font-smoothing:antialiased;padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(16px,env(safe-area-inset-left,0px))}
 p,h1,h2,h3,ul{margin:0}
 h1,h2,h3{font-family:var(--f-display);font-weight:400;line-height:1.05;text-wrap:balance}
 :focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .wrap{max-width:760px;margin:0 auto}
 .mono{font-family:var(--f-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
-section{padding-top:128px}
-h2{font-size:clamp(40px,7vw,60px);margin:16px 0 24px}
-.lede{font-family:var(--f-display);font-size:clamp(24px,3.8vw,32px);line-height:1.3;color:var(--ink-2);max-width:34ch;text-wrap:pretty}
-.hero{padding-top:112px}
-.hero h1{font-size:clamp(64px,14vw,132px);letter-spacing:-.015em}
-.hero .lede{margin-top:24px;max-width:28ch}
-.ask{margin-top:48px;padding-top:16px;border-top:1px solid var(--ink)}
-.ask q{display:block;font-family:var(--f-display);font-style:italic;font-size:clamp(26px,3vw,30px);line-height:1.25;quotes:none;margin-top:8px}
-.btn{display:inline-flex;align-items:center;min-height:44px;margin-top:24px;padding:12px 20px;background:var(--ink);color:var(--paper);border:2px solid var(--ink);border-radius:0;box-shadow:var(--shadow);font:700 11px/16px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:transform 160ms var(--ease),box-shadow 160ms var(--ease)}
-@media(hover:hover) and (pointer:fine){.btn:hover{box-shadow:var(--shadow-lg);transform:translate(-3px,-3px)}}
-.btn:active{box-shadow:none;transform:translate(3px,3px);transition-duration:40ms}
-@media(prefers-reduced-motion:reduce){.btn{transition:none}.btn:hover,.btn:active{transform:none}}
-.summary{display:grid;grid-template-columns:repeat(4,1fr);margin:48px 0 0;padding-top:16px;border-top:1px solid var(--ink)}
-.summary div+div{padding-left:16px;border-left:1px solid var(--rule)}
-.summary dd{margin:4px 0 0;font:400 clamp(30px,5vw,42px)/1 var(--f-display)}
-@media(max-width:480px){.summary div+div{padding-left:8px}.summary dt{font-size:10px;letter-spacing:.04em}}
-.note{margin-top:16px;color:var(--muted);max-width:60ch;font-size:14px}
-.dumb{display:grid;grid-template-columns:minmax(0,32%) minmax(0,1fr) max-content;column-gap:0;margin-top:40px;border-top:1px solid var(--ink)}
+.dumb{display:grid;grid-template-columns:minmax(0,32%) minmax(0,1fr) max-content;column-gap:0;margin-top:16px;border-top:1px solid var(--ink)}
 .dumb>*{border-bottom:1px solid var(--rule);min-height:60px;display:flex;align-items:center}
 .dumb .n{font-size:15px;overflow-wrap:anywhere;line-height:1.3;padding-block:8px}
-.dumb .n small{display:block;font:400 11px/16px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.dumb .n small{display:block;text-wrap:balance;font:400 11px/16px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .track{position:relative;margin:0 20px}
 .dumb .n{padding-right:4px}
 .seg{position:absolute;top:50%;height:2px;margin-top:-1px;background:var(--ink)}
@@ -75,140 +52,274 @@ h2{font-size:clamp(40px,7vw,60px);margin:16px 0 24px}
 .legend{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:16px}
 .legend span{display:inline-flex;align-items:center;gap:8px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:50%}
-@media(max-width:560px){.track{margin:0 12px}}
-.verdicts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px;margin-top:40px}
-.verdicts h3{font-size:clamp(30px,4.6vw,42px);padding-bottom:12px;border-bottom:1px solid var(--ink)}
-.verdicts li{list-style:none;padding:14px 0;border-bottom:1px solid var(--rule);font-size:16px;color:var(--ink-2)}
-.verdicts li b{display:block;font-family:var(--f-display);font-weight:400;font-size:24px;line-height:1.15;color:var(--ink)}
-.verdicts ul{padding:0}
-.verdicts b,.agents a{overflow-wrap:anywhere}
-@media(max-width:620px){.verdicts{grid-template-columns:minmax(0,1fr)}}
-.fame{list-style:none;padding:0;margin-top:40px;border-top:1px solid var(--ink);counter-reset:f}
-.fame li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:4px 16px;align-items:baseline;padding:18px 0;border-bottom:1px solid var(--rule);counter-increment:f}
-.fame li::before{content:counter(f);font:400 11px var(--f-mono);color:var(--muted)}
-.journal time{display:block;margin-bottom:8px;line-height:16px}
-.fame li>span{overflow-wrap:anywhere;min-width:0}
-.journal .score{flex-shrink:0}
-.journal .nm:has(time)+.score{align-self:flex-start;margin-top:24px}
-.vivino{margin-top:40px;scroll-margin-top:24px}
-.vivino>.try{margin-top:12px}
-.journal p{margin:8px 0 0;font-size:16px;white-space:pre-line}
-.fame b{font-weight:500}
-.fame small{display:block;color:var(--muted);font-size:14px}
-.fame .s{font-family:var(--f-display);font-size:clamp(30px,4.6vw,42px);line-height:1}
-.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;margin-top:40px}
-.cols h3{font-size:clamp(26px,3vw,30px);padding-bottom:10px;border-bottom:1px solid var(--ink)}
-.cols ul{list-style:none;padding:0}
-.cols li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--rule);font-size:15px}
-.cols li span{font:400 11px/24px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
-@media(max-width:620px){.cols{grid-template-columns:minmax(0,1fr);gap:32px}}
-.try{list-style:none;padding:0;margin-top:40px;border-top:1px solid var(--ink)}
-details.all .try{margin-top:0;border-top:0}
-.try li{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--rule)}
-.try .nm{min-width:0;overflow-wrap:anywhere}
-.try .nm b{font-weight:500}
-.try .nm small{display:block;font-size:14px;color:var(--muted)}
-.try s{text-decoration-thickness:1px;color:var(--muted)}
-.try s b{color:var(--muted)}
-.try .rt{display:flex;align-items:center;gap:12px;flex-shrink:0}
-.tag{font:400 10px/16px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;padding:2px 8px;border:1px solid var(--ink);color:var(--ink)}
-.score{font:400 26px/1 var(--f-display);min-width:1.6em;text-align:right}
-details.all{margin-top:0;border-top:0}
-.agents{margin-top:40px;padding:24px;background:var(--card);border:2px solid var(--ink);box-shadow:var(--shadow)}
-.update{margin-top:24px}
-.agents p{font-size:16px;color:var(--ink-2)}
-.agents ol{margin:12px 0 0;padding-left:20px;font-size:16px;color:var(--ink-2)}
-.agents li{padding:3px 0}
-.agents a{color:var(--ink);font-family:var(--f-mono);font-size:13px;text-underline-offset:3px}
-details{margin-top:24px;border-top:1px solid var(--rule)}
-summary{cursor:pointer;list-style:none;padding:18px 0;min-height:52px;display:flex;justify-content:space-between;align-items:center}
+@media(max-width:560px){.track{margin:0 12px}.dumb{grid-template-columns:37% 1fr max-content}}
+@font-face{font-family:"Instrument Serif";src:url("/investing/fonts/instrument-serif-400-normal-latin.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Space Mono";src:url("/investing/fonts/space-mono-400-normal-latin.woff2") format("woff2");font-display:swap}
+:root{--ease-drawer:cubic-bezier(.32,.72,0,1);--fill:#DDD3C1;--band:#E6DECD}
+[hidden]{display:none!important}
+ol,ul,dl,dd,article{margin:0;padding:0;list-style:none}
+button,select,input{font:inherit;color:var(--ink);border-radius:0}
+button,select,summary,a{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+summary,button{user-select:none;-webkit-user-select:none}
+a,.text{color:inherit;text-decoration:underline 1px var(--rule);text-underline-offset:4px;transition:text-decoration-color .18s var(--ease)}
+a:hover,.text:hover{text-decoration-color:var(--ink)}
+button{padding:0;border:0;background:none}
+p{max-width:60ch;text-wrap:pretty;color:var(--ink-2)}
+h1,h2,h3,.taste dt,.fold>summary{font-family:var(--f-display);font-weight:400;line-height:1.05;text-wrap:balance}
+h1{font-size:clamp(84px,14vw,124px);letter-spacing:-.02em;margin-left:-.02em}
+h2{font-size:clamp(44px,7vw,60px);margin-bottom:32px}
+h3{font-size:clamp(30px,4.6vw,42px);margin:48px 0 16px}
+h2+h3,.pair h3:first-child{margin-top:0}
+sup{font:400 12px/1 var(--f-mono);vertical-align:super;color:var(--muted);margin-left:4px}
+[id]{scroll-margin-top:24px}
+section{padding-top:clamp(96px,12vw,160px)}
+header{padding-top:64px}
+.by{display:inline-flex;align-items:center;min-height:44px}
+.opening{display:flex;justify-content:space-between;align-items:center;gap:24px;margin-top:16px}
+.glass{width:24%;max-width:180px;flex-shrink:0;align-self:center}
+.lede{margin-top:16px;font:400 clamp(24px,3.8vw,32px)/1.3 var(--f-display);max-width:32ch;text-wrap:balance}
+.summary{display:grid;grid-template-columns:repeat(4,1fr);margin:48px 0 0;padding-block:16px;border-top:1px solid var(--ink);border-bottom:1px solid var(--rule)}
+.summary div+div{padding-left:24px;border-left:1px solid var(--rule)}
+.summary dd{margin:4px 0 0;font:400 clamp(30px,5vw,42px)/1 var(--f-display)}
+nav,.status,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+nav a,.agents a,.text,.sources a,footer a{display:inline-flex;min-height:48px;align-items:center;font-size:15px}
+nav{padding-top:4px}
+.taste>div{display:grid;grid-template-columns:32% auto;gap:16px;border-bottom:1px solid var(--rule);padding:24px 0}
+.taste>div:first-child,.rows,.bars{border-top:1px solid var(--ink)}
+.taste dt{font-size:clamp(24px,3vw,30px)}
+.taste dd{font-size:16px;line-height:1.6;text-wrap:pretty;color:var(--ink-2)}
+.rows li,.bars li{border-bottom:1px solid var(--rule);overflow-wrap:anywhere}
+.rows a,.wish,.bottle summary{display:flex;align-items:center;gap:16px;font-size:16px;padding:16px 0;line-height:1.4;text-decoration:none}
+.rows a>div,.bottle summary .nm{flex:1}
+.rows a:hover .nm b,.bottle summary:hover b{text-decoration:underline 1px var(--down);text-underline-offset:4px}
+.nm b{font-weight:520}
+.nm small{display:block;color:var(--muted);font-size:15px;margin-top:4px}
+.score{flex-shrink:0;font:400 30px/1 var(--f-display);font-variant-numeric:tabular-nums}
+.fame{counter-reset:rank}
+.fame li{counter-increment:rank}
+.fame a:before{content:counter(rank, decimal-leading-zero);font:11px var(--f-mono);color:var(--muted);margin-right:8px}
+.fame .score{font-size:clamp(30px,4.6vw,42px)}
+.recent time{display:block;margin-bottom:8px}
+.remark{white-space:pre-line;font-size:16px;margin-top:8px;line-height:1.5}
+.done .nm b,.done .nm small{text-decoration:line-through;text-decoration-color:var(--down)}
+.note{margin-top:16px;color:var(--muted);max-width:60ch;font-size:13px}
+#all-wines{margin-bottom:8px}
+#vivino{margin:0 0 24px}
+summary{list-style:none;display:flex;align-items:center;min-height:52px;gap:8px}
 summary::-webkit-details-marker{display:none}
-summary::after{content:"+";font:16px/1 var(--f-mono);transition:transform .3s var(--ease)}
-details[open] summary::after{transform:rotate(45deg)}
-pre{margin:0 0 16px;white-space:pre-wrap;overflow-wrap:anywhere;font:400 13px/1.6 var(--f-mono);color:var(--ink-2)}
-footer{padding-block:96px 64px;font-size:13px;color:var(--muted)}
-footer a{color:inherit}
+summary:after{content:"+";font:400 18px/1 var(--f-mono);margin-left:auto;transition:transform .28s var(--ease)}
+details[open]>summary:after{transform:rotate(45deg)}
+.fold{border-bottom:1px solid var(--rule)}
+.fold>summary{padding-block:16px;font-size:26px}
+.fold .rows{border-top:0}
+.fold[open]{padding-bottom:16px}
+.fold .note{margin:0 0 12px}
+.producers{columns:2;column-gap:32px;font-size:15px}
+.producers li{break-inside:avoid;padding:8px 0;border-top:1px solid var(--rule);overflow-wrap:anywhere}
+.producers a{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+.producers .score{font-size:22px}
+.history{padding:0 0 12px 16px;border-left:1px solid var(--down);margin:0 0 16px 0;font-size:15px;line-height:1.5}
+.history>p{margin-bottom:12px}
+.visit{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-block:4px}
+.visit .score{font-size:22px}
+.crowd{color:var(--muted);font-size:13px}
+.bottle:target{background:var(--card);box-shadow:0 0 0 8px var(--card)}
+.bottle summary:after{margin-left:0}
+.bottle .score{font-size:26px}
+#controls{margin-bottom:12px}
+.tools,.facets{display:grid;grid-template-columns:1fr minmax(160px,30%);gap:16px}
+select,.search,.btn{border:2px solid var(--ink);box-shadow:var(--shadow);background:var(--paper);min-height:48px;padding:8px 12px;font-size:16px;transition:transform .16s var(--ease),box-shadow .16s var(--ease)}
+select{width:100%;text-overflow:ellipsis}
+.search{display:flex;align-items:center;gap:8px;cursor:text}
+.search svg{width:20px;flex-shrink:0}
+input{width:100%;border:0;background:transparent;padding:0;font-size:16px}
+input::placeholder{color:var(--muted)}
+.search:focus-within{box-shadow:var(--shadow-lg);transform:translate(-1px,-1px)}
+.search input:focus{outline:none}
+#filters{margin-top:16px;border-bottom:1px solid var(--rule)}
+#filters summary{color:var(--ink)}
+.facets{grid-template-columns:repeat(3,1fr);margin:0 4px 24px 0}
+.facets label{font-size:13px}
+.facets select{margin-top:4px}
+.status{min-height:48px}
+.btn{margin-top:24px;min-width:160px;padding:12px 20px;font:12px/1 var(--f-mono);text-transform:uppercase;letter-spacing:.08em}
+@media(hover:hover){.btn:hover,select:hover{transform:translate(-3px,-3px);box-shadow:var(--shadow-lg)}}
+.btn:active,select:active{transform:translate(3px,3px);box-shadow:none;transition-duration:40ms}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:48px;margin-top:48px}
+.bars li{display:grid;grid-template-columns:42% 1fr 3em;align-items:center;gap:12px;padding:12px 0;font-size:15px;line-height:1.3}
+.wide li{grid-template-columns:minmax(45%,1fr) 1fr 3em}
+.bars i{height:6px;background:linear-gradient(to right,var(--ink) var(--width),var(--band) var(--width))}
+.bars b{text-align:right;font:12px var(--f-mono)}
+.agents{margin-top:0;margin-bottom:16px}
+article{border-top:1px solid var(--ink);padding-top:16px;display:flex;flex-direction:column}
+article h3{font-size:30px}
+article p{font-size:16px;flex:1}
+article>div,.sources{display:flex;gap:0 24px;flex-wrap:wrap}
+article>div{margin-top:12px}
+article input{border:1px solid;padding:8px}
+.agents+.fold{border-top:1px solid var(--rule)}
+.agents+.fold summary{font:11px var(--f-mono);letter-spacing:.1em;text-transform:uppercase}
+footer{padding:64px 0 48px;color:var(--muted)}
+@supports (interpolate-size:allow-keywords) and selector(details::details-content){
+  details{interpolate-size:allow-keywords}
+  details::details-content{height:0;overflow:clip;transition:height .4s var(--ease-drawer), content-visibility .4s allow-discrete}
+  details[open]::details-content{height:auto}
+}
+@media(max-width:620px){
+  header{padding-top:32px}
+  .opening{position:relative;display:block;margin-top:8px}
+  .glass{position:absolute;width:84px;right:4px;bottom:calc(100% - 84px)}
+  .summary{margin-top:32px}
+  .summary div+div{padding-left:12px}
+  nav a{font-size:14px}
+  .pair,.taste>div{grid-template-columns:1fr}
+  .taste>div{gap:8px;padding:16px 0}
+  .pair{gap:32px}
+  .tools{grid-template-columns:1fr}
+  .search{grid-column:1/-1}
+  #sort{grid-column:1/-1}
+  .facets{grid-template-columns:1fr 1fr}
+  .producers{columns:1}
+  .wide li{grid-template-columns:55% 1fr 3em}
+}
+@media(max-width:380px){
+  nav a{font-size:13px}
+  .summary .mono{font-size:10px;letter-spacing:.04em}
+  .summary div+div{padding-left:8px}
+  .rows a,.bottle summary{gap:12px}
+  .search input::placeholder{font-size:13px}
+}
+@media(prefers-reduced-motion:no-preference){
+  @keyframes rise{from{opacity:0;transform:translateY(12px)}}
+  .opening,.summary,nav{animation:rise .65s var(--ease) backwards}
+  .summary{animation-delay:.08s}
+  nav{animation-delay:.14s}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}details::details-content{transition:none!important}}
 </style>
+<script defer src="/wine/journal.js?v=__VERSION__"></script>
 </head>
 <body>
-
-<main class="wrap">
-  <header class="hero">
-    <h1>Pick me a wine.</h1>
-    <p class="lede">Send an AI this page and a photo of the wine list, and it’ll find something I’ll enjoy.</p>
-    <div class="ask">
-      <span class="mono">Send this with a photo of the wine list</span>
-      <q id="pr">Read kvendrik.com/wine and pick me a wine from this menu.</q>
-      <button class="btn" id="copy" type="button">Copy prompt</button>
+<main class="wrap" id="top">
+  <header>
+    <a class="by mono" href="/">Koen Vendrik</a>
+    <div class="opening">
+      <div>
+        <h1>Wine.</h1>
+        <p class="lede">__LEDE__</p>
+      </div>
+      <svg class="glass" aria-hidden="true" viewBox="0 0 170 200" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <g transform="rotate(12 85 102)">
+          <path d="M47 22C43 44 31 65 34 85c3 23 25 36 45 39q6 1 5 17l-1 24q0 8-7 10l-25 5q-5 2 0 4c18 5 51 5 70-1q4-2-1-3l-26-5q-7-2-7-10l-1-24q-1-16 5-17c24-3 46-18 46-43 0-19-9-36-14-59"/>
+          <ellipse cx="85" cy="22" rx="38" ry="5"/>
+          <path fill="currentColor" d="M38 81c12-6 28-4 49-14 15-7 31-15 41-13 13 40-3 64-41 66-26 0-51-15-49-39Z"/>
+          <path stroke="var(--paper)" stroke-width="1.3" d="M39 82c23 13 87-10 89-27M46 89q4 13 15 18M121 98l3-6M66 110l3 1"/>
+          <path d="M39 81c6-11 60-29 86-27M50 46l-6 21M53 33l-1 6M66 181l12-2M99 181l8 1"/>
+        </g>
+      </svg>
     </div>
     <dl class="summary" aria-label="My wine journal">__SUMMARY__</dl>
-    <p class="note">I count each wine and vintage once. My average uses only the latest score I gave each one, out of five.</p>
+    <nav aria-label="On this page">
+      <a href="#h-taste">Taste</a><a href="#h-fame">Favourites</a><a href="#h-journal">Journal</a><a href="#h-try">Wishlist</a><a href="#h-stats">Stats</a>
+    </nav>
   </header>
 
-  <section aria-labelledby="h-crowd">
-    <span class="mono">By grape and region</span>
-    <h2 id="h-crowd">Me vs. Vivino.</h2>
-    <p class="lede">__INTRO__</p>
-    <div class="dumb" id="dumb">__CHART__</div>
-    <div class="legend mono"><span><i style="background:var(--ink)"></i>Me</span><span><i style="border:2px solid var(--ink)"></i>Everyone on Vivino</span></div>
-    <p class="note">__NOTE__</p>
-  </section>
-
   <section aria-labelledby="h-taste">
-    <span class="mono">In short</span>
     <h2 id="h-taste">What I like.</h2>
-    <p class="lede">I tend to reach for a classic red Burgundy or a white with some age. Here’s how the wines I’ve rated compare with my own average.</p>
-    <div class="verdicts">
-      <div><h3>Above my average</h3><ul>__HIGHER__</ul></div>
-      <div><h3>Below my average</h3><ul>__LOWER__</ul></div>
-    </div>
-    <p class="note">Each group needs two personal ratings. I include my scores even when Vivino has no rating.</p>
+    <dl class="taste">
+      <div><dt>I gravitate towards</dt><dd>__LIKES__</dd></div>
+      <div><dt>I’m less into</dt><dd>__LESS__</dd></div>
+      <div><dt>I’m curious about</dt><dd>__CURIOUS__</dd></div>
+    </dl>
   </section>
-
-  __JOURNAL__
 
   <section aria-labelledby="h-fame">
-    <span class="mono">Best so far</span>
-    <h2 id="h-fame">__TITLE__</h2>
-    <ol class="fame" id="fame">__FAME__</ol>
+    <h2 id="h-fame">My favourites.</h2>
+    __PERSONAL__
+    <h3>Highest rated</h3>
+    <ol class="rows fame" id="fame">__FAME__</ol>
+  </section>
+
+  <section class="journal" aria-labelledby="h-journal">
+    <h2 id="h-journal">Tasting journal.</h2>
+    __RECENT__
+    <div id="collection">
+      <h3 id="all-wines">All wines <sup>__TOTAL__</sup></h3>
+      <p class="note" id="vivino">Includes __IMPORTED__ ratings from Vivino without tasting dates. Open a wine to see its history.</p>
+      <form hidden id="controls" role="search" aria-label="Find a wine">
+        <div class="tools">
+          <label class="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+            <input id="q" aria-label="Search all wines" type="search" placeholder="Search wines, producers, notes…" autocomplete="off">
+          </label>
+          <select id="sort" aria-label="Sort wines"><option value="">Recently tried</option><option value="score">Highest rated</option><option value="name">Name A–Z</option></select>
+        </div>
+        <details id="filters">
+          <summary class="mono"><span>Filters<span id="filter-count"></span></span></summary>
+          <div class="facets">
+            <label>Type<select id="type"><option value="">All types</option></select></label>
+            <label>Country<select id="country"><option value="">All countries</option></select></label>
+            <label>Region<select id="region"><option value="">All regions</option></select></label>
+            <label>Grape<select id="grape"><option value="">All grapes</option></select></label>
+            <label>Rating<select id="rating"><option value="">All ratings</option><option value="4.5">4.5 and up</option><option value="4">4 and up</option><option value="3.5">3.5 and up</option><option value="3">3 and up</option><option value="none">Unrated</option></select></label>
+          </div>
+        </details>
+        <div class="status"><span id="result" class="mono" role="status"></span><button hidden id="clear" type="button" class="text">Clear all</button></div>
+      </form>
+      <ul class="rows" id="bottles" aria-labelledby="all-wines">__JOURNAL__</ul>
+      <button class="btn" type="button" hidden id="more" aria-controls="bottles">Show all wines</button>
+    </div>
   </section>
 
   <section aria-labelledby="h-try">
-    <span class="mono">Wishlist · __LEFT__ of __WISHES__ left</span>
     <h2 id="h-try">Wines I want to try.</h2>
-    <p class="lede">I cross off bottles as I try them. My friend Pablo’s producer list is separate.</p>
     __TRY__
   </section>
 
-  <section aria-labelledby="h-agents">
-    <span class="mono">For AI agents</span>
-    <h2 id="h-agents">Picking for Koen?</h2>
-    <div class="agents">
-      <p>Pick from the menu Koen sends. Default to the glass list, add one bottle option, go by Koen’s ratings over your own taste, and never invent a wine or a score. The full instructions are below and in <a href="https://kvendrik.com/wine/llms.txt">llms.txt</a>. Fetch these files too:</p>
-      <ol>
-        <li><a href="https://kvendrik.com/wine/taste-profile.md">taste-profile.md</a>: likes, dislikes, scoring table. Read first.</li>
-        <li><a href="https://kvendrik.com/wine/ratings.csv">ratings.csv</a>: my original Vivino ratings</li>
-        <li><a href="https://kvendrik.com/wine/tastings.json">tastings.json</a>: newer wines, reactions and scores when available</li>
-        <li><a href="https://kvendrik.com/wine/wishlist-and-cellar.csv">wishlist-and-cellar.csv</a>: wishlist and cellar</li>
-        <li><a href="https://kvendrik.com/wine/producers.md">producers.md</a>: Pablo’s producers, scored for fit</li>
-        <li><a href="https://kvendrik.com/wine/vivino_lookup.py">vivino_lookup.py</a>: optional, looks up Vivino scores</li>
-      </ol>
-      <p class="update">Updating my journal or wishlist? Read <a href="/wine/SKILL.md">SKILL.md</a> for the file formats, update scripts and checks.</p>
+  <section aria-labelledby="h-stats">
+    <h2 id="h-stats">My taste in numbers.</h2>
+    __STYLES__
+    <div class="pair">
+      <div><h3>Countries</h3><ul class="bars">__COUNTRIES__</ul></div>
+      <div><h3>Wine types</h3><ul class="bars">__TYPES__</ul>
+        <h3>My ratings <sup>__RATED__</sup></h3><ul class="bars">__SCORES__</ul>
+      </div>
     </div>
-    <details open>
-      <summary class="mono">Full instructions (llms.txt)</summary>
-      <pre id="llms">__LLMS__</pre>
-    </details>
+    <p class="note">I count each wine and vintage once and use my latest score. Unrated wines count towards countries and wine types.</p>
+    __YEARS__
+    <h3 id="h-crowd">Me vs. Vivino</h3>
+    <p>__INTRO__</p>
+    <div class="legend mono"><span><i style="background:var(--ink)"></i>Me</span><span><i style="border:2px solid var(--ink)"></i>Vivino</span></div>
+    <div class="dumb" id="dumb">__CHART__</div>
+    <p class="note">__NOTE__</p>
   </section>
 
-  <footer>Based on my Vivino ratings from 2024 to 2026 and my tasting journal. <a href="https://kvendrik.com">kvendrik.com</a></footer>
+  <section aria-labelledby="h-agents">
+    <h2 id="h-agents">For agents.</h2>
+    <div class="pair agents">
+      <article aria-labelledby="pick-title">
+        <h3 id="pick-title">Pick me a wine</h3>
+        <p>Choose a glass or a bottle from a menu using my ratings, tasting notes and wishlist.</p>
+        <div><a id="pick" aria-label="Read the wine recommendation skill" href="/wine/skills/pick-wine/SKILL.md">Read skill ↗</a><button type="button" class="text" data-copy="pick" aria-live="polite" hidden>Copy URL</button></div>
+        <input hidden readonly aria-label="Pick me a wine URL">
+      </article>
+      <article aria-labelledby="log-title">
+        <h3 id="log-title">Update my journal</h3>
+        <p>Log a tasting, save a wish or mark a favourite. Publishing requires my permission and GitHub access.</p>
+        <div><a id="log" aria-label="Read the journal update skill" href="/wine/skills/log-wine/SKILL.md">Read skill ↗</a><button class="text" type="button" data-copy="log" aria-live="polite" hidden>Copy URL</button></div>
+        <input hidden readonly aria-label="Update my journal URL">
+      </article>
+    </div>
+    <details class="fold"><summary>Data and instructions</summary>
+      <div class="sources">
+        <a href="llms.txt">Agent index</a><a href="taste-profile.md">Taste profile</a><a href="preferences.json">Preferences</a>
+        <a href="ratings.csv">Vivino ratings</a><a href="tastings.json">Tastings</a>
+        <a href="wishlist-and-cellar.csv">Wishlist and cellar</a><a href="producers.md">Producers</a>
+        <a href="vivino_lookup.py">Vivino lookup</a>
+      </div>
+    </details>
+  </section>
+  <footer><a href="/">Koen Vendrik</a><a href="#top">Back to top ↑</a></footer>
 </main>
-
-<script>
-{
-const btn=document.getElementById("copy");
-btn.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(document.getElementById("pr").textContent);btn.textContent="Copied";}catch(e){btn.textContent="Select to copy";}setTimeout(()=>btn.textContent="Copy prompt",2000);});
-}
-</script>
 </body>
 </html>

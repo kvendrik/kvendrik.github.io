@@ -36,9 +36,9 @@ export async function renderPreview(rows, lo, hi) {
   ctx.letterSpacing = '3px';
   text('KVENDRIK.COM/WINE', 72, 98, '19px Mono', muted);
   ctx.letterSpacing = '0px';
-  text('Pick me a wine.', 66, 236, '140px Display');
-  text('What I like, and everything an AI needs to order for', 72, 314, '34px Display');
-  text('me from a photo of the wine list.', 72, 357, '34px Display');
+  text('Wine.', 66, 236, '140px Display');
+  text('My tasting journal, the bottles I love', 72, 314, '34px Display');
+  text('and the ones I want to try next.', 72, 357, '34px Display');
   if (rows.length) {
     dot(968, 358, ink, true);
     text('ME', 986, 364, '16px Mono', muted);

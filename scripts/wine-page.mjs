@@ -1,16 +1,14 @@
-// Builds public/wine/index.html from scripts/wine-template.html:
-// - writes the full agent instructions from public/wine/llms.txt into the page, so an agent
-//   that fetches /wine gets everything in one request and llms.txt stays the single source;
-// - combines public tastings with Vivino ratings for the journal, top five and wishlist.
+// Build the page, taste profile and downloadable agent guides from the same journal.
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
-import { readTastings } from './wine-journal.mjs';
-import { consolidate, summarize, norm, key, fixed, signed } from './wine-stats.mjs';
+import { readTastings, readPreferences } from './wine-journal.mjs';
+import { consolidate, summarize, bottleId, norm, key, fixed, signed } from './wine-stats.mjs';
+
+import { esc, title, highlights, collection, wishlistView, breakdown } from './wine-entries.mjs';
 
 const DIR = 'public/wine';
 const RATINGS = process.env.WINE_RATINGS || `${DIR}/ratings.csv`;
 
-const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 function parseCsv(text) {
   const rows = [];
   let row = [], cell = '', q = false;
@@ -38,53 +36,14 @@ const wines = consolidate(history, tastings);
 const stats = summarize(wines);
 const { ranked, average, paired, styles, chart } = stats;
 const top = ranked.slice(0, 5);
-const fameTitle = top.length === 5 ? 'My top five.' : 'My highest ratings.';
-const label = r => esc([r.wine, r.vintage].filter(Boolean).join(' '));
-const fame = top.map(r => `<li><span><b>${esc(r.winery)}</b><small>${label(r)}</small></span><span class="s">${r.score.toFixed(1)}</span></li>`).join('');
-
-function tastingRow(t) {
-  const date = new Date(t.date).toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });
-  const note = t.notes ? `<p>${esc(t.notes)}</p>` : '';
-  const score = t.rating == null ? '' : `<span class="score">${t.rating.toFixed(1)}</span>`;
-  return `<li><div class="nm"><time class="mono" datetime="${t.date}">${date}</time><b>${esc(t.winery)}</b><small>${label(t)}</small>${note}</div>${score}</li>`;
-}
-
-// The export has vintages but no tasting dates. Keep the original scores here
-// even if a later visit changes the score used for the rankings.
-const archive = history.filter(r => Number(r.my_rating) >= 1 && Number(r.my_rating) <= 5)
-  .sort((a, b) => labelKey(a).localeCompare(labelKey(b), 'en'));
-function labelKey(r) {
-  return norm([r.winery, r.wine, r.vintage].filter(Boolean).join(' '));
-}
-function vivinoRow(r) {
-  const name = r.winery ? esc(r.winery) : label(r);
-  const wine = r.winery ? `<small>${label(r)}</small>` : '';
-  return `<li><div class="nm"><b>${name}</b>${wine}</div><span class="score">${Number(r.my_rating).toFixed(1)}</span></li>`;
-}
-const originalRatings = archive.length ? `<div class="vivino" id="vivino">
-      <h3 class="mono">My Vivino ratings · ${archive.length}</h3>
-      <ul class="try">${archive.slice(0, 3).map(vivinoRow).join('')}</ul>
-      ${archive.length > 3 ? `<details class="all"><summary class="mono">${archive.length - 3} more ${archive.length === 4 ? 'rating' : 'ratings'}</summary><ul class="try">${archive.slice(3).map(vivinoRow).join('')}</ul></details>` : ''}
-    </div>` : '';
-const journal = tastings.length || archive.length ? `<section class="journal" aria-labelledby="h-journal">
-    <span class="mono">Tasting journal</span>
-    <h2 id="h-journal">What I’ve tried.</h2>
-    ${tastings.length ? `<ul class="try">${tastings.slice(0, 5).map(tastingRow).join('')}</ul>` : ''}
-    ${tastings.length > 5 ? `<details class="all"><summary class="mono">Earlier tastings</summary><ul class="try">${tastings.slice(5).map(tastingRow).join('')}</ul></details>` : ''}
-    ${originalRatings}
-  </section>` : '';
-
 // The names a producer goes by: "Sextant / Julien Altaber" -> both; drop "(...)" and a leading Domaine/Maison.
 function aliases(name) {
   return name.replace(/\(.*?\)/g, '').split('/').map((n) => norm(n).replace(/^(domaine|maison) /, '')).filter((n) => n.length > 2);
 }
 
-// Unscored tastings still count as tried.
-function tried(matches) {
-  const best = ranked.find(matches);
-  if (best) return best.score.toFixed(1);
-  return tastings.some(matches) ? 'Tried' : null;
-}
+// Prefer an exact rated match for the linked entry, then an unscored visit.
+const byRating = [...ranked, ...wines.filter(w => w.score == null)];
+const tried = matches => byRating.find(matches);
 
 function triedProducer(name) {
   const names = aliases(name);
@@ -106,25 +65,12 @@ function triedWine(w) {
     && (!w.vintage || w.vintage === r.vintage));
 }
 
-const sortKey = (s) => norm(s).replace(/^(domaine|maison|chateau|r) /, '');
-function li(name, sub, score, fromPablo) {
-  const label = `<b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}`;
-  const right = `${fromPablo ? '<span class="tag">Pablo</span>' : ''}${score ? `<span class="score">${score}</span>` : ''}`;
-  return `<li class="${score ? 'tried' : ''}"><span class="nm">${score ? `<s>${label}</s>` : label}</span><span class="rt">${right}</span></li>`;
-}
-const wishes = wishlist.map(w => ({ ...w, score: triedWine(w) }));
-const remaining = wishes.filter(w => !w.score).length;
-const own = [...wishes].sort((a, b) => sortKey(a.winery).localeCompare(sortKey(b.winery)))
-  .map((w) => li(w.winery, [w.wine, w.vintage].filter(Boolean).join(' '), w.score, false));
-const producers = [...pablo.values()].map(name => ({ name, score: triedProducer(name) }));
-const producersLeft = producers.filter(p => !p.score).length;
-const fromPablo = producers.sort((a, b) => sortKey(a.name).localeCompare(sortKey(b.name)))
-  .map((p) => li(p.name, '', p.score, true));
-const tryHtml = `<ul class="try">${own.join('')}</ul>
-    <details class="all">
-      <summary class="mono">Pablo’s producers · ${producersLeft} of ${producers.length} left</summary>
-      <ul class="try">${fromPablo.join('')}</ul>
-    </details>`;
+const wishes = wishlist.map(w => ({ ...w, match: triedWine(w) }));
+const remaining = wishes.filter(w => !w.match).length;
+const producers = [...pablo.values()].sort((a,b) => a.localeCompare(b,'en')).map(name => ({ name, match: triedProducer(name) }));
+const producersLeft = producers.filter(p => !p.match).length;
+const prefs = readPreferences(fs.readFileSync(`${DIR}/preferences.json`, 'utf8'), wines, wishes);
+const favourites = prefs.favourites.map(f => ({ ...wines.find(w => bottleId(w) === bottleId(f)), reason: f.reason }));
 
 const summary = [['Tried', stats.total], ['Rated', ranked.length], ['Average', fixed(average)], ['To try', remaining]]
   .map(([name, value]) => `<div><dt class="mono">${name}</dt><dd>${value}</dd></div>`).join('');
@@ -136,7 +82,7 @@ const x = v => fixed((v - lo) / (hi - lo) * 100) + '%';
 const examples = [['Pinot Noir', 'Burgundy'], ['Negroamaro', 'Puglia'], ['Nebbiolo', 'Piedmont']];
 const selected = examples.map(([g, r]) => chart.find(c => key(c.grape) === key(g) && key(c.region) === key(r))).filter(Boolean);
 const previewRows = [...new Set([...selected, ...chart])].slice(0, 3);
-const previewAlt = ['Pick me a wine.', ...previewRows.map(c => `${c.grape} (${c.region}) ${signed(c.diff)} vs. Vivino.`)].join(' ');
+const previewAlt = ['Wine by Koen Vendrik.', ...previewRows.map(c => `${c.grape} (${c.region}) ${signed(c.diff)} vs. Vivino.`)].join(' ');
 let previewUrl = 'https://kvendrik.com/wine/og.png';
 if (process.argv.includes('--preview')) {
   const { renderPreview } = await import('./wine-preview.mjs');
@@ -161,17 +107,21 @@ const chartNote = chart.length
   ? `The chart covers ${stats.plotted} distinct wines. Each row needs at least two wines with both scores. Blends count under each listed grape.`
   : 'Each row needs at least two wines with a known grape, region and both scores.';
 
-// Use all personal ratings here, including wines without a Vivino comparison.
-const preference = r => `<li><b>${esc(r.grape)} ${r.region === 'elsewhere' ? 'elsewhere' : 'from ' + esc(r.region)}</b>${fixed(r.mine)} on average across ${r.count} wines.</li>`;
-const higher = styles.filter(r => r.mine > average).slice(0, 3).map(preference).join('');
-const lower = styles.filter(r => r.mine < average).reverse().slice(0, 3).map(preference).join('');
-
 const md = s => esc(s).replace(/[\r\n]+/g, ' ').replace(/[|]/g, '&#124;');
 const profileStats = [
   `${stats.total} distinct wines tried, ${ranked.length} rated. Personal average ${fixed(average)} out of 5.`,
   `${remaining} of ${wishes.length} wishlist wines and ${producersLeft} of ${producers.length} suggested producers remain untried.`,
   'Count each producer, wine and vintage once. Use the latest explicit rating. An unscored visit contributes no score. Wishes and cellar entries do not count as tastings.',
   '',
+  '## Current preferences',
+  '',
+  ...[prefs.intro, prefs.likes, prefs.less, prefs.curious].map(md),
+  '',
+  '## Personal favourites',
+  '',
+  ...(favourites.length ? favourites.map(f => '- ' + md(title(f)) + (f.reason ? ' — ' + md(f.reason) : '')) : ['No personal favourites marked yet.']),
+  '',
+  ...(prefs.wishlistNotes.length ? ['## Why I saved these wines', '', ...prefs.wishlistNotes.map(r => '- ' + md(title(r)) + ' — ' + md(r.reason)), ''] : []),
   '## Ratings by grape and region',
   '',
   'Each row needs at least two rated wines. Blends can appear under several grapes. The final columns compare the subset with both scores. Gaps use unrounded means.',
@@ -197,11 +147,21 @@ const block = /<!-- STATS -->[\s\S]*?<!-- END STATS -->/;
 if (!block.test(profile)) throw new Error('Missing wine profile statistics block');
 fs.writeFileSync(profilePath, profile.replace(block, () => `<!-- STATS -->\n${profileStats}\n<!-- END STATS -->`));
 
-const llms = fs.readFileSync(`${DIR}/llms.txt`, 'utf8');
+// Keep existing /wine/SKILL.md and helper URLs valid. Publish a portable directory too.
+const log = `${DIR}/skills/log-wine`;
+fs.mkdirSync(`${log}/scripts`, { recursive: true });
+for (const path of ['SKILL.md', 'scripts/tasting.py', 'scripts/wishlist.py']) {
+  fs.copyFileSync(`${DIR}/${path}`, `${log}/${path}`);
+}
 const sections = {
   PREVIEW: previewUrl, ALT: esc(previewAlt), SUMMARY: summary, INTRO: chartIntro, CHART: chartRows, NOTE: chartNote,
-  HIGHER: higher, LOWER: lower, JOURNAL: journal, TITLE: fameTitle, FAME: fame,
-  LLMS: esc(llms).replace(/&quot;/g, '"'), TRY: tryHtml, LEFT: remaining, WISHES: wishes.length
+  LEDE: esc(prefs.intro), LIKES: esc(prefs.likes), LESS: esc(prefs.less), CURIOUS: esc(prefs.curious),
+  ...highlights(top, favourites, tastings),
+  ...breakdown(wines, ranked, styles, tastings),
+  TOTAL: stats.total, RATED: ranked.length, IMPORTED: history.length,
+  JOURNAL: collection(wines, favourites),
+  TRY: wishlistView(wishes, producers, prefs.wishlistNotes),
+  VERSION: createHash('sha256').update(fs.readFileSync(`${DIR}/journal.js`)).digest('hex').slice(0,12)
 };
 const html = fs.readFileSync('scripts/wine-template.html', 'utf8')
   .replace(/__([A-Z]+)__/g, (_, slot) => {

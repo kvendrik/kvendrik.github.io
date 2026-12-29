@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, cpSync, readFileSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { readTastings } from './wine-journal.mjs';
+import { readTastings, readPreferences } from './wine-journal.mjs';
 
 import { consolidate, summarize, fixed, signed } from './wine-stats.mjs';
 
@@ -21,9 +21,13 @@ test('render published tastings without modifying the original export', t => {
   const cwd = mkdtempSync(join(tmpdir(), 'wine-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   for (const name of ['scripts/wine-template.html', 'public/wine/ratings.csv', 'public/wine/producers.md',
-    'public/wine/wishlist-and-cellar.csv', 'public/wine/llms.txt', 'public/wine/taste-profile.md']) cpSync(name, join(cwd, name));
+    'public/wine/wishlist-and-cellar.csv', 'public/wine/journal.js', 'public/wine/SKILL.md',
+    'public/wine/scripts/tasting.py', 'public/wine/scripts/wishlist.py', 'public/wine/taste-profile.md']) cpSync(name, join(cwd, name));
+  const prefsPath = join(cwd,'public/wine/preferences.json');
+  const prefs = {intro:'Hello', likes:'Red', less:'White', curious:'Pink', favourites:[], wishlistNotes:[]};
+  writeFileSync(prefsPath, JSON.stringify(prefs));
   const profile = () => readFileSync(join(cwd, 'public/wine/taste-profile.md'), 'utf8');
-  const summary = html => Array.from(html.matchAll(/<dd>([^<]+)<\/dd>/g), m => Number(m[1]));
+  const summary = html => Array.from(html.split('</dl>')[0].matchAll(/<dd>([^<]+)<\/dd>/g), m => Number(m[1]));
   function render(rows) {
     writeFileSync(join(cwd, 'public/wine/tastings.json'), JSON.stringify(rows));
     execFileSync(process.execPath, [join(process.cwd(), 'scripts/wine-page.mjs')], { cwd, env: { ...process.env, WINE_RATINGS: '' } });
@@ -32,22 +36,26 @@ test('render published tastings without modifying the original export', t => {
   const empty = render([]);
   assert.doesNotMatch(empty, /__FAME__|__JOURNAL__/);
   const journal = html => html.match(/<section class="journal"[\s\S]*?<\/section>/)[0];
-  const archive = html => journal(html).split('id="vivino">')[1];
+  const archive = html => Array.from(journal(html).matchAll(/<li class="bottle".*?data-name="([^"]+)"[\s\S]*?<\/li>/g),
+    ([row, title]) => [title, row.match(/My Vivino rating<\/span><span class="score">([^<]+)/)?.[1]]).filter(r => r[1]).sort();
   assert.match(journal(empty), /id="h-journal"/);
   assert.doesNotMatch(journal(empty), /<time/);
-  assert.match(archive(empty), /My Vivino ratings · 85/);
-  assert.equal(archive(empty).match(/<li>/g).length, 85);
-  assert.match(archive(empty), /<b>Pierre Naigeon<\/b><small>Bourgogne Hautes-Côtes de Nuits 2020<\/small><\/div><span class="score">4\.8/);
-  assert.match(archive(empty), /<b>Lowel Pinot Noir<\/b><\/div><span class="score">3\.8/);
-  assert.match(archive(empty), /<summary class="mono">82 more ratings/);
-  assert.match(empty, /id="fame"><li><span><b>Pierre Naigeon/);
+  assert.deepEqual(archive(empty).length, 85);
+  assert.ok(archive(empty).some(([t,n]) => t === 'Pierre Naigeon Bourgogne Hautes-Côtes de Nuits 2020' && n === '4.8'));
+  assert.ok(archive(empty).some(([t,n]) => t === 'Lowel Pinot Noir' && n === '3.8'));
+  assert.match(empty, /id="fame"><li>.*?<b>Pierre Naigeon/);
+  assert.match(empty, /<span>Italy<\/span>.*?<b>28<\/b>/);
+  assert.doesNotMatch(empty, /<span>it<\/span>/);
   const [total, rated, average, left] = summary(empty);
   const revisited = render([{ date: '2026-01-03', winery: 'Pierre Naigeon',
     wine: 'Bourgogne Hautes-Côtes de Nuits', vintage: '2020', rating: 3.2 }]);
   assert.deepEqual(summary(revisited).slice(0, 2), [total, rated]);
-  assert.equal(archive(revisited), archive(empty));
+  assert.deepEqual(archive(revisited), archive(empty));
   assert.match(journal(revisited), /<time .*?Pierre Naigeon.*?class="score">3\.2/);
-  assert.match(empty, /href="\/wine\/SKILL.md"/);
+  for (const agent of ['pick-wine','log-wine']) assert.ok(empty.includes('/wine/skills/' + agent + '/SKILL.md'));
+  for (const name of ['SKILL.md','scripts/tasting.py','scripts/wishlist.py']) {
+    assert.equal(readFileSync(join(cwd,'public/wine/skills/log-wine',name),'utf8'),readFileSync('public/wine/'+name,'utf8'));
+  }
   const alt = html => html.match(/property="og:image:alt" content="([^"]+)"/)[1];
   assert.match(alt(empty), /Negroamaro \(Puglia\) \+0\.20 vs\. Vivino/);
   const updated = render([{ ...bottle, winery: 'Example Estate', wine: 'Red', grapes: 'Negroamaro',
@@ -65,8 +73,8 @@ test('render published tastings without modifying the original export', t => {
   const html = render([{ ...bottle, notes: 'Bright & <script>bad()</script>' },
     { ...bottle, winery: 'Hubert Lamy', wine: 'Clos <A>', rating: 5, date: '2026-01-04' }]);
   assert.deepEqual(summary(html).slice(0, 2), [total + 2, rated + 1]);
-  assert.equal(journal(html).match(/<li>/g).length, 87);
-  assert.equal(archive(html), archive(empty));
+  assert.equal(journal(html).match(/class="bottle"/g).length, 87);
+  assert.deepEqual(archive(html), archive(empty));
   assert.ok(profile().includes('Personal average ' + summary(html)[2].toFixed(2)));
   assert.match(profile(), /5.0 — Hubert Lamy Clos &lt;A&gt;/);
   const built = profile();
@@ -76,15 +84,27 @@ test('render published tastings without modifying the original export', t => {
   assert.ok(html.indexOf('2026-01-04') < html.indexOf('2026-01-03'));
   assert.match(html, /Bright &amp; &lt;script&gt;/);
   assert.doesNotMatch(html, /<script>bad|<A>|NaN|undefined/);
-  assert.match(html, /id="fame"><li><span><b>Hubert Lamy/);
-  assert.match(html, /<s><b>Gut Oggau<\/b><small>Theodora 2021<\/small><\/s>.*?class="score">Tried/);
-  assert.match(html, /<s><b>Hubert Lamy<\/b><\/s>.*?class="score">5\.0/);
+  assert.match(html, /id="fame"><li>.*?<b>Hubert Lamy/);
+  assert.match(html, /id="tried"[\s\S]*?href="#wine-gutoggau-theodora-2021".*?>Tried</);
+  assert.match(html, /<s>Hubert Lamy<\/s><span class="score">5\.0/);
   for (const vintage of ['2022', 'NV', undefined]) {
     const otherYear = render([{ ...bottle, vintage, rating: 4.7 }]);
-    assert.match(otherYear, /<li class=""><span class="nm"><b>Gut Oggau<\/b><small>Theodora 2021<\/small>/);
+    assert.match(otherYear, /class="wish"><div><span class="nm"><b>Gut Oggau<\/b><small>Theodora 2021/);
   }
   const anyYear = render([{ ...bottle, winery: 'Vie di Romans', wine: 'Chardonnay', rating: 4.1 }]);
-  assert.match(anyYear, /<s><b>Vie di Romans<\/b><small>Chardonnay<\/small><\/s><\/span><span class="rt"><span class="score">4\.1/);
+  assert.match(anyYear, /id="tried"[\s\S]*?href="#wine-viediromans-chardonnay-2021".*?>4\.1</);
+  const identity = { winery: bottle.winery, wine: bottle.wine, vintage: bottle.vintage };
+  writeFileSync(prefsPath, JSON.stringify({ ...prefs, favourites:[{ ...identity, reason:'Smoky <oak>' }],
+    wishlistNotes:[{...identity, reason:'Try alongside the 2022'}] }));
+  const curated = render([{...bottle,rating:3.1}, {...bottle,rating:3.9,date:'2025-01-03'}]);
+  assert.match(curated, /Personal favourites[\s\S]*?Smoky &lt;oak&gt;/);
+  assert.match(curated, /Try alongside the 2022/);
+  assert.match(profile(), /Smoky &lt;oak&gt;/);
+  assert.match(curated, /My ratings over time/);
+  assert.match(curated, /data-name="Gut Oggau Theodora 2021"[\s\S]*?datetime="2026-01-03"[\s\S]*?datetime="2025-01-03"/);
+  assert.equal(journal(curated).match(/class="bottle"/g).length, 86);
+  assert.doesNotMatch(empty, /Personal favourites|My ratings over time/);
+  writeFileSync(prefsPath, JSON.stringify(prefs));
   const repeat = render([ { ...bottle, rating: 5 }, { ...bottle, rating: 3, date: '2026-01-05' } ]);
   assert.doesNotMatch(repeat.match(/id="fame".*?<\/ol>/)[0], /Gut Oggau/);
   assert.equal(readFileSync(join(cwd, 'public/wine/ratings.csv'), 'utf8'), readFileSync('public/wine/ratings.csv', 'utf8'));
@@ -129,6 +149,11 @@ test('groups compare only matched bottles and count blends once in the totals', 
 });
 
 test('public instructions link to the update helpers', () => {
+  const pick = readFileSync('public/wine/skills/pick-wine/SKILL.md','utf8');
+  assert.match(pick, /^---\nname: pick-wine/);
+  for (const file of ['preferences.json','tastings.json','ratings.csv','wishlist-and-cellar.csv']) {
+    assert.ok(pick.includes(file));
+  }
   const skill = readFileSync('public/wine/SKILL.md', 'utf8');
   assert.match(readFileSync('public/wine/llms.txt', 'utf8'), /wine\/SKILL\.md/);
   for (const script of ['tasting.py', 'wishlist.py']) {
@@ -142,4 +167,13 @@ test('round crowd comparisons only after averaging', () => {
   assert.equal(fixed(paired.crowd), '4.14');
   assert.equal(signed(paired.diff), '−0.14');
   assert.equal(fixed(4.125), '4.13');
+});
+
+test('curated choices only reference real entries and cannot leak other fields', () => {
+  const identity = { winery: bottle.winery, wine: bottle.wine, vintage: bottle.vintage };
+  const doc = {intro:'A', likes:'B', less:'C', curious:'D', favourites:[], wishlistNotes:[]};
+  for (const favourites of [[identity, identity],[{...identity, wine:'Unknown'}],[{...identity, private:'Hidden'}]]) {
+    assert.throws(() => readPreferences(JSON.stringify({...doc, favourites}), [bottle], []));
+  }
+  assert.throws(() => readPreferences(JSON.stringify({...doc, wishlistNotes:[identity]}), [], [bottle]));
 });
