@@ -97,11 +97,11 @@ function bottleView(w, presets, resolveAsset, id) {
             <button type="button" data-face="back" aria-pressed="false"><span>Back</span><svg aria-hidden="true" viewBox="0 0 16 24"><path d="m5 5 7 7-7 7"/></svg></button>
           </div>
           <small class="label-status mono" role="status"${style.label === 'pending' ? '' : ' hidden'}>Front label pending</small>
-          <span id="${uid('turn-hint')}" hidden>Drag sideways to rotate. Tap to enlarge. Left or Home shows the front. Right or End shows the back. Pinch, scroll or use plus and minus to zoom. Drag vertically to move up or down. Press Fit or 0 to reset zoom.</span>
+          <span id="${uid('turn-hint')}" hidden>Drag sideways to rotate. Tap or press Enter to enlarge. Left or Home shows the front. Right or End shows the back. Pinch, scroll or use plus and minus to zoom. Drag vertically to move up or down. Press 0 to reset zoom.</span>
         </div>
-      <button type="button" class="enlarge" id="${uid('enlarge')}" aria-label="Enlarge ${esc(title(w))}" aria-haspopup="dialog" hidden>
+      ${featured ? '' : `<button type="button" class="enlarge" id="${uid('enlarge')}" aria-label="Enlarge ${esc(title(w))}" aria-haspopup="dialog" hidden>
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg>
-      </button>
+      </button>`}
     <dialog class="bottle-dialog" id="${uid('bottle-dialog')}" aria-label="${esc(title(w))}">
       <button type="button" class="exit-bottle" id="${uid('exit-bottle')}" aria-label="Close bottle view" autofocus><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
     </dialog>

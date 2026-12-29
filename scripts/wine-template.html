@@ -127,7 +127,6 @@ header{padding-top:64px}
 .shelf li{display:flex;flex-direction:column;position:relative;text-align:center;overflow-wrap:anywhere}
 .shelf .bottle-slot{position:relative}
 .shelf .bottle-slot>.turntable .stage{height:clamp(230px,36vw,284px)}
-.shelf .bottle-slot>.turntable .turn-tools{display:none}
 .shelf .enlarge{position:absolute;right:-4px;top:-8px}
 .shelf a{display:flex;flex-direction:column;align-items:center;text-decoration:none;padding-top:12px;line-height:1.35;gap:8px;flex:1}
 .shelf .score{font-size:38px}
@@ -356,7 +355,8 @@ footer{padding:64px 0 48px;color:var(--muted)}
 .wine-model:focus-visible{outline-offset:-4px;border-radius:4px}
 .ground{position:absolute;height:6%;width:100%;max-width:var(--bottle-shadow,240px);left:50%;bottom:calc(var(--floor,2.5%) - 3%);transform:translateX(-50%);background:radial-gradient(ellipse at 50% 50%,rgba(44,31,9,.36) 0%,rgba(56,44,18,.15) 31%,transparent 69%)}
 .ground:after{content:"";position:absolute;inset:29% 14% 33%;background:radial-gradient(ellipse at center,rgba(30,18,2,.82) 17%,transparent 73%)}
-.turn-tools{display:grid;width:clamp(140px,100%,212px);grid-template-columns:1fr 44px 1fr;align-items:center}
+.turn-tools{display:none;width:clamp(140px,100%,212px);grid-template-columns:1fr 44px 1fr;align-items:center}
+.bottle-dialog .turn-tools{display:grid}
 .bottle-slot button{display:inline-grid;place-items:center;min-height:44px;min-width:44px;color:#706a60;font:12px var(--f-body);transition:color .16s var(--ease),transform .16s var(--ease),opacity .16s var(--ease)}
 .bottle-slot button svg{height:17px;width:17px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .turn-tools [data-face]{display:flex;align-items:center;justify-content:center;gap:3px}
@@ -367,7 +367,6 @@ footer{padding:64px 0 48px;color:var(--muted)}
 .turn-tools [aria-pressed=true] span::after{opacity:.7}
 .turn-tools .spin-action:disabled{cursor:default;pointer-events:none}
 .bottle-slot button:active{opacity:.6}
-#enlarge{position:absolute;right:0;top:-76px}
 .bottle-dialog{margin:0;border:none;padding:0;width:100%;height:100%;max-width:none;max-height:none;background:var(--paper);color:var(--ink);overscroll-behavior:contain}
 .bottle-dialog::backdrop{background:var(--paper)}
 html:has(.bottle-dialog[open]){overflow:hidden}

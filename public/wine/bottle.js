@@ -526,7 +526,8 @@ async function mount(table) {
   }
   function ready() {
     model = renderer(canvas,data,frontArt,backArt);
-    canvas.hidden=tools.hidden=expand.hidden=false;
+    canvas.hidden=tools.hidden=false;
+    if (expand) expand.hidden=false;
     still.setAttribute('hidden','');
     resize();
   }
@@ -566,7 +567,7 @@ async function mount(table) {
   canvas.addEventListener('keydown',e=>{
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     switch(e.key) {
-      case 'Enter': case ' ': if (!dialog.open) expand.click(); break;
+      case 'Enter': case ' ': openViewer(); break;
       case 'Home': case 'ArrowLeft': case 'ArrowDown': showFace('front'); break;
       case 'End': case 'ArrowRight': case 'ArrowUp': showFace('back'); break;
       case '+': case '=': case '-': {
@@ -657,14 +658,18 @@ async function mount(table) {
   });
   function release(e) {
     if (e.pointerId!==drag?.id) return;
-    const tap=e.type==='pointerup' && drag.distance<6 && !dialog.open && zoom===1;
+    const tap=e.type==='pointerup' && drag.distance<6 && !dialog.open;
     const speed = e.type==='pointerup' && e.timeStamp-drag.time<75 ? drag.speed : 0;
     drag=null;
-    if (tap) { expand.click(); return; }
+    if (tap) {
+      if (zoom===1) openViewer();
+      else if (!expand) fit();
+      return;
+    }
     if (!motion.matches && Math.abs(speed)>.001) rotate(Math.max(-1.3,Math.min(1.3,speed*85)),255,true);
   }
   for (const event of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(event,release);
-  expand.onclick=()=>{
+  function openViewer() {
     if (dialog.open) return;
     stop();
     drag=pinch=null;
@@ -673,7 +678,8 @@ async function mount(table) {
     dialog.showModal();
     fit();
     resize();
-  };
+  }
+  if (expand) expand.onclick=openViewer;
   dialog.querySelector('.exit-bottle').onclick=()=>dialog.close();
   dialog.addEventListener('close',()=>{
     stop();
@@ -683,7 +689,7 @@ async function mount(table) {
     drag=pinch=null;
     fit();
     resize();
-    if (!expand.hidden) expand.focus({preventScroll:true});
+    if (!canvas.hidden) (expand || canvas).focus({preventScroll:true});
   });
   surface.addEventListener('webglcontextlost',()=>{
     stop();
@@ -691,7 +697,8 @@ async function mount(table) {
     drag=pinch=null;
     model=null;
     if (dialog.open) dialog.close();
-    canvas.hidden=tools.hidden=expand.hidden=true;
+    canvas.hidden=tools.hidden=true;
+    if (expand) expand.hidden=true;
     still.removeAttribute("hidden");
   });
   surface.addEventListener('webglcontextrestored',ready);
