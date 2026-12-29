@@ -951,6 +951,620 @@
         "model:iceman-lp",
         "model:iceman-lp2"
       ]
+    },
+    {
+      "id": "model:spiral-staircases",
+      "kind": "model",
+      "label": "Spiral Staircases",
+      "group": "Larry June, Curren$y, The Alchemist · Spiral Staircases",
+      "src": "/vinyl/spiral-staircases/spiral-staircases.glb",
+      "thumb": "/vinyl/spiral-staircases/spiral-staircases.webp",
+      "view": [
+        14,
+        10
+      ],
+      "credit": "Larry June, Curren$y, The Alchemist · 2026 · Concept pressing",
+      "actions": [
+        {
+          "clip": "Unsleeve",
+          "label": "Unsleeve & flip"
+        }
+      ],
+      "related": [
+        "model:spiral-staircases-lp",
+        "model:spiral-staircases-jacket"
+      ]
+    },
+    {
+      "id": "model:spiral-staircases-lp",
+      "kind": "model",
+      "label": "Copper spiral",
+      "group": "Larry June, Curren$y, The Alchemist · Spiral Staircases",
+      "src": "/vinyl/spiral-staircases/record.glb",
+      "thumb": "/vinyl/spiral-staircases/record.webp",
+      "view": [
+        18,
+        12
+      ],
+      "credit": "Spiral Staircases · Copper spiral",
+      "actions": [
+        {
+          "clip": "Spin",
+          "label": "33⅓ RPM"
+        },
+        {
+          "clip": "Flip",
+          "label": "Flip record"
+        }
+      ],
+      "related": [
+        "model:spiral-staircases",
+        "model:spiral-staircases-jacket"
+      ]
+    },
+    {
+      "id": "model:spiral-staircases-jacket",
+      "kind": "model",
+      "label": "Record sleeve",
+      "group": "Larry June, Curren$y, The Alchemist · Spiral Staircases",
+      "src": "/vinyl/spiral-staircases/jacket.glb",
+      "thumb": "/vinyl/spiral-staircases/jacket.webp",
+      "view": [
+        -15,
+        7
+      ],
+      "credit": "Spiral Staircases · Larry June, Curren$y, The Alchemist",
+      "actions": [
+        {
+          "clip": "Sleeve",
+          "label": "Front & back"
+        }
+      ],
+      "related": [
+        "model:spiral-staircases",
+        "model:spiral-staircases-lp"
+      ]
+    },
+    {
+      "id": "model:until-night-comes",
+      "kind": "model",
+      "label": "Until Night Comes",
+      "group": "Larry June, Cardo Got Wings · Until Night Comes",
+      "src": "/vinyl/until-night-comes/until-night-comes.glb",
+      "thumb": "/vinyl/until-night-comes/until-night-comes.webp",
+      "view": [
+        14,
+        10
+      ],
+      "credit": "Larry June, Cardo Got Wings · 2025 · Concept pressing",
+      "actions": [
+        {
+          "clip": "Unsleeve",
+          "label": "Unsleeve & flip"
+        }
+      ],
+      "related": [
+        "model:until-night-comes-lp",
+        "model:until-night-comes-jacket"
+      ]
+    },
+    {
+      "id": "model:until-night-comes-lp",
+      "kind": "model",
+      "label": "Petrol smoke",
+      "group": "Larry June, Cardo Got Wings · Until Night Comes",
+      "src": "/vinyl/until-night-comes/record.glb",
+      "thumb": "/vinyl/until-night-comes/record.webp",
+      "view": [
+        18,
+        12
+      ],
+      "credit": "Until Night Comes · Petrol smoke",
+      "actions": [
+        {
+          "clip": "Spin",
+          "label": "33⅓ RPM"
+        },
+        {
+          "clip": "Flip",
+          "label": "Flip record"
+        }
+      ],
+      "related": [
+        "model:until-night-comes",
+        "model:until-night-comes-jacket"
+      ]
+    },
+    {
+      "id": "model:until-night-comes-jacket",
+      "kind": "model",
+      "label": "Record sleeve",
+      "group": "Larry June, Cardo Got Wings · Until Night Comes",
+      "src": "/vinyl/until-night-comes/jacket.glb",
+      "thumb": "/vinyl/until-night-comes/jacket.webp",
+      "view": [
+        -15,
+        7
+      ],
+      "credit": "Until Night Comes · Larry June, Cardo Got Wings",
+      "actions": [
+        {
+          "clip": "Sleeve",
+          "label": "Front & back"
+        }
+      ],
+      "related": [
+        "model:until-night-comes",
+        "model:until-night-comes-lp"
+      ]
+    },
+    {
+      "id": "model:life-after-death",
+      "kind": "model",
+      "label": "Life After Death",
+      "group": "The Notorious B.I.G. · Life After Death",
+      "src": "/vinyl/life-after-death/life-after-death.glb",
+      "thumb": "/vinyl/life-after-death/life-after-death.webp",
+      "view": [
+        11,
+        9
+      ],
+      "credit": "The Notorious B.I.G. · 1997 · Concept pressing",
+      "actions": [
+        {
+          "clip": "Unsleeve",
+          "label": "Reveal all three LPs"
+        }
+      ],
+      "related": [
+        "model:life-after-death-lp",
+        "model:life-after-death-lp2",
+        "model:life-after-death-lp3",
+        "model:life-after-death-jacket"
+      ]
+    },
+    {
+      "id": "model:life-after-death-lp",
+      "kind": "model",
+      "label": "LP 1 · A / B",
+      "group": "The Notorious B.I.G. · Life After Death",
+      "src": "/vinyl/life-after-death/record.glb",
+      "thumb": "/vinyl/life-after-death/record.webp",
+      "view": [
+        18,
+        12
+      ],
+      "credit": "Life After Death · Sepia & ivory",
+      "actions": [
+        {
+          "clip": "Spin",
+          "label": "33⅓ RPM"
+        },
+        {
+          "clip": "Flip",
+          "label": "Flip record"
+        }
+      ],
+      "related": [
+        "model:life-after-death",
+        "model:life-after-death-lp2",
+        "model:life-after-death-lp3",
+        "model:life-after-death-jacket"
+      ]
+    },
+    {
+      "id": "model:life-after-death-lp2",
+      "kind": "model",
+      "label": "LP 2 · C / D",
+      "group": "The Notorious B.I.G. · Life After Death",
+      "src": "/vinyl/life-after-death/record-2.glb",
+      "thumb": "/vinyl/life-after-death/record-2.webp",
+      "view": [
+        -16,
+        11
+      ],
+      "credit": "Life After Death · Sepia & ivory",
+      "actions": [
+        {
+          "clip": "Spin",
+          "label": "33⅓ RPM"
+        },
+        {
+          "clip": "Flip",
+          "label": "Flip record"
+        }
+      ],
+      "related": [
+        "model:life-after-death",
+        "model:life-after-death-lp",
+        "model:life-after-death-lp3",
+        "model:life-after-death-jacket"
+      ]
+    },
+    {
+      "id": "model:life-after-death-lp3",
+      "kind": "model",
+      "label": "LP 3 · E / F",
+      "group": "The Notorious B.I.G. · Life After Death",
+      "src": "/vinyl/life-after-death/record-3.glb",
+      "thumb": "/vinyl/life-after-death/record-3.webp",
+      "view": [
+        15,
+        10
+      ],
+      "credit": "Life After Death · Sepia & ivory",
+      "actions": [
+        {
+          "clip": "Spin",
+          "label": "33⅓ RPM"
+        },
+        {
+          "clip": "Flip",
+          "label": "Flip record"
+        }
+      ],
+      "related": [
+        "model:life-after-death",
+        "model:life-after-death-lp",
+        "model:life-after-death-lp2",
+        "model:life-after-death-jacket"
+      ]
+    },
+    {
+      "id": "model:life-after-death-jacket",
+      "kind": "model",
+      "label": "Gatefold",
+      "group": "The Notorious B.I.G. · Life After Death",
+      "src": "/vinyl/life-after-death/jacket.glb",
+      "thumb": "/vinyl/life-after-death/jacket.webp",
+      "view": [
+        -15,
+        7
+      ],
+      "credit": "Life After Death · The Notorious B.I.G.",
+      "actions": [
+        {
+          "clip": "Gatefold",
+          "label": "Open gatefold"
+        },
+        {
+          "clip": "Sleeve",
+          "label": "Front & back"
+        }
+      ],
+      "related": [
+        "model:life-after-death",
+        "model:life-after-death-lp",
+        "model:life-after-death-lp2",
+        "model:life-after-death-lp3"
+      ]
+    },
+    {
+      "id": "model:36-chambers",
+      "kind": "model",
+      "label": "Enter The Wu-Tang (36 Chambers)",
+      "group": "Wu-Tang Clan · Enter The Wu-Tang (36 Chambers)",
+      "src": "/vinyl/36-chambers/36-chambers.glb",
+      "thumb": "/vinyl/36-chambers/36-chambers.webp",
+      "view": [
+        11,
+        9
+      ],
+      "credit": "Wu-Tang Clan · 1993 · Concept pressing",
+      "actions": [
+        {
+          "clip": "Unsleeve",
+          "label": "Reveal both LPs"
+        }
+      ],
+      "related": [
+        "model:36-chambers-lp",
+        "model:36-chambers-lp2",
+        "model:36-chambers-jacket"
+      ]
+    },
+    {
+      "id": "model:36-chambers-lp",
+      "kind": "model",
+      "label": "LP 1 · A / B",
+      "group": "Wu-Tang Clan · Enter The Wu-Tang (36 Chambers)",
+      "src": "/vinyl/36-chambers/record.glb",
+      "thumb": "/vinyl/36-chambers/record.webp",
+      "view": [
+        18,
+        12
+      ],
+      "credit": "Enter The Wu-Tang (36 Chambers) · Black & gold",
+      "actions": [
+        {
+          "clip": "Spin",
+          "label": "33⅓ RPM"
+        },
+        {
+          "clip": "Flip",
+          "label": "Flip record"
+        }
+      ],
+      "related": [
+        "model:36-chambers",
+        "model:36-chambers-lp2",
+        "model:36-chambers-jacket"
+      ]
+    },
+    {
+      "id": "model:36-chambers-lp2",
+      "kind": "model",
+      "label": "LP 2 · C / D",
+      "group": "Wu-Tang Clan · Enter The Wu-Tang (36 Chambers)",
+      "src": "/vinyl/36-chambers/record-2.glb",
+      "thumb": "/vinyl/36-chambers/record-2.webp",
+      "view": [
+        -16,
+        11
+      ],
+      "credit": "Enter The Wu-Tang (36 Chambers) · Black & gold",
+      "actions": [
+        {
+          "clip": "Spin",
+          "label": "33⅓ RPM"
+        },
+        {
+          "clip": "Flip",
+          "label": "Flip record"
+        }
+      ],
+      "related": [
+        "model:36-chambers",
+        "model:36-chambers-lp",
+        "model:36-chambers-jacket"
+      ]
+    },
+    {
+      "id": "model:36-chambers-jacket",
+      "kind": "model",
+      "label": "Gatefold",
+      "group": "Wu-Tang Clan · Enter The Wu-Tang (36 Chambers)",
+      "src": "/vinyl/36-chambers/jacket.glb",
+      "thumb": "/vinyl/36-chambers/jacket.webp",
+      "view": [
+        -15,
+        7
+      ],
+      "credit": "Enter The Wu-Tang (36 Chambers) · Wu-Tang Clan",
+      "actions": [
+        {
+          "clip": "Gatefold",
+          "label": "Open gatefold"
+        },
+        {
+          "clip": "Sleeve",
+          "label": "Front & back"
+        }
+      ],
+      "related": [
+        "model:36-chambers",
+        "model:36-chambers-lp",
+        "model:36-chambers-lp2"
+      ]
+    },
+    {
+      "id": "model:time-out",
+      "kind": "model",
+      "label": "Time Out",
+      "group": "The Dave Brubeck Quartet · Time Out",
+      "src": "/vinyl/time-out/time-out.glb",
+      "thumb": "/vinyl/time-out/time-out.webp",
+      "view": [
+        14,
+        10
+      ],
+      "credit": "The Dave Brubeck Quartet · 1959 · Concept pressing",
+      "actions": [
+        {
+          "clip": "Unsleeve",
+          "label": "Unsleeve & flip"
+        }
+      ],
+      "related": [
+        "model:time-out-lp",
+        "model:time-out-jacket"
+      ]
+    },
+    {
+      "id": "model:time-out-lp",
+      "kind": "model",
+      "label": "Merlot marble",
+      "group": "The Dave Brubeck Quartet · Time Out",
+      "src": "/vinyl/time-out/record.glb",
+      "thumb": "/vinyl/time-out/record.webp",
+      "view": [
+        18,
+        12
+      ],
+      "credit": "Time Out · Merlot marble",
+      "actions": [
+        {
+          "clip": "Spin",
+          "label": "33⅓ RPM"
+        },
+        {
+          "clip": "Flip",
+          "label": "Flip record"
+        }
+      ],
+      "related": [
+        "model:time-out",
+        "model:time-out-jacket"
+      ]
+    },
+    {
+      "id": "model:time-out-jacket",
+      "kind": "model",
+      "label": "Record sleeve",
+      "group": "The Dave Brubeck Quartet · Time Out",
+      "src": "/vinyl/time-out/jacket.glb",
+      "thumb": "/vinyl/time-out/jacket.webp",
+      "view": [
+        -15,
+        7
+      ],
+      "credit": "Time Out · The Dave Brubeck Quartet",
+      "actions": [
+        {
+          "clip": "Sleeve",
+          "label": "Front & back"
+        }
+      ],
+      "related": [
+        "model:time-out",
+        "model:time-out-lp"
+      ]
+    },
+    {
+      "id": "model:late-checkout",
+      "kind": "model",
+      "label": "Late Checkout",
+      "group": "Sainté · Late Checkout",
+      "src": "/vinyl/late-checkout/late-checkout.glb",
+      "thumb": "/vinyl/late-checkout/late-checkout.webp",
+      "view": [
+        14,
+        10
+      ],
+      "credit": "Sainté · 2026 · Concept pressing",
+      "actions": [
+        {
+          "clip": "Unsleeve",
+          "label": "Unsleeve & flip"
+        }
+      ],
+      "related": [
+        "model:late-checkout-lp",
+        "model:late-checkout-jacket"
+      ]
+    },
+    {
+      "id": "model:late-checkout-lp",
+      "kind": "model",
+      "label": "Blush mist",
+      "group": "Sainté · Late Checkout",
+      "src": "/vinyl/late-checkout/record.glb",
+      "thumb": "/vinyl/late-checkout/record.webp",
+      "view": [
+        18,
+        12
+      ],
+      "credit": "Late Checkout · Blush mist",
+      "actions": [
+        {
+          "clip": "Spin",
+          "label": "45 RPM"
+        },
+        {
+          "clip": "Flip",
+          "label": "Flip record"
+        }
+      ],
+      "related": [
+        "model:late-checkout",
+        "model:late-checkout-jacket"
+      ]
+    },
+    {
+      "id": "model:late-checkout-jacket",
+      "kind": "model",
+      "label": "Record sleeve",
+      "group": "Sainté · Late Checkout",
+      "src": "/vinyl/late-checkout/jacket.glb",
+      "thumb": "/vinyl/late-checkout/jacket.webp",
+      "view": [
+        -15,
+        7
+      ],
+      "credit": "Late Checkout · Sainté",
+      "actions": [
+        {
+          "clip": "Sleeve",
+          "label": "Front & back"
+        }
+      ],
+      "related": [
+        "model:late-checkout",
+        "model:late-checkout-lp"
+      ]
+    },
+    {
+      "id": "model:head-hunters",
+      "kind": "model",
+      "label": "Head Hunters",
+      "group": "Herbie Hancock · Head Hunters",
+      "src": "/vinyl/head-hunters/head-hunters.glb",
+      "thumb": "/vinyl/head-hunters/head-hunters.webp",
+      "view": [
+        14,
+        10
+      ],
+      "credit": "Herbie Hancock · 1973 · Concept pressing",
+      "actions": [
+        {
+          "clip": "Unsleeve",
+          "label": "Unsleeve & flip"
+        }
+      ],
+      "related": [
+        "model:head-hunters-lp",
+        "model:head-hunters-jacket"
+      ]
+    },
+    {
+      "id": "model:head-hunters-lp",
+      "kind": "model",
+      "label": "Sunburst & violet",
+      "group": "Herbie Hancock · Head Hunters",
+      "src": "/vinyl/head-hunters/record.glb",
+      "thumb": "/vinyl/head-hunters/record.webp",
+      "view": [
+        18,
+        12
+      ],
+      "credit": "Head Hunters · Sunburst & violet",
+      "actions": [
+        {
+          "clip": "Spin",
+          "label": "33⅓ RPM"
+        },
+        {
+          "clip": "Flip",
+          "label": "Flip record"
+        }
+      ],
+      "related": [
+        "model:head-hunters",
+        "model:head-hunters-jacket"
+      ]
+    },
+    {
+      "id": "model:head-hunters-jacket",
+      "kind": "model",
+      "label": "Record sleeve",
+      "group": "Herbie Hancock · Head Hunters",
+      "src": "/vinyl/head-hunters/jacket.glb",
+      "thumb": "/vinyl/head-hunters/jacket.webp",
+      "view": [
+        -15,
+        7
+      ],
+      "credit": "Head Hunters · Herbie Hancock",
+      "actions": [
+        {
+          "clip": "Sleeve",
+          "label": "Front & back"
+        }
+      ],
+      "related": [
+        "model:head-hunters",
+        "model:head-hunters-lp"
+      ]
     }
   ]
 }

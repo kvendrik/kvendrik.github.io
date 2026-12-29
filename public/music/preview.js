@@ -15,13 +15,19 @@ export function setupPreview(nodes, currentIndex) {
     message.textContent = note;
   }
   function clip(i) {
-    if (!buffers.has(i)) {
+    // Retain three decoded clips so a long browse stays light on mobile.
+    if (buffers.has(i)) {
+      const job = buffers.get(i);
+      buffers.delete(i);
+      buffers.set(i, job);
+    } else {
       const job = fetch('./demo/groove-' + i + '.mp3').then(response => {
         if (!response.ok) throw Error('Audio unavailable');
         return response.arrayBuffer();
       }).then(data => context.decodeAudioData(data));
       buffers.set(i, job);
-      job.catch(() => buffers.delete(i));
+      if (buffers.size > 3) buffers.delete(buffers.keys().next().value);
+      job.catch(() => { if (buffers.get(i) === job) buffers.delete(i); });
     }
     return buffers.get(i);
   }

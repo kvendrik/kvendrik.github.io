@@ -96,11 +96,19 @@ main { touch-action: pinch-zoom; overflow: clip; display: flex; flex-direction: 
 }
 /* The scrub controls visibility independently of the interaction lock. */
 #details[inert] .glass { pointer-events: none }
-#names { padding: 0 14px }
-#album { font-size: clamp(28px, 4.65svh, 52px); font-weight: 650; letter-spacing: -.053em; line-height: 1.15; text-wrap: balance }
+/* Reserve one line per field so longer credits never shift the sleeve. */
+#names { padding: 0 14px; display: grid; grid-template-columns: minmax(0,1fr); justify-items: center; container-type: inline-size }
+#album, #byline { width: max-content; white-space: nowrap; transform: scale(var(--fit, 1)) }
+@container (max-width: 425px) {
+  #byline.long .count { display: none }
+}
+@container (max-width: 300px) {
+  #byline.long .year { display: none }
+}
+#album { font-size: clamp(28px, 4.65svh, 52px); font-weight: 650; letter-spacing: -.053em; line-height: 1.15 }
 #byline { margin-top: 9px; color: var(--muted); line-height: 1.35; font-size: clamp(16px,2.1svh,20px); font-weight: 450; letter-spacing: -.02em }
 #byline b { color: #fffffff5; font-weight: 500 }
-#byline span { margin: 0 8px; opacity: .87 }
+#byline .dot { margin: 0 8px; opacity: .87 }
 .actions { justify-content: center; gap: 10px; margin-top: clamp(20px, 3.2svh, 36px) }
 .actions .glass {
   position: relative;

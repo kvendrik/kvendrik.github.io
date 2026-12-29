@@ -1,4 +1,4 @@
-import releases from './records.js?v=8';
+import releases from './records.js?v=9';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), shelf = $('shelf'), sheet = $('sheet');
@@ -50,7 +50,7 @@ const nodes = releases.map((r, i) => {
 
 let preview;
 if (new URLSearchParams(location.search).get('preview') === '1') {
-  import('./preview.js?v=1').then(({setupPreview}) => {
+  import('./preview.js?v=2').then(({setupPreview}) => {
     preview = setupPreview(nodes, () => selected);
   });
 }
@@ -180,7 +180,10 @@ function showDetails(index) {
   album.setAttribute('aria-current','true');
   album.setAttribute('aria-label','View tracks for ' + title(r));
   $('album').textContent = r.title;
-  $('byline').innerHTML = '<b>' + r.artist + '</b><span>·</span>' + r.year + '<span>·</span>' + r.sides.flat().length + ' tracks';
+  $('byline').classList.toggle('long', r.artist.length > 21);
+  $('byline').innerHTML = '<b>' + r.artist + '</b><span class="year"><span class="dot">·</span>' + r.year +
+    '</span><span class="count"><span class="dot">·</span>' + r.sides.flat().length + ' tracks</span>';
+  fitNames();
   $('listen').href = r.spotify;
   $('tracks').setAttribute('aria-label','Show ' + r.title + ' track list');
   document.title = title(r) + ' · On Rotation';
@@ -213,7 +216,16 @@ function paint() {
     sleeve.style.setProperty('--shade', Math.min(1, reveal * 4));
   }
 }
+// Measure only at rest or on a resize, never during the drag.
+function fitNames() {
+  const available = $('names').clientWidth - 28;
+  for (const field of [$('album'), $('byline')]) {
+    const fit = Math.min(1, available / Math.max(1, field.offsetWidth));
+    field.style.setProperty('--fit', fit);
+  }
+}
 function resize() {
+  fitNames();
   width = nodes[0].album.offsetWidth;
   depth = width * 2.55;
   spacing = Math.min(width * 1.23, Math.max(width * 1.08, stage.clientWidth * .438));
@@ -375,7 +387,7 @@ function showTracks() {
   songs.replaceChildren();
   r.sides.forEach((side,i) => {
     const header = document.createElement('h3');
-    const letter = 'ABCD'[i];
+    const letter = String.fromCharCode(65 + i);
     header.textContent = 'Side ' + letter;
     const list = document.createElement('ol');
     side.forEach(([name,duration],n) => {

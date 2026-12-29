@@ -733,5 +733,432 @@ export default [
         ]
       ]
     ]
+  },
+  {
+    "id": "spiral-staircases",
+    "title": "Spiral Staircases",
+    "artist": "Larry June, Curren$y, The Alchemist",
+    "year": 2026,
+    "spotify": "https://open.spotify.com/album/4XGYIMntQYL5PPjsUZJoGJ",
+    "variant": "Copper spiral",
+    "format": "LP",
+    "rpm": "33⅓",
+    "concept": true,
+    "sides": [
+      [
+        [
+          "Stars On The Roof",
+          160
+        ],
+        [
+          "Everything Allocated",
+          173
+        ],
+        [
+          "Drive Alone",
+          210
+        ],
+        [
+          "Spiral Staircases",
+          211
+        ]
+      ],
+      [
+        [
+          "Palo Santo",
+          166
+        ],
+        [
+          "2.P.I.G.",
+          223
+        ],
+        [
+          "Empty Pages",
+          255
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "until-night-comes",
+    "title": "Until Night Comes",
+    "artist": "Larry June, Cardo Got Wings",
+    "year": 2025,
+    "spotify": "https://open.spotify.com/album/2ok9fpBrRD9JARHxncBtLk",
+    "variant": "Petrol smoke",
+    "format": "LP",
+    "rpm": "33⅓",
+    "concept": true,
+    "sides": [
+      [
+        [
+          "From Uncle Herm pt. 6",
+          67
+        ],
+        [
+          "50's in the City",
+          201
+        ],
+        [
+          "Black Man",
+          163
+        ],
+        [
+          "Meet Me on Harbor",
+          195
+        ],
+        [
+          "7 Mile Bike Ride pt. 2",
+          111
+        ],
+        [
+          "Organic Free Range Chicken",
+          145
+        ],
+        [
+          "Cardo's Groove",
+          99
+        ],
+        [
+          "Ya Feel Me",
+          225
+        ]
+      ],
+      [
+        [
+          "Gotta Be Love",
+          160
+        ],
+        [
+          "On The Unda",
+          181
+        ],
+        [
+          "100 Bags",
+          183
+        ],
+        [
+          "Canadian Snow",
+          162
+        ],
+        [
+          "Still Game Related",
+          210
+        ],
+        [
+          "Until Night Comes",
+          201
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "life-after-death",
+    "title": "Life After Death",
+    "artist": "The Notorious B.I.G.",
+    "year": 1997,
+    "spotify": "https://open.spotify.com/album/7dRdaGSxgcBdJnrOviQRuB",
+    "variant": "Sepia & ivory",
+    "format": "3 × LP",
+    "rpm": "33⅓",
+    "concept": true,
+    "sides": [
+      [
+        [
+          "Life After Death (Intro)",
+          99
+        ],
+        [
+          "Somebody's Gotta Die",
+          267
+        ],
+        [
+          "Hypnotize",
+          230
+        ],
+        [
+          "Kick in the Door",
+          286
+        ]
+      ],
+      [
+        [
+          "Fuck You Tonight",
+          345
+        ],
+        [
+          "Last Day",
+          260
+        ],
+        [
+          "I Love The Dough",
+          312
+        ],
+        [
+          "What's Beef?",
+          315
+        ]
+      ],
+      [
+        [
+          "B.I.G. (Interlude)",
+          48
+        ],
+        [
+          "Mo Money Mo Problems",
+          257
+        ],
+        [
+          "Niggas Bleed",
+          291
+        ],
+        [
+          "I Got a Story to Tell",
+          283
+        ]
+      ],
+      [
+        [
+          "Notorious Thugs",
+          367
+        ],
+        [
+          "Miss U",
+          299
+        ],
+        [
+          "Another",
+          255
+        ],
+        [
+          "Going Back to Cali",
+          307
+        ]
+      ],
+      [
+        [
+          "Ten Crack Commandments",
+          204
+        ],
+        [
+          "Playa Hater",
+          238
+        ],
+        [
+          "Nasty Boy",
+          334
+        ],
+        [
+          "Sky's the Limit",
+          329
+        ]
+      ],
+      [
+        [
+          "The World Is Filled...",
+          295
+        ],
+        [
+          "My Downfall",
+          327
+        ],
+        [
+          "Long Kiss Goodnight",
+          318
+        ],
+        [
+          "You're Nobody (Til Somebody Kills You)",
+          293
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "36-chambers",
+    "title": "Enter The Wu-Tang (36 Chambers)",
+    "artist": "Wu-Tang Clan",
+    "year": 1993,
+    "spotify": "https://open.spotify.com/album/3tQd5mwBtVyxCoEo4htGAV",
+    "variant": "Black & gold",
+    "format": "2 × LP",
+    "rpm": "33⅓",
+    "concept": true,
+    "sides": [
+      [
+        [
+          "Bring Da Ruckus",
+          251
+        ],
+        [
+          "Shame On a Nigga",
+          177
+        ],
+        [
+          "Clan In Da Front",
+          273
+        ],
+        [
+          "Wu-Tang: 7th Chamber",
+          365
+        ]
+      ],
+      [
+        [
+          "Can It Be All So Simple / Intermission",
+          415
+        ],
+        [
+          "Da Mystery of Chessboxin'",
+          287
+        ],
+        [
+          "Wu-Tang Clan Ain't Nuthing ta F' Wit",
+          216
+        ],
+        [
+          "C.R.E.A.M.",
+          252
+        ]
+      ],
+      [
+        [
+          "Method Man",
+          351
+        ],
+        [
+          "Protect Ya Neck",
+          291
+        ],
+        [
+          "Tearz",
+          258
+        ],
+        [
+          "Wu-Tang: 7th Chamber - Part II - Conclusion",
+          370
+        ]
+      ],
+      [
+        [
+          "Protect Ya Neck - Shao Lin Version",
+          279
+        ],
+        [
+          "Method Man - Home Grown Version",
+          310
+        ],
+        [
+          "C.R.E.A.M. - A Cappella",
+          158
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "time-out",
+    "title": "Time Out",
+    "artist": "The Dave Brubeck Quartet",
+    "year": 1959,
+    "spotify": "https://open.spotify.com/album/0nTTEAhCZsbbeplyDMIFuA",
+    "variant": "Merlot marble",
+    "format": "LP",
+    "rpm": "33⅓",
+    "concept": true,
+    "sides": [
+      [
+        [
+          "Blue Rondo à la Turk",
+          409
+        ],
+        [
+          "Strange Meadow Lark",
+          446
+        ],
+        [
+          "Take Five",
+          329
+        ]
+      ],
+      [
+        [
+          "Three to Get Ready",
+          327
+        ],
+        [
+          "Kathy's Waltz",
+          291
+        ],
+        [
+          "Everybody's Jumpin'",
+          265
+        ],
+        [
+          "Pick up Sticks",
+          260
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "late-checkout",
+    "title": "Late Checkout",
+    "artist": "Sainté",
+    "year": 2026,
+    "spotify": "https://open.spotify.com/album/2n8idjIOTS7EMerreZZEC4",
+    "variant": "Blush mist",
+    "format": "12″ EP",
+    "rpm": "45",
+    "concept": true,
+    "sides": [
+      [
+        [
+          "Once Again",
+          169
+        ],
+        [
+          "YSL Fit",
+          127
+        ]
+      ],
+      [
+        [
+          "Break Of Dawn",
+          146
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "head-hunters",
+    "title": "Head Hunters",
+    "artist": "Herbie Hancock",
+    "year": 1973,
+    "spotify": "https://open.spotify.com/album/5fmIolILp5NAtNYiRPjhzA",
+    "variant": "Sunburst & violet",
+    "format": "LP",
+    "rpm": "33⅓",
+    "concept": true,
+    "sides": [
+      [
+        [
+          "Chameleon",
+          945
+        ],
+        [
+          "Watermelon Man",
+          390
+        ]
+      ],
+      [
+        [
+          "Sly",
+          621
+        ],
+        [
+          "Vein Melter",
+          549
+        ]
+      ]
+    ]
   }
 ];
