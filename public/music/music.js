@@ -284,7 +284,7 @@ function sheetMotion(exit, startAt) {
 $('tracks').onclick = showTracks;
 $('dismiss').onclick = () => sheetMotion(true);
 sheet.addEventListener('cancel',e => {e.preventDefault();sheetMotion(true)});
-sheet.addEventListener('click',e => {
+sheet.addEventListener('pointerdown',e => {
   if (e.target !== sheet) return;
   const r = sheet.getBoundingClientRect();
   if (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) sheetMotion(true);
