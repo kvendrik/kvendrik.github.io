@@ -1,4 +1,4 @@
-import releases from './records.js?v=9';
+import releases from './records.js?v=10';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), shelf = $('shelf'), sheet = $('sheet');
@@ -41,7 +41,7 @@ const nodes = releases.map((r, i) => {
   }
   shelf.append(album);
   return {
-    album, bg,
+    album, bg, demo: r.demo,
     sleeve: album.querySelector('.sleeve'),
     disc: album.querySelector('.disc'),
     print: album.querySelector('.disc img')
@@ -49,11 +49,12 @@ const nodes = releases.map((r, i) => {
 });
 
 let preview;
-if (new URLSearchParams(location.search).get('preview') === '1') {
-  import('./preview.js?v=2').then(({setupPreview}) => {
-    preview = setupPreview(nodes, () => selected);
-  });
-}
+// Audio is optional. The shelf still works if this module is unavailable.
+import('./preview.js?v=3').then(({setupPreview}) => {
+  preview = setupPreview(nodes, () => selected);
+}).catch(() => {
+  $('sound').hidden = $('demoNotice').hidden = true;
+});
 
 let step, spacing, depth, width;
 let frame = 0, drag = null, wheelEnd, wheelActive = false;
@@ -250,13 +251,13 @@ function settle(target, { instant = false, touch = false, speed = 0 } = {}) {
   if (Math.abs(from - goal) > .001 && !instant && !reduce.matches) hideDetails();
   const finish = () => {
     frame = 0;
-    // Keep the unwrapped distance through the last paint, including 5 → 0.
+    // Keep the unwrapped distance through the last paint, including the wrap back to the first album.
     position = goal;
     paint();
     position = goal = index;
     if (touch && selected !== index) pulse();
     showDetails(index);
-    preview?.settled();
+    preview?.settled(instant);
     const hash = '#' + releases[index].id;
     if (location.hash !== hash) history.replaceState(null, '', hash);
   };
@@ -375,7 +376,11 @@ addEventListener('keydown', e => {
   else return;
   e.preventDefault();
 });
-addEventListener('hashchange', () => choose(initial()));
+addEventListener('hashchange', () => {
+  if (sheet.open) dismissSheet();
+  if (drag) endDrag({type:'pointercancel',pointerId:drag.id});
+  choose(initial());
+});
 const time = t => Math.floor(t/60) + ':' + String(t%60).padStart(2,'0');
 function showTracks() {
   if (sheet.open || details.inert || drag) return;

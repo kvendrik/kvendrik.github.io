@@ -222,12 +222,12 @@ dialog::backdrop { background: transparent }
   #byline { color: white }
 }
 
-/* Sound is opt-in and only available in the listening prototype. */
+/* Keep the controls centered when audio is unavailable. */
 #sound[hidden] { display: none }
 #sound svg { grid-area: 1 / 1; width: 21px; height: 21px; stroke-width: 1.9 }
 #sound .progress { width: 46px; height: 46px; stroke-width: 1.75; stroke-dasharray: 1; stroke-dashoffset: 1; transform: rotate(-90deg); opacity: 0 }
 #sound .on, #sound[aria-pressed=true] .off { opacity: 0; transform: scale(.7) }
-#sound[aria-pressed=true] .on, #sound[aria-pressed=true] .progress { opacity: 1 }
+#sound[aria-pressed=true] .on, #sound.playing .progress { opacity: 1 }
 #sound[aria-pressed=true] .on { transform: none }
 #sound[aria-pressed=true] { background-color: #ffffff26 }
 #sound :is(.on,.off) { transform-origin: 79% 50%; transition: opacity 115ms ease, transform 165ms var(--ease-out) }
