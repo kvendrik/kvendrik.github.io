@@ -73,8 +73,7 @@ export function wishlistView(todo, producers) {
     <button class="btn" type="button" hidden id="more-wishes" aria-controls="wishes">Show full wishlist</button>`;
 }
 
-// Each glass links to that subset of the journal. Numbers carry the data, the
-// outlines distinguish the styles without depending on colour.
+// Each glass has a journal link and a preview based on the same wines.
 const glasses = {
   Red: `<ellipse cx="48" cy="21" rx="24" ry="3"/>
     <path d="M24 21C22 34 14 48 15 61Q17 84 46 86L46 120Q46 125 27 127Q20 131 48 131T69 127Q50 125 50 120L50 86Q79 84 81 61C82 48 74 34 72 21"/>
@@ -105,10 +104,15 @@ const plain = `<ellipse cx="48" cy="26" rx="22" ry="3"/>
   <path d="M26 26C26 49 8 75 43 85Q47 86 46 93V119Q46 125 27 128Q23 131 48 131T69 128Q50 125 50 119V93Q49 86 53 85C88 75 70 49 70 26"/>
   <path d="M29 40l-3 15m0 7 1 4M69 69q-3 6-10 8"/>`;
 
-function flight(types) {
-  return types.map(([label,count]) => `<li><a href="?type=${encodeURIComponent(label)}#h-journal">
+function flight(types, wines) {
+  return types.map(([label,count]) => {
+    const rated = wines.filter(w => type(w) === label && w.score != null);
+    const share = Math.round(100 * count / wines.length);
+    const average = rated.length ? fixed(mean(rated, 'score')) + ' average' : 'Unrated';
+    return `<li><a href="?type=${encodeURIComponent(label)}#h-journal" data-detail="${share}% of total · ${average}">
     <svg aria-hidden="true" viewBox="0 0 96 138" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${Object.hasOwn(glasses,label) ? glasses[label] : plain}</svg>
-    <b>${count}</b><span>${esc(label)}</span></a></li>`).join('');
+    <b>${count}</b><span>${esc(label)}</span></a></li>`;
+  }).join('');
 }
 
 // A common scale across all rows. One bottle represents one distinct wine.
@@ -129,16 +133,19 @@ const ranges = [[1,2.9],[3,3.4],[3.5,3.9],[4,4.4],[4.5,5]];
 function distribution(ranked) {
   const bins = ranges.map(([lo,hi]) => {
     const min = lo.toFixed(1), max = hi.toFixed(1);
-    const count = ranked.filter(w => w.score >= lo && w.score <= hi).length;
-    return { label: min + '–' + max, id: min + '-' + max, count };
+    const wines = ranked.filter(w => w.score >= lo && w.score <= hi);
+    const count = wines.length;
+    const detail = count ? ' · ' + count + (count === 1 ? ' wine' : ' wines') + ' · ' +
+      Math.round(100 * count / ranked.length) + '% · Avg. ' + fixed(mean(wines, 'score')) : '';
+    return { label: min + '–' + max, id: min + '-' + max, count, detail };
   });
   const columns = 5, height = Math.max(1, ...bins.map(({count}) => Math.ceil(count/columns))) * 10;
-  const scores = bins.map(({label, id, count}) => {
+  const scores = bins.map(({label, id, count, detail}) => {
     const dots = Array.from({length:count}, (_,i) =>
       `<circle cx="${5+10*(i%columns)}" cy="${height-5-10*Math.floor(i/columns)}" r="4"/>`).join('');
     const content = `<b>${count}</b><svg viewBox="0 0 50 ${height}" aria-hidden="true">${dots}</svg><span>${label}</span>`;
     return count
-      ? `<li><a href="?rating=${id}#h-journal" aria-label="${count} ${count === 1 ? 'wine' : 'wines'} rated ${label}">${content}</a></li>`
+      ? `<li><a href="?rating=${id}#h-journal" data-detail="${detail}" aria-label="${count} ${count === 1 ? 'wine' : 'wines'} rated ${label}">${content}</a></li>`
       : `<li><div aria-label="No wines rated ${label}">${content}</div></li>`;
   }).join('');
   return {
@@ -193,7 +200,7 @@ export function breakdown(wines, ranked, styles, tastings, groups) {
     bar(groups.link('year', y, y + ' tastings', rows), y, rows.length + (rows.length === 1 ? ' tasting' : ' tastings'), mean(rows,'rating')));
   return {
     COUNTRIES: rack(counts(w => w.country || 'Unknown')),
-    TYPES: flight(counts(type).sort(([a],[b]) => Number(a === 'Unknown') - Number(b === 'Unknown'))),
+    TYPES: flight(counts(type).sort(([a],[b]) => Number(a === 'Unknown') - Number(b === 'Unknown')), wines),
     ...distribution(ranked),
     STYLES: best.length ? `<h3 id="h-styles">Highest rated styles</h3><ul class="bars wide" aria-labelledby="h-styles">${best.join('')}</ul><p class="note">My average out of five, with at least two wines per style. Select a style to see the wines.</p>` : '',
     YEARS: years.length ? `<h3>My ratings over time</h3><ul class="bars">${years.join('')}</ul><p class="note">Each year includes all my scored visits. The journal keeps repeat visits together under one wine.</p>` : ''

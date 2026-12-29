@@ -66,6 +66,16 @@ test('render published tastings without modifying the original export', t => {
     const flight = page.match(/<ul class="flight"[\s\S]*?<\/ul>/)[0];
     const dots = page.match(/<ul class="distribution"[\s\S]*?<\/ul>/)[0];
     assert.equal([...flight.matchAll(/<b>(\d+)<\/b>/g)].reduce((n,m) => n + Number(m[1]), 0), tried);
+    assert.ok(page.includes('id="type-readout" role="status"'));
+    assert.ok(page.includes('id="view-wines" hidden'));
+    assert.doesNotMatch(page, /Slide across the glasses/);
+    const entries = [...journal(page).matchAll(/data-type="([^"]*)" .*?data-rating="([^"]*)"/g)];
+    for (const [,type,detail] of flight.matchAll(/href="\?type=([^"]+)#h-journal" data-detail="([^"]+)"/g)) {
+      const wines = entries.filter(([,label]) => label === decodeURIComponent(type));
+      const ratings = wines.filter(([, ,rating]) => rating).map(([, ,rating]) => Number(rating));
+      const mean = ratings.length ? fixed(ratings.reduce((a,b) => a+b, 0) / ratings.length) + ' average' : 'Unrated';
+      assert.equal(detail, Math.round(100 * wines.length / tried) + '% of total · ' + mean);
+    }
     assert.equal(page.match(/href="#mini-bottle"/g).length, tried);
     assert.equal(dots.match(/<circle /g).length, scored);
     const rows = [...journal(page).matchAll(/<li class="bottle".*?data-groups="([^"]*)" .*?data-rating="([^"]*)"/g)];

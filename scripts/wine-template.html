@@ -177,13 +177,13 @@ input::placeholder{color:var(--muted)}
 }
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:48px;margin-top:48px}
 .flight{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(18%,108px),1fr));border-block:1px solid var(--ink);border-bottom-color:var(--rule)}
-.flight a{display:flex;flex-direction:column;align-items:center;gap:4px;padding-block:24px;color:var(--ink);text-decoration:none;font-size:15px;line-height:1.35}
+.flight :is(a,button){display:flex;width:100%;height:100%;flex-direction:column;align-items:center;gap:4px;padding-block:24px;color:var(--ink);text-decoration:none;font-size:15px;line-height:1.35}
 .flight svg{width:78%;max-width:96px;margin-bottom:12px;transition:transform .2s var(--ease)}
 .flight b{font:400 clamp(30px,4.6vw,42px)/1 var(--f-display)}
 .flight span,.rack span{text-decoration:underline 1px var(--rule);text-underline-offset:4px;overflow-wrap:anywhere;text-align:center}
-@media(hover:hover) and (pointer:fine){.flight a:hover span,.rack a:hover span{text-decoration-color:var(--ink)}}
-@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){.flight a:hover svg{transform:translateY(-3px)}}
-@media(prefers-reduced-motion:no-preference){.flight a:active svg{transform:scale(.97);transition-duration:.16s}}
+@media(hover:hover) and (pointer:fine){.flight :is(a,button):hover span,.rack a:hover span{text-decoration-color:var(--ink)}}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){.flight :is(a,button):hover svg{transform:translateY(-3px)}}
+@media(prefers-reduced-motion:no-preference){.flight :is(a,button):active svg{transform:scale(.97);transition-duration:.16s}}
 .rack,.distribution{border-top:1px solid var(--ink)}
 .rack a{display:grid;grid-template-columns:minmax(76px,20%) 1fr 24px;align-items:center;gap:12px;min-height:52px;padding-block:8px;line-height:1.2;font-size:15px;text-decoration:none;border-bottom:1px solid var(--rule)}
 .rack b,.distribution b{font:400 13px var(--f-mono);text-align:right}
@@ -213,11 +213,17 @@ input::placeholder{color:var(--muted)}
 .distribution svg{display:block;max-width:84px;width:80%;fill:var(--ink)}
 .distribution span{width:100%;border-top:1px solid var(--rule);padding:12px 0;text-align:center;font:12px var(--f-mono)}
 .distribution a span,.bars .n>span{text-decoration:underline 1px var(--rule);text-underline-offset:4px}
-.flight li,.distribution li,.rack a,.bars a,.comparison summary{transition:background-color .16s var(--ease),opacity .16s var(--ease)}
-.flight li.inspect,.distribution li.inspect,.rack a[href]:focus-visible,.bars a:focus-visible,.comparison summary:focus-visible{background:var(--card)}
-.flight li.inspect span,.distribution li.inspect span{text-decoration-color:var(--ink)}
-:is(.flight,.distribution).scrubbing li{transition:none}
-:is(.flight,.distribution) a{touch-action:pan-y pinch-zoom;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.flight button,.distribution li,.rack a,.bars a,.comparison summary{transition:background-color .16s var(--ease),opacity .16s var(--ease)}
+.flight button[aria-pressed=true],.distribution li.inspect,.rack a[href]:focus-visible,.bars a:focus-visible,.comparison summary:focus-visible{background:var(--card)}
+.flight button[aria-pressed=true] span,.distribution li.inspect span{text-decoration-color:var(--ink)}
+.flight button{position:relative}
+.flight button::after{content:"";position:absolute;inset:auto 0 0;height:2px;background:currentColor;opacity:0;transition:opacity .16s var(--ease)}
+.flight button[aria-pressed=true]::after{opacity:1}
+.glass-result{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:72px;padding-block:8px;border-bottom:1px solid var(--rule)}
+#type-readout{font-size:13px;line-height:1.5;color:var(--muted);font-variant-numeric:tabular-nums}
+#type-readout strong{display:block;color:var(--ink);font-size:16px;font-weight:520}
+#view-wines{display:inline-flex;align-items:center;gap:4px;flex-shrink:0;min-height:48px;font-size:15px}
+@media(max-width:360px){#type-readout,#view-wines{font-size:13px}.glass-result{gap:8px}}
 .probe{margin-top:12px;font-size:13px;line-height:1.5;min-height:3em;color:var(--muted);text-wrap:pretty}
 .probe strong{font-weight:550;color:var(--ink)}
 .probe:has(strong){font-variant-numeric:tabular-nums;color:var(--ink-2)}
@@ -228,7 +234,7 @@ input::placeholder{color:var(--muted)}
 }
 @media(prefers-reduced-motion:no-preference){.switch button:active{transform:scale(.95)}}
 @media(max-width:620px){
-  .flight a{font-size:clamp(11px,3.2vw,14px);padding-block:16px}
+  .flight :is(a,button){font-size:clamp(11px,3.2vw,14px);padding-block:16px}
   .flight:has(li:nth-child(6)){grid-template-columns:repeat(3,1fr)}
   .flight svg{width:90%;max-height:102px;stroke-width:2.2}
   .rack a{font-size:13px;gap:8px;min-height:48px}
@@ -336,7 +342,10 @@ footer{padding:64px 0 48px;color:var(--muted)}
   <section aria-labelledby="h-stats" id="stats">
     <h2 id="h-stats">My taste in numbers.</h2>
     <ul class="flight" aria-label="Wines by type">__TYPES__</ul>
-    <p class="probe" id="type-readout">Slide across the glasses to compare averages. Select a glass to see the wines.</p>
+    <div class="glass-result">
+      <p id="type-readout" role="status" aria-atomic="true">Select a glass to see my average rating.</p>
+      <a id="view-wines" hidden>View wines <span aria-hidden="true">↓</span></a>
+    </div>
     <h3 id="h-origins">Where they’re from</h3>
     <div class="origin-controls" hidden>
       <div class="switch" role="group" aria-label="Show wines by my minimum rating">

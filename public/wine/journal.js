@@ -201,93 +201,67 @@
   };
   document.querySelector('.origin-controls').hidden = false;
 
-  // A tap follows the link. Moving horizontally previews neighbouring columns.
-  // Leave vertical scrolling, zooming and native link gestures to the browser.
-  function inspect(selector, output, field) {
-    const plot = document.querySelector(selector);
-    const cells = [...plot.children];
-    const hint = output.textContent;
-    const pool = field === 'rating' ? rows.filter(r => r.rating) : rows;
-    const data = new Map(cells.map(cell => {
-      const label = cell.querySelector('span').textContent;
-      const link = cell.querySelector('a');
-      const filter = link && new URL(link.href).searchParams.get(field);
-      const selection = !filter ? [] : pool.filter(r => field === 'rating' ? inRange(r.rating, filter) : r.type === filter);
-      const n = selection.length;
-      const rated = selection.filter(r => r.rating);
-      const share = pool.length ? Math.round(100*n/pool.length) : 0;
-      const average = rated.length ? Math.round((rated.reduce((sum,r) => sum + Number(r.rating),0)/rated.length + 1e-10)*100)/100 : null;
+  // Give the chart one persistent selection. Only the explicit link opens the journal.
+  const readout = get('type-readout'), viewWines = get('view-wines');
+  const glasses = [...document.querySelectorAll('.flight a')].map(link => {
+    const button = document.createElement('button');
+    const label = link.querySelector('span').textContent;
+    const count = Number(link.querySelector('b').textContent);
+    button.type = 'button';
+    button.setAttribute('aria-label', label + ', ' + count + (count === 1 ? ' wine' : ' wines'));
+    button.setAttribute('aria-pressed', 'false');
+    button.setAttribute('aria-controls', 'type-readout');
+    button.append(...link.childNodes);
+    link.replaceWith(button);
+    return { button, label, count, href:link.href, detail:link.dataset.detail };
+  });
+  function selectGlass(glass) {
+    for (const {button} of glasses) button.setAttribute('aria-pressed', String(button === glass.button));
+    const {label, count, detail, href} = glass;
+    const title = document.createElement('strong');
+    title.textContent = label + ' · ' + count + (count === 1 ? ' wine' : ' wines');
+    readout.replaceChildren(title, detail);
+    viewWines.href = href;
+    viewWines.hidden = false;
+  }
+  function moveBetween(items, index, event) {
+    const moves = { ArrowLeft:index-1, ArrowRight:index+1, Home:0, End:items.length-1 };
+    if (!Object.hasOwn(moves,event.key) || event.altKey || event.metaKey || event.ctrlKey) return;
+    event.preventDefault();
+    return items[Math.max(0, Math.min(items.length-1, moves[event.key]))];
+  }
+  glasses.forEach((glass, i) => {
+    glass.button.onclick = () => selectGlass(glass);
+    glass.button.onkeydown = event => {
+      const next = moveBetween(glasses, i, event);
+      if (next) {
+        next.button.focus({preventScroll:true});
+        selectGlass(next);
+      }
+    };
+  });
+
+  // Rating ranges are ordinary journal links. Preview them on hover or keyboard focus.
+  const scores = get('score-readout'), hint = scores.textContent;
+  const ranges = [...document.querySelectorAll('.distribution a')];
+  ranges.forEach((link, index) => {
+    const label = link.querySelector('span').textContent;
+    const show = () => {
       const title = document.createElement('strong');
       title.textContent = label;
-      const detail = ' · ' + n + (n === 1 ? ' wine' : ' wines') + ' · ' + share + '%' +
-        (average == null ? '' : ' · Avg. ' + average.toFixed(2));
-      link?.setAttribute('aria-label', label + detail.replace('Avg.', 'Average'));
-      return [cell, {title, detail}];
-    }));
-    let active, start, dragged = false;
-    function preview(cell) {
-      if (active === cell) return;
-      active?.classList.remove('inspect');
-      active = cell;
-      if (!cell) { output.textContent = hint; return; }
-      const {title, detail} = data.get(cell);
-      cell.classList.add('inspect');
-      output.replaceChildren(title, detail);
-    }
-    const links = [...plot.querySelectorAll('a')];
-    for (const link of links) {
-      link.addEventListener('focus', () => preview(link.parentElement));
-      link.addEventListener('blur', () => preview(null));
-      link.addEventListener('keydown', e => {
-        if (!['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) return;
-        e.preventDefault();
-        const i = links.indexOf(link) + (e.key === 'ArrowLeft' ? -1 : 1);
-        links[e.key === 'Home' ? 0 : e.key === 'End' ? links.length-1 : Math.max(0, Math.min(links.length-1,i))].focus();
-      });
-      link.addEventListener('dragstart', e => e.preventDefault());
-    }
-    plot.addEventListener('pointerdown', e => {
-      if (!e.isPrimary || e.button !== 0) return;
-      start = { id:e.pointerId, x:e.clientX, y:e.clientY };
-      dragged = false;
-      preview(e.target.closest('li'));
-    });
-    plot.addEventListener('pointermove', e => {
-      if (!start) {
-        if (e.pointerType === 'mouse') preview(e.target.closest('li'));
-        return;
-      }
-      if (start.id !== e.pointerId) return;
-      const dx = Math.abs(e.clientX-start.x);
-      if (!dragged) {
-        if (dx < 6 || dx < Math.abs(e.clientY-start.y)) return;
-        plot.setPointerCapture(e.pointerId);
-        plot.classList.add('scrubbing');
-        dragged = true;
-      }
-      const rect = plot.getBoundingClientRect();
-      const x = Math.max(rect.left+1, Math.min(rect.right-1,e.clientX));
-      const y = Math.max(rect.top+1, Math.min(rect.bottom-1,e.clientY));
-      const target = document.elementFromPoint(x,y)?.closest('li');
-      if (cells.includes(target)) preview(target);
-    });
-    function end() {
-      start = null;
-      plot.classList.remove('scrubbing');
-    }
-    plot.addEventListener('pointerup', end);
-    plot.addEventListener('lostpointercapture', e => { if (e.target === plot) end(); });
-    plot.addEventListener('pointercancel', () => { end(); preview(null); });
-    plot.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !(start && dragged)) { end(); preview(null); } });
-    plot.addEventListener('click', e => {
-      if (dragged && e.detail) e.preventDefault();
-      else preview(null);
-      dragged = false;
-    }, true);
-    document.addEventListener('pointerdown', e => { if (!plot.contains(e.target)) preview(null); });
-  }
-  inspect('.flight', get('type-readout'), 'type');
-  inspect('.distribution', get('score-readout'), 'rating');
+      link.parentElement.classList.add('inspect');
+      scores.replaceChildren(title, link.dataset.detail);
+    };
+    const clear = () => {
+      link.parentElement.classList.remove('inspect');
+      scores.textContent = hint;
+    };
+    link.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') show(); });
+    link.addEventListener('pointerleave', clear);
+    link.addEventListener('focus', show);
+    link.addEventListener('blur', clear);
+    link.addEventListener('keydown', e => moveBetween(ranges, index, e)?.focus());
+  });
 
   // Keep the chart and journal in the same document. Back returns to the chart.
   for (const link of document.querySelectorAll('#stats a')) {
