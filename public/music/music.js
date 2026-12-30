@@ -303,11 +303,19 @@ function advance(amount, opts) {
   settle((frame ? goal : Math.round(position)) + amount, opts);
 }
 
-// Keep one-finger swipes on the shelf, including diagonal drags in Safari.
-// Pinch zoom and the independently scrollable track sheet remain native.
+// An edge swipe can become Back/Forward before the first move. Only claim
+// single touches near the edges of the shelf, leaving controls and zoom alone.
+const captureGesture = {capture:true, passive:false};
+surface.addEventListener('touchstart', e => {
+  if (!e.cancelable || e.touches.length !== 1 || sheet.open || e.target.closest('.actions')) return;
+  if (window.visualViewport?.scale > 1) return;
+  const x = e.touches[0].clientX;
+  const edge = Math.min(44, innerWidth * .1);
+  if (x <= edge || x >= innerWidth - edge) e.preventDefault();
+}, captureGesture);
 surface.addEventListener('touchmove', e => {
   if (e.touches.length === 1 && e.cancelable) e.preventDefault();
-}, {passive:false});
+}, captureGesture);
 surface.addEventListener('pointerdown', e => {
   if (!e.isPrimary || e.button !== 0 || drag || sheet.open || e.target.closest('.actions')) return;
   cancel();
@@ -368,10 +376,13 @@ stage.addEventListener('click', e => {
   else choose(+choice, {instant:true});
 });
 addEventListener('wheel', e => {
-  if (sheet.open || drag || e.ctrlKey || e.metaKey) return;
+  if (sheet.open || e.ctrlKey || e.metaKey) return;
+  // Claim the first cancelable trackpad event, even before a measurable
+  // delta or while a pointer drag already controls the shelf.
+  if (e.cancelable) e.preventDefault();
+  if (drag) return;
   const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
   if (!delta) return;
-  e.preventDefault();
   if (!wheelActive && (e.deltaMode !== 0 || [100,120].includes(Math.abs(delta)))) {
     advance(Math.sign(delta));
     return;
@@ -385,7 +396,7 @@ addEventListener('wheel', e => {
   paint();
   clearTimeout(wheelEnd);
   wheelEnd = setTimeout(() => settle(position), 100);
-}, {passive:false});
+}, captureGesture);
 addEventListener('keydown', e => {
   if (sheet.open || drag || e.altKey || e.metaKey || e.ctrlKey) return;
   const opts = {instant:true};
