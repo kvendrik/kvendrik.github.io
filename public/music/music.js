@@ -1,4 +1,4 @@
-import releases from './records.js?v=b896a50';
+import releases from './records.js?v=23';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), shelf = $('shelf'), sheet = $('sheet');
@@ -47,7 +47,7 @@ const nodes = releases.map((r, i) => {
   album.setAttribute('aria-haspopup','dialog');
   album.dataset.index = i;
   album.setAttribute('aria-label', r.title + ' by ' + r.artist);
-  album.innerHTML = '<span class="disc"><img draggable="false" alt="" src="/vinyl/' + r.id + '/disc.webp"></span>' +
+  album.innerHTML = '<span class="disc"><img draggable="false" alt="" src="/vinyl/' + r.id + '/disc.webp?v=23"></span>' +
     '<span class="sleeve"><img draggable="false" alt="" src="' + art(r) + '"></span>';
   const away = Math.abs(distance(i - selected));
   for (const image of album.querySelectorAll('img')) {
@@ -562,13 +562,17 @@ addEventListener('hashchange', () => {
 });
 
 const time = t => Math.floor(t/60) + ':' + String(t%60).padStart(2,'0');
+function setSheetHeader(r, summary) {
+  $('mini').src = art(r);
+  // Keep hyphenated names together when a sheet title wraps.
+  $('sheetTitle').textContent = r.title.replace(/(\w)-(?=\w)/g, '$1\u2011');
+  $('summary').textContent = summary;
+}
 function showTracks() {
   if (sheet.open || details.inert || drag) return;
   const r = releases[selected], songs = $('songs');
   const duration = r.sides.flat().reduce((s,track) => s+track[1],0);
-  $('mini').src = art(r);
-  $('sheetTitle').textContent = r.title;
-  $('summary').textContent = r.artist + ' · ' + r.year + ' · ' + Math.round(duration/60) + ' min';
+  setSheetHeader(r, r.artist + ' · ' + r.year + ' · ' + Math.round(duration/60) + ' min');
   songs.replaceChildren();
   r.sides.forEach((side,i) => {
     const header = document.createElement('h3');
@@ -609,9 +613,7 @@ $('share').onclick = () => {
   if (shelfView) link.searchParams.set('view','shelf');
   link.hash = r.id;
   sharedRecord = {title:title(r) + ' · On Rotation', url:link.href};
-  $('mini').src = art(r);
-  $('sheetTitle').textContent = r.title;
-  $('summary').textContent = r.artist;
+  setSheetHeader(r, r.artist);
   $('sendLink').hidden = !navigator.share;
   $('permalink').hidden = true;
   $('permalink').value = link.href;
