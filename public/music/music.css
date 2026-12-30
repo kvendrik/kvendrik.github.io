@@ -66,7 +66,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 .glass { box-shadow: inset 0 0 0 1px #ffffff20, inset 0 1px 1px #ffffff17, 0 3px 12px #0000000a; background: #ffffff12 }
 /* Keep horizontal overscroll local to the same surface that owns the drag. */
 main { touch-action: pinch-zoom; overflow: hidden; overscroll-behavior-x: none; display: flex; flex-direction: column; justify-content: center; min-height: 0; gap: clamp(24px, 5.3svh, 66px); position: relative }
-#stage { position: relative; height: calc(var(--size) + 2.4svh); flex-shrink: 0; touch-action: pinch-zoom; cursor: grab }
+#stage { position: relative; z-index: 0; height: calc(var(--size) + 2.4svh); flex-shrink: 0; touch-action: pinch-zoom; cursor: grab }
 #stage::before { content: ""; position: absolute; inset: -5svh 0 -3svh }
 #shelf { position: absolute; inset: 0; overflow: visible }
 #stage, #shelf { -webkit-touch-callout: none }
@@ -94,10 +94,10 @@ main { touch-action: pinch-zoom; overflow: hidden; overscroll-behavior-x: none; 
 .sleeve::before,.sleeve::after { content: ""; position: absolute; inset: 0; border-radius: inherit }
 .sleeve::before { background: linear-gradient(90deg, #0004, #fff2 .48%, #0001 1%, transparent 1.9%), linear-gradient(140deg, #fff1 2%, transparent 36%); box-shadow: inset 0 0 0 1px #ffffff26 }
 .sleeve::after { inset: 5.5% -5.4% 5.5% 100%; background: linear-gradient(90deg, #0009, transparent); mask-image: linear-gradient(transparent,black 10% 90%,transparent); opacity: var(--shade, 0) }
-.record:focus-visible { outline: none }
+.record:focus, .record:focus-visible { outline: none }
 .record { transition: scale 125ms var(--ease-out) }
 .record.pressed { scale: .98 }
-.record:focus-visible .sleeve { outline: 3px solid white; outline-offset: 5px }
+
 #details {
   position: relative;
   text-align: center;
@@ -259,4 +259,140 @@ dialog::backdrop { background: transparent }
 #compare button[aria-pressed="true"] { color: white; background: #ffffff29; box-shadow: inset 0 1px 1px #ffffff18 }
 @media (max-height: 400px) {
   #compare { top: max(4px, env(safe-area-inset-top)) }
+}
+
+/* A small light beneath the active sleeve gives Tab a visible destination
+   without putting a box around the artwork. */
+.record::after {
+  content: ""; pointer-events: none; position: absolute; top: calc(100% + 13px);
+  height: 3px; width: 30px; border-radius: 3px; left: calc(50% - 15px);
+  background: currentColor; opacity: 0; transform: scaleX(.55);
+  transition: opacity 140ms ease, transform 200ms var(--ease-out);
+}
+.record.open:focus-visible::after { opacity: .9; transform: none }
+main.moving .record::after { opacity: 0 }
+@media (hover:hover) and (pointer:fine) {
+  .record:not(.open):hover:not(.pressed) { scale: 1.035 }
+  .record.open:hover:not(.pressed) { scale: 1.012 }
+  main.moving .record:not(.pressed), main .dragging .record:not(.pressed) { scale: 1 }
+}
+#share svg { width: 20px; height: 20px; stroke-width: 1.75 }
+#feedback {
+  pointer-events: none; position: fixed; z-index: 3; left: 50%; top: max(66px,calc(env(safe-area-inset-top) + 10px));
+  padding: 10px 16px; background: #121214ce; border-radius: 22px; box-shadow: inset 0 0 0 1px #ffffff18;
+  font-size: 14px; letter-spacing: -.02em; opacity: 0; transform: translate(-50%,-6px) scale(.96);
+  transition: opacity 150ms ease, transform 210ms var(--ease-out);
+}
+#feedback.show { opacity: 1; transform: translate(-50%,0) }
+#brand {
+  position: absolute; bottom: calc(env(safe-area-inset-bottom) + clamp(6px,2.1svh,24px)); left: 50%;
+  transform: translateX(-50%); height: 44px; padding: 0 10px;
+  opacity: .61; border-radius: 22px; transition: opacity 180ms ease, scale 180ms var(--ease-out);
+  transform-origin: 0 50%;
+}
+.wordmark {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  font-weight: 650; font-size: 16px; letter-spacing: -.052em; white-space: nowrap;
+}
+.wordmark svg { width: 30px; height: 25px; transition: transform 390ms var(--ease-out) }
+#brand:focus-visible, #brand:active { opacity: 1 }
+#brand:active { scale: .94 }
+@media (hover:hover) and (pointer:fine) {
+  #brand:hover { opacity: .96 }
+  #brand:hover svg { transform: rotate(22deg) }
+}
+@media (max-width:352px), (max-height:540px) and (max-width:720px) and (orientation:landscape) {
+  .listen { padding: 0 12px; font-size: 14px; gap: 6px }
+  .actions { gap: 7px }
+  #share, #tracks { width: 44px }
+}
+@media (max-height:540px) and (max-width:630px) and (orientation:landscape) {
+  .listen { padding: 0 10px; font-size: 13px }
+  .actions { gap: 5px }
+}
+@media (max-height:700px) {
+  #brand { bottom: max(2px, env(safe-area-inset-bottom)) }
+  .wordmark { font-size: 14px }
+  .wordmark svg { width: 26px; height: 22px }
+}
+@media (max-height:540px) and (orientation:landscape) {
+  #brand { bottom: 1px }
+}
+#sheet:not([data-mode="tracks"]) {
+  max-height: 100dvh; width: min(394px,93vw); background: linear-gradient(160deg,#ffffff0a,transparent 65%), #1a1b1ed9;
+  box-shadow: inset 0 1px #ffffff12, 0 30px 90px #0005;
+}
+#sheet:not([data-mode="tracks"]) .sheet-head { border: 0; padding: 12px 12px 0; flex-shrink: 0 }
+#sheet:not([data-mode="tracks"]) #mini, #sheet:not([data-mode="tracks"]) .sheet-head > div { display: none }
+#sheet:not([data-mode="tracks"]) #dismiss { width: 38px; height: 38px }
+#sheet:not([data-mode="tracks"]) #dismiss svg { width: 18px; height: 18px }
+#about {
+  padding: 0 32px 38px; text-align: center; letter-spacing: -.02em;
+  touch-action: pinch-zoom;
+}
+#about h2 { font-size: 29px; line-height: 1.16; letter-spacing: -.055em; font-weight: 650 }
+#about p { max-width: 30ch; margin: 14px auto 0; line-height: 1.45; color: #ffffffd4; font-size: 17px; text-wrap: balance }
+#about span { display: block; margin-top: 21px; font-size: 14px; font-weight: 500; color: #ffffff9e }
+.emblem { width: fit-content; margin: 0 auto 15px }
+.emblem svg { width: 79px; height: 60px; display: block }
+@keyframes lift-mark {
+  from { transform: translateY(9px) rotate(-40deg) scale(.78); opacity: 0 }
+  to { transform: none; opacity: 1 }
+}
+@keyframes lift-copy {
+  from { transform: translateY(6px); opacity: 0 }
+  to { transform: none; opacity: 1 }
+}
+#sheet[open] .emblem { animation: lift-mark 500ms var(--ease-out) both }
+#sheet[open] #about h2, #sheet[open] #about p, #sheet[open] #about span { animation: lift-copy 330ms var(--ease-out) 45ms both }
+#sheet[open] #about p { animation-delay: 80ms }
+#sheet[open] #about span { animation-delay: 105ms }
+#copyLink { padding: 0 24px 32px; font-size: 21px; text-align: center; font-weight: 600 }
+#permalink { box-sizing: border-box; margin-top: 20px; color: white; font: inherit; font-weight: 400; font-size: 16px; width: 100%; padding: 12px; border: 1px solid #fff3; border-radius: 12px; background: #0003; user-select: text; -webkit-user-select: text }
+@media (max-width:700px), (pointer:coarse) and (max-height:540px) {
+  #sheet:not([data-mode="tracks"]) {
+    width: 100%; margin: auto 0 0; border-radius: 32px 32px 0 0;
+    padding-bottom: max(4px,env(safe-area-inset-bottom));
+  }
+  #sheet:not([data-mode="tracks"]) .sheet-head { position: relative; padding: 16px 16px 0; touch-action: pinch-zoom }
+  #sheet:not([data-mode="tracks"]) #dismiss { width: 44px; height: 44px }
+  #about { padding: 0 28px 42px }
+}
+@media (max-height:440px) {
+  #about { padding: 0 22px 18px }
+  #about p { max-width: 40ch; margin-top: 8px; font-size: 15px }
+  #about h2 { font-size: 23px }
+  #about span { margin-top: 12px }
+  .emblem svg { width: 56px; height: 42px }
+  .emblem { margin-bottom: 8px }
+}
+.shelf-view { --size: min(48svh, 49vw, 494px) }
+.shelf-view .sleeve { border-radius: 3px; box-shadow: 0 24px 38px -12px #000a, 0 3px 4px #0008 }
+.shelf-view .sleeve::before {
+  background: linear-gradient(90deg, #fff4, #0003 1%, transparent 2%, transparent 98%, #0004 99%, #fff3);
+  box-shadow: inset 0 0 0 1px #ffffff3d;
+}
+.shelf-view .record:not(.open) .sleeve { pointer-events: auto }
+@media (max-width:700px) { .shelf-view { --size: min(41svh, 42vw) } }
+@media (max-height:540px) and (orientation:landscape) { .shelf-view { --size: min(24vw,50svh) } }
+@media (prefers-reduced-motion: reduce) {
+  #sheet[open] #about :is(div,h2,p,span), #feedback, #brand, #brand svg, .record::after { transition: none; animation: none }
+  main .record:not(.pressed):hover { scale: 1 }
+}
+
+/* Thin, inset keyboard cues on glass. */
+:is(.actions .glass, #dismiss, #brand):focus-visible {
+  outline: none; box-shadow: inset 0 0 0 2px #ffffffac, 0 0 10px #ffffff1a;
+}
+#brand:focus-visible { box-shadow: none; text-decoration: underline; text-underline-offset: 4px }
+#sheet[open] { -webkit-backdrop-filter: saturate(140%) blur(40px); backdrop-filter: saturate(140%) blur(40px) }
+#dimmer { -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px) }
+#sheet[data-mode="about"] { background: linear-gradient(160deg,#ffffff0c,transparent 65%), #1a1b1ebd }
+#sheet[data-mode="about"] #dismiss { position: relative; z-index: 1 }
+#sheet[data-mode="about"] #dismiss::before { content:""; position: absolute; inset: -4px; }
+@media (max-width:700px), (pointer:coarse) and (max-height:540px) {
+  #sheet:not([data-mode="tracks"]) .sheet-head::before {
+    content: ""; position: absolute; top: 8px; left: 50%; width: 36px; margin-left: -18px; height: 5px;
+    background: #ffffff40; border-radius: 6px;
+  }
 }

@@ -34,11 +34,20 @@
   <link rel="icon" href="record.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon.png">
   <link rel="preload" as="image" href="/vinyl/who-coppin/cover.webp">
-  <link rel="stylesheet" href="music.css?v=18">
-  <script type="module" src="music.js?v=18"></script>
+  <link rel="stylesheet" href="music.css?v=19">
+  <script type="module" src="music.js?v=19"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="shareIcon" viewBox="0 0 24 24"><path d="M12 14.5V2m-4.1 4.1L12 2l4.1 4.1M7.5 9H6a2 2 0 0 0-2 2v8.5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V11a2 2 0 0 0-2-2h-1.5"/></symbol>
+    <symbol id="rotation" viewBox="0 0 48 36">
+      <g transform="rotate(-32 24 18)" fill="none" stroke="currentColor">
+        <ellipse cx="24" cy="18" rx="22.2" ry="12.8" stroke-width="2.6"/>
+        <ellipse cx="24" cy="18" rx="16.5" ry="9.4" stroke-width="2"/>
+        <ellipse cx="24" cy="18" rx="11.3" ry="6.3" stroke-width="1.8"/>
+        <ellipse cx="24" cy="18" rx="5.2" ry="2.75" stroke-width="3.1"/>
+      </g>
+    </symbol>
     <symbol id="list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12"/><path stroke-width="2.8" d="M3.3 6h.1m-.1 6h.1m-.1 6h.1"/></symbol>
     <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></symbol>
     <mask id="waves" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
@@ -64,12 +73,27 @@
       <div class="actions">
         <a class="listen glass" id="listen" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#spotify"/></svg>Listen on Spotify</a>
         <button id="tracks" class="circle glass" aria-label="Show track list" title="Track list" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#list"/></svg></button>
+        <button id="share" type="button" class="circle glass" aria-label="Share record" title="Share record"><svg aria-hidden="true"><use href="#shareIcon"/></svg></button>
       </div>
     </section>
   </main>
+  <button type="button" id="brand" class="wordmark" aria-label="About On Rotation" aria-haspopup="dialog">
+    <svg aria-hidden="true"><use href="#rotation"/></svg>On Rotation
+  </button>
+  <div id="feedback" role="status" aria-live="polite"></div>
   <div id="dimmer" aria-hidden="true"></div>
   <dialog id="sheet" aria-labelledby="sheetTitle">
     <div class="sheet-head"><img id="mini" width="60" height="60" alt=""><div><h2 id="sheetTitle"></h2><p id="summary"></p></div><button class="circle glass" id="dismiss" aria-label="Close track list" autofocus><svg aria-hidden="true"><use href="#close"/></svg></button></div>
+    <div id="about" hidden>
+      <div class="emblem"><svg aria-hidden="true"><use href="#rotation"/></svg></div>
+      <h2 id="aboutTitle">On Rotation</h2>
+      <p>These are the records I keep on rotation. Flip through the sleeves to see what I’ve been listening to lately.</p>
+      <span>Koen Vendrik</span>
+    </div>
+    <div id="copyLink" hidden>
+      <label id="copyTitle" for="permalink">Share record</label>
+      <input id="permalink" type="url" readonly>
+    </div>
     <div id="songs" tabindex="0" role="region" aria-label="Tracks by side. Open a track in Spotify."></div>
   </dialog>
   <noscript>Enable JavaScript to browse the collection.</noscript>
