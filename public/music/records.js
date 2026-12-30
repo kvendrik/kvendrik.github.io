@@ -1403,5 +1403,1156 @@ export default [
         ]
       ]
     ]
+  },
+  {
+    "id": "take-care",
+    "title": "TAKE CARE",
+    "artist": "BigXthaPlug",
+    "spotify": "https://open.spotify.com/album/6LU7SYL9BWAt3TgEK4DdAc",
+    "year": 2024,
+    "palette": [
+      "#b96737",
+      "#1c1513",
+      "#ffda93"
+    ],
+    "vinylPalette": [
+      "#b85919",
+      "#ffc962"
+    ],
+    "variant": "Burnt amber",
+    "format": "LP",
+    "rpm": "33⅓",
+    "concept": true,
+    "sides": [
+      [
+        [
+          "Take Care",
+          150,
+          "7KLZOdEqC0A2U3UtMthTqK"
+        ],
+        [
+          "Lost The Love",
+          136,
+          "6uSKzkdfwFEThnMrZbvoay"
+        ],
+        [
+          "Change Me",
+          137,
+          "1AKXrejQiFURJnr9UKIjDb"
+        ],
+        [
+          "Leave Me Alone",
+          143,
+          "4CkbpelT92r4dVkceDX9g1"
+        ],
+        [
+          "Therapy Session",
+          108,
+          "6jiSIF5SOpztZFYGeJvwZv"
+        ],
+        [
+          "Planting Seeds",
+          101,
+          "4pIN42J4VyflAZkyRXrAk5"
+        ],
+        [
+          "Words from WALLO267",
+          46,
+          "08fndlfccU0nhAweQyhGBV"
+        ],
+        [
+          "Law & Order",
+          161,
+          "1u6C9Afnnc0KSrsIXKcRP3"
+        ]
+      ],
+      [
+        [
+          "Back On My BS",
+          94,
+          "4I7EjNiZBiWztkWyr9PsRU"
+        ],
+        [
+          "2AM",
+          184,
+          "26TX1oZbaDeKxfTYDclSAo"
+        ],
+        [
+          "Story of X",
+          139,
+          "5jKvk01w395dOqkdzQi17z"
+        ],
+        [
+          "The Largest",
+          132,
+          "3neOwym9kfYsM1QWaR77C1"
+        ],
+        [
+          "Mmhmm",
+          119,
+          "6Tg4H90wofTIgoU5W5lN7U"
+        ],
+        [
+          "Rich Off Rap",
+          120,
+          "0NjuL8WPfpZsp6WoG1M9SZ"
+        ],
+        [
+          "They Don't Know",
+          103,
+          "1pKECIoZVnPUWwoqPeSPuN"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "illmatic",
+    "title": "Illmatic",
+    "artist": "Nas",
+    "spotify": "https://open.spotify.com/album/3kEtdS2pH6hKcMU9Wioob1",
+    "year": 1994,
+    "palette": [
+      "#96654d",
+      "#4c1113",
+      "#eac497"
+    ],
+    "vinylPalette": [
+      "#641018",
+      "#cf7330"
+    ],
+    "variant": "Oxblood & copper",
+    "format": "LP",
+    "rpm": "33⅓",
+    "concept": true,
+    "sides": [
+      [
+        [
+          "The Genesis",
+          105,
+          "4N0olzsMpr5cAPFrzNErGv"
+        ],
+        [
+          "N.Y. State of Mind",
+          294,
+          "0trHOzAhNpGCsGBEu7dOJo"
+        ],
+        [
+          "Life's a Bitch (feat. AZ & Olu Dara)",
+          211,
+          "2LhhnqrHPWvXYveZVHLKrd"
+        ],
+        [
+          "The World Is Yours",
+          291,
+          "7G3lxTsMfSx4yarMkfgnTC"
+        ],
+        [
+          "Halftime",
+          261,
+          "2PRsh2LNPxoxC9OnErnelg"
+        ]
+      ],
+      [
+        [
+          "Memory Lane (Sittin' in da Park)",
+          248,
+          "2W58HMaCbjcUfZnZaeHtcC"
+        ],
+        [
+          "One Love (feat. Q-Tip)",
+          326,
+          "27u3Rh4IWYPdwVST20ALrt"
+        ],
+        [
+          "One Time 4 Your Mind",
+          199,
+          "3p50PUgtBHM6rwUuD3RfFV"
+        ],
+        [
+          "Represent",
+          253,
+          "6DPrhGVJ1WTZvM9fKptnGe"
+        ],
+        [
+          "It Ain't Hard to Tell",
+          202,
+          "2CPturRUlpvirYr7VpkXCV"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "one-of-wun",
+    "title": "One of Wun",
+    "artist": "Gunna",
+    "spotify": "https://open.spotify.com/album/7g0PJ7VbsOkYTECUFkyNPN",
+    "year": 2024,
+    "palette": [
+      "#748a9c",
+      "#112f59",
+      "#bbe4ff"
+    ],
+    "vinylPalette": [
+      "#093ca0",
+      "#92dafa"
+    ],
+    "variant": "Cobalt ice",
+    "format": "2 × LP",
+    "rpm": "33⅓",
+    "concept": true,
+    "sides": [
+      [
+        [
+          "collage",
+          148,
+          "41TXadM22OIJY04xSW9iuv"
+        ],
+        [
+          "one of wun",
+          144,
+          "4Na2HfNSr58chvfX69fy36"
+        ],
+        [
+          "neck on a yacht",
+          155,
+          "5zXTskPR6ybGjMoZfJnJ6O"
+        ],
+        [
+          "whatsapp (wassam)",
+          148,
+          "6LAicOLiCrHw0bmaLBDbC8"
+        ],
+        [
+          "hakuna matata",
+          128,
+          "32TTewBmtmhUmYxS1ajqaJ"
+        ],
+        [
+          "prada dem (feat. Offset)",
+          165,
+          "7fzN9lz890zav0HERLvVKZ"
+        ]
+      ],
+      [
+        [
+          "treesh",
+          133,
+          "50vVMueaWOYOfyQUQKdaFq"
+        ],
+        [
+          "on one tonight",
+          91,
+          "6EUcP55GlbmsmCzfL2vxtZ"
+        ],
+        [
+          "back in the a",
+          173,
+          "2TX04DO2zwrmoZKos95IA5"
+        ],
+        [
+          "trio",
+          116,
+          "7fQ1PCR4pZC3SyNSZHDQtT"
+        ],
+        [
+          "still prevail",
+          192,
+          "5ieqvcZfycFIMJnF84D1Du"
+        ]
+      ],
+      [
+        [
+          "blackjack",
+          204,
+          "7wFNZdZ0PaUTjmWv6cU5jx"
+        ],
+        [
+          "$$$ (feat. Normani)",
+          182,
+          "1qmTyz4l8mLlxGqGP2YjCF"
+        ],
+        [
+          "clear my rain (feat. Leon Bridges)",
+          183,
+          "5ilpRHgszXJDARe4oojtat"
+        ],
+        [
+          "conscience",
+          143,
+          "55yzNlKoTi4uRWmXBIc98n"
+        ],
+        [
+          "the time",
+          171,
+          "2SdSb9Pj6hRmSbHolclgg6"
+        ]
+      ],
+      [
+        [
+          "let it breathe (feat. Roddy Ricch)",
+          201,
+          "4vpx4cL7IRedZul0j0bL2c"
+        ],
+        [
+          "life’s changing",
+          189,
+          "3lKQa3ogkLniPYoKK5qMuV"
+        ],
+        [
+          "today i did good",
+          174,
+          "1HcXfOHPGMVr2aZiGLBXiE"
+        ],
+        [
+          "time reveals, be careful what you wish for",
+          395,
+          "5jgE3dG7dXhkr4HNMa1gey"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "life-is-beautiful",
+    "title": "Life Is Beautiful",
+    "artist": "Larry June, 2 Chainz, The Alchemist",
+    "spotify": "https://open.spotify.com/album/7KldyyeQxbaR4oXtMprIJD",
+    "year": 2025,
+    "palette": [
+      "#43899e",
+      "#052e3d",
+      "#dee8ef"
+    ],
+    "vinylPalette": [
+      "#086172",
+      "#95deda"
+    ],
+    "variant": "Sea glass",
+    "format": "LP",
+    "rpm": "33⅓",
+    "concept": true,
+    "sides": [
+      [
+        [
+          "Munyon Canyon",
+          223,
+          "65F3PDyVWG6sYeiMJJEBly"
+        ],
+        [
+          "Colossal",
+          196,
+          "6ptBmlXmCYlikBfGzvGKOt"
+        ],
+        [
+          "I Been",
+          154,
+          "1liQkxQP5nunXlGYueCqkS"
+        ],
+        [
+          "LLC",
+          198,
+          "4JI768EyJBdmpQdc4oL9uP"
+        ],
+        [
+          "Bad Choices",
+          182,
+          "499OiYFGkuTO74jb9tKv8Z"
+        ],
+        [
+          "Life Is Beautiful",
+          186,
+          "6hh74g3EXXM8dF1Boamcyn"
+        ]
+      ],
+      [
+        [
+          "Generation",
+          256,
+          "3Piw8TimucHAUY1zwVQrEo"
+        ],
+        [
+          "Any Day",
+          184,
+          "1TWklzunFKUzR6M9sYFgmt"
+        ],
+        [
+          "Epiphany",
+          225,
+          "3psaPDNDSI13Xgny7j176Y"
+        ],
+        [
+          "Tru Organics",
+          178,
+          "2q4rLT2elCNlalLsldMl8z"
+        ],
+        [
+          "Jean Prouvé",
+          231,
+          "5orDfIOy5572yKCgEPZmdu"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "curtis",
+    "title": "Curtis",
+    "artist": "50 Cent",
+    "spotify": "https://open.spotify.com/album/5VfBwkAoSsQwtZjPU0Gr7h",
+    "year": 2007,
+    "palette": [
+      "#787780",
+      "#14131a",
+      "#dddfe9"
+    ],
+    "vinylPalette": [
+      "#21212c",
+      "#b4b3c1"
+    ],
+    "variant": "Gunmetal smoke",
+    "format": "2 × LP",
+    "rpm": "33⅓",
+    "concept": true,
+    "sides": [
+      [
+        [
+          "Intro",
+          50,
+          "18EErPbaTfr6tSIJrWjwST"
+        ],
+        [
+          "My Gun Go Off",
+          192,
+          "2N9Cou3s4pxwsKZ9XLt70x"
+        ],
+        [
+          "Man Down (Censored)",
+          169,
+          "2xnFp0fCp26tbcE1Q7CGan"
+        ],
+        [
+          "I'll Still Kill",
+          224,
+          "0XV3lm3ZxKUr6FiWVdJuyk"
+        ],
+        [
+          "I Get Money",
+          224,
+          "1FKFCvi0i46qEJLZSEBH8p"
+        ]
+      ],
+      [
+        [
+          "Come & Go",
+          209,
+          "5mFyresbt1RELCLQByoWeg"
+        ],
+        [
+          "Ayo Technology",
+          248,
+          "36Hwcla06Q5BCr59CL0sBp"
+        ],
+        [
+          "Follow My Lead",
+          198,
+          "5WJM9xL8Ibk0J3LAwppN7O"
+        ],
+        [
+          "Movin On Up",
+          204,
+          "3z9aW0u1otNqO8ZugWWw2G"
+        ]
+      ],
+      [
+        [
+          "Straight To The Bank",
+          191,
+          "6530klKZZmOHL2ACme2rRJ"
+        ],
+        [
+          "Amusement Park",
+          189,
+          "1WosQjABHKd2wEjQ0XBlhC"
+        ],
+        [
+          "Fully Loaded Clip",
+          193,
+          "69iPAlSYIW0SLtEjVz9SZh"
+        ],
+        [
+          "Peep Show",
+          232,
+          "21cE6zxeBpim5aCFOyZL4i"
+        ],
+        [
+          "Fire",
+          170,
+          "104RcELzVcDF5kEba71gva"
+        ]
+      ],
+      [
+        [
+          "All Of Me",
+          232,
+          "69KtpSNJEsz3k5InussKSI"
+        ],
+        [
+          "Curtis 187",
+          238,
+          "3PkUKkGaA8MZ2QO5aTvqtN"
+        ],
+        [
+          "Touch The Sky",
+          189,
+          "5QRqynvqIUubXMykaOnLy7"
+        ],
+        [
+          "I Get Money - Forbes 1,2,3 Remix",
+          271,
+          "1ZlkzqeNEG3VBTuSrD7qWm"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "scorpion",
+    "title": "Scorpion",
+    "artist": "Drake",
+    "spotify": "https://open.spotify.com/album/1ATL5GLyefJaxhQzSPVrLX",
+    "year": 2018,
+    "palette": [
+      "#797979",
+      "#121212",
+      "#dedede"
+    ],
+    "vinylPalette": [
+      "#393942",
+      "#e5e5e9"
+    ],
+    "variant": "Pearl smoke",
+    "format": "2 × LP",
+    "rpm": "33⅓",
+    "concept": true,
+    "sides": [
+      [
+        [
+          "Survival",
+          136,
+          "2yg9UN4eo5eMVJ7OB4RWj3"
+        ],
+        [
+          "Nonstop",
+          239,
+          "0TlLq3lA83rQOYtrqBqSct"
+        ],
+        [
+          "Elevate",
+          185,
+          "3szf2z1Cy1QMrtHrbn8rz9"
+        ],
+        [
+          "Emotionless",
+          302,
+          "5Psnhdkyanjpgc2P8A5TSM"
+        ],
+        [
+          "God's Plan",
+          199,
+          "6DCZcSspjsKoFjzjrWoCdn"
+        ],
+        [
+          "I'm Upset",
+          214,
+          "3qN5qMTKyEEmiTZD38BNTT"
+        ]
+      ],
+      [
+        [
+          "8 Out Of 10",
+          196,
+          "0zqy3ss4CwD6u4QPksS0nI"
+        ],
+        [
+          "Mob Ties",
+          205,
+          "7rC5Pl8rQSX4myONQHYPBK"
+        ],
+        [
+          "Can’t Take A Joke",
+          164,
+          "1dUHF4RyMmMTveJ0Rby6Xm"
+        ],
+        [
+          "Sandra’s Rose",
+          216,
+          "6cblRiEGDRNZgowcm951R3"
+        ],
+        [
+          "Talk Up (feat. Jay-Z)",
+          223,
+          "4ksuI04WMvUnJbHQjgs3L5"
+        ],
+        [
+          "Is There More",
+          227,
+          "1Tnw0ItH1Macok8gblnPPd"
+        ]
+      ],
+      [
+        [
+          "Peak",
+          206,
+          "11L064movtyopGdLiX4sVg"
+        ],
+        [
+          "Summer Games",
+          248,
+          "4HG1YiGBseVKzjyKcmAJen"
+        ],
+        [
+          "Jaded",
+          262,
+          "4c2xt1trwYZpMqPWY35Xi9"
+        ],
+        [
+          "Nice For What",
+          211,
+          "3CA9pLiwRIGtUBiMjbZmRw"
+        ],
+        [
+          "Finesse",
+          182,
+          "2WP8G2pdddDmnh1xbfKBOI"
+        ],
+        [
+          "Ratchet Happy Birthday",
+          207,
+          "4SUwJA3eUVNHExxMPEUhQe"
+        ],
+        [
+          "That’s How You Feel",
+          158,
+          "41a7dZcq30Ss5kPMayWRV0"
+        ]
+      ],
+      [
+        [
+          "Blue Tint",
+          163,
+          "4n1bdaKwynQndm47x5HqWX"
+        ],
+        [
+          "In My Feelings",
+          218,
+          "2G7V7zsVDxg1yRsu7Ew9RJ"
+        ],
+        [
+          "Don’t Matter To Me (with Michael Jackson)",
+          246,
+          "6G8kHiVZ1jW7vHMPVRNZU0"
+        ],
+        [
+          "After Dark (feat. Static Major & Ty Dolla $ign)",
+          290,
+          "3mvYQKm8h6M5K5h0nVPY9S"
+        ],
+        [
+          "Final Fantasy",
+          220,
+          "44Du2IM1bGY7dicmLfXbUs"
+        ],
+        [
+          "March 14",
+          310,
+          "09lmraDvzBT3pUQ2rUtJzK"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "out-the-trunk",
+    "title": "Out The Trunk",
+    "artist": "Larry June",
+    "spotify": "https://open.spotify.com/album/5d3B7aEbk5qvssQvlmQXJZ",
+    "year": 2019,
+    "palette": [
+      "#bf7131",
+      "#172430",
+      "#f7ce75"
+    ],
+    "vinylPalette": [
+      "#dc550d",
+      "#ffd65e"
+    ],
+    "variant": "Tangerine",
+    "format": "LP",
+    "rpm": "33⅓",
+    "concept": true,
+    "sides": [
+      [
+        [
+          "From Uncle Herm",
+          84,
+          "69rPfAU8TnHrRjTu3yMwXd"
+        ],
+        [
+          "Let's Drive To Vegas",
+          171,
+          "3fK1ALymCKkWjVPTFWFDsl"
+        ],
+        [
+          "Smoothies In 1991",
+          224,
+          "5hmv0zcBcIX8OIVG98imHa"
+        ],
+        [
+          "Organic Fatherhood",
+          183,
+          "3YkDfdj5RJIJhXP3GRHLlO"
+        ],
+        [
+          "SLS 30 Days",
+          168,
+          "5Ddr5cvc7EKFeE81GkQuBu"
+        ]
+      ],
+      [
+        [
+          "Mission Bay",
+          128,
+          "5PyOVPcMrVOizHrZKDr34k"
+        ],
+        [
+          "2002 S500 Benz",
+          221,
+          "17qXZweBRsikPyPPQKF9G7"
+        ],
+        [
+          "Mason Cafe",
+          109,
+          "5DsijHoMX2qvcVlzf9SrCA"
+        ],
+        [
+          "Organic Smiles",
+          196,
+          "0dgldEcoFDEbD4zCmyf9TT"
+        ],
+        [
+          "I Told You In 07",
+          167,
+          "3JkGVbWxeqe7gIUm29ikQt"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "get-rich-or-die-tryin",
+    "title": "Get Rich Or Die Tryin'",
+    "artist": "50 Cent",
+    "spotify": "https://open.spotify.com/album/5G5rgQHzdQnw32SI0WjIo5",
+    "year": 2003,
+    "palette": [
+      "#b73820",
+      "#631919",
+      "#f9cf97"
+    ],
+    "vinylPalette": [
+      "#a00912",
+      "#f86526"
+    ],
+    "variant": "Ruby flame",
+    "format": "2 × LP",
+    "rpm": "33⅓",
+    "concept": true,
+    "sides": [
+      [
+        [
+          "Intro",
+          6,
+          "2pjbf0b1yioklKVpjDKJwb"
+        ],
+        [
+          "What Up Gangsta",
+          179,
+          "59q0gDvWPoL2DQ1SAt5ZLY"
+        ],
+        [
+          "Patiently Waiting",
+          289,
+          "6C781pluv3BPxGHHCUJNYc"
+        ],
+        [
+          "Many Men (Wish Death)",
+          256,
+          "5STdMlrBf6pqWiNE7WqxSi"
+        ],
+        [
+          "In Da Club",
+          193,
+          "7iL6o9tox1zgHpKUfh9vuC"
+        ]
+      ],
+      [
+        [
+          "High All The Time",
+          269,
+          "4Jp4T5gbCLQzGz545Jb3NY"
+        ],
+        [
+          "Heat",
+          255,
+          "1b4oehAiKqRh5uDMNJfz60"
+        ],
+        [
+          "If I Can't",
+          197,
+          "6mcu7D7QuABVwUGDwovOEh"
+        ],
+        [
+          "Blood Hound",
+          240,
+          "11hW1pk42xj0koCUJf9Xnj"
+        ],
+        [
+          "Back Down",
+          243,
+          "5HDRg2qrvX9qb6COeuDwfs"
+        ]
+      ],
+      [
+        [
+          "P.I.M.P.",
+          249,
+          "3G0yz3DZn3lfraledmBCT0"
+        ],
+        [
+          "Like My Style",
+          193,
+          "4ksfLHFX03oPI10oYgpO1R"
+        ],
+        [
+          "Poor Lil Rich",
+          199,
+          "1ZyZBoTB80BYCwHj56eyub"
+        ],
+        [
+          "21 Questions",
+          224,
+          "70FCugJxa7XW04Np6iYJdI"
+        ],
+        [
+          "Don't Push Me",
+          249,
+          "7nh0HBrSbnmCfAraHcg7vK"
+        ]
+      ],
+      [
+        [
+          "Gotta Make It To Heaven",
+          241,
+          "6KUcM0CPUSgbLyJbpukoBj"
+        ],
+        [
+          "Wanksta",
+          219,
+          "2eXlwgFPe6HgFaPJO8xQHK"
+        ],
+        [
+          "U Not Like Me",
+          256,
+          "0GltMgspY6OkEm4bBgsn8Z"
+        ],
+        [
+          "Lifes On The Line",
+          218,
+          "4MwYBgpiNjmY42ak3mAh2o"
+        ],
+        [
+          "P.I.M.P. - Snoop Dogg Remix",
+          289,
+          "0fLILzjVXRCLC0lsNKcQ8I"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "be-legendary-2",
+    "title": "Be Legendary 2",
+    "artist": "Jimmy Waters",
+    "spotify": "https://open.spotify.com/album/4rxZ0oE1CNGRunphr08YzS",
+    "year": 2024,
+    "palette": [
+      "#b59691",
+      "#422932",
+      "#9be0dd"
+    ],
+    "vinylPalette": [
+      "#1f8583",
+      "#bfffe7"
+    ],
+    "variant": "Mint swirl",
+    "format": "LP",
+    "rpm": "33⅓",
+    "concept": true,
+    "sides": [
+      [
+        [
+          "Trustin God",
+          138,
+          "6DLQ6eksa1P6QkW5GgFDFD"
+        ],
+        [
+          "Livin Happy",
+          122,
+          "2VaFgqNZxou1lxvEAuk7pr"
+        ],
+        [
+          "Seeds",
+          162,
+          "08nC56Tljdz7aCBu3RU1M1"
+        ],
+        [
+          "When They Talk",
+          133,
+          "7umGSEgOtgquvEoYB3Ta6X"
+        ],
+        [
+          "Trials",
+          119,
+          "3x4ZKWKXqXkY5v40qbccRv"
+        ],
+        [
+          "Born Real",
+          120,
+          "7BFDJjosWGHIDHuhS7wTfE"
+        ]
+      ],
+      [
+        [
+          "G Money Son",
+          114,
+          "2M3AwgNYb8Ng31lrYRMeg4"
+        ],
+        [
+          "Two Thirty",
+          165,
+          "2xNO8ltq9g2XNfZT7gA55J"
+        ],
+        [
+          "Door Knocka",
+          136,
+          "5d9DHC5NHX8Ltg5tFrVxZC"
+        ],
+        [
+          "Money And Power",
+          124,
+          "22B8jmiH8Exc7rEWXInfZ6"
+        ],
+        [
+          "Front Line",
+          196,
+          "0JF7Mf1kHY8EqpH2AAFYxp"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "early-bird",
+    "title": "Early Bird",
+    "artist": "Larry June",
+    "spotify": "https://open.spotify.com/album/0SCKUTwOvFCqSqdr6hKbXq",
+    "year": 2019,
+    "palette": [
+      "#9fa7c9",
+      "#232739",
+      "#e3d9ec"
+    ],
+    "vinylPalette": [
+      "#795d98",
+      "#e5d8ff"
+    ],
+    "variant": "Lavender mist",
+    "format": "LP",
+    "rpm": "33⅓",
+    "concept": true,
+    "sides": [
+      [
+        [
+          "Lets Go Eat",
+          181,
+          "1WdypL6yd3T1ePXBSpr9Bt"
+        ],
+        [
+          "Dear, Snow",
+          180,
+          "7HTitcCoUWmqGa8Rr9FnB5"
+        ],
+        [
+          "Early Bird",
+          160,
+          "4CGD8VQknS8OdVTjSUvZA5"
+        ],
+        [
+          "24K Organic",
+          197,
+          "3yZ5UEV0YTOJvIdgwr0LXr"
+        ],
+        [
+          "Slow Motion",
+          183,
+          "03mVGytUpoacfR2oxqeORG"
+        ],
+        [
+          "Trappin' Orange Juice",
+          189,
+          "2DYws9y4cz7gUE9ZkxDHe8"
+        ],
+        [
+          "It Can Get Ugly",
+          141,
+          "713sPjaXwyY6xFmVSeyTve"
+        ]
+      ],
+      [
+        [
+          "Strippers and Blues",
+          164,
+          "6GmkJcN7My38HQ0v1XZU4B"
+        ],
+        [
+          "Still Stackin' (feat. Iamsu)",
+          182,
+          "130RroVBZOkKkG2hOuctRC"
+        ],
+        [
+          "Booty Girl Club (feat. Premo Rice)",
+          166,
+          "2WTBpCDjzhZbHygo1LkELf"
+        ],
+        [
+          "Real Love",
+          191,
+          "0ttnT4drvhA1nrUv8D6j5q"
+        ],
+        [
+          "On My Way",
+          205,
+          "4HGE0Qy48x0QQHL4rND8Op"
+        ],
+        [
+          "Baggage Claims",
+          180,
+          "4a8TpSd8jyCICDJOs44HRX"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "the-big-picture",
+    "title": "The Big Picture",
+    "artist": "Big L",
+    "spotify": "https://open.spotify.com/album/36zI393OZQaRFC8dTi2XII",
+    "year": 2000,
+    "palette": [
+      "#9c834f",
+      "#161515",
+      "#e7cca0"
+    ],
+    "vinylPalette": [
+      "#75501a",
+      "#ffe798"
+    ],
+    "variant": "Champagne gold",
+    "format": "2 × LP",
+    "rpm": "33⅓",
+    "concept": true,
+    "sides": [
+      [
+        [
+          "The Big Picture - Intro",
+          179,
+          "1DwZzDiCGoF9ZfjRkTagVE"
+        ],
+        [
+          "Ebonics (Criminal Slang)",
+          201,
+          "7tdVuvf3bFIWADewXfTtK5"
+        ],
+        [
+          "Size 'Em up",
+          235,
+          "0bwbs4iE8DBc8GYaLb1Dsa"
+        ],
+        [
+          "Deadly Combination (feat. 2Pac)",
+          152,
+          "3FWTGnS0F6wm2HhIkI8rVW"
+        ]
+      ],
+      [
+        [
+          "98 Freestyle",
+          130,
+          "1uGTCoVTGxqtQPthUf1TUg"
+        ],
+        [
+          "Holdin' It Down (feat. A.G., Miss Jones & Stan Spit)",
+          279,
+          "0MyhO8XKqgGDqYM6XamS5d"
+        ],
+        [
+          "The Heist",
+          183,
+          "5dXbppFXCN8l5RDRQp9P35"
+        ],
+        [
+          "The Enemy (feat. Fat Joe)",
+          168,
+          "2EpUHz5TqbAAQ8iweD75p6"
+        ]
+      ],
+      [
+        [
+          "Fall Back (feat. Kool G Rap)",
+          169,
+          "34FtO3yhuV4TD4u6axnyCL"
+        ],
+        [
+          "Flamboyant",
+          187,
+          "0PR8BxQCDfgk2PoZD6J95E"
+        ],
+        [
+          "Casualties of a Dice Game",
+          198,
+          "40rsL4MmgcPxPEIy5DHJVr"
+        ],
+        [
+          "Platinum Plus (feat. Big Daddy Kane)",
+          218,
+          "2qbe60QAa0sTBpkjR6jtrh"
+        ]
+      ],
+      [
+        [
+          "Who You Slidin' Wit (feat. Stan Spit)",
+          254,
+          "1COuAnrYPUeeDBMzxIWUrC"
+        ],
+        [
+          "Games (feat. Guru & Sadat X)",
+          273,
+          "4i7JtLbPE4VKd6g5awp0Na"
+        ],
+        [
+          "The Heist Revisitied",
+          182,
+          "4EJMtdaS8HutvLUsR6TcuM"
+        ],
+        [
+          "The Triboro (feat. Fat Joe, O.C. & Remy Ma)",
+          330,
+          "1sLP7Ijog3Sj8AnnuRRW4V"
+        ]
+      ]
+    ]
   }
 ];

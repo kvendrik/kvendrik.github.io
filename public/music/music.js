@@ -1,4 +1,4 @@
-import releases from './records.js?v=15';
+import releases from './records.js?v=21';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), shelf = $('shelf'), sheet = $('sheet');
