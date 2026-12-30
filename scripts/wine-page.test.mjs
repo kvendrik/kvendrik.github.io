@@ -206,7 +206,11 @@ test('render published tastings without modifying the original export', t => {
   }
   const alt = html => html.match(/property="og:image:alt" content="([^"]+)"/)[1];
   const caption = html => html.match(/property="og:description" content="([^"]+)"/)[1];
-  assert.match(alt(empty), /Wine. Koen Vendrik/);
+  for (const tag of ['<title>Koen’s Wine Journal</title>','<h1>Koen’s Wine Journal</h1>',
+    'property="og:title" content="Koen’s Wine Journal"', 'name="twitter:title" content="Koen’s Wine Journal"']) {
+    assert.ok(empty.includes(tag));
+  }
+  assert.match(alt(empty), /Koen’s Wine Journal/);
   assert.match(caption(empty), /^85 wines tasted/);
   assert.doesNotMatch(caption(empty), /Last tried/);
   for (const [kind, name] of [['image','og.jpg'],['video','wine.mp4']]) {

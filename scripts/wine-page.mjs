@@ -93,7 +93,8 @@ const lastLine = latest && [latest.wine, latest.vintage].filter(Boolean).join(' 
 const previewDescription = latest && lastLine.length<=106
   ? count + ' Last tried · ' + lastLine + ' · ' + latest.rating.toFixed(1) + '/5'
   : count + ' My ratings, favourites and the bottles I want to try next.';
-const previewAlt = 'A burgundy wine glass and “Wine. Koen Vendrik” printed on a cream label, against a deep red background.';
+const journalTitle = 'Koen’s Wine Journal';
+const previewAlt = `A burgundy wine glass and “${journalTitle}” printed on a cream label, against a deep red background.`;
 if (process.argv.includes('--preview')) {
   // Keep the older PNG address working for existing links.
   const {createCanvas,loadImage} = await import('@napi-rs/canvas');
@@ -183,6 +184,7 @@ const presets = JSON.parse(fs.readFileSync(DIR + '/bottles.json', 'utf8'));
 const labelAsset = path => fs.existsSync(DIR + '/' + path) && fs.statSync(DIR + '/' + path).size > 0
   ? mediaFile(path) : undefined;
 const sections = {
+  TITLE: esc(journalTitle),
   LAST: lastTried(tastings, wines, presets, labelAsset),
   BOTTLEVERSION: assetVersion('bottle.js'),
   PREVIEW: mediaBase + mediaFile('og.jpg'), VIDEO: mediaBase + videoFile, VIDEOFILE: videoFile,

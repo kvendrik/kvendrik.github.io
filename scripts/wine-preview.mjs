@@ -39,18 +39,14 @@ try {
     g.fillRect(0,0,1200,780);
     g.textAlign='center';
     g.translate(600,0);
-    g.drawImage(mark,-87,68,174,205);
+    g.drawImage(mark,-77,73,154,181);
     g.fillStyle='#201715';
-    g.font='316px "Instrument Serif"';
-    g.letterSpacing='-10px';
-    g.fillText('Wine.',-6,526);
-    g.font='34px "Space Mono"';
-    g.letterSpacing='7px';
-    g.fillText('KOEN VENDRIK',3,650);
+    g.font='184px "Instrument Serif"';
+    g.letterSpacing='-4px';
+    g.fillText('Koen’s',-2,427);
+    g.fillText('Wine Journal',-2,615,730);
     const object=canvas(800,1050);
-    const gl=object.getContext('webgl2',{alpha:true,antialias:true});
-    const bottle=renderer(gl,{shape:'burgundy',glass:'olive',wine:'Wine.',winery:'Koen Vendrik'});
-    bottle.upload(0,label);
+    const bottle=renderer(object,{shape:'burgundy',glass:'olive',wine:'Koen’s Wine Journal',winery:'Koen Vendrik'},label);
 
     const image=canvas(1200,630), c=image.getContext('2d');
     const paper=canvas(1200,630), p=paper.getContext('2d');
