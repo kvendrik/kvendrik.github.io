@@ -160,11 +160,21 @@ dialog::backdrop { background: transparent }
 #songs { overflow: auto; overscroll-behavior: contain; padding: 0 24px max(18px, env(safe-area-inset-bottom)); outline-offset: -4px; min-height: 0 }
 #songs h3 { margin: 22px 0 6px; font-size: 13px; font-weight: 600; color: var(--muted) }
 #songs ol { padding: 0; list-style: none }
-#songs li { display: flex; align-items: baseline; gap: 12px; padding: 12px 0; font-size: 16px; letter-spacing: -.015em }
+#songs a {
+  display: flex; gap: 11px; align-items: baseline; padding: 12px 6px; margin-inline: -6px;
+  min-height: 46px; font-size: 16px; letter-spacing: -.015em; overflow-wrap: anywhere;
+  border-radius: 9px; transition: background-color 120ms ease;
+}
+#songs a:focus-visible { outline-offset: -1px }
+#songs a:active { background-color: #ffffff19 }
+#songs svg { width: 15px; height: 15px; opacity: .58; align-self: center }
+#songs .time { margin-left: auto; flex: none }
 #songs li + li { border-top: 1px solid #ffffff11 }
 #songs span { min-width: 19px; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums }
-#songs span:last-child { margin-left: auto }
+
 @media (hover: hover) and (pointer: fine) {
+  #songs a:hover { background-color: #ffffff0d }
+  #songs a:hover svg { opacity: 1 }
   .circle:hover { background-color: #ffffff26 }
   .actions .glass:hover { background-color: #ffffff19 }
 }
@@ -222,23 +232,3 @@ dialog::backdrop { background: transparent }
   #byline { color: white }
 }
 
-/* Keep the controls centered when audio is unavailable. */
-#sound[hidden] { display: none }
-#sound svg { grid-area: 1 / 1; width: 21px; height: 21px; stroke-width: 1.9 }
-#sound .progress { width: 46px; height: 46px; stroke-width: 1.75; stroke-dasharray: 1; stroke-dashoffset: 1; transform: rotate(-90deg); opacity: 0 }
-#sound .on, #sound[aria-pressed=true] .off { opacity: 0; transform: scale(.7) }
-#sound[aria-pressed=true] .on, #sound.playing .progress { opacity: 1 }
-#sound[aria-pressed=true] .on { transform: none }
-#sound[aria-pressed=true] { background-color: #ffffff26 }
-#sound :is(.on,.off) { transform-origin: 79% 50%; transition: opacity 115ms ease, transform 165ms var(--ease-out) }
-#demoNotice { position: absolute; width: 100%; margin-top: 13px; font-size: 13px; letter-spacing: -.01em; color: var(--muted) }
-@media (max-width: 340px), (max-height: 540px) and (orientation: landscape) {
-  #details:has(#sound:not([hidden])) .actions { gap: 7px }
-  #details:has(#sound:not([hidden])) .listen { padding-inline: 12px; font-size: 14px; gap: 6px; white-space: nowrap }
-}
-@media (max-width: 605px) and (orientation: landscape) {
-  #details:has(#sound:not([hidden])) .listen { font-size: 0; width: 46px; padding: 0; justify-content: center; gap: 0 }
-}
-@media (prefers-reduced-motion: reduce) {
-  #sound :is(.on,.off) { transition: none }
-}

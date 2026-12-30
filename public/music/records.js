@@ -5,7 +5,6 @@ export default [
     "artist": "Larry June",
     "year": 2026,
     "spotify": "https://open.spotify.com/album/30FpY222IPaWUUD71VXbUB",
-    "demo": "./demo/groove-0.mp3?v=11",
     "variant": "Forest green & milky clear",
     "format": "2 × LP",
     "rpm": "33⅓",
@@ -14,73 +13,89 @@ export default [
       [
         [
           "Go Outside Intro",
-          210
+          210,
+          "4e5f4kvBdFKzr3zeGFjzk2"
         ],
         [
           "The Machinist",
-          181
+          181,
+          "6eAf2vpSkN3cD1Y7kS7Fp5"
         ],
         [
           "Casual Monday",
-          171
+          171,
+          "411wm6kf9v4b1htI4HqcOY"
         ],
         [
           "Better Decisions",
-          155
+          155,
+          "77ygXE90XoyZSWgIb8CokQ"
         ]
       ],
       [
         [
           "Everything Liquid",
-          215
+          215,
+          "2s9S8Shj0qXnrnHKfbl0EG"
         ],
         [
           "Organic Motion",
-          155
+          155,
+          "6tu6Qb7iQBtucdeb2zyjVh"
         ],
         [
           "The Smooth Kind",
-          203
+          203,
+          "62K4lRCHVoWTH8Msem93Lk"
         ],
         [
           "California Dream",
-          184
+          184,
+          "4q0CsTpnatXglYVvhD9qDI"
         ]
       ],
       [
         [
           "Pretty Green Eyes",
-          207
+          207,
+          "4bj7L1amG7Cm53RwUmqdRW"
         ],
         [
           "Win or Lose",
-          225
+          225,
+          "3BuyWxNHnSwbAKvxf57Ijp"
         ],
         [
           "3 Calculators",
-          148
+          148,
+          "0wlKJkruqY4ggfGFiHvr9R"
         ],
         [
           "Flex",
-          161
+          161,
+          "4uOoKhliqGTDRSHp5YUUzJ"
         ]
       ],
       [
         [
           "Who Coppin",
-          228
+          228,
+          "1os2jlRb92hWMV7EY0sz89"
         ],
         [
           "Organically Slidin'",
-          182
+          182,
+          "1TVrC49T2gw7mRxy7xxSCw"
         ],
         [
           "Larry's Diner pt. 2",
-          158
+          158,
+          "0ooBuHFk7fazuZleV28SJX"
         ],
         [
           "God Got Us (Ain't Too Many)",
-          177
+          177,
+          "5ZsE8akLRRf2bgQkJsUx60"
         ]
       ]
     ]
@@ -91,7 +106,6 @@ export default [
     "artist": "Larry June",
     "year": 2024,
     "spotify": "https://open.spotify.com/album/0dC5i4Es5TvsDuUHyQ33nA",
-    "demo": "./demo/groove-1.mp3?v=11",
     "variant": "Picture disc",
     "format": "LP",
     "rpm": "33⅓",
@@ -100,65 +114,80 @@ export default [
       [
         [
           "From Uncle Herm, Pt. 5",
-          61
+          61,
+          "3hxkCYgkhpXmZF92es9cEh"
         ],
         [
           "Magnum P.I.",
-          109
+          109,
+          "7kExSV4v0ts43ErNyZB0ac"
         ],
         [
           "Morning Calculations",
-          135
+          135,
+          "2tt8cjFp7LxXEjT4oI56Cz"
         ],
         [
           "A Little While",
-          164
+          164,
+          "1f7OkZJHnFGpzwoTFonHLH"
         ],
         [
           "Stinson Beach",
-          170
+          170,
+          "6HtWnwjcwc6Tv5IAWwrXKk"
         ],
         [
           "Real Talk, Pt. 2",
-          139
+          139,
+          "7LuIQLUj8G7vsfCSMvh5dy"
         ],
         [
           "Three Piece",
-          161
+          161,
+          "5UAbt1NsHfYFIhvGaFenRM"
         ],
         [
           "Where I'm Going",
-          158
+          158,
+          "4LaNBbisanKDs8UwW24ZzR"
         ]
       ],
       [
         [
           "Meet Me in Napa",
-          160
+          160,
+          "3lWs15iCeZbMTRaFm59Cyk"
         ],
         [
           "Breakfast in Gold Coast",
-          142
+          142,
+          "5RAsCL4hyLAhz83TpZtvwl"
         ],
         [
           "Imported Couches",
-          216
+          216,
+          "1Z4KEgoG1xhAZZdx1iMYtf"
         ],
         [
           "Cleaning My Spot",
-          171
+          171,
+          "2AuOt5dYM5cJyrbOoLbPDn"
         ],
         [
           "Like a Mack",
-          125
+          125,
+          "3Ip5t2iOHRaD5UtBSaeE5A"
         ],
         [
           "Dreams",
-          147
+          147,
+          "7tufkWXw3xsa0hTErqzomT"
         ],
         [
           "Money Bag",
-          210
+          210,
+          "76kGIlfMf7CTnsHvGstet8"
         ]
       ]
     ]
@@ -169,7 +198,6 @@ export default [
     "artist": "Larry June",
     "year": 2022,
     "spotify": "https://open.spotify.com/album/2aydhloXt99nJk9Nsu5AV4",
-    "demo": "./demo/groove-2.mp3?v=11",
     "variant": "Orange & bone",
     "format": "2 × LP",
     "rpm": "33⅓",
@@ -178,89 +206,109 @@ export default [
       [
         [
           "From Uncle Herm, Pt. 4",
-          59
+          59,
+          "5JhnCuz9bVuvfF0AR9ktiS"
         ],
         [
           "Private Valet",
-          143
+          143,
+          "2CxinLuB16KJjMPoIMLVTL"
         ],
         [
           "I'm Him",
-          184
+          184,
+          "0Pt6IuKRMnxuJpP8EZEVeo"
         ],
         [
           "Things You Do",
-          184
+          184,
+          "15jRvhFjAlr3TEpCaAMT7S"
         ],
         [
           "Don't Check Me",
-          165
+          165,
+          "3rG6VPI8QPN64ER0QOUqUL"
         ]
       ],
       [
         [
           "Another Day, Pt. 2",
-          151
+          151,
+          "0S2MM2ALhEVNC6ZmzTc6fB"
         ],
         [
           "Tools of the Game",
-          73
+          73,
+          "3PJVEGok3eNZt2HVmRQIK9"
         ],
         [
           "Corte Madera, CA",
-          102
+          102,
+          "1JczBx5oXAnPBtmGeW3Aik"
         ],
         [
           "Still Boomin",
-          162
+          162,
+          "3fn5rge8JOAMh7vKFjfAzN"
         ],
         [
           "Brand New Machinery",
-          159
+          159,
+          "7MsGT3ZnbSXm0R2eRrYfjR"
         ]
       ],
       [
         [
           "I'll Make Time",
-          168
+          168,
+          "49vWBKHpS0Se97tgXm4r10"
         ],
         [
           "For Tonight",
-          176
+          176,
+          "1HN6LO5WxRdj1FTwnrE3rI"
         ],
         [
           "In My Pockets",
-          159
+          159,
+          "7nMAdI1vYJUEK8aCMhLwrR"
         ],
         [
           "5.0 Chronicles",
-          201
+          201,
+          "2YaHufXvq41m3npwts1Mu1"
         ],
         [
           "Breakfast in Monaco",
-          190
+          190,
+          "2VR44vzNFHsDvQFZB2YMWj"
         ]
       ],
       [
         [
           "Larry's Diner",
-          144
+          144,
+          "2YPmqjPqjTvwMk0iVEgyzH"
         ],
         [
           "Organic Adjustments",
-          167
+          167,
+          "6MVCkmw89jE9xYpK7DvfVH"
         ],
         [
           "Spaceships & Orange Juice",
-          162
+          162,
+          "1NyrvOb5StOojijOoLcJ0h"
         ],
         [
           "Extra of Um",
-          213
+          213,
+          "36lPSDLrvU490WWiE2xOaN"
         ],
         [
           "Appreciate it All",
-          249
+          249,
+          "0sMxqNdwOF0gLJrM3cUlVG"
         ]
       ]
     ]
@@ -271,7 +319,6 @@ export default [
     "artist": "Peggy Gou",
     "year": 2016,
     "spotify": "https://open.spotify.com/album/6fwjLcIzNrgIxhqSVPcPTX",
-    "demo": "./demo/groove-3.mp3?v=11",
     "variant": "Black vinyl",
     "format": "12″ EP",
     "rpm": "33⅓",
@@ -280,17 +327,20 @@ export default [
       [
         [
           "Gou Talk",
-          346
+          346,
+          "2sTP6ghDk046UnBZqsLyyO"
         ],
         [
           "Maktoop",
-          474
+          474,
+          "7iIzRv3H2BtA03xuAmxiOu"
         ]
       ],
       [
         [
           "Rose",
-          466
+          466,
+          "06iR09uUfFS3kVEAJHJyeB"
         ]
       ]
     ]
@@ -301,7 +351,6 @@ export default [
     "artist": "Sainté",
     "year": 2021,
     "spotify": "https://open.spotify.com/album/02gUzFCFgKdsj8p1KcnASN",
-    "demo": "./demo/groove-4.mp3?v=11",
     "variant": "Ice smoke",
     "format": "12″ EP",
     "rpm": "45",
@@ -310,21 +359,25 @@ export default [
       [
         [
           "Stylin'",
-          158
+          158,
+          "0SLE0Ym3WhxfHSDR7Qd5pf"
         ],
         [
           "Hunnids",
-          166
+          166,
+          "1N4WFXhgmkrTRxK0X7R90u"
         ]
       ],
       [
         [
           "On Me",
-          118
+          118,
+          "4R9LaVoXQvVN6pzka1YZF3"
         ],
         [
           "Champagne Shots",
-          144
+          144,
+          "7dbyaRWWFvB9UG2vcwTd3J"
         ]
       ]
     ]
@@ -335,7 +388,6 @@ export default [
     "artist": "Sainté",
     "year": 2022,
     "spotify": "https://open.spotify.com/album/4X0aPpHZQ1prmH7Wzm24ji",
-    "demo": "./demo/groove-5.mp3?v=11",
     "variant": "Honey amber",
     "format": "12″ EP",
     "rpm": "45",
@@ -344,33 +396,40 @@ export default [
       [
         [
           "Arrogant",
-          145
+          145,
+          "3lyXsNg8ir9fI7bKG5m0H1"
         ],
         [
           "Organic Growth",
-          155
+          155,
+          "6ERZu2Of9PjqjnTZn8lXAx"
         ],
         [
           "Valentine",
-          158
+          158,
+          "6ndkXjUShE5RQrUE1fRzs6"
         ],
         [
           "Sade",
-          133
+          133,
+          "3krp4Ns6402qCyD9ot8ZEX"
         ]
       ],
       [
         [
           "Compare",
-          137
+          137,
+          "35BFVEkzOXTaawdDzzVcmb"
         ],
         [
           "Soul Mate",
-          224
+          224,
+          "25PzRnT6p9PErueaJtA8ML"
         ],
         [
           "East",
-          162
+          162,
+          "3aJAN7rDfBlZu5TtE51cwr"
         ]
       ]
     ]
@@ -381,7 +440,6 @@ export default [
     "artist": "berlioz",
     "year": 2024,
     "spotify": "https://open.spotify.com/album/1NjMj1u1EQxn8oESg40bPA",
-    "demo": "./demo/groove-6.mp3?v=11",
     "variant": "Porcelain & vermilion",
     "format": "LP",
     "rpm": "33⅓",
@@ -390,49 +448,60 @@ export default [
       [
         [
           "ascension",
-          192
+          192,
+          "62MSbv3IJNlQdN2NMfOGny"
         ],
         [
           "open this wall",
-          157
+          157,
+          "4m30cfL2qOwlFsuGqMOZ8k"
         ],
         [
           "peace",
-          219
+          219,
+          "1zOA78sKxnosYcQtYR0ZDv"
         ],
         [
           "hot slow",
-          216
+          216,
+          "2hIPKg0LBYhZYmwZS6eQ20"
         ],
         [
           "ode to rahsaan",
-          210
+          210,
+          "4aptr0Era7aIdkX5gfsaFN"
         ],
         [
           "nytmp",
-          163
+          163,
+          "3jfZqElP9gVm0daxRoiNRj"
         ]
       ],
       [
         [
           "joycelyn's dance",
-          199
+          199,
+          "3z0JwddAR5GASTxnKExIw1"
         ],
         [
           "indigo dream",
-          174
+          174,
+          "72OVeVhPXF4I23Cy63Jk3T"
         ],
         [
           "free fall",
-          207
+          207,
+          "5Y5yeohdp8olNuxyBAQeWp"
         ],
         [
           "something will happen",
-          180
+          180,
+          "5JfTTsxXiIwQKIWy9DcEV1"
         ],
         [
           "outro",
-          164
+          164,
+          "5tJM4bUjJsgvvlqtsiKaMi"
         ]
       ]
     ]
@@ -443,7 +512,6 @@ export default [
     "artist": "Miles Davis",
     "year": 1959,
     "spotify": "https://open.spotify.com/album/1weenld61qoidwYuZ1GESA",
-    "demo": "./demo/groove-7.mp3?v=11",
     "variant": "Midnight blue",
     "format": "LP",
     "rpm": "33⅓",
@@ -452,25 +520,30 @@ export default [
       [
         [
           "So What",
-          548
+          548,
+          "7q3kkfAVpmcZ8g6JUThi3o"
         ],
         [
           "Freddie Freeloader",
-          588
+          588,
+          "3NvYPUNu6nwQgN31UnoDbn"
         ],
         [
           "Blue in Green",
-          336
+          336,
+          "6bP4GyrKNbcKPMDqWJqpxI"
         ]
       ],
       [
         [
           "All Blues",
-          693
+          693,
+          "0TUa7gBg7LJH6B8dkNVioU"
         ],
         [
           "Flamenco Sketches",
-          561
+          561,
+          "3R3fcrKaeBr3U6s9R2belr"
         ]
       ]
     ]
@@ -481,7 +554,6 @@ export default [
     "artist": "Guru",
     "year": 1993,
     "spotify": "https://open.spotify.com/album/64J8girYqmK86ebqBayrjQ",
-    "demo": "./demo/groove-8.mp3?v=11",
     "variant": "Citrine smoke",
     "format": "LP",
     "rpm": "33⅓",
@@ -490,53 +562,65 @@ export default [
       [
         [
           "Introduction",
-          80
+          80,
+          "2lg1lksPDgFTk2NOJ8bRxv"
         ],
         [
           "Loungin'",
-          280
+          280,
+          "1VzhfMEGIIkn5hFITMJzW1"
         ],
         [
           "When You're Near",
-          243
+          243,
+          "0DrFL4UAerLseMvbDvRU7l"
         ],
         [
           "Transit Ride",
-          238
+          238,
+          "6B4O8Erp0ZQ1dgE9LBimsA"
         ],
         [
           "No Time To Play",
-          294
+          294,
+          "0pPf7GFLcuqp3Eis5Hm5yw"
         ],
         [
           "Down The Backstreets",
-          288
+          288,
+          "6suhq5IiCkJBCDZ5QebkyE"
         ]
       ],
       [
         [
           "Respectful Dedications",
-          54
+          54,
+          "0uZe4nJIqL0OfPFIZVfIqp"
         ],
         [
           "Take A Look (At Yourself)",
-          239
+          239,
+          "4bCU6tEbGHQcEwTC3ny2KY"
         ],
         [
           "Trust Me",
-          268
+          268,
+          "41YrEBYeFM6fYf1ygakTlm"
         ],
         [
           "Slicker Than Most",
-          157
+          157,
+          "1IVyATZL3iEWpHf7CHrmJu"
         ],
         [
           "Le Bien, Le Mal",
-          202
+          202,
+          "0nwnaHLObT2ZEkrNAfryEB"
         ],
         [
           "Sights In The City",
-          311
+          311,
+          "54T28ufKX6rAHNVQDdS4vA"
         ]
       ]
     ]
@@ -547,7 +631,6 @@ export default [
     "artist": "50 Cent",
     "year": 2005,
     "spotify": "https://open.spotify.com/album/2pidzXTaHV4WaIJYRxKDCH",
-    "demo": "./demo/groove-9.mp3?v=11",
     "variant": "Cobalt marble",
     "format": "2 × LP",
     "rpm": "33⅓",
@@ -556,97 +639,119 @@ export default [
       [
         [
           "Intro",
-          41
+          41,
+          "5hPb6xKr5ndF9leo7lmNJ0"
         ],
         [
           "In My Hood",
-          231
+          231,
+          "3X5tOT7Aif4l4ZjRj217pa"
         ],
         [
           "This Is 50",
-          184
+          184,
+          "0u8iiPBZ5OqK1mbq1cZc0c"
         ],
         [
           "I'm Supposed To Die Tonight",
-          231
+          231,
+          "6ygSlFgsuHPLENIKP860Hg"
         ],
         [
           "Piggy Bank",
-          255
+          255,
+          "2rlcCS6vJSTrRMjsmVkoFY"
         ],
         [
           "GATman And Robbin",
-          227
+          227,
+          "1hWjIe6XRGRtXFyxlaBrC7"
         ]
       ],
       [
         [
           "Candy Shop",
-          209
+          209,
+          "5D2mYZuzcgjpchVY1pmTPh"
         ],
         [
           "Outta Control",
-          202
+          202,
+          "6dWNtdXVsT4t5oqN4rpN2U"
         ],
         [
           "Get In My Car",
-          246
+          246,
+          "4nmBEd13jgjtV8Pc90JDDn"
         ],
         [
           "Ski Mask Way",
-          186
+          186,
+          "0BRBDRdjgP4Iw8coBDAeeT"
         ],
         [
           "A Baltimore Love Thing",
-          258
+          258,
+          "1Fj7CtYdzMggpfN7pU751s"
         ]
       ],
       [
         [
           "Ryder Music",
-          232
+          232,
+          "2UPiF4dyPTBKJYrvekbbis"
         ],
         [
           "Disco Inferno",
-          214
+          214,
+          "69bHJ9qs5FrUJbKP8xU8uZ"
         ],
         [
           "Just A Lil Bit",
-          238
+          238,
+          "4nva9EpKntUTs6CRSGBCn9"
         ],
         [
           "Gunz Come Out",
-          265
+          265,
+          "3iAqQ5F0syAZz1cPGJUeMW"
         ],
         [
           "My Toy Soldier",
-          224
+          224,
+          "2JPfvvwIYz49JHZhUl87YU"
         ]
       ],
       [
         [
           "Position Of Power",
-          192
+          192,
+          "52wETCk0o87LhIGFdngdQL"
         ],
         [
           "Build You Up",
-          176
+          176,
+          "4hXMVtFRjxOQrAnkCqsO1c"
         ],
         [
           "God Gave Me Style",
-          182
+          182,
+          "5NoB3TXQDvVClLnC1lXdPt"
         ],
         [
           "So Amazing",
-          197
+          197,
+          "6NvtFmyLeyMA8S7xzuIVDz"
         ],
         [
           "I Don't Need 'Em",
-          201
+          201,
+          "4cY7sokPEdKNQHOleTnECM"
         ],
         [
           "Hate It Or Love It - G-Unit Remix",
-          264
+          264,
+          "6TYPoBrn53njY2C0WwdmA1"
         ]
       ]
     ]
@@ -657,7 +762,6 @@ export default [
     "artist": "Drake",
     "year": 2026,
     "spotify": "https://open.spotify.com/album/0OAv7DCME2AV4q1KPO95HY",
-    "demo": "./demo/groove-10.mp3?v=11",
     "variant": "Glacier",
     "format": "2 × LP",
     "rpm": "33⅓",
@@ -666,81 +770,99 @@ export default [
       [
         [
           "Make Them Cry",
-          308
+          308,
+          "55wlsNYqcfiQsHuX8l0jmF"
         ],
         [
           "Dust",
-          189
+          189,
+          "4eE16RJFDKf2WxBTqqfylu"
         ],
         [
           "Whisper My Name",
-          223
+          223,
+          "7KGHenqXZofXNm5MKDbT3J"
         ],
         [
           "Janice STFU",
-          237
+          237,
+          "514joG57v4yKTsfQmz7stz"
         ]
       ],
       [
         [
           "Ran To Atlanta",
-          247
+          247,
+          "3DK90400cDlV5WUJPraMph"
         ],
         [
           "Shabang",
-          189
+          189,
+          "6vjpQIdABqntoe3zPazPec"
         ],
         [
           "Make Them Pay",
-          302
+          302,
+          "57rkFdhoKjgkg16fsS4pgg"
         ],
         [
           "Burning Bridges",
-          226
+          226,
+          "1ijYk2EYwj0rGqYwtjiAUJ"
         ],
         [
           "National Treasures",
-          201
+          201,
+          "393OFJFZKIIv66JmJcNm9D"
         ]
       ],
       [
         [
           "B's On The Table",
-          138
+          138,
+          "4ygJHbpMGwZknVFaRikdFr"
         ],
         [
           "What Did I Miss?",
-          194
+          194,
+          "7oDbkGSI3IRzKmhrTiQdID"
         ],
         [
           "Plot Twist",
-          196
+          196,
+          "3cLCA9LSb6UiOeNvTZoaav"
         ],
         [
           "2 Hard 4 The Radio",
-          184
+          184,
+          "7COiiObIVJIdBcW3J43Iy2"
         ],
         [
           "Make Them Remember",
-          324
+          324,
+          "73ycOMnODtUc2Ggj6EfCpO"
         ]
       ],
       [
         [
           "Little Birdie",
-          177
+          177,
+          "2XcmjSdYqdhFjyWFdbnBaY"
         ],
         [
           "Don’t Worry",
-          246
+          246,
+          "6cYGpGmnMeK9qWhRpaZOZ5"
         ],
         [
           "Firm Friends",
-          302
+          302,
+          "3rssNOLucK9fzsRcKonhYu"
         ],
         [
           "Make Them Know",
-          248
+          248,
+          "1xO3PpGchMqMmmF6OEtH5Y"
         ]
       ]
     ]
@@ -751,7 +873,6 @@ export default [
     "artist": "Larry June, Curren$y, The Alchemist",
     "year": 2026,
     "spotify": "https://open.spotify.com/album/4XGYIMntQYL5PPjsUZJoGJ",
-    "demo": "./demo/groove-11.mp3?v=11",
     "variant": "Copper spiral",
     "format": "LP",
     "rpm": "33⅓",
@@ -760,33 +881,40 @@ export default [
       [
         [
           "Stars On The Roof",
-          160
+          160,
+          "0WvXo8baZTYARlNuE76rlr"
         ],
         [
           "Everything Allocated",
-          173
+          173,
+          "5ohaehTCqi0VyCQuDmCc6x"
         ],
         [
           "Drive Alone",
-          210
+          210,
+          "52O0lWLhF9VoOVACnlnAnS"
         ],
         [
           "Spiral Staircases",
-          211
+          211,
+          "26ghhiaOQUzkd0lK3zP2CV"
         ]
       ],
       [
         [
           "Palo Santo",
-          166
+          166,
+          "7xePYybMXECF26BwsyPWMx"
         ],
         [
           "2.P.I.G.",
-          223
+          223,
+          "3sgv5VRl0IZpocRJcwc5CK"
         ],
         [
           "Empty Pages",
-          255
+          255,
+          "4Dsfjmjaa8DQ4fM5xR6Bhu"
         ]
       ]
     ]
@@ -797,7 +925,6 @@ export default [
     "artist": "Larry June, Cardo Got Wings",
     "year": 2025,
     "spotify": "https://open.spotify.com/album/2ok9fpBrRD9JARHxncBtLk",
-    "demo": "./demo/groove-12.mp3?v=11",
     "variant": "Petrol smoke",
     "format": "LP",
     "rpm": "33⅓",
@@ -806,61 +933,75 @@ export default [
       [
         [
           "From Uncle Herm pt. 6",
-          67
+          67,
+          "1WiPlSumGeUPysqrRp0vqR"
         ],
         [
           "50's in the City",
-          201
+          201,
+          "55Cht4MPlMbJYN5rF1ZPeo"
         ],
         [
           "Black Man",
-          163
+          163,
+          "6GyUdQR9nVgTMQckLlnTao"
         ],
         [
           "Meet Me on Harbor",
-          195
+          195,
+          "1fy0hGbLMpJY6FKPRiLUkP"
         ],
         [
           "7 Mile Bike Ride pt. 2",
-          111
+          111,
+          "6q4uba48OBIKbuoOpqco2X"
         ],
         [
           "Organic Free Range Chicken",
-          145
+          145,
+          "6ey3bC22DukoOsppIyIg1K"
         ],
         [
           "Cardo's Groove",
-          99
+          99,
+          "3THbmIBLaH7nvgt4ItpvhB"
         ],
         [
           "Ya Feel Me",
-          225
+          225,
+          "2chTxGLJzoSJigSiR2mQYn"
         ]
       ],
       [
         [
           "Gotta Be Love",
-          160
+          160,
+          "4BFmxCzk15G6JqiJNwFqvo"
         ],
         [
           "On The Unda",
-          181
+          181,
+          "7ahpNNqrPvH76mQUVxDwRX"
         ],
         [
           "100 Bags",
-          183
+          183,
+          "3Gh8WmWJWjHbyKuX2OD34N"
         ],
         [
           "Canadian Snow",
-          162
+          162,
+          "5wVnj3bZPPc6xIfIaFvHN8"
         ],
         [
           "Still Game Related",
-          210
+          210,
+          "04YRxt5UVnsYcy5sGCCqdz"
         ],
         [
           "Until Night Comes",
-          201
+          201,
+          "0bv2bNHR3cSJCrmkcAlPwV"
         ]
       ]
     ]
@@ -871,7 +1012,6 @@ export default [
     "artist": "The Notorious B.I.G.",
     "year": 1997,
     "spotify": "https://open.spotify.com/album/7dRdaGSxgcBdJnrOviQRuB",
-    "demo": "./demo/groove-13.mp3?v=11",
     "variant": "Sepia & ivory",
     "format": "3 × LP",
     "rpm": "33⅓",
@@ -880,109 +1020,133 @@ export default [
       [
         [
           "Life After Death (Intro)",
-          99
+          99,
+          "1ZwfLPG0QcFkhE0jKPDhZU"
         ],
         [
           "Somebody's Gotta Die",
-          267
+          267,
+          "11s9e5nZrTXzdDTguBFtou"
         ],
         [
           "Hypnotize",
-          230
+          230,
+          "7KwZNVEaqikRSBSpyhXK2j"
         ],
         [
           "Kick in the Door",
-          286
+          286,
+          "0ed6evAMZvewGh4UI9KkVU"
         ]
       ],
       [
         [
           "Fuck You Tonight",
-          345
+          345,
+          "1ry9AyQVzzK2iDt6vMY2ku"
         ],
         [
           "Last Day",
-          260
+          260,
+          "0iIZ1fqdUIfcE8CIndhlDD"
         ],
         [
           "I Love The Dough",
-          312
+          312,
+          "2Uvwc7D5rhphlzfBDnpYpU"
         ],
         [
           "What's Beef?",
-          315
+          315,
+          "0S736hkRjkdmuvbZuvx1sh"
         ]
       ],
       [
         [
           "B.I.G. (Interlude)",
-          48
+          48,
+          "3DzmXojNacImcQ2uIM1wQS"
         ],
         [
           "Mo Money Mo Problems",
-          257
+          257,
+          "4INDiWSKvqSKDEu7mh8HFz"
         ],
         [
           "Niggas Bleed",
-          291
+          291,
+          "15LVUC45FiKlBp0wkmJkcv"
         ],
         [
           "I Got a Story to Tell",
-          283
+          283,
+          "7zfmhBiUvGoHz76NO1d5bZ"
         ]
       ],
       [
         [
           "Notorious Thugs",
-          367
+          367,
+          "19FsxX4RthRMZGfXkImdCb"
         ],
         [
           "Miss U",
-          299
+          299,
+          "612lE4c57zWDOqeWca1Pmf"
         ],
         [
           "Another",
-          255
+          255,
+          "1eQNHLMYtDFuC58a5Z3bIN"
         ],
         [
           "Going Back to Cali",
-          307
+          307,
+          "53duuSwaLOZuIrELvZXqLH"
         ]
       ],
       [
         [
           "Ten Crack Commandments",
-          204
+          204,
+          "1Z7C8ClE8UEaH70jCCeJH2"
         ],
         [
           "Playa Hater",
-          238
+          238,
+          "2Wl2S9Fmjg2GFCu8qtwyi0"
         ],
         [
           "Nasty Boy",
-          334
+          334,
+          "1Old7SPJD1Ykzb4w1IXY51"
         ],
         [
           "Sky's the Limit",
-          329
+          329,
+          "0xdYzkbBBfTevSyOJqWUSX"
         ]
       ],
       [
         [
           "The World Is Filled...",
-          295
+          295,
+          "3cRvZp3CEbVKMSVaaCZL83"
         ],
         [
           "My Downfall",
-          327
+          327,
+          "30pqIwsiYrnPt6a9lUK9M4"
         ],
         [
           "Long Kiss Goodnight",
-          318
+          318,
+          "2fw0DgUc8GTNxZ2BAv9Fih"
         ],
         [
           "You're Nobody (Til Somebody Kills You)",
-          293
+          293,
+          "5elwGhYsxqm09XbHvFyWcw"
         ]
       ]
     ]
@@ -993,7 +1157,6 @@ export default [
     "artist": "Wu-Tang Clan",
     "year": 1993,
     "spotify": "https://open.spotify.com/album/3tQd5mwBtVyxCoEo4htGAV",
-    "demo": "./demo/groove-14.mp3?v=11",
     "variant": "Black & gold",
     "format": "2 × LP",
     "rpm": "33⅓",
@@ -1002,69 +1165,84 @@ export default [
       [
         [
           "Bring Da Ruckus",
-          251
+          251,
+          "1v5cgIyffYtfEx0swttdoE"
         ],
         [
           "Shame On a Nigga",
-          177
+          177,
+          "7IwURvEfVcdxUCjLKUu6sv"
         ],
         [
           "Clan In Da Front",
-          273
+          273,
+          "4LaiF2h7gsybmURceGYLqh"
         ],
         [
           "Wu-Tang: 7th Chamber",
-          365
+          365,
+          "5wcY4XgawQ2se8VjDLhedQ"
         ]
       ],
       [
         [
           "Can It Be All So Simple / Intermission",
-          415
+          415,
+          "1Mi6uegC4pRxQZw1CB5Fk9"
         ],
         [
           "Da Mystery of Chessboxin'",
-          287
+          287,
+          "4xOTVtbCPcfxMs2hSt9D6i"
         ],
         [
           "Wu-Tang Clan Ain't Nuthing ta F' Wit",
-          216
+          216,
+          "24vNw0Z0srb4zYXwrakw8E"
         ],
         [
           "C.R.E.A.M.",
-          252
+          252,
+          "119c93MHjrDLJTApCVGpvx"
         ]
       ],
       [
         [
           "Method Man",
-          351
+          351,
+          "5XLC8xoqyua4U7wJiZAWik"
         ],
         [
           "Protect Ya Neck",
-          291
+          291,
+          "1Sgj10byiGzPpI2IrXSFEn"
         ],
         [
           "Tearz",
-          258
+          258,
+          "7y5zXpTN4J7K0PngQYa655"
         ],
         [
           "Wu-Tang: 7th Chamber - Part II - Conclusion",
-          370
+          370,
+          "4mkdUdHTDfnbcie1vSmbCK"
         ]
       ],
       [
         [
           "Protect Ya Neck - Shao Lin Version",
-          279
+          279,
+          "5UqXzkzU4CyIhaCmWHgS09"
         ],
         [
           "Method Man - Home Grown Version",
-          310
+          310,
+          "1c3zgIrrFkhnavRt20lsqu"
         ],
         [
           "C.R.E.A.M. - A Cappella",
-          158
+          158,
+          "61QU5MPwOReHIAfnY4vh54"
         ]
       ]
     ]
@@ -1075,7 +1253,6 @@ export default [
     "artist": "The Dave Brubeck Quartet",
     "year": 1959,
     "spotify": "https://open.spotify.com/album/0nTTEAhCZsbbeplyDMIFuA",
-    "demo": "./demo/groove-15.mp3?v=11",
     "variant": "Merlot marble",
     "format": "LP",
     "rpm": "33⅓",
@@ -1084,33 +1261,40 @@ export default [
       [
         [
           "Blue Rondo à la Turk",
-          409
+          409,
+          "7CrNF9zL7tIQ2269DVxzST"
         ],
         [
           "Strange Meadow Lark",
-          446
+          446,
+          "6HvyFdP5JrCQdmxq2qi7MC"
         ],
         [
           "Take Five",
-          329
+          329,
+          "1YQWosTIljIvxAgHWTp7KP"
         ]
       ],
       [
         [
           "Three to Get Ready",
-          327
+          327,
+          "3k5O0RKO6zEqu9JJ7JqxDX"
         ],
         [
           "Kathy's Waltz",
-          291
+          291,
+          "3XfaSRXfGuWT1rrn9lWx30"
         ],
         [
           "Everybody's Jumpin'",
-          265
+          265,
+          "0r3ZObqOhirTkBCr8f4L9q"
         ],
         [
           "Pick up Sticks",
-          260
+          260,
+          "0XugQpP1aeQwpdGKHpjcci"
         ]
       ]
     ]
@@ -1121,7 +1305,6 @@ export default [
     "artist": "Sainté",
     "year": 2026,
     "spotify": "https://open.spotify.com/album/2n8idjIOTS7EMerreZZEC4",
-    "demo": "./demo/groove-16.mp3?v=11",
     "variant": "Blush mist",
     "format": "12″ EP",
     "rpm": "45",
@@ -1130,17 +1313,20 @@ export default [
       [
         [
           "Once Again",
-          169
+          169,
+          "5RvGk2xEeHYB4VtrIbaQpk"
         ],
         [
           "YSL Fit",
-          127
+          127,
+          "2OUPG0aqWShZBB93u4wits"
         ]
       ],
       [
         [
           "Break Of Dawn",
-          146
+          146,
+          "4inNBkKJmlEonnz1D40OwN"
         ]
       ]
     ]
@@ -1151,7 +1337,6 @@ export default [
     "artist": "Herbie Hancock",
     "year": 1973,
     "spotify": "https://open.spotify.com/album/5fmIolILp5NAtNYiRPjhzA",
-    "demo": "./demo/groove-17.mp3?v=11",
     "variant": "Sunburst & violet",
     "format": "LP",
     "rpm": "33⅓",
@@ -1160,21 +1345,25 @@ export default [
       [
         [
           "Chameleon",
-          945
+          945,
+          "4Ce66JznW8QbeyTdSzdGwR"
         ],
         [
           "Watermelon Man",
-          390
+          390,
+          "2zQl59dZMzwhrmeSBEgiXY"
         ]
       ],
       [
         [
           "Sly",
-          621
+          621,
+          "4WyVRn3L2uXnSUkY762gqN"
         ],
         [
           "Vein Melter",
-          549
+          549,
+          "6c0ziyel6ZMTQ37vKRooGZ"
         ]
       ]
     ]

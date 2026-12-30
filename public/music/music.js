@@ -1,4 +1,4 @@
-import releases from './records.js?v=11';
+import releases from './records.js?v=12';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), shelf = $('shelf'), sheet = $('sheet');
@@ -41,19 +41,11 @@ const nodes = releases.map((r, i) => {
   }
   shelf.append(album);
   return {
-    album, bg, demo: r.demo,
+    album, bg,
     sleeve: album.querySelector('.sleeve'),
     disc: album.querySelector('.disc'),
     print: album.querySelector('.disc img')
   };
-});
-
-let preview;
-// Audio is optional. The shelf still works if this module is unavailable.
-import('./preview.js?v=4').then(({setupPreview}) => {
-  preview = setupPreview(nodes, () => selected);
-}).catch(() => {
-  $('sound').hidden = $('demoNotice').hidden = true;
 });
 
 let step, spacing, depth, width;
@@ -156,7 +148,6 @@ function hideDetails() {
     for (const fade of fades) fade.cancel();
   }
   details.inert = true;
-  preview?.scrub();
 }
 function showDetails(index) {
   const prior = nodes[selected].album;
@@ -234,11 +225,22 @@ function resize() {
   paint();
 }
 new ResizeObserver(resize).observe(stage);
-function pulse() {
-  if (reduce.matches || !matchMedia('(any-pointer: coarse)').matches) return;
-  navigator.vibrate?.(9);
+let snapFeedback;
+function confirmSnap(album) {
+  // The pointer type is already known here. Hybrid devices can report
+  // a fine primary pointer even when this particular gesture was touch.
+  try {
+    if (navigator.vibrate?.(16)) return;
+  } catch { /* The host may disallow vibration. */ }
+  if (reduce.matches) return;
+  // Give the sleeve a small, interruptible settle where vibration is absent.
+  snapFeedback = album.animate([
+    {scale: '1'}, {scale: '.988', offset: .32}, {scale: '1'}
+  ], {duration: 170, easing: 'ease-out'});
 }
 function cancel() {
+  snapFeedback?.cancel();
+  snapFeedback = null;
   cancelAnimationFrame(frame);
   frame = 0;
   clearTimeout(wheelEnd);
@@ -255,9 +257,9 @@ function settle(target, { instant = false, touch = false, speed = 0 } = {}) {
     position = goal;
     paint();
     position = goal = index;
-    if (touch && selected !== index) pulse();
+    const changed = selected !== index;
     showDetails(index);
-    preview?.settled(instant);
+    if (touch && changed) confirmSnap(nodes[index].album);
     const hash = '#' + releases[index].id;
     if (location.hash !== hash) history.replaceState(null, '', hash);
   };
@@ -395,12 +397,25 @@ function showTracks() {
     const letter = String.fromCharCode(65 + i);
     header.textContent = 'Side ' + letter;
     const list = document.createElement('ol');
-    side.forEach(([name,duration],n) => {
+    side.forEach(([name,duration,trackId],n) => {
       const row = document.createElement('li');
       const index = document.createElement('span'), runtime = document.createElement('span');
       index.textContent = letter + (n+1);
       runtime.textContent = time(duration);
-      row.append(index,name,runtime);
+      runtime.className = 'time';
+      if (trackId) {
+        const link = document.createElement('a');
+        link.href = 'https://open.spotify.com/track/' + trackId;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.setAttribute('aria-label', index.textContent + ' ' + name + ', ' + runtime.textContent + ' · Open in Spotify');
+        link.title = 'Open in Spotify';
+        link.innerHTML = '<svg aria-hidden="true"><use href="#spotify"/></svg>';
+        link.prepend(index, name, runtime);
+        row.append(link);
+      } else {
+        row.append(index, name, runtime);
+      }
       list.append(row);
     });
     songs.append(header,list);
