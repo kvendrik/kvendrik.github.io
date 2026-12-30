@@ -14,7 +14,7 @@ const opening = initial();
 let position = opening, goal = position, selected = position;
 // The static shelf needs no cover backdrops, even while scrubbing.
 const query = new URLSearchParams(location.search);
-const background = query.get('bg') || 'pour';
+const background = query.get('bg') || 'oil';
 let artLayer;
 const wash = background === 'cover' ? $('wash') : null;
 if (wash) document.body.classList.add('cover-mode');
