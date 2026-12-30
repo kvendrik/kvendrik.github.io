@@ -370,22 +370,12 @@ function resize() {
   paint();
 }
 new ResizeObserver(resize).observe(stage);
-let snapFeedback;
-function confirmSnap(album) {
-  // The pointer type is already known here. Hybrid devices can report
-  // a fine primary pointer even when this particular gesture was touch.
+function vibrateOnSnap() {
   try {
-    if (navigator.vibrate?.(16)) return;
+    navigator.vibrate?.(16);
   } catch { /* The host may disallow vibration. */ }
-  if (reduce.matches) return;
-  // Give the sleeve a small, interruptible settle where vibration is absent.
-  snapFeedback = album.animate([
-    {scale: '1'}, {scale: '.988', offset: .32}, {scale: '1'}
-  ], {duration: 170, easing: 'ease-out'});
 }
 function cancel() {
-  snapFeedback?.cancel();
-  snapFeedback = null;
   cancelAnimationFrame(frame);
   frame = 0;
   clearTimeout(wheelEnd);
@@ -407,7 +397,7 @@ function settle(target, {touch = false, speed = 0} = {}) {
     const changed = selected !== index;
     if (changed) intro = 1;
     showDetails(index);
-    if (touch && changed) confirmSnap(nodes[index].album);
+    if (touch && changed) vibrateOnSnap();
     const hash = '#' + releases[index].id;
     if (location.hash !== hash) history.replaceState(null, '', hash);
   };
