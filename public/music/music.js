@@ -1,4 +1,4 @@
-import releases from './records.js?v=14';
+import releases from './records.js?v=15';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), shelf = $('shelf'), sheet = $('sheet');
@@ -13,7 +13,8 @@ const initial = () => Math.max(0, releases.findIndex(r => r.id === location.hash
 const opening = initial();
 let position = opening, goal = position, selected = position;
 // The static shelf needs no cover backdrops, even while scrubbing.
-const background = new URLSearchParams(location.search).get('bg') || 'art';
+const query = new URLSearchParams(location.search);
+const background = query.get('bg') || 'oil';
 let artLayer;
 const wash = background === 'cover' ? $('wash') : null;
 if (wash) document.body.classList.add('cover-mode');
@@ -523,10 +524,10 @@ for (const type of ['pointerup','pointercancel','lostpointercapture']) handle.ad
 
 resize();
 showDetails(selected);
-if (background === 'art') {
+if (!wash && background !== 'static') {
   // Rendering is optional. The shelf works without WebGL or the extra module.
-  import('./art.js?v=14').then(({ createArt }) => {
-    artLayer = createArt(releases[selected], reduce, sheet);
+  import('./art.js?v=15').then(({ createArt }) => {
+    artLayer = createArt(releases[selected], reduce, background, query.has('compare'));
     if (details.inert) artLayer?.hold();
   }).catch(() => { /* Keep the static background. */ });
 }
