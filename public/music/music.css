@@ -277,13 +277,6 @@ main.moving .record::after { opacity: 0 }
   main.moving .record:not(.pressed), main .dragging .record:not(.pressed) { scale: 1 }
 }
 #share svg { width: 20px; height: 20px; stroke-width: 1.75 }
-#feedback {
-  pointer-events: none; position: fixed; z-index: 3; left: 50%; top: max(66px,calc(env(safe-area-inset-top) + 10px));
-  padding: 10px 16px; background: #121214ce; border-radius: 22px; box-shadow: inset 0 0 0 1px #ffffff18;
-  font-size: 14px; letter-spacing: -.02em; opacity: 0; transform: translate(-50%,-6px) scale(.96);
-  transition: opacity 150ms ease, transform 210ms var(--ease-out);
-}
-#feedback.show { opacity: 1; transform: translate(-50%,0) }
 #brand {
   position: absolute; bottom: calc(env(safe-area-inset-bottom) + clamp(6px,2.1svh,24px)); left: 50%;
   transform: translateX(-50%); height: 44px; padding: 0 10px;
@@ -318,14 +311,14 @@ main.moving .record::after { opacity: 0 }
 @media (max-height:540px) and (orientation:landscape) {
   #brand { bottom: 1px }
 }
-#sheet:not([data-mode="tracks"]) {
+#sheet[data-mode="about"] {
   max-height: 100dvh; width: min(394px,93vw); background: linear-gradient(160deg,#ffffff0a,transparent 65%), #1a1b1ed9;
   box-shadow: inset 0 1px #ffffff12, 0 30px 90px #0005;
 }
-#sheet:not([data-mode="tracks"]) .sheet-head { border: 0; padding: 12px 12px 0; flex-shrink: 0 }
-#sheet:not([data-mode="tracks"]) #mini, #sheet:not([data-mode="tracks"]) .sheet-head > div { display: none }
-#sheet:not([data-mode="tracks"]) #dismiss { width: 38px; height: 38px }
-#sheet:not([data-mode="tracks"]) #dismiss svg { width: 18px; height: 18px }
+#sheet[data-mode="about"] .sheet-head { border: 0; padding: 12px 12px 0; flex-shrink: 0 }
+#sheet[data-mode="about"] #mini, #sheet[data-mode="about"] .sheet-head > div { display: none }
+#sheet[data-mode="about"] #dismiss { width: 38px; height: 38px }
+#sheet[data-mode="about"] #dismiss svg { width: 18px; height: 18px }
 #about {
   padding: 0 32px 38px; text-align: center; letter-spacing: -.02em;
   touch-action: pinch-zoom;
@@ -347,15 +340,13 @@ main.moving .record::after { opacity: 0 }
 #sheet[open] #about h2, #sheet[open] #about p, #sheet[open] #about span { animation: lift-copy 330ms var(--ease-out) 45ms both }
 #sheet[open] #about p { animation-delay: 80ms }
 #sheet[open] #about span { animation-delay: 105ms }
-#copyLink { padding: 0 24px 32px; font-size: 21px; text-align: center; font-weight: 600 }
-#permalink { box-sizing: border-box; margin-top: 20px; color: white; font: inherit; font-weight: 400; font-size: 16px; width: 100%; padding: 12px; border: 1px solid #fff3; border-radius: 12px; background: #0003; user-select: text; -webkit-user-select: text }
 @media (max-width:700px), (pointer:coarse) and (max-height:540px) {
-  #sheet:not([data-mode="tracks"]) {
+  #sheet[data-mode="about"] {
     width: 100%; margin: auto 0 0; border-radius: 32px 32px 0 0;
     padding-bottom: max(4px,env(safe-area-inset-bottom));
   }
-  #sheet:not([data-mode="tracks"]) .sheet-head { position: relative; padding: 16px 16px 0; touch-action: pinch-zoom }
-  #sheet:not([data-mode="tracks"]) #dismiss { width: 44px; height: 44px }
+  #sheet[data-mode="about"] .sheet-head { position: relative; padding: 16px 16px 0; touch-action: pinch-zoom }
+  #sheet[data-mode="about"] #dismiss { width: 44px; height: 44px }
   #about { padding: 0 28px 42px }
 }
 @media (max-height:440px) {
@@ -366,17 +357,46 @@ main.moving .record::after { opacity: 0 }
   .emblem svg { width: 56px; height: 42px }
   .emblem { margin-bottom: 8px }
 }
-.shelf-view { --size: min(48svh, 49vw, 494px) }
-.shelf-view .sleeve { border-radius: 3px; box-shadow: 0 24px 38px -12px #000a, 0 3px 4px #0008 }
+.shelf-view { --size: min(45svh, 50vw, 494px) }
+.shelf-view .record { pointer-events: none; will-change: auto; overflow: visible; appearance: none; -webkit-appearance: none }
+@media (hover:hover) and (pointer:fine) {
+  main.shelf-view .record:not(.open):hover:not(.pressed) { scale: 1 }
+  .shelf-view:not(.moving) .record:not(.open):hover .sleeve::before { background-color: #ffffff24 }
+}
+.shelf-view .sleeve {
+  border-radius: 2px; box-shadow: 0 12px 26px -8px #000b, 0 2px 6px #0009;
+  pointer-events: auto;
+}
 .shelf-view .sleeve::before {
   background: linear-gradient(90deg, #fff4, #0003 1%, transparent 2%, transparent 98%, #0004 99%, #fff3);
   box-shadow: inset 0 0 0 1px #ffffff3d;
 }
-.shelf-view .record:not(.open) .sleeve { pointer-events: auto }
-@media (max-width:700px) { .shelf-view { --size: min(41svh, 42vw) } }
+.shelf-view .spine { position: absolute; inset: 0; will-change: transform }
+.shelf-view :is(.spine,.sleeve,.disc) { transform-origin: left center }
+.shelf-view .disc { transform-origin: -2.41% center }
+.shelf-view .binding {
+  display: flex; position: absolute; top: 0; right: 99.94%; height: 100%; width: 6.2%;
+  align-items: center; gap: calc(var(--size)*.03); padding-block: 0; padding-inline: calc(var(--size)*.03);
+  transform-origin: right center; writing-mode: vertical-rl; white-space: nowrap;
+  font: 600 calc(var(--size)*.032)/1 -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  letter-spacing: -.025em; border-radius: 2px; pointer-events: auto;
+  background: linear-gradient(90deg,#0009,#fff4 8%,#fff1 21%,transparent 55%,#0003 90%,#fff4), var(--binding);
+  box-shadow: inset 0 0 2px #000a, 1px 0 3px #0007;
+}
+.binding span { overflow: hidden; text-overflow: ellipsis; max-height: 51% }
+.binding span:first-child { font-weight: 800; max-height: 43% }
+.binding span:last-child { font-size: calc(var(--size)*.0245); letter-spacing: .02em; margin-top: auto; flex: none }
+.ledge {
+  position: absolute; top: calc(50% - var(--size)); width: 100%; height: calc(var(--size)*2.5);
+  pointer-events: none; filter: drop-shadow(0 10px 12px #0006);
+}
+.ledge::before, .ledge::after { content: ""; position: absolute; inset: 0 }
+.ledge::before { clip-path: var(--top); background: linear-gradient(101deg,#1d1b1b,#262427 50%,#343335) }
+.ledge::after { clip-path: var(--lip); background: linear-gradient(101deg,#09090a,#19191a 60%,#0a0909) }
+@media (max-width:700px) { .shelf-view { --size: min(41svh, 45vw) } }
 @media (max-height:540px) and (orientation:landscape) { .shelf-view { --size: min(24vw,50svh) } }
 @media (prefers-reduced-motion: reduce) {
-  #sheet[open] #about :is(div,h2,p,span), #feedback, #brand, #brand svg, .record::after { transition: none; animation: none }
+  #sheet[open] #about :is(div,h2,p,span), #brand, #brand svg, .record::after { transition: none; animation: none }
   main .record:not(.pressed):hover { scale: 1 }
 }
 
@@ -391,8 +411,43 @@ main.moving .record::after { opacity: 0 }
 #sheet[data-mode="about"] #dismiss { position: relative; z-index: 1 }
 #sheet[data-mode="about"] #dismiss::before { content:""; position: absolute; inset: -4px; }
 @media (max-width:700px), (pointer:coarse) and (max-height:540px) {
-  #sheet:not([data-mode="tracks"]) .sheet-head::before {
+  #sheet[data-mode="about"] .sheet-head::before {
     content: ""; position: absolute; top: 8px; left: 50%; width: 36px; margin-left: -18px; height: 5px;
     background: #ffffff40; border-radius: 6px;
   }
 }
+
+/* Sharing always opens from the lower edge, including with a mouse. */
+#sheet[data-mode="share"] {
+  width: min(440px,100%); margin: auto auto 0; border-radius: 30px 30px 0 0;
+  max-height: 100dvh; padding-bottom: env(safe-area-inset-bottom);
+  background: linear-gradient(160deg,#ffffff10,transparent 65%), #1a1b1ed9;
+}
+#sheet[data-mode="share"] .sheet-head {
+  position: relative; padding: 27px 19px 18px; border: 0; gap: 13px;
+  touch-action: pinch-zoom; cursor: grab; flex-shrink: 0;
+}
+#sheet[data-mode="share"] .sheet-head:active { cursor: grabbing }
+#sheet[data-mode="share"] .sheet-head::before {
+  content: ""; position: absolute; top: 8px; left: 50%; width: 36px; margin-left: -18px;
+  height: 5px; background: #ffffff40; border-radius: 6px;
+}
+#sheet[data-mode="share"] #dismiss { width: 44px; height: 44px }
+#sheet[data-mode="share"] #dismiss svg { width: 18px; height: 18px }
+#sheet[data-mode="share"] #mini { width: 57px; height: 57px; border-radius: 8px; box-shadow: 0 3px 12px #0005 }
+#sheet[data-mode="share"] #sheetTitle { font-size: 19px; line-height: 1.16; text-wrap: balance }
+#sheet[data-mode="share"] #summary { font-size: 14px; letter-spacing: -.015em }
+#shareTitle { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+#shareMenu { padding: 0 17px 20px; overflow-y: auto; overscroll-behavior: contain }
+.share-options { border-radius: 19px; overflow: hidden; box-shadow: inset 0 0 0 1px #ffffff0f; background: #ffffff11 }
+.share-options button:not([hidden]) {
+  display: flex; padding: 0 17px; width: 100%; gap: 14px; align-items: center;
+  font-size: 17px; font-weight: 500; letter-spacing: -.025em; min-height: 54px;
+  position: relative; transition: background-color 140ms ease;
+}
+.share-options button:focus-visible { outline: none; box-shadow: inset 0 0 0 2px #ffffff96; border-radius: 16px }
+.share-options button + button::before { content: ""; position: absolute; top: 0; left: 53px; right: 0; height: 1px; background: #ffffff19 }
+.share-options svg { width: 21px; height: 21px }
+@media (hover:hover) { .share-options button:hover { background: #ffffff10 } }
+.share-options button:active { background: #ffffff20 }
+#permalink { margin-top: 12px; color: white; font: inherit; width: 100%; padding: 12px; border: 1px solid #fff3; border-radius: 12px; background: #0003; user-select: text; -webkit-user-select: text }

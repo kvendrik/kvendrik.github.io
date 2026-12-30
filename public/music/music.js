@@ -158,7 +158,6 @@ function restoreDetails(changed) {
 function hideDetails() {
   if (details.inert) return;
   if (details.contains(document.activeElement)) nodes[selected].album.focus({preventScroll:true});
-  clearFeedback();
   cancelAnimationFrame(poseFrame);
   departure = {position, visibility, travel, time: performance.now() - 12};
   artLayer?.hold();
@@ -225,42 +224,102 @@ function unfold(opening) {
   }
   tick(start);
 }
+// Look along a single shelf. The base, spines and jackets use one eye
+// position above the records. The right end is closer to the viewer.
+const yaw = 38;
+const shelfYaw = yaw * Math.PI / 180;
+const shelfCos = Math.cos(shelfYaw), shelfSin = Math.sin(shelfYaw);
+let rowPitch, board;
+function buildShelf() {
+  board = document.createElement('div');
+  board.className = 'ledge';
+  board.setAttribute('aria-hidden','true');
+  shelf.prepend(board);
+  const luma = c => parseInt(c.slice(1,3),16)*.3 + parseInt(c.slice(3,5),16)*.59 + parseInt(c.slice(5,7),16)*.11;
+  for (const [i,node] of nodes.entries()) {
+    const r = releases[i];
+    const spine = document.createElement('span');
+    spine.className = 'spine';
+    const binding = document.createElement('span');
+    binding.className = 'binding';
+    spine.append(binding);
+    spine.setAttribute('aria-hidden','true');
+    const ink = r.palette[1];
+    const paper = r.palette[2];
+    const base = i % 3 === 1 ? paper : ink;
+    spine.style.setProperty('--binding',base);
+    spine.style.color = luma(base)>134 ? '#171516' : '#fcf9f0';
+    for (const string of [r.artist,r.title,r.year]) {
+      const field = document.createElement('span');
+      field.textContent = string;
+      binding.append(field);
+    }
+    node.album.append(spine);
+    node.spine = spine;
+  }
+}
+function measureShelf() {
+  const ratio = stageWidth / width;
+  rowPitch = clamp(.055 * ratio,.142,.27);
+  // Project the front and back edges into viewport coordinates. Keeping the
+  // shelf finite avoids crossing the camera plane in wide landscape views.
+  const edge = (y, depth) => [-.5,.5].map(side => {
+    const x = stageWidth * side;
+    const screenY = y * (camera*width + x*shelfSin/shelfCos) / (camera + depth/shelfCos);
+    return (side < 0 ? '0% ' : '100% ') + (screenY + (1 - eyeHeight)*width) + 'px';
+  });
+  const [a,b] = edge(1.291,.85);
+  const [c,d] = edge(1.291,0);
+  const [e,f] = edge(1.346,0);
+  board.style.setProperty('--top', 'polygon(' + [a,b,d,c].join(',') + ')');
+  board.style.setProperty('--lip', 'polygon(' + [c,d,f,e].join(',') + ')');
+}
+// Project each vertical face around its leading edge. A common eye point
+// keeps the spines and sleeve bottoms on the ledge throughout a scrub.
+const camera = 5.24, eyeHeight = 1.07;
+function face(x, y, z, angle, size, offset) {
+  const scaleX = size * Math.cos(angle), depth = size * Math.sin(angle);
+  const zoom = camera / (camera - z + offset * depth);
+  const left = (x + offset * scaleX) * zoom;
+  const top = y * zoom - eyeHeight;
+  const perspective = depth * zoom / camera;
+  return 'matrix3d(' + [scaleX*zoom, -eyeHeight*perspective, 0, perspective/width,
+    0, size*zoom, 0, 0, 0, 0, 1, 0, (left + .5)*width, top*width, 0, 1].join(',') + ')';
+}
 function paintShelf() {
   const open = pullOut * intro;
-  const extent = Math.min(count / 2, 9);
-  const compact = clamp((3 - stageWidth / width) / .86, 0, 1);
-  const slot = clamp(stageWidth / width * .052, .094, .225);
-  const gap = .99 - compact * .22;
-  const size = width * 2.85;
-  for (const [i, {album, sleeve, disc, print}] of nodes.entries()) {
-    const d = distance(i - position), t = Math.abs(d);
-    if (t >= extent) {
-      album.style.visibility = 'hidden';
-      disc.style.visibility = 'hidden';
-      continue;
+  // Leave more slots on the far end, where perspective packs them closer.
+  const behind = Math.round(count * .61);
+  for (const [i, {album, sleeve, disc, print, spine}] of nodes.entries()) {
+    const d = wrap(i - position + behind) - behind;
+    const amount = clamp(1 - Math.abs(d),0,1);
+    const lift = amount*amount*(3 - 2*amount);
+    const reveal = lift * open * (details.inert && i !== selected ? 0 : 1);
+    const slot = rowPitch * d;
+    const shift = clamp(d,0,1) * (.408 + open*.375);
+    const along = slot + shift + clamp(d,-1,0) * (.655 + open*.392);
+    const size = .77 + .23*lift;
+    const closed = 1 - reveal;
+    const x = (along*shelfCos - .404*lift)*closed;
+    const y = .898 + .14*lift + .032*reveal;
+    const z = (along*shelfSin + .40*lift)*closed;
+    const turn = (90 - yaw - 17*lift)*closed * Math.PI / 180;
+    const offset = -.79*reveal;
+    const angleX = Math.cos(turn)*size, angleZ = Math.sin(turn)*size;
+    const light = clamp(.67 + .008*d + .33*lift,.48,1);
+    album.style.zIndex = String(30 + Math.floor(d) + (lift > .05 ? 30 : 0));
+    const opacity = clamp(Math.min(d + behind,count - behind - d)*1.25,0,1);
+    album.style.opacity = opacity;
+    album.style.visibility = opacity ? 'visible' : 'hidden';
+    sleeve.style.filter = 'brightness(' + light + ')';
+    sleeve.style.transform = face(x,y,z,turn,size,offset);
+    spine.style.transform = face(x + offset*angleX,y,z - offset*angleZ,turn - Math.PI/2,size,0);
+    spine.style.opacity = light * (1-reveal);
+    if (reveal > .002) {
+      disc.style.transform = face(x,y,z,turn,size,-.187*reveal);
+      print.style.transform = 'rotate(' + (-24 * (1 - reveal)) + 'deg)';
     }
-    const sign = Math.sign(d);
-    const slide = Math.min(1,t);
-    const turn = slide * slide * (3 - 2 * slide);
-    const pull = 1 - turn;
-    const reveal = pull * open * (details.inert && i !== selected ? 0 : 1);
-    const recede = Math.max(0, t - 1);
-    const x = sign * width * (slide * (gap - (.22 - compact*.07) * (1-open)) + recede * slot);
-    const z = -width * (.94 * turn + .136 * recede);
-    const y = width * (.065 * turn + .004 * recede - .025 * pull * (1-open));
-    const tilt = sign * turn * (57 + compact*7 + Math.min(1, recede / 7) * 11);
-    const angle = tilt + 8 * pull * (1-open);
-    const light = (1 - .24 * turn) * Math.max(.40, 1 - recede * .079);
-    album.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) perspective(' + size +
-      'px) translateZ(' + z + 'px) rotateY(' + angle + 'deg) rotateZ(' + (-1.6 * sign * turn) + 'deg)';
-    album.style.zIndex = String(Math.round(1000 - t * 100));
-    album.style.opacity = Math.min(1,(extent - t) * 1.5);
-    album.style.visibility = 'visible';
-    sleeve.style.filter = light === 1 ? '' : 'brightness(' + light + ')';
-    sleeve.style.transform = 'translate3d(' + (-29 * reveal) + '%,0,0)';
-    disc.style.transform = 'translate3d(' + (32.8 * reveal) + '%,0,0)';
     disc.style.visibility = reveal > .002 ? 'visible' : 'hidden';
-    print.style.transform = 'rotate(' + (-24 * (1 - reveal)) + 'deg)';
     sleeve.style.setProperty('--shade', Math.min(1,reveal * 4));
   }
 }
@@ -304,6 +363,7 @@ function resize() {
   fitNames();
   stageWidth = stage.clientWidth;
   width = nodes[0].album.offsetWidth;
+  if (shelfView) measureShelf();
   depth = width * 2.55;
   spacing = Math.min(width * 1.23, Math.max(width * 1.08, stage.clientWidth * .438));
   step = shelfView ? clamp(width * .29, 66, 130) : Math.min(spacing * .5, stage.clientWidth * .27, 210);
@@ -541,53 +601,61 @@ function showTracks() {
   present('tracks');
   songs.scrollTop = 0;
 }
-let feedbackTimer = 0;
-function clearFeedback() {
-  clearTimeout(feedbackTimer);
-  $('feedback').classList.remove('show');
-}
-function feedback(message) {
-  clearFeedback();
-  $('feedback').textContent = message;
-  $('feedback').classList.add('show');
-  feedbackTimer = setTimeout(clearFeedback, 1900);
-}
-$('share').onclick = async () => {
+let sharedRecord, copiedTimer;
+$('share').onclick = () => {
+  if (sheet.open || details.inert || drag) return;
   const r = releases[selected];
   const link = new URL('/music/', location.origin);
   if (shelfView) link.searchParams.set('view','shelf');
   link.hash = r.id;
-  const data = {title:title(r) + ' · On Rotation', url:link.href};
-  if (navigator.share) {
-    try {
-      await navigator.share(data);
-      return;
-    } catch (error) {
-      if (error.name === 'AbortError') return;
-    }
+  sharedRecord = {title:title(r) + ' · On Rotation', url:link.href};
+  $('mini').src = art(r);
+  $('sheetTitle').textContent = r.title;
+  $('summary').textContent = r.artist;
+  $('sendLink').hidden = !navigator.share;
+  $('permalink').hidden = true;
+  $('permalink').value = link.href;
+  $('copyLabel').textContent = 'Copy link';
+  $('copyIcon').setAttribute('href','#copyGlyph');
+  present('share');
+};
+$('sendLink').onclick = async () => {
+  const data = sharedRecord;
+  try {
+    await navigator.share(data);
+    if (sharedRecord === data) dismissSheet();
+  } catch (error) {
+    if (sharedRecord !== data || error.name === 'AbortError') return;
+    $('sendLink').hidden = true;
+    $('copyLink').focus({preventScroll:true});
   }
+};
+$('copyLink').onclick = async () => {
+  const data = sharedRecord;
+  if (!data || copiedTimer) return;
   try {
     await navigator.clipboard.writeText(data.url);
-    if (r === releases[selected] && !details.inert) feedback('Link copied');
+    if (sharedRecord !== data) return;
+    $('copyLabel').textContent = 'Link copied';
+    $('copyIcon').setAttribute('href','#checkGlyph');
+    copiedTimer = setTimeout(dismissSheet, 900);
   } catch {
-    if (r !== releases[selected] || details.inert) return;
-    $('permalink').value = data.url;
-    present('copy');
-    $('permalink').focus({preventScroll:true});
-    $('permalink').select();
+    if (sharedRecord !== data) return;
+    const field = $('permalink');
+    field.hidden = false;
+    field.focus({preventScroll:true});
+    field.select();
   }
 };
 $('brand').onclick = () => present('about');
 function present(mode) {
   if (sheet.open || drag) return;
-  const tracks = mode === 'tracks';
   sheet.dataset.mode = mode;
-  sheet.setAttribute('aria-labelledby', tracks ? 'sheetTitle' : mode + 'Title');
-  $('dismiss').setAttribute('aria-label', tracks ? 'Close track list' : 'Close');
-  $('songs').hidden = !tracks;
+  sheet.setAttribute('aria-labelledby', mode === 'about' ? 'aboutTitle' : mode === 'share' ? 'shareTitle sheetTitle' : 'sheetTitle');
+  $('dismiss').setAttribute('aria-label', mode === 'tracks' ? 'Close track list' : 'Close');
+  $('songs').hidden = mode !== 'tracks';
   $('about').hidden = mode !== 'about';
-  $('copyLink').hidden = mode !== 'copy';
-  clearFeedback();
+  $('shareMenu').hidden = mode !== 'share';
   sheet.showModal();
   sheetMotion(false);
 }
@@ -596,6 +664,7 @@ const dimmer = $('dimmer');
 const handle = sheet.querySelector('.sheet-head');
 const phone = matchMedia('(max-width:700px), (pointer:coarse) and (max-height:540px)');
 let sheetAnimation, shadeAnimation, pull, closing = false;
+const isDrawer = () => phone.matches || sheet.dataset.mode === 'share';
 
 function stopSheetMotion() {
   sheetAnimation?.cancel();
@@ -603,7 +672,13 @@ function stopSheetMotion() {
 }
 function sheetMotion(exit, returning = false) {
   closing = exit;
-  const slide = phone.matches && !reduce.matches;
+  if (exit) {
+    sharedRecord = null;
+    clearTimeout(copiedTimer);
+    copiedTimer = 0;
+    pull = null;
+  }
+  const slide = isDrawer() && !reduce.matches;
   const closed = reduce.matches ? {opacity:0}
     : slide ? {transform:'translateY(100%)'}
     : {opacity:0,transform:sheet.dataset.mode === 'about' ? 'translateY(16px) scale(.935)' : 'translateY(8px) scale(.96)'};
@@ -646,7 +721,7 @@ sheet.addEventListener('pointerdown',e => {
 // Grab the sheet at its current position even during the entrance animation.
 sheet.addEventListener('pointerdown', e => {
   if (!handle.contains(e.target) && !e.target.closest('#about')) return;
-  if (closing || !e.isPrimary || e.button !== 0 || e.target.closest('button') || !phone.matches || pull) return;
+  if (closing || !e.isPrimary || e.button !== 0 || e.target.closest('button') || !isDrawer() || pull) return;
   const transform = getComputedStyle(sheet).transform;
   const offset = transform === 'none' ? 0 : new DOMMatrix(transform).m42;
   pull = { id:e.pointerId, y:e.clientY, time:e.timeStamp, dy:offset, height:sheet.offsetHeight, velocity:0 };
@@ -683,6 +758,7 @@ function releaseSheet(e) {
 }
 for (const type of ['pointerup','pointercancel','lostpointercapture']) sheet.addEventListener(type, releaseSheet);
 
+if (shelfView) buildShelf();
 resize();
 showDetails(selected);
 if (!wash && background !== 'static') {
