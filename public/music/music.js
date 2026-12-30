@@ -1,4 +1,4 @@
-import releases from './records.js?v=12';
+import releases from './records.js?v=13';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), shelf = $('shelf'), sheet = $('sheet');
@@ -10,8 +10,12 @@ const distance = n => wrap(n + count / 2) - count / 2;
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 const art = r => '/vinyl/' + r.id + '/cover.webp';
 const initial = () => Math.max(0, releases.findIndex(r => r.id === location.hash.slice(1)));
-let position = initial(), goal = position, selected = position;
-const nodes = releases.map((r, i) => {
+const opening = initial();
+let position = opening, goal = position, selected = position;
+// The static shelf needs no cover backdrops, even while scrubbing.
+const wash = new URLSearchParams(location.search).get('bg') === 'cover' ? $('wash') : null;
+if (wash) document.body.classList.add('cover-mode');
+function makeBackdrop(r, i) {
   const bg = new Image();
   if (i === selected) {
     bg.fetchPriority = 'high';
@@ -26,7 +30,11 @@ const nodes = releases.map((r, i) => {
   };
   bg.src = 'wash/' + r.id + '.webp';
   bg.alt = '';
-  $('wash').append(bg);
+  wash.append(bg);
+  return bg;
+}
+const nodes = releases.map((r, i) => {
+  const bg = wash ? makeBackdrop(r, i) : null;
   const album = document.createElement('button');
   album.type = 'button';
   album.tabIndex = -1;
@@ -36,8 +44,10 @@ const nodes = releases.map((r, i) => {
   album.setAttribute('aria-label', r.title + ' by ' + r.artist);
   album.innerHTML = '<span class="disc"><img draggable="false" alt="" src="/vinyl/' + r.id + '/disc.webp"></span>' +
     '<span class="sleeve"><img draggable="false" alt="" src="' + art(r) + '"></span>';
-  if (Math.abs(distance(i - selected)) > 1) {
-    for (const image of album.querySelectorAll('img')) image.fetchPriority = 'low';
+  const away = Math.abs(distance(i - selected));
+  for (const image of album.querySelectorAll('img')) {
+    image.fetchPriority = !away ? 'high' : away === 1 ? 'auto' : 'low';
+    if (away > 1) image.decoding = 'async';
   }
   shelf.append(album);
   return {
@@ -56,9 +66,9 @@ const title = r => r.title + ' — ' + r.artist;
 // The backdrop follows a committed selection, never the transient shelf position.
 // Freeze an unfinished dissolve if another gesture starts, then continue from
 // the visible blend when the new record is seated.
-const wash = $('wash');
 const backgroundWeights = () => nodes.map(({bg}) => Number(getComputedStyle(bg).opacity));
 function backdrop(index) {
+  if (!wash) return;
   const next = nodes[index].bg;
   if (next.classList.contains('current') && !next.style.opacity) return;
   if (!next.complete) {
@@ -97,6 +107,7 @@ function compose(amount, offset) {
   actions.style.opacity = amount;
   actions.style.transform = lift ? 'translate3d(0,' + 5 * lift + 'px,0)' : '';
 
+  if (!wash) return;
   // Move the existing cover beneath the fixed vignette. Constrain the pan
   // inside the zoomed edges even when scrubbing through several records.
   const pan = reduce.matches ? 0 : Math.tanh(offset * .75);
@@ -139,7 +150,7 @@ function hideDetails() {
   if (details.inert) return;
   cancelAnimationFrame(poseFrame);
   departure = {position, visibility, travel, time: performance.now() - 12};
-  const fades = wash.getAnimations({subtree:true});
+  const fades = wash?.getAnimations({subtree:true}) ?? [];
   if (fades.length) {
     // Pausing a composited fade can apply a later frame in WebKit. Pin the
     // actual rendered mix before handing control back to the gesture.
@@ -177,8 +188,18 @@ function showDetails(index) {
     '</span><span class="count"><span class="dot">·</span>' + r.sides.flat().length + ' tracks</span>';
   fitNames();
   $('listen').href = r.spotify;
+  // Use only a curated track from this release. Playback stays on Spotify.
+  const preview = $('preview');
+  const pick = r.sides.flat().find(([name,,id]) => id && name === r.previewTrack);
+  preview.hidden = !pick;
+  if (pick) {
+    preview.href = 'https://open.spotify.com/embed/track/' + pick[2] + '?theme=0';
+    preview.title = 'Preview “' + pick[0] + '” on Spotify (opens in a new tab)';
+    preview.setAttribute('aria-label', preview.title);
+  } else {
+    preview.removeAttribute('href');
+  }
   $('tracks').setAttribute('aria-label','Show ' + r.title + ' track list');
-  document.title = title(r) + ' · On Rotation';
   restoreDetails(true);
 }
 
@@ -201,7 +222,7 @@ function paint() {
     album.style.opacity = opacity;
     album.style.visibility = 'visible';
 
-    const reveal = intro * (1 - turn) ** 2 * (1 + turn);
+    const reveal = (i === opening ? intro : 1) * (1 - turn) ** 2 * (1 + turn);
     sleeve.style.transform = 'translate3d(' + (-29 * reveal) + '%,0,0)';
     disc.style.transform = 'translate3d(' + (32.8 * reveal) + '%,0,0)';
     print.style.transform = 'rotate(' + (reduce.matches ? 0 : -21 * (1 - reveal)) + 'deg)';
@@ -258,6 +279,7 @@ function settle(target, { instant = false, touch = false, speed = 0 } = {}) {
     paint();
     position = goal = index;
     const changed = selected !== index;
+    if (changed) intro = 1;
     showDetails(index);
     if (touch && changed) confirmSnap(nodes[index].album);
     const hash = '#' + releases[index].id;
@@ -508,9 +530,16 @@ for (const type of ['pointerup','pointercancel','lostpointercapture']) handle.ad
 
 resize();
 showDetails(selected);
+// Keep the sleeve closed while its disc is still decoding on a cold load.
+// Never delay interaction or replay the intro after the user starts browsing.
 if (!reduce.matches) {
+  const {sleeve, print} = nodes[opening];
+  Promise.allSettled([sleeve.firstChild.decode(), print.decode()]).then(openSleeve);
+}
+function openSleeve() {
   const start = performance.now();
   function enter(now) {
+    if (intro === 1) return;
     const t = clamp((now - start) / 280, 0, 1);
     intro = 1 - (1 - t) ** 3;
     paint();

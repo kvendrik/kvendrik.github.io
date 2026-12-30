@@ -7,7 +7,7 @@
   --muted: rgb(255 255 255 / .69);
   font: 16px -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
-  background: #10141a;
+  background: #141416;
   color: #fff;
 }
 * { box-sizing: border-box }
@@ -15,7 +15,8 @@ body, h1, h2, p, ol { margin: 0 }
 html { height: 100%; overflow: hidden; overscroll-behavior: none }
 body {
   position: fixed;
-  background: #141519;
+  --light: 50% 36%;
+  background: radial-gradient(ellipse 75% 64% at var(--light), #37373a, #242427 48%, #161618 80%, #101012);
   inset: 0;
   isolation: isolate;
   height: 100vh;
@@ -37,6 +38,8 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 .symbols { position: absolute; width: 0; height: 0 }
 #wash, body::before, #wash img { position: absolute; inset: 0; pointer-events: none }
 /* Blend the two covers together before applying the common dimming layer. */
+.cover-mode { background: #141519 }
+#wash:empty { display: none }
 #wash { z-index: -2; overflow: hidden; isolation: isolate; opacity: .63; will-change: transform, opacity }
 #wash img {
   width: 100%; height: 100%; object-fit: cover; transform: scale(1.13);
@@ -45,7 +48,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 }
 #wash img.original { filter: blur(18px) saturate(1.25) }
 #wash img.current { opacity: 1 }
-body::before {
+.cover-mode::before {
   content: "";
   z-index: -1;
   background: radial-gradient(ellipse at 50% 32%, transparent 15%, rgb(10 11 15 / .36) 92%),
@@ -135,6 +138,10 @@ main { touch-action: pinch-zoom; overflow: clip; display: flex; flex-direction: 
 }
 .listen { padding: 0 19px 0 16px; border-radius: 100px; gap: 8px; font-size: 15px; font-weight: 500; letter-spacing: -.015em }
 .listen svg { width: 21px; height: 21px }
+#preview[hidden] { display: none }
+#preview { padding-inline: 16px 14px }
+#preview svg { width: 18px; height: 18px }
+#preview .external { width: 12px; height: 12px; opacity: .72; margin-left: -2px }
 #tracks { width: 46px }
 #tracks svg { width: 20px; height: 20px; stroke-width: 1.65 }
 dialog {
@@ -198,12 +205,20 @@ dialog::backdrop { background: transparent }
 }
 @media (max-height: 540px) and (orientation: landscape) {
   :root { --size: min(27vw,57svh) }
+  body { --light: 26% 48% }
   main { display: grid; grid-template-columns: 52% 48%; gap: 0; align-items: center }
   #stage { overflow: clip; height: 100%; mask-image: linear-gradient(90deg, transparent, black 10% 90%, transparent) }
   #album { font-size: clamp(20px,3.9vw,30px) }
   #byline, .listen { font-size: 14px }
   .listen { padding: 0 12px; gap: 6px }
   .actions { gap: 8px }
+}
+@media (max-width: 352px), (max-width: 700px) and (max-height: 540px) and (orientation: landscape) {
+  .actions { gap: 7px }
+  .listen, #preview { padding-inline: 11px; gap: 6px; font-size: 14px }
+}
+@media (max-width: 605px) and (max-height: 540px) and (orientation: landscape) {
+  #listen { width: 46px; justify-content: center; padding: 0; gap: 0; font-size: 0 }
 }
 @media(prefers-reduced-motion: reduce) {
   .circle, .listen { transition: color 125ms, background-color 125ms }
