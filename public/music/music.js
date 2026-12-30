@@ -1,4 +1,4 @@
-import releases from './records.js?v=13';
+import releases from './records.js?v=14';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), shelf = $('shelf'), sheet = $('sheet');
@@ -13,7 +13,9 @@ const initial = () => Math.max(0, releases.findIndex(r => r.id === location.hash
 const opening = initial();
 let position = opening, goal = position, selected = position;
 // The static shelf needs no cover backdrops, even while scrubbing.
-const wash = new URLSearchParams(location.search).get('bg') === 'cover' ? $('wash') : null;
+const background = new URLSearchParams(location.search).get('bg') || 'art';
+let artLayer;
+const wash = background === 'cover' ? $('wash') : null;
 if (wash) document.body.classList.add('cover-mode');
 function makeBackdrop(r, i) {
   const bg = new Image();
@@ -68,6 +70,7 @@ const title = r => r.title + ' — ' + r.artist;
 // the visible blend when the new record is seated.
 const backgroundWeights = () => nodes.map(({bg}) => Number(getComputedStyle(bg).opacity));
 function backdrop(index) {
+  artLayer?.select(releases[index]);
   if (!wash) return;
   const next = nodes[index].bg;
   if (next.classList.contains('current') && !next.style.opacity) return;
@@ -107,10 +110,10 @@ function compose(amount, offset) {
   actions.style.opacity = amount;
   actions.style.transform = lift ? 'translate3d(0,' + 5 * lift + 'px,0)' : '';
 
-  if (!wash) return;
-  // Move the existing cover beneath the fixed vignette. Constrain the pan
-  // inside the zoomed edges even when scrubbing through several records.
+  if (!wash && !artLayer) return;
+  // Keep the current backdrop inside its zoomed edges on long swipes.
   const pan = reduce.matches ? 0 : Math.tanh(offset * .75);
+  if (artLayer) return artLayer.pan(pan);
   const depth = Math.abs(pan);
   wash.style.transform = pan ? 'translate3d(' + -2.8 * pan + '%,0,0) scale(' + (1 + .088 * depth) + ')' : '';
   wash.style.opacity = pan ? .63 - .13 * depth : '';
@@ -150,6 +153,7 @@ function hideDetails() {
   if (details.inert) return;
   cancelAnimationFrame(poseFrame);
   departure = {position, visibility, travel, time: performance.now() - 12};
+  artLayer?.hold();
   const fades = wash?.getAnimations({subtree:true}) ?? [];
   if (fades.length) {
     // Pausing a composited fade can apply a later frame in WebKit. Pin the
@@ -188,17 +192,6 @@ function showDetails(index) {
     '</span><span class="count"><span class="dot">·</span>' + r.sides.flat().length + ' tracks</span>';
   fitNames();
   $('listen').href = r.spotify;
-  // Use only a curated track from this release. Playback stays on Spotify.
-  const preview = $('preview');
-  const pick = r.sides.flat().find(([name,,id]) => id && name === r.previewTrack);
-  preview.hidden = !pick;
-  if (pick) {
-    preview.href = 'https://open.spotify.com/embed/track/' + pick[2] + '?theme=0';
-    preview.title = 'Preview “' + pick[0] + '” on Spotify (opens in a new tab)';
-    preview.setAttribute('aria-label', preview.title);
-  } else {
-    preview.removeAttribute('href');
-  }
   $('tracks').setAttribute('aria-label','Show ' + r.title + ' track list');
   restoreDetails(true);
 }
@@ -530,6 +523,13 @@ for (const type of ['pointerup','pointercancel','lostpointercapture']) handle.ad
 
 resize();
 showDetails(selected);
+if (background === 'art') {
+  // Rendering is optional. The shelf works without WebGL or the extra module.
+  import('./art.js?v=14').then(({ createArt }) => {
+    artLayer = createArt(releases[selected], reduce, sheet);
+    if (details.inert) artLayer?.hold();
+  }).catch(() => { /* Keep the static background. */ });
+}
 // Keep the sleeve closed while its disc is still decoding on a cold load.
 // Never delay interaction or replay the intro after the user starts browsing.
 if (!reduce.matches) {
