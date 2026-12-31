@@ -106,5 +106,17 @@
     "frontWidth": 92,
     "frontHeight": 79,
     "frontBottom": 18
+  },
+  {
+    "winery": "Domaine de la Touraize",
+    "wine": "Trousseau Les Corvées",
+    "shape": "burgundy",
+    "glass": "forest",
+    "paper": "#f1dfbd",
+    "ink": "#45332c",
+    "front": "labels/touraize-trousseau-les-corvees.webp",
+    "frontWidth": 46,
+    "frontHeight": 80,
+    "frontBottom": 22
   }
 ]

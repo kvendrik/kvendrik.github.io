@@ -42,5 +42,16 @@
     "region": "Penedès",
     "country": "Spain",
     "type": "Sparkling"
+  },
+  {
+    "date": "2026-12-31",
+    "winery": "Domaine de la Touraize",
+    "wine": "Trousseau Les Corvées",
+    "rating": 4,
+    "notes": "So refreshing, juicy, and light",
+    "grapes": "Trousseau",
+    "region": "Jura",
+    "country": "France",
+    "type": "Red Wine"
   }
 ]
