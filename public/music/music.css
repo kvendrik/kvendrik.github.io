@@ -164,7 +164,7 @@ dialog::backdrop { background: transparent }
 }
 .sheet-head { padding: 23px; gap: 14px; border-bottom: 1px solid #fff2 }
 .sheet-head img { border-radius: 6px; box-shadow: 0 2px 6px #0004 }
-#sheetTitle { font-size: 21px; line-height: 1.12; letter-spacing: -.045em }
+#sheetTitle { font-size: 21px; line-height: 1.12; letter-spacing: -.045em; text-wrap: balance }
 #summary { color: var(--muted); font-size: 14px; margin-top: 5px }
 #dismiss { margin-left: auto; width: 40px; height: 40px }
 #songs { overflow: auto; overscroll-behavior: contain; padding: 0 24px max(18px, env(safe-area-inset-bottom)); outline-offset: -4px; min-height: 0 }
@@ -438,7 +438,7 @@ main.moving .record::after { opacity: 0 }
 #sheet[data-mode="share"] #dismiss { width: 44px; height: 44px }
 #sheet[data-mode="share"] #dismiss svg { width: 18px; height: 18px }
 #sheet[data-mode="share"] #mini { width: 57px; height: 57px; border-radius: 8px; box-shadow: 0 3px 12px #0005 }
-#sheet[data-mode="share"] #sheetTitle { font-size: 19px; line-height: 1.16; text-wrap: balance }
+#sheet[data-mode="share"] #sheetTitle { font-size: 19px; line-height: 1.16 }
 #sheet[data-mode="share"] #summary { font-size: 14px; letter-spacing: -.015em }
 #shareTitle { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
 #shareMenu { padding: 0 17px 20px; overflow-y: auto; overscroll-behavior: contain }
