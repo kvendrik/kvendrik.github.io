@@ -2473,5 +2473,231 @@ export default [
         ]
       ]
     ]
+  },
+  {
+    "id": "the-blueprint",
+    "title": "The Blueprint",
+    "artist": "JAŸ-Z",
+    "year": 2001,
+    "spotify": "https://open.spotify.com/album/69CmkikTHkGKdkrUZTtyWl",
+    "palette": [
+      "#617e9d",
+      "#14202e",
+      "#cedff0"
+    ],
+    "vinylPalette": [
+      "#144888",
+      "#9ccee8"
+    ],
+    "variant": "Blueprint blue smoke",
+    "format": "2 × LP",
+    "rpm": "33⅓",
+    "concept": true,
+    "sides": [
+      [
+        [
+          "The Ruler's Back",
+          229,
+          "5HdZE8e4PPwEvDZuhJlfFg"
+        ],
+        [
+          "Takeover",
+          313,
+          "135lkyQRwFlWfmHjJTxtld"
+        ],
+        [
+          "Izzo (H.O.V.A.)",
+          241,
+          "4h5KBcltGefua73AUPYps7"
+        ],
+        [
+          "Girls, Girls, Girls",
+          275,
+          "0vzb8Ii9B2fP9c0POFGPOZ"
+        ]
+      ],
+      [
+        [
+          "Jigga That Nigga",
+          204,
+          "666HYUUijpHmbVjOEr6VTK"
+        ],
+        [
+          "U Don't Know",
+          199,
+          "4O7oKy8YADaBrbehcPl0kE"
+        ],
+        [
+          "Hola' Hovito",
+          273,
+          "3YNm3yDaCqAxLQLR8CHpof"
+        ],
+        [
+          "Heart Of The City (Ain't No Love)",
+          223,
+          "6gpZSI0xEMTzleBc5ykOVA"
+        ]
+      ],
+      [
+        [
+          "Never Change",
+          237,
+          "1ygITaWckccPnbVE2nadrz"
+        ],
+        [
+          "Song Cry",
+          302,
+          "4xHQTdD5oItTLv0rTjM5XN"
+        ],
+        [
+          "All I Need",
+          266,
+          "3YIePf4zgX3G8L33mgRnKr"
+        ],
+        [
+          "Renegade",
+          338,
+          "0eK5y1c7WDyWwx6k9SFjbT"
+        ]
+      ],
+      [
+        [
+          "Blueprint (Momma Loves Me)",
+          221,
+          "2cFnNLgQ0SYuh4vAftnGBH"
+        ],
+        [
+          "Lyrical Exercise",
+          226,
+          "2AO4J6Moo7fULnHnzVxqjG"
+        ],
+        [
+          "Girls, Girls, Girls (Part 2)",
+          254,
+          "6Mtt0rvg195HXHEJU3LeMr"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "alligator-bites-never-heal",
+    "title": "Alligator Bites Never Heal",
+    "artist": "Doechii",
+    "year": 2024,
+    "spotify": "https://open.spotify.com/album/60UzB8mOCMpc7xkuJE6Bwc",
+    "palette": [
+      "#684526",
+      "#0f2513",
+      "#dcc5a4"
+    ],
+    "vinylPalette": [
+      "#38542a",
+      "#d5a159"
+    ],
+    "variant": "Hazel & moss",
+    "format": "LP",
+    "rpm": "33⅓",
+    "concept": true,
+    "sides": [
+      [
+        [
+          "STANKA POOH",
+          121,
+          "1mMVC8AsuUUelwopm51Jht"
+        ],
+        [
+          "BULLFROG",
+          95,
+          "27oSDhuYJWxdm9yjI6891v"
+        ],
+        [
+          "BOILED PEANUTS",
+          122,
+          "3Ehr6qjkJQTSL1LjsWELQb"
+        ],
+        [
+          "DENIAL IS A RIVER",
+          160,
+          "1eTaznNW4Xxtx9za2SMTXB"
+        ],
+        [
+          "CATFISH",
+          134,
+          "3QQvSQKV8YmQxGolwwWe59"
+        ],
+        [
+          "SKIPP",
+          101,
+          "4vy1EFZOSZ5yN0fdRaIG57"
+        ],
+        [
+          "HIDE N SEEK",
+          149,
+          "1WTLLBKovtSh3HBsEgNkmv"
+        ],
+        [
+          "BLOOM",
+          133,
+          "1WEPU63xcafLlubohbyjG6"
+        ],
+        [
+          "WAIT",
+          185,
+          "3bnEbEdttscDToE3I8yOZD"
+        ],
+        [
+          "DEATH ROLL",
+          139,
+          "4p3sIGdKAgRqrTvu3IpGnl"
+        ],
+        [
+          "PROFIT",
+          96,
+          "4XffeXDuoL8tkBIwu9f8pp"
+        ]
+      ],
+      [
+        [
+          "BOOM BAP",
+          130,
+          "39BZe4t1oLnIcBa1rNndcy"
+        ],
+        [
+          "NISSAN ALTIMA",
+          127,
+          "2dKkVF2m160z0RNDN2dddc"
+        ],
+        [
+          "GTFO",
+          161,
+          "61vp2Gh0Ggz9tWHqe8vEQQ"
+        ],
+        [
+          "HUH!",
+          137,
+          "4PHUKiMvnCRjtThO7tUh5m"
+        ],
+        [
+          "SLIDE",
+          174,
+          "0Jij0ywlT1cCn8MqmSmj4E"
+        ],
+        [
+          "FIREFLIES",
+          266,
+          "3XHmNy7l4Ga1q84LBjj6bW"
+        ],
+        [
+          "BEVERLY HILLS",
+          219,
+          "1DHkz9GVMwwN9hGpURl1FO"
+        ],
+        [
+          "ALLIGATOR BITES NEVER HEAL",
+          175,
+          "7mxHtdsPaPvrivbCQEdyos"
+        ]
+      ]
+    ]
   }
 ];
