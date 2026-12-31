@@ -32,5 +32,15 @@
     "region": "Burgundy",
     "country": "France",
     "type": "White Wine"
+  },
+  {
+    "date": "2026-12-31",
+    "winery": "Clos Lentiscus",
+    "wine": "Blanc de Noirs Brut Nature",
+    "rating": 3.8,
+    "grapes": "Sumoll",
+    "region": "Penedès",
+    "country": "Spain",
+    "type": "Sparkling"
   }
 ]

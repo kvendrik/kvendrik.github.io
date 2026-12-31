@@ -94,5 +94,17 @@
     "frontHeight": 119,
     "frontBottom": 43,
     "front": "labels/la-vieille-france-graves-2019.webp"
+  },
+  {
+    "winery": "Clos Lentiscus",
+    "wine": "Blanc de Noirs Brut Nature",
+    "shape": "burgundy",
+    "glass": "olive",
+    "paper": "#392720",
+    "ink": "#d7ad60",
+    "front": "labels/clos-lentiscus-blanc-de-noirs.webp",
+    "frontWidth": 92,
+    "frontHeight": 79,
+    "frontBottom": 18
   }
 ]
