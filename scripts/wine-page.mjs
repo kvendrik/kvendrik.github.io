@@ -93,7 +93,7 @@ const lastLine = latest && [latest.wine, latest.vintage].filter(Boolean).join(' 
 const previewDescription = latest && lastLine.length<=106
   ? count + ' Last tried · ' + lastLine + ' · ' + latest.rating.toFixed(1) + '/5'
   : count + ' My ratings, favourites and the bottles I want to try next.';
-const journalTitle = 'Koen’s Wine Journal';
+const journalTitle = 'Wine Journal';
 const previewAlt = `A burgundy wine glass and “${journalTitle}” printed on a cream label, against a deep red background.`;
 if (process.argv.includes('--preview')) {
   // Keep the older PNG address working for existing links.

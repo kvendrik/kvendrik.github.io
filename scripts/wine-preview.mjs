@@ -41,12 +41,12 @@ try {
     g.translate(600,0);
     g.drawImage(mark,-77,73,154,181);
     g.fillStyle='#201715';
-    g.font='184px "Instrument Serif"';
+    g.font='206px "Instrument Serif"';
     g.letterSpacing='-4px';
-    g.fillText('Koen’s',-2,427);
-    g.fillText('Wine Journal',-2,615,730);
+    g.fillText('Wine',-2,432);
+    g.fillText('Journal',-2,631);
     const object=canvas(800,1050);
-    const bottle=renderer(object,{shape:'burgundy',glass:'olive',wine:'Koen’s Wine Journal',winery:'Koen Vendrik'},label);
+    const bottle=renderer(object,{shape:'burgundy',glass:'olive',wine:'Wine Journal',winery:'Koen Vendrik'},label);
 
     const image=canvas(1200,630), c=image.getContext('2d');
     const paper=canvas(1200,630), p=paper.getContext('2d');
