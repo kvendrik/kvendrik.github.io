@@ -53,5 +53,16 @@
     "region": "Jura",
     "country": "France",
     "type": "Red Wine"
+  },
+  {
+    "date": "2026-12-31",
+    "winery": "Andre Clouet",
+    "wine": "Grande Réserve Brut Champagne Grand Cru 'Bouzy'",
+    "rating": 4.5,
+    "notes": "So good!!!",
+    "grapes": "Pinot Noir",
+    "region": "Champagne Grand Cru 'Bouzy'",
+    "country": "France",
+    "type": "Sparkling"
   }
 ]

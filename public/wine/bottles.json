@@ -118,5 +118,17 @@
     "frontWidth": 46,
     "frontHeight": 80,
     "frontBottom": 22
+  },
+  {
+    "winery": "Andre Clouet",
+    "wine": "Grande Réserve Brut Champagne Grand Cru 'Bouzy'",
+    "shape": "burgundy",
+    "glass": "forest",
+    "paper": "#1149c3",
+    "ink": "#d2a34b",
+    "front": "labels/andre-clouet-grande-reserve.webp",
+    "frontWidth": 99,
+    "frontHeight": 79,
+    "frontBottom": 19
   }
 ]
