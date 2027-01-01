@@ -46,9 +46,9 @@ const nodes = releases.map((r, i) => {
   album.type = 'button';
   album.tabIndex = -1;
   album.className = 'record';
-  album.setAttribute('aria-haspopup','dialog');
   album.dataset.index = i;
-  album.setAttribute('aria-label', r.title + ' by ' + r.artist);
+  album.setAttribute('aria-label', 'Select ' + r.title + ' by ' + r.artist);
+  if (desktop.matches && i !== selected) album.setAttribute('aria-hidden','true');
   album.innerHTML = '<span class="disc"><img draggable="false" alt="" src="/vinyl/' + r.id + '/disc.webp?v=23"></span>' +
     '<span class="sleeve"><img draggable="false" alt="" src="' + art(r) + '"></span>';
   const away = Math.abs(distance(i - selected));
@@ -70,6 +70,8 @@ let frame = 0, drag = null, wheelEnd, wheelActive = false;
 let intro = reduce.matches ? 1 : 0;
 let pullOut = 1, pullFrame = 0, focusRecord = false;
 const title = r => r.title + ' — ' + r.artist;
+// Keep names like Wu-Tang together in previews and dialog titles.
+const keepHyphens = text => text.replace(/(\w)-(?=\w)/g, '$1\u2011');
 
 // The backdrop follows a committed selection, never the transient shelf position.
 // Freeze an unfinished dissolve if another gesture starts, then continue from
@@ -140,12 +142,13 @@ function scrubDetails() {
   cancelAnimationFrame(poseFrame);
   if (amount !== target) poseFrame = requestAnimationFrame(scrubDetails);
 }
-function restoreDetails(changed) {
+function restoreDetails(changed, instant) {
   cancelAnimationFrame(poseFrame);
   departure = null;
   details.inert = false;
   surface.classList.remove('moving');
   if (shelfView) unfold(true);
+  if (instant) return compose(1, 0);
   const from = changed ? 0 : visibility, offset = travel;
   if (from === 1 && !offset) return;
   const start = performance.now(), duration = reduce.matches ? 125 : 280;
@@ -178,33 +181,43 @@ function hideDetails() {
 function previewRecord(button, direction, r) {
   button.setAttribute('aria-label', direction + ' record, ' + title(r));
   const preview = button.querySelector('.preview');
-  preview.firstElementChild.textContent = r.title;
-  preview.lastElementChild.textContent = r.artist;
+  preview.firstElementChild.textContent = keepHyphens(r.title);
+  preview.lastElementChild.textContent = keepHyphens(r.artist);
 }
-function showDetails(index) {
+function showDetails(index, instant = false) {
   const prior = nodes[selected].album;
   const album = nodes[index].album;
+  const changed = prior !== album;
+  const r = releases[index];
+  const label = title(r) + ', ' + (index + 1) + ' of ' + count;
   backdrop(index);
-  // Grabbing a passing cover can give it focus even after it moves offscreen.
+  // Give the new button its final name and action before handing it focus.
+  album.removeAttribute('aria-hidden');
+  album.tabIndex = 0;
+  album.setAttribute('aria-current','true');
+  album.setAttribute('aria-haspopup','dialog');
+  album.setAttribute('aria-label','View tracks for ' + label);
   if ((shelf.contains(document.activeElement) || focusRecord && document.activeElement === document.body) &&
       album !== document.activeElement) {
     album.focus({preventScroll:true});
   }
   focusRecord = false;
-  if (prior === album && album.classList.contains('open')) {
-    if (details.inert) restoreDetails(false);
+  if (!changed && album.classList.contains('open')) {
+    if (details.inert) restoreDetails(false, instant);
     return;
   }
-  prior.tabIndex = -1;
-  prior.classList.remove('open');
-  prior.removeAttribute('aria-current');
-  prior.setAttribute('aria-label',title(releases[selected]));
+  if (changed) {
+    prior.tabIndex = -1;
+    prior.classList.remove('open');
+    prior.removeAttribute('aria-current');
+    prior.removeAttribute('aria-haspopup');
+    prior.setAttribute('aria-label','Select ' + title(releases[selected]));
+    if (desktop.matches) prior.setAttribute('aria-hidden','true');
+    // The arrows retain focus while the visible details may still be inert.
+    $('selection').textContent = document.activeElement === album ? '' : label;
+  }
   selected = index;
-  const r = releases[index];
-  album.tabIndex = 0;
   album.classList.add('open');
-  album.setAttribute('aria-current','true');
-  album.setAttribute('aria-label','View tracks for ' + title(r));
   $('album').textContent = r.title;
   $('byline').classList.toggle('long', r.artist.length > 21);
   $('byline').innerHTML = '<b>' + r.artist + '</b><span class="year"><span class="dot">·</span>' + r.year +
@@ -215,7 +228,7 @@ function showDetails(index) {
   previewRecord($('next'), 'Next', releases[wrap(index+1)]);
   $('share').setAttribute('aria-label','Share ' + title(r));
   $('tracks').setAttribute('aria-label','Show ' + r.title + ' track list');
-  restoreDetails(true);
+  restoreDetails(true, instant);
 }
 
 // Alternate layout. Sliding the row controls how far each jacket projects
@@ -389,6 +402,11 @@ function resize() {
 new ResizeObserver(resize).observe(stage);
 desktop.addEventListener('change', () => {
   surface.classList.toggle('desktop', desktop.matches);
+  // Touch layouts don't have arrow buttons, so expose adjacent covers there.
+  nodes.forEach(({album}, i) => {
+    if (desktop.matches && i !== selected) album.setAttribute('aria-hidden','true');
+    else album.removeAttribute('aria-hidden');
+  });
   resize();
 });
 function vibrateOnSnap() {
@@ -404,20 +422,24 @@ function cancel() {
 }
 // The target is a whole slot. Velocity shapes the approach without moving
 // the mouse's release point to a different album.
-function settle(target, {touch = false, speed = 0} = {}) {
+function settle(target, {touch = false, speed = 0, instant = false} = {}) {
   cancel();
   goal = Math.round(target);
   const index = wrap(goal), from = position;
-  const animate = !reduce.matches && Math.abs(from - goal) > .001;
+  const animate = !instant && !reduce.matches && Math.abs(from - goal) > .001;
   if (animate) hideDetails();
   const finish = () => {
     frame = 0;
     position = goal;
+    if (instant) {
+      cancelAnimationFrame(pullFrame);
+      pullOut = intro = 1;
+    }
     paint();
     position = goal = index;
     const changed = selected !== index;
     if (changed) intro = 1;
-    showDetails(index);
+    showDetails(index, instant);
     if (touch && changed) vibrateOnSnap();
     const hash = '#' + releases[index].id;
     if (location.hash !== hash) history.replaceState(null, '', hash);
@@ -445,14 +467,16 @@ function settle(target, {touch = false, speed = 0} = {}) {
 function choose(i, opts) {
   settle(position + distance(i-position), opts);
 }
-function advance(amount) {
-  settle((frame ? goal : Math.round(position)) + amount);
+function advance(amount, opts) {
+  settle((frame ? goal : Math.round(position)) + amount, opts);
 }
 for (const button of [$('previous'), $('next')]) {
-  button.onclick = () => {
-    if (!drag && !sheet.open) advance(button.id === 'next' ? 1 : -1);
+  button.onclick = e => {
+    if (!drag && !sheet.open) advance(button.id === 'next' ? 1 : -1, {instant:e.detail === 0});
   };
-  button.onpointerleave = button.onblur = () => button.classList.remove('quiet');
+  button.onpointerleave = button.onblur = () => {
+    if (!button.matches(':hover, :focus-visible')) button.classList.remove('quiet');
+  };
 }
 
 // An edge swipe can become Back/Forward before the first move. Only claim
@@ -473,7 +497,6 @@ surface.addEventListener('pointerdown', e => {
   cancel();
   if (e.pointerType === 'mouse') e.preventDefault();
   const button = e.target.closest('.record');
-  if (button && !details.inert) button.classList.add('pressed');
   drag = {
     id:e.pointerId, x:e.clientX, start:e.clientX, y:e.clientY, origin:position, time:e.timeStamp,
     button, velocity:0, moved:false,
@@ -487,7 +510,6 @@ function moveDrag(e) {
   if (!drag.moved && Math.abs(dx) < 4) return;
   if (!drag.moved) {
     drag.moved = true;
-    drag.button?.classList.remove('pressed');
     stage.classList.add('dragging');
     hideDetails();
   }
@@ -509,7 +531,6 @@ function endDrag(e) {
   if (e.type === 'pointerup' && drag.x !== e.clientX) moveDrag(e);
   const d = drag;
   drag = null;
-  d.button?.classList.remove('pressed');
   stage.classList.remove('dragging');
   if (surface.hasPointerCapture(d.id)) surface.releasePointerCapture(d.id);
   if (e.type !== 'pointerup') {
@@ -574,8 +595,9 @@ addEventListener('keydown', e => {
   e.preventDefault();
   if (e.target.closest?.('#compare')) return;
   focusRecord = document.activeElement === document.body || shelf.contains(document.activeElement) || details.contains(document.activeElement);
-  if (e.key === 'Home' || e.key === 'End') choose(e.key === 'Home' ? 0 : count - 1);
-  else advance(e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1);
+  // A second key (including Enter) must act on the new record immediately.
+  if (e.key === 'Home' || e.key === 'End') choose(e.key === 'Home' ? 0 : count - 1, {instant:true});
+  else advance(e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1, {instant:true});
 });
 addEventListener('hashchange', () => {
   if (sheet.open) dismissSheet();
@@ -586,8 +608,7 @@ addEventListener('hashchange', () => {
 const time = t => Math.floor(t/60) + ':' + String(t%60).padStart(2,'0');
 function setSheetHeader(r, summary) {
   $('mini').src = art(r);
-  // Keep hyphenated names together when a sheet title wraps.
-  $('sheetTitle').textContent = r.title.replace(/(\w)-(?=\w)/g, '$1\u2011');
+  $('sheetTitle').textContent = keepHyphens(r.title);
   $('summary').textContent = summary;
 }
 function showTracks() {
@@ -691,6 +712,8 @@ let sheetAnimation, shadeAnimation, pull, closing = false;
 const isDrawer = () => phone.matches || sheet.dataset.mode === 'share';
 
 function stopSheetMotion() {
+  // A queued finish from the entrance must never cancel a newer exit.
+  if (sheetAnimation) sheetAnimation.onfinish = null;
   sheetAnimation?.cancel();
   shadeAnimation?.cancel();
 }

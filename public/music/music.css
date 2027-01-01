@@ -95,8 +95,6 @@ main { touch-action: pinch-zoom; overflow: hidden; overscroll-behavior-x: none; 
 .sleeve::before { background: linear-gradient(90deg, #0004, #fff2 .48%, #0001 1%, transparent 1.9%), linear-gradient(140deg, #fff1 2%, transparent 36%); box-shadow: inset 0 0 0 1px #ffffff26 }
 .sleeve::after { inset: 5.5% -5.4% 5.5% 100%; background: linear-gradient(90deg, #0009, transparent); mask-image: linear-gradient(transparent,black 10% 90%,transparent); opacity: var(--shade, 0) }
 .record:focus, .record:focus-visible { outline: none }
-.record { transition: scale 125ms var(--ease-out) }
-.record.pressed { scale: .98 }
 
 #details {
   position: relative;
@@ -218,8 +216,6 @@ dialog::backdrop { background: transparent }
 }
 @media(prefers-reduced-motion: reduce) {
   .circle, .listen { transition: color 125ms, background-color 125ms }
-  .record { transition: none }
-  .record.pressed { scale: 1 }
   .circle:active, .listen:active { transform: none }
 }
 .open .sleeve, .open .disc { pointer-events: auto }
@@ -433,7 +429,7 @@ main.moving .record::after { opacity: 0 }
 #sheet[data-mode="share"] #mini { width: 57px; height: 57px; border-radius: 8px; box-shadow: 0 3px 12px #0005 }
 #sheet[data-mode="share"] #sheetTitle { font-size: 19px; line-height: 1.16 }
 #sheet[data-mode="share"] #summary { font-size: 14px; letter-spacing: -.015em }
-#shareTitle { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+#shareTitle, #selection { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
 #shareMenu { padding: 0 17px 20px; overflow-y: auto; overscroll-behavior: contain }
 .share-options { border-radius: 19px; overflow: hidden; box-shadow: inset 0 0 0 1px #ffffff0f; background: #ffffff11 }
 .share-options button:not([hidden]) {
@@ -453,10 +449,12 @@ main.moving .record::after { opacity: 0 }
 .desktop {
   --size: min(34vw, 48svh, 590px);
   gap: clamp(18px, 3.65svh, 52px);
+  --edge: clamp(16px, 2.4vw, 60px);
 }
+/* On ultrawide displays, keep the controls within reach of the outer covers. */
+.desktop:not(.shelf-view) { --edge: max(clamp(16px, 2.4vw, 60px), 50% - 2.2 * var(--size) - 62px) }
 .desktop.shelf-view { --size: min(33vw, 45svh, 554px) }
 .desktop #shelf { isolation: isolate }
-.desktop .record.pressed { scale: 1 }
 .desktop .binding { filter: brightness(.77) }
 .desktop:not(.shelf-view) #shelf {
   inset-block: -12svh;
@@ -477,22 +475,31 @@ main.moving .record::after { opacity: 0 }
   -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
   transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
 }
-.desktop #previous { left: clamp(16px, 2.4vw, 60px) }
-.desktop #next { right: clamp(16px, 2.4vw, 60px) }
+.desktop #previous { left: var(--edge) }
+.desktop #next { right: var(--edge) }
 .browse .preview {
   position: absolute; top: calc(100% + 10px); left: 0;
   width: max-content; max-width: min(224px, 17vw);
   background: #141416ed; padding: 10px 13px;
   border-radius: 14px; box-shadow: inset 0 0 0 1px #ffffff1c, 0 5px 16px #0002;
-  text-align: left; text-wrap: balance; color: white; pointer-events: none;
+  text-align: left; text-wrap: balance; color: white; visibility: hidden; pointer-events: none;
   font-size: 13px; line-height: 1.3; letter-spacing: -.012em; opacity: 0;
-  transition: opacity 100ms ease;
+  transition: opacity 100ms ease, visibility 0s 100ms;
 }
 #next .preview { right: 0; left: auto }
+/* Allow diagonal travel from the arrow to either end of the preview. */
+.preview::before {
+  content: ""; position: absolute; inset: -34px 0 100%;
+  clip-path: polygon(0 0, 29px 0, 100% 100%, 0 100%);
+}
+#next .preview::before { transform: scaleX(-1) }
 .preview b { font-size: 14px; font-weight: 600 }
 .preview span { display: block; margin-top: 2px; color: #ffffffbd }
 .desktop:not(.moving) .browse:not(.quiet):is(:hover, :focus-visible) .preview {
-  opacity: 1; transition-delay: 320ms;
+  opacity: 1; visibility: visible; pointer-events: auto; transition-delay: 320ms;
+}
+.desktop #stage:has(.browse:hover) .browse:not(:hover) .preview {
+  visibility: hidden; opacity: 0; pointer-events: none; transition-delay: 0ms;
 }
 .browse svg { stroke-width: 1.9; stroke-linejoin: round; stroke-linecap: round; width: 21px; height: 21px }
 .desktop .browse:is(:hover, :focus-visible) {
@@ -514,8 +521,7 @@ main.moving .record::after { opacity: 0 }
   .desktop { --size: min(21vw, 57svh); gap: 0 }
   .desktop.shelf-view { --size: min(20vw, 50svh) }
   .desktop .browse { width: 38px; height: 38px }
-  .desktop #previous { left: 3% }
-  .desktop #next { right: 3% }
+  .desktop.shelf-view { --edge: 3% }
   .desktop #stage { mask-image: none }
   .desktop #album { font-size: clamp(20px,3.8vw,30px) }
   .desktop #byline { font-size: 14px }
