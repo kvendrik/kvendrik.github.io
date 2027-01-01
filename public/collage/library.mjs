@@ -43,7 +43,13 @@ async function tx(db, store, mode, fn) {
   });
 }
 const quiet = (p) => p.catch((err) => { console.warn("library", err); });
-const saveRec = (r) => quiet(tx(libDB, "collages", "readwrite", (s) => s.put(r)));
+const putRec = (r) => tx(libDB, "collages", "readwrite", (s) => s.put(r));
+// WebKit can reject a cover blob read from an earlier session. Keep the edits
+// and media order even if the library needs to rebuild the thumbnail later.
+const saveRec = (r) => quiet(putRec(r).catch((err) => {
+  if (!r.cover) throw err;
+  return putRec({ ...r, cover: null });
+}));
 const dropRec = (id) => quiet(tx(libDB, "collages", "readwrite", (s) => s.delete(id)));
 const putOrder = (order) => quiet(tx(photosDB, "meta", "readwrite", (s) => s.put(order, "order")));
 function dropPhotos(ids) {
@@ -65,6 +71,8 @@ function lsSet(k, v) {
 
 const recs = new Map(); // id → { id, created, updated, seen, n, caption, format, paper, sig, cover (Blob), state }
 let cur = ""; // the open collage
+// A switch in a second tab can land before this tab receives its storage event.
+export const currentId = () => ls(CUR) || cur;
 let pending = null; // a deleted collage Undo can still bring back: { rec, timer, until }
 const newId = () => `c${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36).padStart(2, "0")}`;
 const blank = (id) => ({ id, created: Date.now(), updated: Date.now(), seen: Date.now(), n: 0, caption: "", format: "3:4", paper: "black", sig: null, cover: null, state: null });

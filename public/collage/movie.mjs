@@ -11,17 +11,32 @@ const configFor = (width, height) => ({
 
 function seek(v, time, signal) {
   return new Promise((resolve, reject) => {
+    let timer, callback, sought = false;
     const done = (error) => {
       clearTimeout(timer);
+      if (callback != null) v.cancelVideoFrameCallback(callback);
       v.onseeked = v.onerror = null;
       signal.removeEventListener("abort", abort);
       if (error) reject(error); else resolve();
     };
     const abort = () => done(signal.reason);
-    const timer = setTimeout(() => done(new Error("Video seek timed out")), 10000);
+    timer = setTimeout(() => done(new Error("Video seek timed out")), 10000);
     signal.addEventListener("abort", abort, { once: true });
-    v.onseeked = () => done();
+    // "seeked" can arrive while drawImage still sees the previous frame.
+    // A repeated source frame or a background tab may get no callback.
+    callback = v.requestVideoFrameCallback?.(() => {
+      callback = null;
+      if (sought) done();
+    });
+    const ready = () => {
+      sought = true;
+      clearTimeout(timer);
+      if (callback == null) done();
+      else timer = setTimeout(done, 50);
+    };
     v.onerror = () => done(v.error);
+    if (!time) return ready();
+    v.onseeked = ready;
     v.currentTime = time % v.duration;
   });
 }
@@ -46,7 +61,7 @@ async function encode(canvas, videos, duration, paint, job, config) {
     for (let i = 0; i < frames; i++) {
       job.signal.throwIfAborted();
       if (failure) throw failure;
-      if (i) await Promise.all(videos.map((v) => seek(v, i / FPS, job.signal)));
+      await Promise.all(videos.map((v) => seek(v, i / FPS, job.signal)));
       paint();
       const timestamp = Math.round(i * 1e6 / FPS);
       const end = Math.round(Math.min(duration, (i + 1) / FPS) * 1e6);
@@ -84,7 +99,7 @@ export async function makeMovie(canvas, files, draw, job) {
     }
     job.signal.throwIfAborted();
     if (!window.MediaRecorder || !canvas.captureStream) throw new DOMException("Video export isn't available in this browser.", "NotSupportedError");
-    const { record } = await import("./record.mjs?v=1");
+    const { record } = await import("./record.mjs?v=2");
     return await record(canvas, videos, duration, paint, job);
   } finally { videos.forEach(release); }
 }

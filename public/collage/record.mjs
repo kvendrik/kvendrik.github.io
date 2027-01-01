@@ -2,15 +2,13 @@
    track is the canvas, so clips with sound still produce a silent collage. */
 export async function record(canvas, videos, duration, paint, job) {
   const formats = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp8", "video/webm"];
-  const mimeType = globalThis.MediaRecorder && formats.find((type) => MediaRecorder.isTypeSupported(type));
-  if (!mimeType || !canvas.captureStream) throw new Error("This browser can't record video.");
+  if (!globalThis.MediaRecorder || !canvas.captureStream) throw new DOMException("This browser can't record video.", "NotSupportedError");
 
   const stream = canvas.captureStream(30), [track] = stream.getVideoTracks();
   const videoBitsPerSecond = Math.round(Math.max(2e6, Math.min(36e6, canvas.width * canvas.height * 5)));
   const chunks = [];
   let recorder, raf, timer, stopTimer, abort, hidden, check;
   try {
-    recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond });
     return await new Promise((resolve, reject) => {
       abort = () => reject(job.signal.reason || new DOMException("Recording cancelled", "AbortError"));
       hidden = () => reject(new Error("Keep the collage open while recording."));
@@ -20,6 +18,22 @@ export async function record(canvas, videos, duration, paint, job) {
       document.addEventListener("visibilitychange", hidden);
       window.addEventListener("pagehide", hidden);
       timer = setTimeout(() => reject(new Error("Video recording timed out.")), duration * 1000 + 10000);
+      // Some browsers advertise MP4 but reject it for this canvas or encoder.
+      // Try the next format before starting any of the clips.
+      let mimeType;
+      for (const type of formats) {
+        if (MediaRecorder.isTypeSupported?.(type) === false) continue;
+        try {
+          recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond });
+          recorder.start();
+          mimeType = type;
+          break;
+        } catch {
+          if (recorder?.state === "recording") recorder.stop();
+          recorder = null;
+        }
+      }
+      if (!recorder) return reject(new DOMException("This browser can't record video.", "NotSupportedError"));
       recorder.ondataavailable = ({ data }) => { if (data.size) chunks.push(data); };
       recorder.onerror = (e) => reject(e.error || new Error("Video recording failed."));
       let finishing = false;
@@ -38,7 +52,6 @@ export async function record(canvas, videos, duration, paint, job) {
         check.src = URL.createObjectURL(blob);
       };
 
-      recorder.start();
       // The first composite can be expensive. Start the clock only after
       // the canvas contains frame zero and the capture track has seen it.
       paint();

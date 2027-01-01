@@ -6,7 +6,7 @@ import * as BW from "./bw.mjs?v=2";
 import { isVideo, readVideo, playback } from "./video.mjs?v=1";
 import { mountCaption, drawCaption, chinOf, bandOf, handReady, newSeed, clean as cleanCaption } from "./caption.mjs?v=6";
 import { createEditor, decode as decodeTree, encode as encodeTree } from "./layout-edit.mjs?v=5";
-import * as Library from "./library.mjs?v=6";
+import * as Library from "./library.mjs?v=7";
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -33,6 +33,7 @@ const S = {
   tree: null, // a layout made by hand (layout-edit.mjs): { t, ids, base }; null = the preset
 };
 let uid = 0;
+const tabId = crypto.getRandomValues(new Uint32Array(1))[0].toString(36);
 const videoCount = () => S.photos.filter((p) => p.video).length;
 const hasVideo = () => S.photos.some((p) => p.video);
 let movieWidth = 1080;
@@ -865,19 +866,25 @@ async function prepare(file) {
   const video = isVideo(file);
   const media = video ? { blob: file, ...await readVideo(file, shrink) } : await readPhoto(file);
   const url = URL.createObjectURL(media.small);
-  const p = { id: `p${++uid}`, ...media, video, thumb: null, name: file.name || "", url, turl: url };
+  // Two tabs may have read the same highest ID before either finishes decoding.
+  const p = { id: `p${++uid}-${tabId}`, ...media, video, thumb: null, name: file.name || "", url, turl: url };
   const saved = DB.put("photos", p.id, record(p));
   if (video && !(await saved)) toast("This video couldn't be saved. Keep this collage open.", 5000);
   return p;
 }
 
 let busy = 0;
+let generation = 0;
+const importTarget = () => `${generation}:${Library.currentId()}`;
+function discardImport(p) { forget(p); dropMedia(p.id); }
+const switched = "Import stopped because the open collage changed.";
 function progress(done, total) {
   const bar = $("#progress");
   if (total) { bar.classList.add("on"); bar.style.transform = `scaleX(${done / total})`; if (busy) $("#issue").textContent = `Adding ${done} of ${total}`; }
   else { bar.classList.remove("on"); setTimeout(() => { if (!busy) bar.style.transform = "scaleX(0)"; }, 300); }
 }
 async function addFiles(list, onFailure) {
+  const target = importTarget();
   const files = Array.from(list).filter(isMedia);
   if (!files.length) { if (list.length) toast("Choose photos or videos"); return; }
   const room = MAX_PHOTOS - S.photos.length;
@@ -889,7 +896,7 @@ async function addFiles(list, onFailure) {
   let done = 0, failed = 0, next = 0;
   progress(0, todo.length);
   const worker = async () => {
-    while (next < todo.length) {
+    while (next < todo.length && target === importTarget()) {
       const j = next++;
       try { out[j] = await prepare(todo[j]); } catch { failed++; onFailure?.(todo[j]); }
       progress(++done, todo.length);
@@ -897,8 +904,19 @@ async function addFiles(list, onFailure) {
   };
   await Promise.all(Array.from({ length: Math.min(COARSE ? 2 : 3, todo.length) }, worker));
   busy--;
-  progress(0, 0);
+  if (!busy) progress(0, 0);
   const added = out.filter(Boolean);
+  if (target !== importTarget()) {
+    added.forEach(discardImport);
+    toast(switched);
+    return 0;
+  }
+  // A second picker or paste may have used the last slots while we decoded.
+  const excess = added.splice(Math.max(0, MAX_PHOTOS - S.photos.length));
+  if (excess.length) {
+    excess.forEach(discardImport);
+    toast(`Up to ${MAX_PHOTOS} photos and videos`);
+  }
   if (failed) toast(`${failed} file${failed === 1 ? "" : "s"} couldn't be read`);
   if (added.length) {
     S.photos.push(...added);
@@ -909,20 +927,27 @@ async function addFiles(list, onFailure) {
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   }
   render();
+  return added.length;
 }
 
 async function replacePhoto(id, file) {
   if (!file) return;
   if (!isMedia(file)) { toast("Choose a photo or video"); return; }
+  const target = importTarget();
   busy++;
   progress(0, 1);
   let p;
   try { p = await prepare(file); } catch { toast(isVideo(file) ? "That video couldn't be played" : "That photo couldn't be read"); }
   busy--;
-  progress(0, 0);
+  if (!busy) progress(0, 0);
+  if (target !== importTarget()) {
+    if (p) discardImport(p);
+    toast(switched);
+    return;
+  }
   const i = S.photos.findIndex((q) => q.id === id);
   if (!p || i < 0) {
-    if (p) { forget(p); dropMedia(p.id); }
+    if (p) discardImport(p);
     render(); return;
   }
   pinFrames(); // the new photo takes the old one's frame; nothing else moves
@@ -1679,7 +1704,7 @@ async function renderMovie(W, H, job) {
       look.paint(ctx, i, ...rect);
     }
     drawCaption(ctx, W, H, capSpec());
-    const { makeMovie } = await import("./movie.mjs?v=1");
+    const { makeMovie } = await import("./movie.mjs?v=2");
     return await makeMovie(canvas, moving.map((m) => m.file), (videos) => {
       moving.forEach(({ i, rect, crop }, k) => {
         drawCover(ctx, videos[k], ...rect, crop);
@@ -1725,7 +1750,7 @@ async function exportCollage() {
   const img = $("#sheetImg");
   img.src = url;
   await img.decode().catch(() => {}); // the sheet rises at its full height, not growing as the preview arrives
-  if (url !== previewURL || !back.hidden || key !== exportKey()) return;
+  if (url !== previewURL || !back.hidden || busy || asking || inLibrary() || key !== exportKey()) return;
   back.dataset.key = key;
   $("#sheet").classList.toggle("movie", hasVideo());
   $("#sizeSeg").hidden = hasVideo();
@@ -1739,7 +1764,7 @@ async function exportCollage() {
   if (!(lastExport && lastExport.key === exportKey())) {
     sheetState("busy");
     clearTimeout(back._prep);
-    back._prep = setTimeout(() => { if (!back.hidden && back.classList.contains("on")) prepareFile(); }, REDUCED ? 0 : 400);
+    back._prep = setTimeout(() => { if (!back.hidden && app.inert) prepareFile(); }, REDUCED ? 0 : 400);
     return;
   }
   prepareFile();
@@ -1828,7 +1853,7 @@ function closeSheet() {
   clearTimeout($("#sheetBack")._prep);
   $("#sheetVideo").pause();
   hideBack($("#sheetBack"));
-  if (!COARSE) $("#exportBtn").focus({ preventScroll: true });
+  if (!COARSE) (stage.querySelector(".cell[aria-pressed=true]") || $("#exportBtn")).focus({ preventScroll: true });
 }
 function showBack(back) {
   clearTimeout(back._hide);
@@ -1837,7 +1862,11 @@ function showBack(back) {
   checkTip();
   back.hidden = false;
   modal(back);
-  requestAnimationFrame(() => requestAnimationFrame(() => back.classList.add("on")));
+  // With reduced motion the export can start on the next task, before a frame.
+  if (REDUCED) back.classList.add("on");
+  else requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (!back.hidden && app.inert) back.classList.add("on");
+  }));
 }
 // a sheet is modal: what's behind it (the app, or the sheet under it) can't take focus or a Tab
 function modal(top) {
@@ -1935,10 +1964,20 @@ function bind() {
   $("#captionRow").addEventListener("click", (e) => { if (inBody(e)) { haptic(); cap.write(); } });
   const fileIn = $("#fileIn"), replaceIn = $("#replaceIn");
   const pick = () => fileIn.click();
+  // The chooser can stay open while another window switches projects.
+  for (const input of [fileIn, replaceIn]) {
+    input.addEventListener("click", () => { input.dataset.target = importTarget(); });
+    input.addEventListener("change", () => {
+      const { target, id } = input.dataset;
+      delete input.dataset.target;
+      if (target && target !== importTarget()) toast(switched);
+      else if (input === fileIn) addFiles(input.files);
+      else replacePhoto(id, input.files[0]);
+      input.value = "";
+    });
+  }
   $("#headAdd").addEventListener("click", (e) => { if (inBody(e)) pick(); });
   $("#emptyAdd").addEventListener("click", (e) => { e.stopPropagation(); pick(); });
-  fileIn.addEventListener("change", () => { addFiles(fileIn.files); fileIn.value = ""; });
-  replaceIn.addEventListener("change", () => { const id = replaceIn.dataset.id; replacePhoto(id, replaceIn.files[0]); replaceIn.value = ""; });
 
   // Tapping the empty stage adds photos; tapping around the collage clears a selection or closes the sheet.
   wrap.addEventListener("click", (e) => {
@@ -1952,24 +1991,31 @@ function bind() {
   const drop = $("#drop");
   let depth = 0;
   const hasFiles = (e) => Array.from(e.dataTransfer?.types || []).includes("Files");
-  addEventListener("dragenter", (e) => { if (!hasFiles(e)) return; e.preventDefault(); depth++; drop.classList.add("on"); });
-  addEventListener("dragover", (e) => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; });
+  addEventListener("dragenter", (e) => { if (!hasFiles(e) || app.inert) return; e.preventDefault(); depth++; drop.classList.add("on"); });
+  addEventListener("dragover", (e) => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = app.inert ? "none" : "copy"; });
   addEventListener("dragleave", (e) => { if (!hasFiles(e)) return; depth = Math.max(0, depth - 1); if (!depth) drop.classList.remove("on"); });
   addEventListener("drop", async (e) => {
     if (!hasFiles(e)) return;
     e.preventDefault(); depth = 0; drop.classList.remove("on");
-    addFiles(await filesFromDrop(e.dataTransfer));
+    if (app.inert) return;
+    const target = importTarget();
+    const files = await filesFromDrop(e.dataTransfer);
+    if (target !== importTarget()) return toast(switched);
+    if (!app.inert) addFiles(files);
   });
   addEventListener("paste", (e) => {
     const files = Array.from(e.clipboardData?.files || []);
-    if (files.length) { e.preventDefault(); addFiles(files); }
+    if (files.length) { e.preventDefault(); if (!app.inert) addFiles(files); }
   });
 
   addEventListener("keydown", (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") { e.preventDefault(); exportCollage(); return; }
+    if (asking || !$("#sheetBack").hidden) {
+      if (e.key === "Escape") asking ? answer(false) : closeSheet();
+      return;
+    }
     if (e.target.closest("input")) return;
     if ((e.metaKey || e.ctrlKey) && !e.altKey && (e.key.toLowerCase() === "z" || e.key.toLowerCase() === "y")) {
-      if (asking || !$("#sheetBack").hidden) return;
       e.preventDefault();
       const kb = e.target.closest?.(".cell"), had = new Set(S.photos.map((p) => p.id));
       stepHistory(e.key.toLowerCase() === "z" && !e.shiftKey);
@@ -1981,7 +2027,7 @@ function bind() {
       });
       return;
     }
-    if ((e.key === "Delete" || e.key === "Backspace") && S.selected && !asking) {
+    if ((e.key === "Delete" || e.key === "Backspace") && S.selected) {
       e.preventDefault();
       const i = S.photos.findIndex((p) => p.id === S.selected), kb = e.target.closest?.(".cell");
       removePhoto(S.selected);
@@ -1993,7 +2039,7 @@ function bind() {
     // a focused photo: Enter or Space selects it; Alt + arrow swaps the selected photo with the one before or after it
     const focused = e.target.closest?.(".cell[data-id]:not(.skeleton)");
     if (focused && (e.key === "Enter" || e.key === " ") && !e.repeat) { e.preventDefault(); select(focused.dataset.id); return; }
-    if (e.altKey && S.selected && (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "ArrowUp" || e.key === "ArrowDown") && !asking) {
+    if (e.altKey && S.selected && (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "ArrowUp" || e.key === "ArrowDown")) {
       const a = S.photos.findIndex((q) => q.id === S.selected), b = a + (e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 1);
       if (a >= 0 && b >= 0 && b < S.photos.length) {
         e.preventDefault();
@@ -2003,9 +2049,7 @@ function bind() {
       return;
     }
     if (e.key === "Escape") {
-      if (asking) answer(false);
-      else if (!$("#sheetBack").hidden) closeSheet();
-      else if (S.selected) { S.selected = null; render(); }
+      if (S.selected) { S.selected = null; render(); }
       else if (S.tab) { S.tab = null; render(); }
     }
   });
@@ -2137,6 +2181,7 @@ load();
 /* Another collage from the library (library.mjs) has just been put in the working keys: everything in
    memory goes, and it loads the way a refresh would. */
 function reopen() {
+  generation++;
   cancelJob();
   clips.reset();
   clearTimeout(H.timer);
@@ -2237,16 +2282,18 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     state,
     async addPhotos({ urls }) {
       if (!Array.isArray(urls) || !urls.length) throw new Error("urls: a list of image or video URLs (https, data: or blob:).");
+      const target = importTarget();
       const files = new Map(), failed = [];
       const fail = (url, error) => failed.push({ url: String(url).slice(0, 120), error });
       for (const url of urls) {
         try { files.set(await remoteFile(url, S.photos.length + files.size + 1), url); }
         catch (err) { fail(url, String(err.message || err)); }
+        if (target !== importTarget()) throw new Error(switched);
       }
-      const before = S.photos.length;
-      if (files.size) await addFiles([...files.keys()], (f) => fail(files.get(f), "Couldn't read this file"));
+      const added = files.size && await addFiles([...files.keys()], (f) => fail(files.get(f), "Couldn't read this file"));
+      if (target !== importTarget()) throw new Error(switched);
       settle();
-      return { added: S.photos.length - before, failed, state: state() };
+      return { added: added || 0, failed, state: state() };
     },
     setStyle(o = {}) {
       const st = state(), bad = (k, v) => { throw new Error(`${k} must be one of ${JSON.stringify(st.options[k])}, not ${JSON.stringify(v)}.`); };
@@ -2279,8 +2326,11 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
       S.photos.splice(from, 1); S.photos.splice(to, 0, p); S.slots = null; return done();
     },
     async replacePhoto({ index, url }) {
-      const p = photoAt(index);
-      await replacePhoto(p.id, await remoteFile(url, index + 1));
+      const p = photoAt(index), target = importTarget();
+      const file = await remoteFile(url, index + 1);
+      if (target !== importTarget()) throw new Error(switched);
+      await replacePhoto(p.id, file);
+      if (target !== importTarget()) throw new Error(switched);
       if (S.photos.includes(p)) throw new Error("Couldn't read the replacement file.");
       S.selected = null; return done();
     },
@@ -2326,6 +2376,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     },
     startOver({ confirm } = {}) {
       if (confirm !== true) throw new Error("This removes every photo. Pass confirm: true if the person asked for it.");
+      generation++;
       const all = S.photos;
       S.photos = []; S.selected = null; S.counts = null; S.variant = 0; S.tab = null; S.slots = null;
       S.caption = { text: "", seed: 0 };
