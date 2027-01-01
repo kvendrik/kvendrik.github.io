@@ -3,7 +3,7 @@
    so the collage survives Safari unloading the tab. */
 import { buildLayout, place, stepCounts, addRow, removeRow } from "./layout.mjs?v=4";
 import * as BW from "./bw.mjs?v=2";
-import { isVideo, readVideo, playback } from "./video.mjs?v=1";
+import { isVideo, readVideo, playback, setSource, release as releaseVideo } from "./video.mjs?v=2";
 import { mountCaption, drawCaption, chinOf, bandOf, handReady, newSeed, clean as cleanCaption } from "./caption.mjs?v=6";
 import { createEditor, decode as decodeTree, encode as encodeTree } from "./layout-edit.mjs?v=5";
 import * as Library from "./library.mjs?v=7";
@@ -1704,7 +1704,7 @@ async function renderMovie(W, H, job) {
       look.paint(ctx, i, ...rect);
     }
     drawCaption(ctx, W, H, capSpec());
-    const { makeMovie } = await import("./movie.mjs?v=2");
+    const { makeMovie } = await import("./movie.mjs?v=3");
     return await makeMovie(canvas, moving.map((m) => m.file), (videos) => {
       moving.forEach(({ i, rect, crop }, k) => {
         drawCover(ctx, videos[k], ...rect, crop);
@@ -1770,22 +1770,17 @@ async function exportCollage() {
   prepareFile();
 }
 
-function moviePreview(url) {
+function moviePreview(blob) {
   const v = $("#sheetVideo");
-  v.hidden = !url;
-  $("#sheetImg").hidden = !!url;
-  if (url) {
+  if (!v.hidden) releaseVideo(v);
+  v.hidden = !blob;
+  $("#sheetImg").hidden = !!blob;
+  if (blob) {
     v.style.aspectRatio = String(ratio());
     v.poster = $("#sheetImg").src;
     v.muted = true;
-    v.src = url;
-    v.play().catch(() => {}); // native controls remain available
-  } else if (v.hasAttribute("src")) {
-    v.pause();
-    v.removeAttribute("src");
-    v.removeAttribute("poster");
-    v.load();
-  }
+    setSource(v, blob, () => v.play().catch(() => {})); // native controls remain available
+  } else v.removeAttribute("poster");
 }
 function sheetState(state, error) {
   const share = $("#shareBtn"), dl = $("#downloadBtn"), [W, H] = exportSize();
@@ -1799,7 +1794,7 @@ function sheetState(state, error) {
   if (ready) { dl.href = lastExport.url; dl.download = lastExport.name; } else dl.removeAttribute("href");
   share.textContent = "Save or share";
   dl.textContent = "Download";
-  moviePreview(ready && movie ? lastExport.url : null);
+  moviePreview(ready && movie ? lastExport.blob : null);
   const duration = Math.ceil(movieDuration() - 0.001);
   const length = duration ? ` · ${Math.floor(duration / 60)}:${String(duration % 60).padStart(2, "0")}` : "";
   const info = movie ? `${length}\nMuted` : "";

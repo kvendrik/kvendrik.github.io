@@ -1,7 +1,7 @@
 /* A silent movie, starting at zero. Frame timestamps, not the speed of the
    device, determine playback speed. Seek all tiles together before each frame.
    The recorder fallback is for browsers without an H.264 VideoEncoder. */
-import { openClip, release } from "./video.mjs?v=1";
+import { openClip, release } from "./video.mjs?v=2";
 
 const FPS = 30;
 const configFor = (width, height) => ({
