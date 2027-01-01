@@ -1754,34 +1754,34 @@ document.body.insertAdjacentHTML('afterbegin',SPRITE);
 const ONE=a=>a[Math.floor(Math.random()*a.length)];
 const SCRIPT={
  topics:[
-  [/\b(bot|robot|real|script|are (you|u) (live|really you)|is this live)\b/,['it’s 2001 me :)','just a few lines of code with a very good sound card']],
-  [/\ba\s*\/\s*s\s*\/\s*l\b|\basl\b/,['lol a/s/l :P','ill give u the l... amsterdam']],
-  [/\bgreg\b/,['greg is my ai assistant (co)','greg.url on the desktop takes you to the code :)']],
-  [/\b(wine|wines|bottle|vineyard|wine journal)\b/,['i started writing down the bottles i liked','Wine Journal’s on the desktop if you wanna peek :)']],
-  [/\b(coffee|espresso|cappuccino|filter|v60|tea)\b|\(c\)/,['sending you one now (C)','fastest thing i’ve ever sent on 56k :P']],
+  [/\b(bot|robot|real|script|are (you|u) (live|really you)|is this live)\b/,['you’ve got the scripted version of me :)','same taste in music though']],
+  [/\ba\s*\/\s*s\s*\/\s*l\b|\basl\b/,['haven’t seen a/s/l in a while','i’ll give you the l. amsterdam :)']],
+  [/\bgreg\b/,['greg is my AI assistant','greg.url on the desktop takes you to the code']],
+  [/\b(wine|wines|bottle|vineyard|wine journal)\b/,['i keep my tasting notes in Wine Journal','lately i’m curious about what goes on in the vineyard']],
+  [/\b(coffee|espresso|cappuccino|filter|v60|tea)\b|\(c\)/,['sending you a coffee (C)','19 pixels tall. technically an espresso']],
   [/\b(hip[ -]?hop|rap|nas)\b/,['nas on the headphones (8)','that’s my kind of afternoon']],
   [/\b(jazz|herbie)\b/,['herbie hancock on repeat here (8)']],
-  [/\b(music|songs?|albums?|records?|vinyl|headphones|cds?|listening|on rotation)\b|\(8\)/,['i put my favourite records on the desktop (8)','look for On Rotation. you get first pick :)']],
-  [/\b(screensavers?|pipes?|starfield|mystify|stars)\b/,['i used to wait for the pipes to come on :P','try Display Properties, then Screen Saver']],
-  [/\b(dial[- ]?up|modem|phone line|56k|beep|internet)\b/,['beep beep boop boop... krrrshhh :D','still my favourite way to get online']],
-  [/\b(msn|messenger|nostalgia|nostalgic|memories|2001|old days)\b/,['i loved getting home and seeing who was online','even if we’d just seen each other :)']],
-  [/portal|\bgames?\b|\bplay/,['portals!! a first person game i made','the whole point is finding the way out ;)']],
-  [/kitt|knight|hasselhoff|\bcar\b/,['omg KITT!!','i was sooo obsessed with knight rider as a kid','a car u could talk to!!','and now we kinda live in that lol :O']],
-  [/\bai\b|agent|\bllm|artificial|claude|gpt|robots?\b/,['ai agents!! (co)','building them n making them actually trustworthy','feels like when i started coding at 15 :D']],
-  [/github|\bcode|coding|\brepos?\b|open.?source|programm/,['all my code is on github (co) (Y)']],
-  [/linked.?in|\bcv\b|r[eé]sum[eé]|\bhire|contact|e-?mail|reach (you|u)|message (you|u)/,['linkedin is best','just msg me there :)']],
+  [/\b(music|songs?|albums?|records?|vinyl|headphones|cds?|listening|on rotation)\b|\(8\)/,['i put my favourite records in On Rotation (8)','it’s on the desktop']],
+  [/\b(screensavers?|pipes?|starfield|mystify|stars)\b/,['i spent a slightly unreasonable amount of time on those','try Display Properties, then Screen Saver']],
+  [/\b(dial[- ]?up|modem|phone line|56k|beep|internet)\b/,['imagine if your laptop still made that sound','particularly in a quiet café']],
+  [/\b(msn|messenger|nostalgia|nostalgic|memories|2001|old days)\b/,['i miss leaving a chat window open all evening','even when neither of us had much to say']],
+  [/portal|\bgames?\b|\bplay/,['i made a game called Portals','it’s on the desktop if you fancy getting lost for a bit']],
+  [/kitt|knight|hasselhoff|\bcar\b/,['KITT from Knight Rider','i’ve got the talking computer. still working on the car']],
+  [/\bai\b|agent|\bllm|artificial|claude|gpt|robots?\b/,['i’ve been building AI agents','the interesting bit is figuring out when to trust them']],
+  [/github|\bcode|coding|\brepos?\b|open.?source|programm/,['you can find my code on github :)']],
+  [/linked.?in|\bcv\b|r[eé]sum[eé]|\bhire|contact|e-?mail|reach (you|u)|message (you|u)/,['linkedin’s the easiest way to reach me']],
   [/^(?:(?:i['’]?m|i am|it['’]?s|doing) )?(?:(?:doing|very|really|pretty|so) )?(good|great|happy|lovely|wonderful|fine|amazing|well)(?:[,.! ]+(?:thanks|thx))?[ .!]*(?:[:;]-?[)d])?$/,['glad to hear it :)']],
   [/\b(rain|raining|drizzle|drizzling|snowing|sunny|weather)\b/,['perfect excuse to put a record on (8)']],
-  [/what do (you|u) do|\bjob\b|\bwork|shopify|engineer|career/,['im a staff engineer at shopify (co)','been there like 10 yrs','helping ppl turn their passion into their job :)']],
-  [/who (are|r) (you|u)|your name|ur name|about (you|u)\b|tell me about/,['im koen!! :D','staff engineer at shopify, from amsterdam']],
-  [/where|amsterdam|netherlands|holland|dutch|\bfrom\b/,['amsterdam!! the netherlands','not like... amsterdam new york lol :P']],
-  [/how (are|r) (you|u)|how ?(r|are) ?u|hows it going|how's it going|\bwazz?up\b|\bwassup\b/,()=>ONE([['good :) got my coffee, got my music','how about you?'],['great, you’re online :D','how’s your day going?']])],
-  [/\b(nm|nothing much|not much|nmu)\b/,()=>ONE([['haha same','just chillin here (H)'],['nm here either lol']])],
-  [/what (are|r) (you|u) (doing|up to)|\bwyd\b|\bwat r u\b/,['trying to fit one more song on a cd (8)','what about you?']],
-  [/^(hi+|hey+|hello+|yo+|hoi|hallo|heya|hiya|sup|howdy|good (morning|afternoon|evening))\b/,()=>[ONE(['heyy :D','hiii :)','hey hey :D'])]],
-  [/thank|\bthx\b|\bty\b|cool|nice|awesome|great|\blol\b|haha|hehe|:-?\)|:-?d\b|\(h\)|\(y\)/,()=>[ONE(['hehe :D','lol (Y)','haha :)','^^'])]]],
+  [/what do (you|u) do|\bjob\b|\bwork|shopify|engineer|career/,['i’m a staff engineer at shopify','a decade in and i still like seeing what people build with it']],
+  [/who (are|r) (you|u)|your name|ur name|about (you|u)\b|tell me about/,['i’m koen. i live in amsterdam','this is what happens when i start tinkering with my homepage']],
+  [/where|amsterdam|netherlands|holland|dutch|\bfrom\b/,['amsterdam :)','the one with the canals and very little bike parking']],
+  [/how (are|r) (you|u)|how ?(r|are) ?u|hows it going|how's it going|\bwazz?up\b|\bwassup\b/,()=>ONE([['good :) just put a record on','how about you?'],['great, thanks. good to see you online','how’s your day going?']])],
+  [/\b(nm|nothing much|not much|nmu)\b/,()=>ONE([['same here. quite nice actually'],['sounds good to me :)']])],
+  [/what (are|r) (you|u) (doing|up to)|\bwyd\b|\bwat r u\b/,['supposed to be working on the site','mostly choosing what to listen to (8)']],
+  [/^(hi+|hey+|hello+|yo+|hoi|hallo|heya|hiya|sup|howdy|good (morning|afternoon|evening))\b/,()=>[ONE(['hey :)','hey, good to see you','hey hey'])]],
+  [/thank|\bthx\b|\bty\b|cool|nice|awesome|great|\blol\b|haha|hehe|:-?\)|:-?d\b|\(h\)|\(y\)/,()=>[ONE(['haha :)','glad you like it','(Y)'])]]],
  bye:/\b(bye+|cya|see (ya|you|u)|later|ttyl|gtg|g2g|good ?night|nite)\b/,
- away:()=>ONE([['gotta give the phone line back','glad you came online :) ttyl'],['gtg, it’s someone else’s turn on the computer','see you next time :)']])};
+ away:()=>ONE([['i’m logging off. good talking to you :)'],['time to get off the computer for a bit','catch you later :)']])};
  
 const AMS={lat:'52.37',lon:'4.90'};
 const WMO=n=>n==null?null:n<=1?'clear':n<=3?'cloudy':n<=48?'fog':n<=57?'drizzle':n<=67?'rain':n<=77?'snow':n<=82?'rain':n<=86?'snow':'thunderstorm';
@@ -1800,30 +1800,30 @@ function koenContext(){if(kcP)return kcP.then(kcNow);KC={weather:'pending'};
  
 // A greeting is one short exchange. Its first line also fits the sign-in toast.
 const GREETINGS=[
- ['signin',['hey! welcome to 2001 :D','i love that little sound when you sign in']],
- ['online',['heyy, there you are :)','i was just about to sign off. glad i stayed']],
- ['coffee',['hey, sending you a coffee (C)','19 pixels tall. technically an espresso :P']],
- ['cd',['hey! making a mix cd (8)','hip hop or jazz for track 1?']],
- ['saver',['hey, settle a bet? :P','best screensaver... pipes or stars?']],
- ['phone',['hey! nobody needs the phone :D','we can stay online for ages']],
- ['race',['heyy, you beat me online :D','did you run home from school too?']],
- ['turn',['heyy, i updated my site :)','wanna try my game or see my records?']],
- ['canals',['morning from amsterdam :)','love having the canals to myself this early'],h=>h>=5&&h<10],
- ['repeat',['hey, you caught me (8)','i said one more song. four songs ago lol'],h=>h>=18||h<5],
- ['modem',['psst... hey :)','turned the speakers down. forgot about the modem :P'],h=>h>=22||h<5]
+ ['signin',['hey, welcome to 2001 :)','i still love that little sign-in sound']],
+ ['online',['hey, good to see you online','i was just about to log off. glad i stayed :)']],
+ ['dialup',['i miss when going online was a decision','a very loud decision']],
+ ['cd',['hey, i’m putting a mix together (8)','what would you open with, hip hop or jazz?']],
+ ['saver',['settle something for me','which screensaver was better, pipes or stars?']],
+ ['homepage',['i was going to make a simple homepage','anyway, you can change the screensaver']],
+ ['brew',['hey, i’m making coffee (C)','are you an espresso or a filter person?']],
+ ['turn',['hey, i’ve been working on the site :)','want to try my game or see my records?']],
+ ['canals',['morning from amsterdam :)','i love the canals before the city wakes up'],h=>h>=5&&h<10],
+ ['repeat',['hey, you caught me (8)','i said one more song. four songs ago'],h=>h>=18||h<5],
+ ['late',['hey, it’s late in amsterdam','some of my favourite conversations started this late'],h=>h>=22||h<5]
 ];
-const WELCOME_BACK=[['heyy, welcome back :)'],['wb!! that was a quick brb :P'],['there you are :)','i left our chat window open']];
+const WELCOME_BACK=[['welcome back :)'],['hey, there you are'],['good to see you again','i left our chat window open']];
 const FALLBACK=[
- ['i only know a few lines :)','ask me about the car i wanted as a kid'],
- ['you’ve got me there :P','i know a bit about records though (8)'],
- ['that one’s a bit past 2001 me :)','try asking me about the game i made'],
- ['hmm, i’m better with coffee than questions (C)'],
- ['i’ll have to ask future me about that one :)']
+ ['i didn’t script an answer for that one :)','try asking me about Knight Rider'],
+ ['you’ve got me there. i’m better with records (8)'],
+ ['that’s one for the real me','i can tell you about the game i made though'],
+ ['i’m better at making coffee than answering questions like that (C)'],
+ ['my little script has its limits :)']
 ];
 const NICK=h=>h<5||h>=22?'koen ~ (S) (*)':h<12?'koen ~ koffie (C)':h<18?'koen ~ 56k (H)':'koen ~ side b (8)';
 const wantsWeather=q=>/\b(weather|rain|raining|rainy|snow|snowing|sunny|temperature|drizzling|forecast|cloudy|foggy)\b/i.test(q)&&(/\?|\b(what|how|is it|is there|do you|does it|tell me|amsterdam)\b/i.test(q)||/^\s*(weather|forecast|temperature)\s*$/i.test(q));
 function weatherReply(c){
- if(c.weather!=='ok')return ['weather page won’t load','might have to look out the actual window :P'];
+ if(c.weather!=='ok')return ['weather page won’t load','might have to look out the actual window'];
  const detail={rain:'love that sound on the window (8)',drizzle:'perfect for a long coffee (C)',thunderstorm:'cosy in here with the music on (8)',snow:'the first bike tracks in fresh snow are the best (*)',fog:'like a little mystery movie on the canals',cloudy:'soft light on the canals today :)',clear:c.isDay?'perfect for a walk by the canals (#)':'lovely night for a walk (*)'};
  const sky={rain:'raining',snow:'snowing',drizzle:'drizzling',fog:'foggy',thunderstorm:'stormy'}[c.condition]||c.condition;
  return [c.temp+'°C and '+sky+' in amsterdam',detail[c.condition]]
@@ -1858,22 +1858,25 @@ function choice(q){
  let reply;
  if(id==='cd'){
   const rap=/\b(hip[ -]?hop|rap|nas)\b/.test(q),jazz=/\b(jazz|herbie)\b/.test(q);
-  if(either||rap&&jazz)reply=['herbie hancock into nas then (8)','glad i got an 80 minute cd'];
-  else if(rap)reply=['nas it is (8)','i’d send you the whole mix but... 56k :P'];
-  else if(jazz)reply=['herbie hancock it is (8)','i’m putting your screen name on the cover :D']
+  if(either||rap&&jazz)reply=['herbie hancock into nas then (8)','now i want to hear that transition'];
+  else if(rap)reply=['nas it is (8)','i’d send you the mix but we’d be here all week on 56k'];
+  else if(jazz)reply=['herbie hancock it is (8)','i could spend the whole evening on that bassline']
  }else if(id==='saver'){
-  if(either)reply=['pipes in space!!','ok now i want to make that :D'];
-  else if(/\bpipes?\b/.test(q))reply=['yes!! i always picked one pipe to cheer for :P'];
-  else if(/\b(stars?|starfield|space)\b/.test(q))reply=['stars!! (*)','felt like the whole room was flying'];
-  else if(/\bmystify\b/.test(q))reply=['ooh mystify','i could watch those colours for hours']
- }else if(id==='race'){
-  if(/\b(bike|biked|bicycle|cycled|cycling|fiets)\b/.test(q))reply=['ohhh you took the bike','rematch tomorrow :P'];
-  else if(/\b(walked|walking|bus|tram|train|drove|car)\b/.test(q)||/^(no+|nope|nah|i didn['’]?t)\b/.test(q))reply=['and you still beat me online??','i need faster internet lol'];
-  else if(/\b(yes+|yeah+|yep+|yup|of course|i did|ran|sprinted|same|me too)\b/.test(q))reply=['haha i’m still wearing my backpack :P']
+  if(either)reply=['pipes in space. there goes my weekend'];
+  else if(/\bpipes?\b/.test(q))reply=['pipes. a single mouse movement and there goes an hour of plumbing'];
+  else if(/\b(stars?|starfield|space)\b/.test(q))reply=['stars (*)','the closest i’ve come to flying through space'];
+  else if(/\bmystify\b/.test(q))reply=['mystify. good call','i could watch those colours for hours']
+ }else if(id==='brew'){
+  const espresso=/\b(espresso|espressos|cappuccino|latte|flat white|cortado|ristretto|americano)\b/.test(q),filter=/\b(filter|v60|pour[ -]?over|drip|aeropress|batch brew)\b/.test(q);
+  if(either||espresso&&filter)reply=['same. that’s how i ended up with two grinders'];
+  else if(espresso)reply=['i’ll happily spend 20 minutes dialling in a shot that takes 30 seconds'];
+  else if(filter)reply=['a V60 for me','four quiet minutes before i open my inbox'];
+  else if(/\b(tea|matcha|chai)\b/.test(q))reply=['i get it. same quiet few minutes while it brews'];
+  else if(/\b(neither|no coffee|no caffeine|don[’']?t drink coffee)\b/.test(q))reply=['fair enough. one less thing to overthink in the morning']
  }else if(id==='turn'){
   if(either)reply=['open On Rotation first (8)','then see if you can find the way out of Portals'];
   else if(/\b(records?|vinyl|music|albums?|flip)\b/.test(q))reply=['good choice (8)','my records are in On Rotation on the desktop'];
-  else if(/\b(games?|play|portals?)\b/.test(q))reply=['Portals it is :D','it’s on the desktop. see if you can find the way out']
+  else if(/\b(games?|play|portals?)\b/.test(q))reply=['Portals it is :)','it’s on the desktop. see if you can find the way out']
  }
  if(!reply&&['cd','saver','turn'].includes(id)){
   if(/^(no|nope|nah|neither|no thanks|idk|dunno)\b/.test(q))reply=['all good :)','happy just hanging out'];
@@ -2017,7 +2020,7 @@ function openConv(bg){if(st!=='on'||koen==='off')return null;let w=WINS.get(CID)
  html:`<div class="menubar">${['File','Edit','View','Actions','Help'].map(m=>`<span>${m}</span>`).join('')}</div>
 <div class="msntb">${Object.entries(TB).map(([k,v])=>`<button class="msntbb" disabled aria-disabled="true" tabindex="-1">${ic('m-t-'+k,32)}<span>${v[0]}</span></button>`).join('')}</div>
 <div class="msncb"><div class="msnto"><span>To:</span><b data-to data-tip="${esc(nick)}">${emo(nick)}</b><span data-tost></span></div>
-<div class="msnhist" data-hist role="log" aria-live="polite" tabindex="0"><p class="msnwarn">You’re chatting with a scripted version of Koen from 2001. Never share your password or credit card number in a chat.</p></div>
+<div class="msnhist" data-hist role="log" aria-live="polite" tabindex="0"><p class="msnwarn">Koen’s replies in this chat are scripted. Never share your password or credit card number in a chat.</p></div>
 <div class="msnfmt"><button class="msnfb" disabled tabindex="-1"><b class="fa">A</b>Font</button><button class="msnfb" data-emo aria-haspopup="menu" aria-expanded="false" aria-label="Emoticons" data-tip="Emoticons">${ic('m-e-smile',19)}<svg width="7" height="4" viewBox="0 0 7 4" aria-hidden="true"><path d="M0 0h7L3.5 4z"/></svg></button></div>
 <div class="msnin"><span class="t16" style="--s:.75"><textarea data-in dir="auto" aria-label="Type your message" maxlength="400" rows="3" spellcheck="true" enterkeyhint="send"></textarea></span><button class="btn msnsend" data-send disabled>Send</button></div></div>
 <div class="status"><span data-st></span><span class="msnlive" data-live aria-live="polite"></span><span class="grip" data-grip></span></div>`,
