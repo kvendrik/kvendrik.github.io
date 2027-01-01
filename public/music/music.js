@@ -4,6 +4,8 @@ const $ = id => document.getElementById(id);
 const stage = $('stage'), shelf = $('shelf'), sheet = $('sheet');
 const surface = document.querySelector('main'), details = $('details');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const desktop = matchMedia('(min-width: 701px) and (hover: hover) and (pointer: fine)');
+surface.classList.toggle('desktop', desktop.matches);
 const count = releases.length;
 const wrap = n => ((n % count) + count) % count;
 const distance = n => wrap(n + count / 2) - count / 2;
@@ -173,6 +175,12 @@ function hideDetails() {
   surface.classList.add('moving');
   if (shelfView) unfold(false);
 }
+function previewRecord(button, direction, r) {
+  button.setAttribute('aria-label', direction + ' record, ' + title(r));
+  const preview = button.querySelector('.preview');
+  preview.firstElementChild.textContent = r.title;
+  preview.lastElementChild.textContent = r.artist;
+}
 function showDetails(index) {
   const prior = nodes[selected].album;
   const album = nodes[index].album;
@@ -203,6 +211,8 @@ function showDetails(index) {
     '</span><span class="count"><span class="dot">·</span>' + r.sides.flat().length + ' tracks</span>';
   fitNames();
   $('listen').href = r.spotify;
+  previewRecord($('previous'), 'Previous', releases[wrap(index-1)]);
+  previewRecord($('next'), 'Next', releases[wrap(index+1)]);
   $('share').setAttribute('aria-label','Share ' + title(r));
   $('tracks').setAttribute('aria-label','Show ' + r.title + ' track list');
   restoreDetails(true);
@@ -288,6 +298,7 @@ function face(x, y, z, angle, size, offset) {
 }
 function paintShelf() {
   const open = pullOut * intro;
+  const extra = desktop.matches ? .05 : 0;
   // Leave more slots on the far end, where perspective packs them closer.
   const behind = Math.round(count * .61);
   for (const [i, {album, sleeve, disc, print, spine}] of nodes.entries()) {
@@ -296,15 +307,15 @@ function paintShelf() {
     const lift = amount*amount*(3 - 2*amount);
     const reveal = lift * open * (details.inert && i !== selected ? 0 : 1);
     const slot = rowPitch * d;
-    const shift = clamp(d,0,1) * (.408 + open*.375);
-    const along = slot + shift + clamp(d,-1,0) * (.655 + open*.392);
+    const shift = clamp(d,0,1) * (.408 + open*(.375 + extra*1.6));
+    const along = slot + shift + clamp(d,-1,0) * (.655 + open*(.392 + extra));
     const size = .77 + .23*lift;
     const closed = 1 - reveal;
     const x = (along*shelfCos - .404*lift)*closed;
     const y = .898 + .14*lift + .032*reveal;
     const z = (along*shelfSin + .40*lift)*closed;
     const turn = (90 - yaw - 17*lift)*closed * Math.PI / 180;
-    const offset = -.79*reveal;
+    const offset = -(.79 + extra)*reveal;
     const angleX = Math.cos(turn)*size, angleZ = Math.sin(turn)*size;
     const light = clamp(.67 + .008*d + .33*lift,.48,1);
     album.style.zIndex = String(30 + Math.floor(d) + (lift > .05 ? 30 : 0));
@@ -314,9 +325,9 @@ function paintShelf() {
     sleeve.style.filter = 'brightness(' + light + ')';
     sleeve.style.transform = face(x,y,z,turn,size,offset);
     spine.style.transform = face(x + offset*angleX,y,z - offset*angleZ,turn - Math.PI/2,size,0);
-    spine.style.opacity = light * (1-reveal);
+    spine.style.opacity = (desktop.matches ? 1 : light) * (1-reveal);
     if (reveal > .002) {
-      disc.style.transform = face(x,y,z,turn,size,-.187*reveal);
+      disc.style.transform = face(x,y,z,turn,size,(-.187 + extra)*reveal);
       print.style.transform = 'rotate(' + (-24 * (1 - reveal)) + 'deg)';
     }
     disc.style.visibility = reveal > .002 ? 'visible' : 'hidden';
@@ -329,6 +340,7 @@ function paintShelf() {
 function paint() {
   if (departure) scrubDetails();
   if (shelfView) return paintShelf();
+  const wide = desktop.matches;
   for (const [i, {album, sleeve, disc, print}] of nodes.entries()) {
     const d = distance(i - position);
     const t = Math.abs(d), turn = Math.min(t, 1);
@@ -336,17 +348,21 @@ function paint() {
       if (album.style.visibility !== 'hidden') album.style.visibility = 'hidden';
       continue;
     }
-    const x = Math.sign(d) * (turn * spacing + Math.max(0, t - 1) * width * .54);
+    const x = Math.sign(d) * (turn * spacing + Math.max(0, t - 1) * width * (wide ? .59 : .54));
     const angle = reduce.matches ? 0 : -Math.sign(d) * turn * 43;
-    const opacity = Math.max(0, 1 - .53 * turn - .265 * Math.max(0,t - 1));
+    // Keep the side jackets opaque so the background doesn't tint the print.
+    const opacity = wide ? clamp(1 - .04*turn - .59*Math.max(0,t-1),0,1)
+                         : Math.max(0, 1 - .53 * turn - .265 * Math.max(0,t - 1));
+    if (wide) sleeve.style.setProperty('--ink', 1 - .43*turn);
     album.style.transform = 'translate3d(' + x + 'px,0,0) perspective(' + depth + 'px) rotateY(' + angle + 'deg) scale(' + (1 - .235 * turn - .12 * Math.max(0,t-1)) + ')';
     album.style.zIndex = String(Math.round(100 - t * 30));
     album.style.opacity = opacity;
     album.style.visibility = 'visible';
 
     const reveal = (i === opening ? intro : 1) * (1 - turn) ** 2 * (1 + turn);
-    sleeve.style.transform = 'translate3d(' + (-29 * reveal) + '%,0,0)';
-    disc.style.transform = 'translate3d(' + (32.8 * reveal) + '%,0,0)';
+    // Keep the pair centered as the label clears the jacket.
+    sleeve.style.transform = 'translate3d(' + ((wide ? -33.5 : -29) * reveal) + '%,0,0)';
+    disc.style.transform = 'translate3d(' + ((wide ? 37.5 : 32.8) * reveal) + '%,0,0)';
     print.style.transform = 'rotate(' + (reduce.matches ? 0 : -21 * (1 - reveal)) + 'deg)';
     sleeve.style.setProperty('--shade', Math.min(1, reveal * 4));
   }
@@ -365,11 +381,16 @@ function resize() {
   width = nodes[0].album.offsetWidth;
   if (shelfView) measureShelf();
   depth = width * 2.55;
-  spacing = Math.min(width * 1.23, Math.max(width * 1.08, stage.clientWidth * .438));
+  spacing = desktop.matches ? clamp(stageWidth * .38, width * 1.195, width * 1.265)
+                            : clamp(stageWidth * .438, width * 1.08, width * 1.23);
   step = shelfView ? clamp(width * .29, 66, 130) : Math.min(spacing * .5, stage.clientWidth * .27, 210);
   paint();
 }
 new ResizeObserver(resize).observe(stage);
+desktop.addEventListener('change', () => {
+  surface.classList.toggle('desktop', desktop.matches);
+  resize();
+});
 function vibrateOnSnap() {
   try {
     navigator.vibrate?.(16);
@@ -427,12 +448,18 @@ function choose(i, opts) {
 function advance(amount) {
   settle((frame ? goal : Math.round(position)) + amount);
 }
+for (const button of [$('previous'), $('next')]) {
+  button.onclick = () => {
+    if (!drag && !sheet.open) advance(button.id === 'next' ? 1 : -1);
+  };
+  button.onpointerleave = button.onblur = () => button.classList.remove('quiet');
+}
 
 // An edge swipe can become Back/Forward before the first move. Only claim
 // single touches near the edges of the shelf, leaving controls and zoom alone.
 const captureGesture = {capture:true, passive:false};
 surface.addEventListener('touchstart', e => {
-  if (!e.cancelable || e.touches.length !== 1 || sheet.open || e.target.closest('.actions')) return;
+  if (!e.cancelable || e.touches.length !== 1 || sheet.open || e.target.closest('.actions, .browse')) return;
   if (window.visualViewport?.scale > 1) return;
   const x = e.touches[0].clientX;
   const edge = Math.min(44, innerWidth * .1);
@@ -442,7 +469,7 @@ surface.addEventListener('touchmove', e => {
   if (e.touches.length === 1 && e.cancelable) e.preventDefault();
 }, captureGesture);
 surface.addEventListener('pointerdown', e => {
-  if (!e.isPrimary || e.button !== 0 || drag || sheet.open || e.target.closest('.actions')) return;
+  if (!e.isPrimary || e.button !== 0 || drag || sheet.open || e.target.closest('.actions, .browse')) return;
   cancel();
   if (e.pointerType === 'mouse') e.preventDefault();
   const button = e.target.closest('.record');
@@ -528,16 +555,21 @@ addEventListener('wheel', e => {
     hideDetails();
     wheelActive = true;
   }
-  position += clamp(delta * (e.deltaMode ? 30 : 1) / step, -.87, .87);
+  const wheelStep = desktop.matches ? Math.min(step, 180) : step;
+  position += clamp(delta * (e.deltaMode ? 30 : 1) / wheelStep, -.87, .87);
   paint();
   clearTimeout(wheelEnd);
   wheelEnd = setTimeout(() => settle(position), 100);
 }, captureGesture);
 
-// Tab stays native: one stop for the carousel, then its actions and the mark.
+// Tab stays native. Only the current sleeve is in the tab order.
 // Arrow keys navigate records. Keep focus on the album through a long jump.
 addEventListener('keydown', e => {
   if (sheet.open || drag || e.altKey || e.metaKey || e.ctrlKey || e.defaultPrevented) return;
+  if (e.key === 'Escape') {
+    stage.querySelectorAll('.browse:is(:hover, :focus-visible)').forEach(button => button.classList.add('quiet'));
+    return;
+  }
   if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key)) return;
   e.preventDefault();
   if (e.target.closest?.('#compare')) return;

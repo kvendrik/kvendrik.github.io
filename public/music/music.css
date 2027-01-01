@@ -274,11 +274,6 @@ dialog::backdrop { background: transparent }
 }
 .record.open:focus-visible::after { opacity: .9; transform: none }
 main.moving .record::after { opacity: 0 }
-@media (hover:hover) and (pointer:fine) {
-  .record:not(.open):hover:not(.pressed) { scale: 1.035 }
-  .record.open:hover:not(.pressed) { scale: 1.012 }
-  main.moving .record:not(.pressed), main .dragging .record:not(.pressed) { scale: 1 }
-}
 #share svg { width: 20px; height: 20px; stroke-width: 1.75 }
 #brand {
   position: absolute; bottom: calc(env(safe-area-inset-bottom) + clamp(6px,2.1svh,24px)); left: 50%;
@@ -363,7 +358,6 @@ main.moving .record::after { opacity: 0 }
 .shelf-view { --size: min(45svh, 50vw, 494px) }
 .shelf-view .record { pointer-events: none; will-change: auto; overflow: visible; appearance: none; -webkit-appearance: none }
 @media (hover:hover) and (pointer:fine) {
-  main.shelf-view .record:not(.open):hover:not(.pressed) { scale: 1 }
   .shelf-view:not(.moving) .record:not(.open):hover .sleeve::before { background-color: #ffffff24 }
 }
 .shelf-view .sleeve {
@@ -400,7 +394,6 @@ main.moving .record::after { opacity: 0 }
 @media (max-height:540px) and (orientation:landscape) { .shelf-view { --size: min(24vw,50svh) } }
 @media (prefers-reduced-motion: reduce) {
   #sheet[open] #about :is(div,h2,p,span), #brand, #brand svg, .record::after { transition: none; animation: none }
-  main .record:not(.pressed):hover { scale: 1 }
 }
 
 /* Thin, inset keyboard cues on glass. */
@@ -454,3 +447,84 @@ main.moving .record::after { opacity: 0 }
 @media (hover:hover) { .share-options button:hover { background: #ffffff10 } }
 .share-options button:active { background: #ffffff20 }
 #permalink { margin-top: 12px; color: white; font: inherit; width: 100%; padding: 12px; border: 1px solid #fff3; border-radius: 12px; background: #0003; user-select: text; -webkit-user-select: text }
+
+/* The pointer layout keeps the album label in view on a wide stage. */
+.browse { display: none }
+.desktop {
+  --size: min(34vw, 48svh, 590px);
+  gap: clamp(18px, 3.65svh, 52px);
+}
+.desktop.shelf-view { --size: min(33vw, 45svh, 554px) }
+.desktop #shelf { isolation: isolate }
+.desktop .record.pressed { scale: 1 }
+.desktop .binding { filter: brightness(.77) }
+.desktop:not(.shelf-view) #shelf {
+  inset-block: -12svh;
+  mask-image: linear-gradient(90deg, transparent, black 13%, black 87%, transparent);
+}
+.desktop:not(.shelf-view) .sleeve img { filter: brightness(var(--ink, 1)) }
+.desktop:not(.shelf-view):not(.moving) .sleeve img { transition: filter 180ms var(--ease-out) }
+.desktop:not(.shelf-view):not(.moving) .record:not(.open):hover .sleeve img { filter: brightness(.88) }
+.desktop #album { font-size: clamp(29px, 4.7svh, 52px); letter-spacing: -.047em }
+.desktop #byline { margin-top: clamp(6px, .92svh, 11px); font-size: clamp(16px, 2svh, 20px) }
+.desktop .actions { margin-top: clamp(17px, 2.85svh, 32px) }
+.desktop .browse {
+  display: grid; place-items: center; position: absolute; z-index: 1;
+  top: 50%; transform: translateY(-50%); border-radius: 50%;
+  width: 46px; height: 46px;
+  background-color: #1313165e; color: #ffffffdc;
+  box-shadow: inset 0 0 0 1px #ffffff30, 0 2px 6px #0001;
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+.desktop #previous { left: clamp(16px, 2.4vw, 60px) }
+.desktop #next { right: clamp(16px, 2.4vw, 60px) }
+.browse .preview {
+  position: absolute; top: calc(100% + 10px); left: 0;
+  width: max-content; max-width: min(224px, 17vw);
+  background: #141416ed; padding: 10px 13px;
+  border-radius: 14px; box-shadow: inset 0 0 0 1px #ffffff1c, 0 5px 16px #0002;
+  text-align: left; text-wrap: balance; color: white; pointer-events: none;
+  font-size: 13px; line-height: 1.3; letter-spacing: -.012em; opacity: 0;
+  transition: opacity 100ms ease;
+}
+#next .preview { right: 0; left: auto }
+.preview b { font-size: 14px; font-weight: 600 }
+.preview span { display: block; margin-top: 2px; color: #ffffffbd }
+.desktop:not(.moving) .browse:not(.quiet):is(:hover, :focus-visible) .preview {
+  opacity: 1; transition-delay: 320ms;
+}
+.browse svg { stroke-width: 1.9; stroke-linejoin: round; stroke-linecap: round; width: 21px; height: 21px }
+.desktop .browse:is(:hover, :focus-visible) {
+  color: white; background-color: #17171a99;
+  box-shadow: inset 0 0 0 1px #ffffff70, 0 4px 12px #0002;
+}
+.desktop .browse:active { background-color: #131316bb }
+.desktop #stage.dragging .browse { pointer-events: none }
+@media (prefers-reduced-motion:no-preference) {
+  .browse svg { transition: transform 180ms var(--ease-out) }
+  #previous:hover svg { transform: translateX(-2px) }
+  #next:hover svg { transform: translateX(2px) }
+}
+@media (max-height: 640px) {
+  .desktop { --size: min(33vw, 43svh); gap: 2.4svh }
+  .desktop.shelf-view { --size: min(31vw, 41svh) }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .desktop { --size: min(21vw, 57svh); gap: 0 }
+  .desktop.shelf-view { --size: min(20vw, 50svh) }
+  .desktop .browse { width: 38px; height: 38px }
+  .desktop #previous { left: 3% }
+  .desktop #next { right: 3% }
+  .desktop #stage { mask-image: none }
+  .desktop #album { font-size: clamp(20px,3.8vw,30px) }
+  .desktop #byline { font-size: 14px }
+  .preview { display: none }
+}
+@media (hover: hover) and (pointer: fine) and (min-width:701px) {
+  #songs { scrollbar-width: thin; scrollbar-color: #ffffff35 transparent }
+  #songs a > span:first-child { flex: 0 0 28px }
+  #songs a { transition: background-color 140ms ease }
+  #songs a:hover { background-color: #ffffff14 }
+  #songs svg { transition: opacity 140ms ease }
+}

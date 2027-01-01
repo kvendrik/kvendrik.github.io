@@ -34,8 +34,8 @@
   <link rel="icon" href="record.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon.png">
   <link rel="preload" as="image" href="/vinyl/who-coppin/cover.webp">
-  <link rel="stylesheet" href="music.css?v=26">
-  <script type="module" src="music.js?v=25"></script>
+  <link rel="stylesheet" href="music.css?v=27">
+  <script type="module" src="music.js?v=27"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -64,8 +64,16 @@
   </svg>
   <div id="wash" aria-hidden="true"></div>
   <main>
-    <section id="stage" aria-roledescription="carousel" aria-label="Record collection">
+    <section id="stage" aria-roledescription="carousel" aria-label="Record collection" aria-keyshortcuts="ArrowLeft ArrowRight Home End">
       <div id="shelf"></div>
+      <button class="browse" id="previous" type="button" aria-label="Previous record" aria-controls="shelf">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14.75 5.5 8.25 12l6.5 6.5"/></svg>
+        <span class="preview" aria-hidden="true"><b></b><span></span></span>
+      </button>
+      <button class="browse" id="next" type="button" aria-label="Next record" aria-controls="shelf">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9.25 5.5 15.75 12l-6.5 6.5"/></svg>
+        <span class="preview" aria-hidden="true"><b></b><span></span></span>
+      </button>
     </section>
     <section id="details" aria-label="Selected record">
       <div id="names" aria-live="polite" aria-atomic="true">
