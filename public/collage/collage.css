@@ -228,33 +228,34 @@ button,a,input{touch-action:manipulation}
 /* ---------- the collage ---------- */
 .cell{position:absolute;overflow:hidden;background:#1d1c1a;cursor:grab;touch-action:none;
   transition:left .42s var(--ease-drawer),top .42s var(--ease-drawer),width .42s var(--ease-drawer),height .42s var(--ease-drawer),opacity .2s var(--ease),transform .2s var(--ease)}
-.cell img,.cell .dev{position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;object-fit:cover;pointer-events:none;-webkit-user-drag:none;transition:transform .2s var(--ease)}
+.cell :is(img,video,.dev){position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;object-fit:cover;pointer-events:none;-webkit-user-drag:none;transition:transform .2s var(--ease)}
+.cell video::-webkit-media-controls-start-playback-button{display:none!important}
 .cell.new{animation:cell-in .5s var(--ease) both}
 .cell.gone{opacity:0;pointer-events:none}
-.cell.pressing img,.cell.pressing .dev{opacity:.82}
+.cell.pressing :is(img,video,.dev){opacity:.82}
 .cell.holding{transform:scale(.965);transition:transform .35s var(--ease),opacity .2s var(--ease)} /* sinks while held, then lifts */
-.cell img,.cell .dev{transform-origin:50% 50%;will-change:transform}
-.cell.zooming img,.cell.zooming .dev{transition:opacity .25s var(--ease)!important}
+.cell :is(img,video,.dev){transform-origin:50% 50%;will-change:transform}
+.cell.zooming :is(img,video,.dev){transition:opacity .25s var(--ease)!important}
 .cell.zooming{z-index:3}
 .cell:focus{outline:none}
 .cell:focus-visible{outline:3px solid var(--ink);outline-offset:-3px;z-index:2}
-.cell.fling img,.cell.fling .dev{transition:transform .75s cubic-bezier(.2,.6,.35,1),opacity .25s var(--ease)}
+.cell.fling :is(img,video,.dev){transition:transform .75s cubic-bezier(.2,.6,.35,1),opacity .25s var(--ease)}
 .stage.live .cell{transition:opacity .2s var(--ease)}
 .stage.has-sel .cell.selected{cursor:move}
 .cell.lifted{opacity:.25}
-.stage.swapping .cell,.stage.swapping .cell img,.stage.swapping .cell .dev{transition:none!important}
+.stage.swapping .cell,.stage.swapping .cell :is(img,video,.dev){transition:none!important}
 .cell.arrive{animation:arrive .3s var(--ease) both}
 @keyframes arrive{from{opacity:.25}to{opacity:1}}
 .cell.target::after,.cell.selected::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 2px var(--ink);pointer-events:none}
 .cell.target::after{box-shadow:inset 0 0 0 3px var(--ink);background:rgba(242,238,229,.14)}
 .stage.light .cell.target::after,.stage.light .cell.selected::after{box-shadow:inset 0 0 0 3px #141312}
-.stage.has-sel .cell:not(.selected) img,.stage.has-sel .cell:not(.selected) .dev{opacity:.55}
-.cell img,.cell .dev{transition:transform .38s var(--ease-drawer),opacity .25s var(--ease)}
+.stage.has-sel .cell:not(.selected) :is(img,video,.dev){opacity:.55}
+.cell :is(img,video,.dev){transition:transform .38s var(--ease-drawer),opacity .25s var(--ease)}
 /* black and white (bw.mjs): the developed copy covers the img, which stays for gestures and Hold */
 .cell.dev-on img{visibility:hidden}
 .cell .grain{position:absolute;left:0;top:0;width:100%;height:100%;mix-blend-mode:overlay;pointer-events:none}
 .cell.grained{isolation:isolate}
-.cell.orig img{visibility:visible;filter:none!important}
+.cell.orig :is(img,video){visibility:visible;filter:none!important}
 .cell.orig .dev,.cell.orig .grain{visibility:hidden}
 .cell.skeleton{cursor:pointer;background:var(--card);display:grid;place-items:center;transition:none}
 .cell.skeleton span{font:400 var(--t-mono)/1 var(--f-mono);letter-spacing:.1em;color:var(--down)}
@@ -302,7 +303,7 @@ button,a,input{touch-action:manipulation}
   .split.hover::before{opacity:.45}
 }
 
-.noir .cell img,.ghost.noir img{filter:grayscale(1) contrast(1.25) brightness(.97)}
+.noir .cell :is(img,video),.ghost.noir img{filter:grayscale(1) contrast(1.25) brightness(.97)}
 
 .empty{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s-4);padding:var(--s-5);text-align:center;
   background:linear-gradient(to bottom,rgba(15,14,13,.55),rgba(15,14,13,.82));pointer-events:none}
@@ -360,6 +361,12 @@ button,a,input{touch-action:manipulation}
   .lib-word{display:inline}
 }
 
+.play-btn{justify-self:end}
+.play-btn svg{width:20px;height:20px;stroke-width:3}
+.play-btn .play{fill:currentColor;stroke:none}
+.play-btn:not(.paused) .play,.play-btn.paused .pause{display:none}
+@media (min-width:900px) and (hover:hover){.play-btn{width:44px;margin:var(--s-3) var(--s-3) 0 0;padding:0}}
+
 .library{position:fixed;inset:0;z-index:40;overflow-y:auto;overscroll-behavior:contain;background:var(--paper);padding-bottom:calc(var(--s-7) + var(--sab));
   opacity:0;transform-origin:50% 0;transition:opacity .3s var(--ease),transform .42s var(--ease-drawer);touch-action:pan-y;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -413,7 +420,11 @@ body.lib-up .app{visibility:hidden}
 .sheet-head{display:flex;align-items:center;justify-content:space-between;gap:var(--s-4)}
 .sheet-title{margin:0;font:400 var(--t-3xl)/1 var(--f-display);color:var(--ink)}
 .sheet-img{display:grid;place-items:center;min-height:0;flex:1}
-.sheet-img img{display:block;max-width:100%;max-height:58dvh;outline:1px solid var(--rule);-webkit-touch-callout:none} /* a preview, not the file: saving goes through Save or share */
+.sheet-img :is(img,video){display:block;max-width:100%;max-height:58dvh;outline:1px solid var(--rule);-webkit-touch-callout:none} /* a preview, not the file: saving goes through Save or share */
+.sheet-img video{object-fit:contain;touch-action:manipulation}
+.sheet.movie .sheet-row{flex-wrap:nowrap}
+.sheet.movie .sheet-meta{white-space:pre-line}
+#movieSizeSeg{flex:none}
 .sheet-meta{font-variant-numeric:tabular-nums;margin:0;font:400 var(--t-mono)/16px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .sheet-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);flex-wrap:wrap}
 .sheet-bar{height:2px;margin-top:calc(-1 * var(--s-2));background:var(--rule);transition:opacity .3s var(--ease)}
@@ -432,7 +443,7 @@ body.lib-up .app{visibility:hidden}
   .sheet.ask{width:100%}
   /* like an iOS sheet it never reaches the top: the collage stays in view behind it, a tap there closes it */
   .sheet{max-height:calc(100% - var(--sat) - 44px)}
-  .sheet-img img{max-height:min(58dvh,calc(100dvh - var(--sat) - var(--sab) - 44px - 290px))} /* 290px: the rest of the sheet */
+  .sheet-img :is(img,video){max-height:min(58dvh,calc(100dvh - var(--sat) - var(--sab) - 44px - 290px))} /* 290px: the rest of the sheet */
   /* the collage recedes behind a sheet, like iOS, and comes forward as the sheet is pulled down */
   body.pushed .app{transform:translateY(calc(var(--sat) * .4 + 10px)) scale(.94)}
   body.pushed.pulling .app{transition:none;transform:translateY(calc((var(--sat) * .4 + 10px) * var(--push))) scale(calc(1 - .06 * var(--push)))}
@@ -471,7 +482,7 @@ body.lib-up .app{visibility:hidden}
   /* the export sheet on a short screen: the preview on the left, the choices beside it, nothing on top of it */
   .sheet:not(.ask){width:min(760px,100%);display:grid;grid-template-columns:auto minmax(280px,1fr);grid-template-rows:auto 1fr auto auto auto;column-gap:var(--s-5);row-gap:var(--s-3);padding:var(--s-4) var(--s-5)}
   .sheet-img{grid-column:1;grid-row:1 / -1;align-self:center}
-  .sheet-img img{max-height:calc(100dvh - 2 * var(--s-4) - 8px);max-width:44vw}
+  .sheet-img :is(img,video){max-height:calc(100dvh - 2 * var(--s-4) - 8px);max-width:44vw}
   .sheet-head{grid-column:2;grid-row:1}
   .sheet-bar{grid-column:2;grid-row:2;align-self:end;margin:0}
   .sheet-row{grid-column:2;grid-row:3}

@@ -46,7 +46,10 @@ const quiet = (p) => p.catch((err) => { console.warn("library", err); });
 const saveRec = (r) => quiet(tx(libDB, "collages", "readwrite", (s) => s.put(r)));
 const dropRec = (id) => quiet(tx(libDB, "collages", "readwrite", (s) => s.delete(id)));
 const putOrder = (order) => quiet(tx(photosDB, "meta", "readwrite", (s) => s.put(order, "order")));
-const dropPhotos = (ids) => ids.size && quiet(tx(photosDB, "photos", "readwrite", (s) => { for (const id of ids) s.delete(id); }));
+function dropPhotos(ids) {
+  if (!ids.size) return;
+  for (const store of ["photos", "meta"]) quiet(tx(photosDB, store, "readwrite", (s) => { for (const id of ids) s.delete(id); }));
+}
 
 const ls = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 function lsSet(k, v) {
@@ -140,7 +143,7 @@ export function attach(hooks) {
   });
 }
 // photos still coming in belong to the collage they were added to
-const importing = () => { if (!A.info().busy) return false; A.toast("One moment: photos are still coming in."); return true; };
+const importing = () => { if (!A.info().busy) return false; A.toast("Still working. Try again in a moment."); return true; };
 // after every load of a collage (app.mjs): the button, and a cover made while things are quiet
 export async function loaded() {
   await ready;
@@ -171,7 +174,7 @@ async function update(cover) {
   const r = recs.get(cur), i = A.info();
   if (!r) return;
   if (i.sig !== r.sig) { r.sig = i.sig; r.updated = Date.now(); r.cover = null; }
-  Object.assign(r, { n: i.n, caption: i.caption, format: i.format, paper: i.paper });
+  Object.assign(r, { n: i.n, videos: i.videos, caption: i.caption, format: i.format, paper: i.paper });
   if (cover && i.n && !r.cover) {
     try {
       const url = await A.preview(COVER, 0.8);
@@ -267,13 +270,14 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function settled(ms = 1500) {
   const t0 = performance.now(), imgs = [...document.querySelectorAll("#stage .cell img")];
   await Promise.race([Promise.all(imgs.map((i) => i.decode().catch(() => {}))), wait(ms)]);
-  while (performance.now() - t0 < ms && document.querySelector("#stage.noir .cell:not(.dev-on)")) await frame();
+  while (performance.now() - t0 < ms && document.querySelector("#stage.noir .cell:not(.dev-on):not(.gone) img")) await frame();
 }
 function setOpen(on) {
   open = on;
   if (!on) A?.dismissHint?.("libhold");
   appEl.inert = on;
   document.body.classList.toggle("in-library", on);
+  A.playback();
 }
 
 /* ---------- the grid ---------- */
@@ -319,8 +323,12 @@ function tileEl(r) {
   name.classList.toggle("hand", !!r.caption);
   return t;
 }
+export function mediaCount(n, videos = 0) {
+  const count = (k, kind) => k ? `${k} ${kind}${k === 1 ? "" : "s"}` : "";
+  return [count(n - videos, "photo"), count(videos, "video")].filter(Boolean).join(" · ");
+}
 function metaOf(r, list) {
-  let m = `${r.n} photo${r.n === 1 ? "" : "s"}`;
+  let m = mediaCount(r.n, r.videos);
   if (!sameDay(r.created, r.updated)) m += ` · edited ${when(r.updated)}`;
   else if (list.some((o) => o !== r && titleOf(o) === titleOf(r))) m += ` · ${new Date(r.created).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`;
   return m;
@@ -471,9 +479,9 @@ export async function fresh({ from } = {}) {
     const had = A.info().n > 0;
     let f = null, img = null;
     if (from === "sheet" && had) {
-      img = $("#sheetImg");
+      img = $("#sheetVideo").hidden ? $("#sheetImg") : $("#sheetVideo");
       btn.classList.remove("off");
-      f = await fly(img.src, rectOf(img), restRect(btn), { fade: true });
+      f = await fly($("#sheetImg").src, rectOf(img), restRect(btn), { fade: true });
       if (f.el) img.style.visibility = "hidden";
     }
     await leave();
@@ -497,7 +505,7 @@ async function confirmDelete(id) {
   if (!r || busy) return;
   const yes = await A.ask({
     title: "Delete this collage?",
-    note: `Its ${r.n} photo${r.n === 1 ? "" : "s"} go${r.n === 1 ? "es" : ""} with it. The originals on your device aren't touched.`,
+    note: `Its ${mediaCount(r.n, r.videos).replace(" · ", " and ")} go${r.n === 1 ? "es" : ""} with it. The originals on your device aren't touched.`,
     yes: "Delete", no: "Keep it",
   });
   const tiles = () => [...grid.querySelectorAll(".tile")], at = tiles().findIndex((t) => t.dataset.id === id);
@@ -558,7 +566,7 @@ async function undoDelete() {
 }
 
 /* ---------- for agents (app.mjs adds these to window.collage and the WebMCP tools) ---------- */
-const about = (r) => ({ id: r.id, title: titleOf(r), caption: r.caption || "", photos: r.n, format: r.format, created: new Date(r.created).toISOString(), updated: new Date(r.updated).toISOString(), open: r.id === cur });
+const about = (r) => ({ id: r.id, title: titleOf(r), caption: r.caption || "", photos: r.n, videos: r.videos || 0, format: r.format, created: new Date(r.created).toISOString(), updated: new Date(r.updated).toISOString(), open: r.id === cur });
 const need = (id) => { if (!recs.has(id)) throw new Error(`No collage ${JSON.stringify(id)}. collage_list_collages gives the ids.`); return recs.get(id); };
 const list = async () => { await ready; await refresh(false); return { open: cur, collages: listed().map(about) }; };
 export const api = {

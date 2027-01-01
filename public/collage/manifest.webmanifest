@@ -1,7 +1,7 @@
 {
   "name": "Collage",
   "short_name": "Collage",
-  "description": "Drop in your photos and get an editorial collage that lays itself out.",
+  "description": "Make a collage with photos and looping videos.",
   "start_url": "/collage/",
   "scope": "/collage/",
   "display": "standalone",

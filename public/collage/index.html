@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Collage — Koen Vendrik</title>
-<meta name="description" content="Drop in your photos and get an editorial collage that lays itself out. Rearrange by dragging, pick a template, export full size. Nothing leaves your device.">
+<meta name="description" content="Make a collage with photos and looping videos. Drag to rearrange and export as an image or video. Nothing leaves your device.">
 <meta name="author" content="Koen Vendrik">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0F0E0D">
@@ -33,7 +33,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="kvendrik.com">
 <meta property="og:title" content="Collage">
-<meta property="og:description" content="Drop in your photos and get an editorial collage that lays itself out.">
+<meta property="og:description" content="Make a collage with photos and looping videos.">
 <meta property="og:url" content="https://kvendrik.com/collage/">
 <meta property="og:image" content="https://kvendrik.com/collage/og.png">
 <meta property="og:image:width" content="1200">
@@ -41,12 +41,12 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@kvendrik">
 <meta name="twitter:title" content="Collage">
-<meta name="twitter:description" content="Drop in your photos and get an editorial collage that lays itself out.">
+<meta name="twitter:description" content="Make a collage with photos and looping videos.">
 <meta name="twitter:image" content="https://kvendrik.com/collage/og.png">
 <link rel="preload" href="/bodega/fonts/InstrumentSerif-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/bodega/fonts/SpaceMono-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="alternate" type="text/markdown" href="/collage/llms.txt" title="How this app works, for agents">
-<link rel="stylesheet" href="/collage/collage.css?v=22">
+<link rel="stylesheet" href="/collage/collage.css?v=23">
 </head>
 <body class="booting">
 <div class="app is-empty" id="app">
@@ -57,14 +57,18 @@
     <div class="progress" id="progress" aria-hidden="true"></div>
     <div class="stage" id="stage" role="group" aria-label="Collage">
       <div class="empty" id="empty">
-        <p class="empty-title">Drop your photos.</p>
-        <button class="btn" type="button" id="emptyAdd">Add photos</button>
+        <p class="empty-title">Drop photos or videos.</p>
+        <button class="btn" type="button" id="emptyAdd">Choose files</button>
         <p class="empty-note" id="emptyNote">Or paste them. Nothing leaves your device.</p>
         <div class="empty-hist" id="emptyHist" hidden><button class="linkbtn" type="button" id="emptyUndo" hidden>Undo</button><button class="linkbtn" type="button" id="emptyRedo" hidden>Redo</button></div>
       </div>
     </div>
   </main>
   <button class="tool lib-btn off" type="button" id="libBtn" aria-label="All collages" title="All collages" inert><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg><span class="lib-word">Collages</span></button>
+
+  <button class="tool lib-btn play-btn" type="button" id="playBtn" aria-label="Pause videos" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M8 5v14M16 5v14"/><path class="play" d="M6 4v16l13-8Z"/></svg>
+  </button>
 
   <aside class="panel" id="panel">
     <div class="sheet-body" id="sheetBody">
@@ -110,7 +114,7 @@
         </div>
         <div class="field" id="rowsField" hidden>
           <div class="label-row">
-            <span class="label">Photos per row</span>
+            <span class="label">Tiles per row</span>
             <span class="label-links">
               <button class="linkbtn" type="button" data-rows="add" id="addRowBtn">Add row</button>
               <button class="linkbtn" type="button" data-rows="remove" id="lessRowBtn">Remove row</button>
@@ -146,7 +150,7 @@
               <button type="button" data-v="cream">Cream</button>
             </div>
           </div>
-          <button class="caption-row" type="button" id="captionRow" aria-label="Caption, written under the photos">
+          <button class="caption-row" type="button" id="captionRow" aria-label="Caption, written under the collage">
             <span class="slider-label">Caption</span>
             <span class="caption-val empty" id="captionVal">Write something</span>
           </button>
@@ -181,7 +185,7 @@
       <button class="tool icon" type="button" id="redoBtn" aria-label="Redo" title="Redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 15 5-5-5-5M20 10H9.5a5.5 5.5 0 0 0 0 11H14"/></svg></button>
       <div class="tb-mid">
         <div class="tb-set" id="mainSet">
-          <button class="tool icon" type="button" id="headAdd" aria-label="Add photos" title="Add photos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button>
+          <button class="tool icon" type="button" id="headAdd" aria-label="Add photos or videos" title="Add photos or videos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button>
           <div class="seg tabs" id="tabs" aria-label="Controls">
             <button type="button" data-v="layout">Layout</button>
             <button type="button" data-v="style">Style</button>
@@ -219,10 +223,14 @@
       <h2 class="sheet-title" id="sheetTitle">Ready.</h2>
       <button class="btn quiet icon" type="button" id="sheetClose" aria-label="Close">×</button>
     </div>
-    <div class="sheet-img"><img id="sheetImg" alt="Your collage"></div>
+    <div class="sheet-img"><img id="sheetImg" alt="Your collage"><video id="sheetVideo" aria-label="Your exported collage" muted loop playsinline controls hidden></video></div>
     <div class="sheet-bar" aria-hidden="true"><span id="sheetBar"></span></div>
     <div class="sheet-row">
       <p class="sheet-meta" id="sheetMeta"></p>
+      <div class="seg" id="movieSizeSeg" aria-label="Video width in pixels" hidden>
+        <button type="button" data-v="720">720</button>
+        <button type="button" data-v="1080">1080</button>
+      </div>
       <div class="seg" id="sizeSeg" aria-label="Width in pixels">
         <button type="button" data-v="1080" aria-label="1080 pixels wide">1K</button>
         <button type="button" data-v="2160" aria-label="2160 pixels wide">2K</button>
@@ -251,8 +259,8 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="tip" id="tip" role="status" aria-live="polite"></div>
-<input type="file" id="fileIn" accept="image/*" multiple hidden>
-<input type="file" id="replaceIn" accept="image/*" hidden>
-<script type="module" src="/collage/app.mjs?v=31"></script>
+<input type="file" id="fileIn" accept="image/*,video/*" multiple hidden>
+<input type="file" id="replaceIn" accept="image/*,video/*" hidden>
+<script type="module" src="/collage/app.mjs?v=32"></script>
 </body>
 </html>

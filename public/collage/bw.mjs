@@ -73,6 +73,35 @@ export function paintRect(ctx, x0, y0, x1, y1, p, W) {
   if (g.alpha > 0) D.grain(d.data, w, 0, 0, w, h, x0, y0, g);
   ctx.putImageData(d, x0, y0);
 }
+/* Keep the grain fixed on the paper. Generate it once for a movie, not
+   once per frame. Only video rectangles are redrawn as the movie advances. */
+export function movieLook(W, H) {
+  const { luts, grain } = forWorker(W);
+  let texture;
+  if (grain.alpha) {
+    texture = document.createElement("canvas");
+    texture.width = W; texture.height = H;
+    paintGrain(Object.assign(texture, { _geo: { u: 0, v: 0, uw: 1, vh: H / W, w: W, h: H, pxu: 1 / W, g: grain } }));
+  }
+  return {
+    paint(ctx, i, x, y, w, h) {
+      if (luts[i]) {
+        const d = ctx.getImageData(x, y, w, h);
+        D.develop(d.data, d.data, w, 0, 0, w, h, luts[i]);
+        ctx.putImageData(d, x, y);
+      }
+      if (texture) {
+        ctx.save();
+        ctx.globalAlpha = grain.alpha;
+        ctx.globalCompositeOperation = "overlay";
+        ctx.drawImage(texture, x, y, w, h, x, y, w, h);
+        ctx.restore();
+      }
+    },
+    release() { if (texture) texture.width = texture.height = 0; },
+  };
+}
+
 /* What the strip worker needs: one table per photo (or null) and the grain. */
 export const forWorker = (W) => ({ luts: S.photos.map(tableFor), grain: D.grainOf(S.look, S.grain, W) });
 
@@ -97,7 +126,7 @@ export function sync(stage, ar) {
 
 function syncDev(el, p, live) {
   const img = el.querySelector("img");
-  if (!img) return;
+  if (!img) return syncVideo(el.querySelector("video"), p);
   let d = el._dev;
   if (!D.needs(S.look, p.edit)) { if (d) dropDev(el); return; }
   if (!d) {
@@ -130,6 +159,39 @@ function syncDev(el, p, live) {
     want(el, "dev");
   }
 }
+/* Keep playback native. Unedited Color and Noir already have CSS. Other looks use the
+   photo's channel mix and tone curve as a browser filter, never a JS loop over frames.
+   The matrix mixes in linear light except for legacy Noir. The transfer sees sRGB, so
+   sample a linear table at the luminance of each of the 256 encoded greys. */
+let nextFilter = 0;
+function syncVideo(video, p) {
+  if (!video) return;
+  const plainNoir = S.look === "noir" && !S.contrast && !p.edit?.light && D.filterOf(S.look, p.edit) === "none";
+  const t = plainNoir ? null : tableFor(p);
+  if (video._tone === t) return;
+  video._tone = t;
+  if (!t) {
+    video.style.filter = "";
+    video._svg?.remove();
+    video._svg = null;
+    return;
+  }
+  if (!video._svg) {
+    const svg = video._svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.style.cssText = "position:absolute;width:0;height:0;pointer-events:none";
+    svg.setAttribute("aria-hidden", "true");
+    svg.innerHTML = `<filter id="video-tone-${++nextFilter}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"></filter>`;
+    video.after(svg);
+    video.style.filter = `url(#${svg.firstChild.id})`;
+  }
+  const linear = t.mode === "linear";
+  const row = `${(t.w || D.WEIGHTS.none).join(" ")} 0 0 `;
+  const mix = t.mode === "rgb" ? "" : `<feColorMatrix color-interpolation-filters="${linear ? "linearRGB" : "sRGB"}" values="${row.repeat(3)}0 0 0 1 0"/>`;
+  const values = Array.from(D.LIN, (v, i) => (t.lut[linear ? Math.round(v * (t.lut.length - 1)) : i] / 255).toFixed(4)).join(" ");
+  const channels = ["R", "G", "B"].map((c) => `<feFunc${c} type="table" tableValues="${values}"/>`).join("");
+  video._svg.firstChild.innerHTML = `${mix}<feComponentTransfer>${channels}</feComponentTransfer>`;
+}
+
 function dropDev(el) {
   const d = el._dev;
   d.mo.disconnect();
@@ -143,7 +205,7 @@ function dropDev(el) {
 function syncGrain(el, stage, ar, live) {
   const g = D.grainOf(S.look, S.grain, 0);
   let gc = el._grain;
-  if (!(g.alpha > 0) || !el.querySelector("img")) {
+  if (!(g.alpha > 0) || !el.querySelector("img, video")) {
     if (gc) { gc.width = gc.height = 0; gc.remove(); el._grain = null; el.classList.remove("grained"); }
     return;
   }

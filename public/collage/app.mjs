@@ -1,11 +1,12 @@
-/* Collage: drop photos in, get an editorial collage that lays itself out.
+/* Collage: drop photos and videos in, get an editorial collage that lays itself out.
    Everything runs in the browser. Photos are never uploaded; they're kept on this device (IndexedDB)
    so the collage survives Safari unloading the tab. */
 import { buildLayout, place, stepCounts, addRow, removeRow } from "./layout.mjs?v=4";
-import * as BW from "./bw.mjs?v=1";
+import * as BW from "./bw.mjs?v=2";
+import { isVideo, readVideo, playback } from "./video.mjs?v=1";
 import { mountCaption, drawCaption, chinOf, bandOf, handReady, newSeed, clean as cleanCaption } from "./caption.mjs?v=6";
 import { createEditor, decode as decodeTree, encode as encodeTree } from "./layout-edit.mjs?v=5";
-import * as Library from "./library.mjs?v=5";
+import * as Library from "./library.mjs?v=6";
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -21,7 +22,7 @@ const WORK_EDGE = 1400; // long edge of the on-screen copy; export goes back to 
 
 /* ---------- state ---------- */
 const S = {
-  photos: [], // { id, blob (original), small (working copy), url, turl, a, name, crop }
+  photos: [], // { id, blob (original), video, small (working copy or poster), url, turl, a, name, crop }
   mode: "strips", counts: null, variant: 0,
   format: "3:4", frame: 1, gutter: 0.65, paper: "black", look: "noir", size: 4320,
   contrast: 0, grain: 0, // black and white, for the whole collage (bw.mjs); each photo has its own edit
@@ -32,6 +33,10 @@ const S = {
   tree: null, // a layout made by hand (layout-edit.mjs): { t, ids, base }; null = the preset
 };
 let uid = 0;
+const videoCount = () => S.photos.filter((p) => p.video).length;
+const hasVideo = () => S.photos.some((p) => p.video);
+let movieWidth = 1080;
+const movieDuration = () => Math.max(0, ...S.photos.map((p) => Number.isFinite(p.duration) ? p.duration : 0));
 BW.install(S, { save: (p) => saveCrop(p) });
 let cap = null; // the caption on the chin (caption.mjs), mounted in bind()
 let capTab = null; // the pane open when writing began
@@ -176,7 +181,7 @@ const DB = (() => {
     keys: (store) => safe(run(store, "readonly", (s) => s.getAllKeys())),
   };
 })();
-const record = (p) => ({ id: p.id, blob: p.blob, small: p.small, thumb: p.thumb, a: p.a, name: p.name, crop: p.crop || null, edit: p.edit || null });
+const record = (p) => ({ id: p.id, blob: p.blob, video: p.video, duration: p.duration, small: p.small, thumb: p.thumb, a: p.a, name: p.name, crop: p.crop || null, edit: p.edit || null });
 let savedOrder = "";
 function saveOrder() {
   const order = S.photos.map((p) => p.id).join(",");
@@ -220,6 +225,7 @@ async function restore() {
   const byId = new Map();
   await Promise.all([...want].map(async (id) => {
     const r = await DB.get("photos", id);
+    if (r?.video) Object.assign(r, await DB.get("meta", id));
     if (r && r.small) byId.set(id, { ...r, url: null, turl: null });
   }));
   for (const id of ids) {
@@ -243,7 +249,7 @@ async function restore() {
   // anything stored that neither the collage, a step nor another collage in the library needs any more
   const live = new Set(S.photos.map((p) => p.id)), others = await Library.others();
   for (const d of [...H.past, ...H.future]) for (const p of d.photos) live.add(p.id);
-  for (const k of keys) if (!live.has(k) && !others.has(k)) DB.del("photos", k);
+  for (const k of keys) if (!live.has(k) && !others.has(k)) dropMedia(k);
 }
 const forget = (p) => {
   const { url, turl, hi } = p;
@@ -332,7 +338,7 @@ function dropSteps(steps) {
   const live = new Set(S.photos);
   for (const d of [...H.past, ...H.future, H.cur]) if (d) for (const p of d.photos) live.add(p);
   const gone = new Set();
-  for (const d of steps) for (const p of d.photos) if (!live.has(p) && !gone.has(p)) { gone.add(p); forget(p); DB.del("photos", p.id); }
+  for (const d of steps) for (const p of d.photos) if (!live.has(p) && !gone.has(p)) { gone.add(p); forget(p); dropMedia(p.id); }
 }
 const canUndo = () => H.cur && (H.past.length > 0 || docSig(docNow()) !== docSig(H.cur));
 const canRedo = () => H.cur && H.future.length > 0 && docSig(docNow()) === docSig(H.cur);
@@ -356,7 +362,7 @@ function apply(d) {
     p.edit = ed ? { ...ed } : null;
     if (!before.has(p.id)) {
       if (!p.url) { p.url = p.turl = URL.createObjectURL(p.small); }
-      DB.put("photos", p.id, record(p));
+      saveCrop(p);
     } else if (changed) saveCrop(p);
   });
   S.photos = d.photos.slice();
@@ -398,7 +404,7 @@ async function sharpen(p) {
     render();
   } catch {} finally { p.hiBusy = false; }
 }
-const wantsSharp = (p) => p.crop && p.crop.z > 1.4;
+const wantsSharp = (p) => !p.video && p.crop && p.crop.z > 1.4;
 
 /* ---------- layout ---------- */
 const SAMPLE = [0.85, 0.5, 0.83, 0.83, 1.5, 1.5, 1, 1.1]; // the empty stage previews the layout with these
@@ -430,6 +436,7 @@ function cellsAt(W, H) {
 
 /* ---------- render ---------- */
 const stage = $("#stage"), wrap = $("#stageWrap"), body = $("#sheetBody"), app = $("#app");
+const clips = playback($("#playBtn"), haptic, toast);
 /* Drag the lines between photos to make the layout your own (layout-edit.mjs). */
 const ED = createEditor({
   S, stage, render: () => render(), haptic, select: (id) => select(id), inBody,
@@ -449,7 +456,8 @@ function fitStage() {
   // whichever keeps it bigger. Grid centring centres the margin box, so a margin of 2d moves it by d.
   const k = Library.corner(), pl = parseFloat(cs.paddingLeft), pt = parseFloat(cs.paddingTop);
   if (k && pl + (cw - w) / 2 < k[0] && pt + (ch - w / ar) / 2 < k[1]) {
-    const wx = Math.min(w, pl + cw - k[0]), wy = Math.min(w, (pt + ch - k[1]) * ar);
+    const right = hasVideo() ? Math.max(0, $("#playBtn").offsetWidth + parseFloat(getComputedStyle($("#playBtn")).marginRight) + 2 - pl) : 0;
+    const wx = Math.min(w, pl + cw - k[0] - right), wy = Math.min(w, (pt + ch - k[1]) * ar);
     w = Math.max(40, wx, wy);
     if (wx >= wy) dx = Math.max(0, k[0] - pl - (cw - w) / 2); else dy = Math.max(0, k[1] - pt - (ch - w / ar) / 2);
   }
@@ -473,11 +481,13 @@ function render() {
   stage.classList.toggle("light", S.paper !== "black");
   stage.classList.toggle("has-sel", !!S.selected);
   stage.style.backgroundColor = PAPERS[S.paper];
+  $("#playBtn").hidden = !hasVideo();
   fitStage();
 
   const W = 1000, H = 1000 / ratio();
   const cells = cellsAt(W, H);
   const keep = new Set();
+  let clipsChanged = false;
   for (const c of cells) {
     const p = S.photos[c.i];
     const id = p ? p.id : `s${c.i}`;
@@ -488,12 +498,17 @@ function render() {
       el.className = "cell";
       el.dataset.id = id;
       if (p) {
-        const img = new Image();
-        img.alt = "";
-        img.draggable = false;
-        img.decoding = "async";
-        img.src = p.hi || p.url;
-        el.appendChild(img);
+        if (p.video) {
+          clips.mount(el, p);
+          clipsChanged = true;
+        } else {
+          const img = new Image();
+          img.alt = "";
+          img.draggable = false;
+          img.decoding = "async";
+          img.src = p.hi || p.url;
+          el.appendChild(img);
+        }
         el.tabIndex = 0; el.setAttribute("role", "button"); // reachable by keyboard and screen reader: Enter selects
         if (!REDUCED) { el.classList.add("new"); el.addEventListener("animationend", () => el.classList.remove("new"), { once: true }); }
       } else {
@@ -508,7 +523,7 @@ function render() {
     el.style.height = `${(c.h / H) * 100}%`;
     el.classList.toggle("selected", !!p && p.id === S.selected);
     if (p) {
-      el.setAttribute("aria-label", `Photo ${c.i + 1}`);
+      el.setAttribute("aria-label", `${p.video ? "Video" : "Photo"} ${c.i + 1}`);
       el.setAttribute("aria-pressed", String(p.id === S.selected));
       placePhoto(el, c.w / c.h);
       if (!el.classList.contains("zooming")) { const t = cropT(p.crop, p.a, c.w / c.h); setT(el, t.z, t.tx, t.ty); }
@@ -518,11 +533,17 @@ function render() {
   }
   for (const el of $$(".cell", stage)) {
     if (keep.has(el.dataset.id) || el.classList.contains("gone")) continue;
+    // A quick Undo can restore the same id before its old cell finishes fading.
+    delete el.dataset.id;
+    el.inert = true;
+    const video = el.querySelector("video");
+    if (video) { clips.unmount(video); clipsChanged = true; }
     if (REDUCED || el.classList.contains("skeleton")) { el.remove(); continue; }
     el.classList.add("gone");
     setTimeout(() => el.remove(), 220);
   }
   BW.sync(stage, ratio());
+  if (clipsChanged) clips.sync();
 
   renderControls();
   ED.sync();
@@ -538,11 +559,11 @@ function render() {
 
 function renderControls() {
   const n = S.photos.length, res = solve();
-  $("#exportBtn").disabled = n === 0;
-  if (!busy) {
-    const now = new Date();
-    $("#issue").textContent = (n ? `${n} photo${n === 1 ? "" : "s"}, ` : "") + `${S.format}`;
-  }
+  const videos = videoCount();
+  $("#exportBtn").disabled = !n;
+  $("#exportBtn").title = videos ? "Export video" : "Export image";
+  if ($("#sheetBack").classList.contains("on") && $("#sheetBack").dataset.key !== exportKey()) closeSheet();
+  if (!busy) $("#issue").textContent = (n ? Library.mediaCount(n, videos) + ", " : "") + S.format;
   setSeg($("#modeSeg"), res.custom ? null : S.mode); // a layout made by hand is none of the presets
   setSeg($("#formatSeg"), S.format);
   setSeg($("#colorSeg"), S.paper);
@@ -563,7 +584,17 @@ function renderControls() {
   const i = S.photos.findIndex((p) => p.id === S.selected);
   swapSet($("#mainSet"), $("#selbar"), i >= 0);
   swapSet($("#exportBtn"), $("#doneBtn"), i >= 0);
-  if (i >= 0) $("#fitBtn").disabled = isFit(S.photos[i].crop); // only once the photo is zoomed or moved
+  if (i >= 0) {
+    const kind = S.photos[i].video ? "video" : "photo";
+    for (const action of ["Adjust", "Replace", "Remove"]) {
+      const b = $("#" + action.toLowerCase() + "Btn");
+      b.title = action + " " + kind;
+      b.setAttribute("aria-label", b.title);
+    }
+    $("#adjustPane").setAttribute("aria-label", "Adjust " + kind);
+    $("#fitBtn").title = "Show the whole " + kind + " again";
+    $("#fitBtn").disabled = isFit(S.photos[i].crop);
+  }
   setSeg($("#tabs"), S.tab);
   syncSliders();
   checkTip();
@@ -771,7 +802,7 @@ function bindSliders() {
 }
 function syncSliders() { for (const f of SLIDERS) f(); }
 
-/* ---------- getting photos in ---------- */
+/* ---------- getting photos and videos in ---------- */
 let heicLib = null;
 function loadHeic() {
   if (heicLib) return heicLib;
@@ -785,7 +816,8 @@ function loadHeic() {
   return heicLib;
 }
 const isHeic = (f) => /hei[cf]$/i.test(f.type) || /\.hei[cf]$/i.test(f.name || "");
-const isImage = (f) => (f.type && f.type.startsWith("image/")) || isHeic(f);
+const isMedia = (f) => /^image\//i.test(f.type) || isHeic(f) || isVideo(f) ||
+  ((!f.type || f.type === "application/octet-stream") && /\.(png|jpe?g|gif|webp|avif|bmp)$/i.test(f.name));
 
 async function decode(blob) {
   try { return await createImageBitmap(blob, { imageOrientation: "from-image" }); }
@@ -800,7 +832,7 @@ async function decode(blob) {
     } finally { setTimeout(() => URL.revokeObjectURL(url), 0); }
   }
 }
-const dims = (src) => ({ w: src.naturalWidth || src.width, h: src.naturalHeight || src.height });
+const dims = (src) => ({ w: src.videoWidth || src.naturalWidth || src.width, h: src.videoHeight || src.naturalHeight || src.height });
 const release = (src) => { if (src && typeof src.close === "function") src.close(); };
 function shrink(src, edge, q) {
   const { w, h } = dims(src);
@@ -813,7 +845,7 @@ function shrink(src, edge, q) {
   return new Promise((r) => c.toBlob((b) => { c.width = c.height = 0; r(b); }, "image/jpeg", q));
 }
 
-async function prepare(file) {
+async function readPhoto(file) {
   let blob = file, src;
   try { src = await decode(blob); }
   catch {
@@ -826,9 +858,16 @@ async function prepare(file) {
   const { w, h } = dims(src);
   const small = await shrink(src, WORK_EDGE, 0.86);
   release(src);
-  const url = URL.createObjectURL(small);
-  const p = { id: `p${++uid}`, blob, small, thumb: null, a: w / h, name: file.name || "", url, turl: url };
-  DB.put("photos", p.id, record(p));
+  return { blob, small, a: w / h };
+}
+
+async function prepare(file) {
+  const video = isVideo(file);
+  const media = video ? { blob: file, ...await readVideo(file, shrink) } : await readPhoto(file);
+  const url = URL.createObjectURL(media.small);
+  const p = { id: `p${++uid}`, ...media, video, thumb: null, name: file.name || "", url, turl: url };
+  const saved = DB.put("photos", p.id, record(p));
+  if (video && !(await saved)) toast("This video couldn't be saved. Keep this collage open.", 5000);
   return p;
 }
 
@@ -838,11 +877,11 @@ function progress(done, total) {
   if (total) { bar.classList.add("on"); bar.style.transform = `scaleX(${done / total})`; if (busy) $("#issue").textContent = `Adding ${done} of ${total}`; }
   else { bar.classList.remove("on"); setTimeout(() => { if (!busy) bar.style.transform = "scaleX(0)"; }, 300); }
 }
-async function addFiles(list) {
-  const files = Array.from(list).filter(isImage);
-  if (!files.length) { if (list.length) toast("Those aren't photos"); return; }
+async function addFiles(list, onFailure) {
+  const files = Array.from(list).filter(isMedia);
+  if (!files.length) { if (list.length) toast("Choose photos or videos"); return; }
   const room = MAX_PHOTOS - S.photos.length;
-  if (room <= 0) { toast(`${MAX_PHOTOS} photos is the most`); return; }
+  if (room <= 0) { toast(`Up to ${MAX_PHOTOS} photos and videos`); return; }
   if (files.length > room) toast(`Added the first ${room}. ${MAX_PHOTOS} is the most.`);
   const todo = files.slice(0, room);
   busy++;
@@ -852,7 +891,7 @@ async function addFiles(list) {
   const worker = async () => {
     while (next < todo.length) {
       const j = next++;
-      try { out[j] = await prepare(todo[j]); } catch { failed++; }
+      try { out[j] = await prepare(todo[j]); } catch { failed++; onFailure?.(todo[j]); }
       progress(++done, todo.length);
     }
   };
@@ -860,29 +899,34 @@ async function addFiles(list) {
   busy--;
   progress(0, 0);
   const added = out.filter(Boolean);
-  if (failed) toast(`${failed} photo${failed === 1 ? "" : "s"} couldn't be read`);
+  if (failed) toast(`${failed} file${failed === 1 ? "" : "s"} couldn't be read`);
   if (added.length) {
     S.photos.push(...added);
     resetStructure();
     haptic();
-    if (S.photos.length > 1) COARSE ? once("collage.hint.hold", "Tap to edit. Hold and drag to swap.") : once("collage.hint.swap", "Click to edit. Drag onto another to swap.");
+    if (added.some((p) => p.video)) once("collage.hint.video", "Videos loop on mute. Export saves a video.");
+    else if (S.photos.length > 1) COARSE ? once("collage.hint.hold", "Tap to edit. Hold and drag to swap.") : once("collage.hint.swap", "Click to edit. Drag onto another to swap.");
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   }
   render();
 }
 
 async function replacePhoto(id, file) {
-  if (!file || !isImage(file)) return;
+  if (!file) return;
+  if (!isMedia(file)) { toast("Choose a photo or video"); return; }
   busy++;
   progress(0, 1);
   let p;
-  try { p = await prepare(file); } catch { toast("That photo couldn't be read"); }
+  try { p = await prepare(file); } catch { toast(isVideo(file) ? "That video couldn't be played" : "That photo couldn't be read"); }
   busy--;
   progress(0, 0);
   const i = S.photos.findIndex((q) => q.id === id);
-  if (!p || i < 0) { render(); return; }
+  if (!p || i < 0) {
+    if (p) { forget(p); dropMedia(p.id); }
+    render(); return;
+  }
   pinFrames(); // the new photo takes the old one's frame; nothing else moves
-  const [old] = S.photos.splice(i, 1, p);
+  S.photos.splice(i, 1, p);
   // the old photo stays stored while Undo can bring it back
   S.selected = p.id;
   haptic();
@@ -938,7 +982,7 @@ async function filesFromDrop(dt) {
 function removePhoto(id) {
   const i = S.photos.findIndex((p) => p.id === id);
   if (i < 0) return;
-  const [p] = S.photos.splice(i, 1);
+  S.photos.splice(i, 1);
   // it stays stored while Undo can bring it back
   if (S.selected === id) S.selected = null;
   resetStructure();
@@ -977,7 +1021,7 @@ const isFit = (crop) => !crop || (Math.abs(crop.z - 1) < 0.005 && Math.abs(crop.
    photo to the cell first, and then moving it would only slide that crop around.) tx and ty are in
    cells; translate() takes percentages of the photo's own box, hence the division. */
 function placePhoto(el, ca) {
-  const p = S.photos.find((q) => q.id === el.dataset.id), img = el.querySelector("img");
+  const p = S.photos.find((q) => q.id === el.dataset.id), img = el.querySelector("img, video");
   if (!p || !img) return;
   const [wc, hc] = coverDims(p.a, ca);
   if (el._wc === wc && el._hc === hc) return;
@@ -989,12 +1033,17 @@ function placePhoto(el, ca) {
 }
 const setT = (el, z, tx, ty) => {
   const wc = el._wc || 1, hc = el._hc || 1;
-  el.querySelector("img").style.transform = `translate(${((tx / wc) * 100).toFixed(3)}%, ${((ty / hc) * 100).toFixed(3)}%) scale(${z.toFixed(4)})`;
+  el.querySelector("img, video").style.transform = `translate(${((tx / wc) * 100).toFixed(3)}%, ${((ty / hc) * 100).toFixed(3)}%) scale(${z.toFixed(4)})`;
 };
-function saveCrop(p) { DB.put("photos", p.id, record(p)); }
+// Don't write an entire movie back to storage on every tick of an adjustment.
+function saveCrop(p) {
+  if (p.video) DB.put("meta", p.id, { crop: p.crop || null, edit: p.edit || null });
+  else DB.put("photos", p.id, record(p));
+}
+function dropMedia(id) { DB.del("photos", id); DB.del("meta", id); }
 /* Where the picture is on screen right now, mid-animation included, so a finger can catch it. */
 function shownT(el) {
-  const img = el.querySelector("img");
+  const img = el.querySelector("img, video");
   const m = /matrix\(([^)]+)\)/.exec(getComputedStyle(img).transform || "");
   if (!m || !img.offsetWidth) return null;
   const [a, , , , e, f] = m[1].split(",").map(parseFloat);
@@ -1346,6 +1395,7 @@ function bindGestures() {
    unseen, so it can come later when it helps. */
 const inLibrary = () => document.body.classList.contains("in-library");
 const TIP_WHEN = {
+  "collage.hint.video": () => hasVideo() && !app.inert && !S.selected,
   "collage.hint.hold": () => S.photos.length > 1 && !S.selected && !app.inert,
   "collage.hint.swap": () => S.photos.length > 1 && !S.selected && !app.inert,
   "collage.hint": () => !!S.selected && !app.inert,
@@ -1421,7 +1471,7 @@ function drawCover(ctx, src, x, y, w, h, crop) {
   const left = w / 2 + t.tx * w - pw / 2, top = h / 2 + t.ty * h - ph / 2;
   let sx = (-left / pw) * iw, sy = (-top / ph) * ih, sw = (w / pw) * iw, sh = (h / ph) * ih;
   let img = src, tmp = null;
-  while (sw > w * 2 && sh > h * 2) {
+  while (!src.videoWidth && sw > w * 2 && sh > h * 2) {
     const nw = Math.round(sw / 2), nh = Math.round(sh / 2);
     const c = document.createElement("canvas");
     c.width = nw; c.height = nh;
@@ -1446,14 +1496,20 @@ const MAX_PIXELS = 100e6; // 8K at 3:4 is just under; taller formats come down t
 const CANVAS_MAX = 16e6;
 const TEX_MAX = 12e6; // a photo is never drawn into its strips from more than this many pixels
 const CANCEL = new Error("cancel");
-const canShareFiles = (() => {
-  try { return !!(navigator.canShare && navigator.canShare({ files: [new File([new Uint8Array(1)], "t.jpg", { type: "image/jpeg" })] })); }
+function canShare(file) {
+  try { return !!navigator.canShare?.({ files: [file] }); }
   catch { return false; }
-})();
+}
+const shareImage = canShare(new File(["x"], "collage.jpg", { type: "image/jpeg" }));
+const shareMovie = canShare(new File(["x"], "collage.mp4", { type: "video/mp4" }));
 
-function exportSize() {
+function exportSize(width) {
   const ar = ratio();
-  let W = S.size, H = Math.round(W / ar);
+  if (hasVideo()) {
+    const w = width || movieWidth;
+    return [w, 2 * Math.round(w / ar / 2)];
+  }
+  let W = width || S.size, H = Math.round(W / ar);
   if (W * H > MAX_PIXELS) { W = Math.floor(Math.sqrt(MAX_PIXELS * ar)); H = Math.round(W / ar); }
   return [W, H];
 }
@@ -1477,6 +1533,7 @@ async function at300(blob) {
   return blob;
 }
 async function decodeFull(p) {
+  if (p.video) throw new Error("Cannot decode a video as a photo.");
   try { return await decode(p.blob); }
   catch { return await decode(p.small); } // an original too big to decode falls back to the working copy
 }
@@ -1491,8 +1548,11 @@ async function preview(edge = 1400, q = 0.9) {
   ctx.fillStyle = PAPERS[S.paper];
   ctx.fillRect(0, 0, W, H);
   for (const r of cellRects(W, H)) {
-    const p = S.photos[r.i], img = stage.querySelector(`.cell[data-id="${p.id}"] img`);
+    const p = S.photos[r.i];
+    // The library keeps a still cover even when the editor is playing.
+    const img = p.video ? new Image() : stage.querySelector(`.cell[data-id="${p.id}"] img`);
     if (!img) continue;
+    if (p.video) img.src = p.url;
     if (!img.naturalWidth) { try { await img.decode(); } catch { continue; } }
     drawCover(ctx, img, r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0, p.crop);
     BW.paintRect(ctx, r.x0, r.y0, r.x1, r.y1, p, W);
@@ -1599,10 +1659,54 @@ async function renderStrips(W, H, job) {
   }
 }
 
+/* Stills, paper and the caption are drawn once. Only the clips change
+   between frames. The native players in the editor keep their playheads. */
+async function renderMovie(W, H, job) {
+  const canvas = document.createElement("canvas");
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext("2d", { alpha: false, willReadFrequently: BW.active() });
+  const look = BW.movieLook(W, H);
+  try {
+    ctx.fillStyle = PAPERS[S.paper];
+    ctx.fillRect(0, 0, W, H);
+    const moving = [];
+    for (const { i, x0, y0, x1, y1 } of cellRects(W, H)) {
+      job.signal.throwIfAborted();
+      const p = S.photos[i], rect = [x0, y0, x1 - x0, y1 - y0];
+      if (p.video) { moving.push({ i, rect, crop: p.crop, file: p.blob }); continue; }
+      const src = await decodeFull(p);
+      try { drawCover(ctx, src, ...rect, p.crop); } finally { release(src); }
+      look.paint(ctx, i, ...rect);
+    }
+    drawCaption(ctx, W, H, capSpec());
+    const { makeMovie } = await import("./movie.mjs?v=1");
+    return await makeMovie(canvas, moving.map((m) => m.file), (videos) => {
+      moving.forEach(({ i, rect, crop }, k) => {
+        drawCover(ctx, videos[k], ...rect, crop);
+        look.paint(ctx, i, ...rect);
+      });
+    }, job);
+  } finally { look.release(); canvas.width = canvas.height = 0; }
+}
+function renderFile(W, H, job) {
+  if (hasVideo()) return renderMovie(W, H, job);
+  return W * H <= CANVAS_MAX ? renderOne(W, H, job) : renderStrips(W, H, job);
+}
+function exportJob(tick = () => {}) {
+  const controller = new AbortController();
+  return { off: false, worker: null, controller, signal: controller.signal, tick };
+}
+function filename(blob) {
+  const d = new Date(), pad = (v) => String(v).padStart(2, "0");
+  const ext = blob.type === "video/mp4" ? "mp4" : blob.type === "video/webm" ? "webm" : "jpg";
+  return `collage-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.${ext}`;
+}
+
 let lastExport = null, job = null, previewURL = null;
 function cancelJob() {
   if (!job) return;
   job.off = true;
+  job.controller.abort();
   job.worker?.terminate();
   job = null;
 }
@@ -1610,78 +1714,119 @@ function cancelJob() {
 /* Export: the sheet comes up at once; the file follows. */
 async function exportCollage() {
   if (!S.photos.length || busy) return;
+  if (!$("#sheetBack").hidden || asking || inLibrary()) return;
   if (S.caption.text) { try { await handReady(); } catch { toast("Couldn't load the handwriting. Try again."); return; } }
   const back = $("#sheetBack");
-  if (back.hidden) {
-    haptic();
-    const url = await preview();
-    if (previewURL) URL.revokeObjectURL(previewURL);
-    previewURL = url;
-    const img = $("#sheetImg");
-    img.src = url;
-    await img.decode().catch(() => {}); // the sheet rises at its full height, not growing as the preview arrives
-    showBack(back);
-    setSeg($("#sizeSeg"), String(S.size)); // measured once the sheet is on screen
-    if (!COARSE) setTimeout(() => $("#sheetClose").focus({ preventScroll: true }), 50);
-    // the heavy drawing starts once the sheet has risen, so the slide never stutters
-    if (!(lastExport && lastExport.key === exportKey())) {
-      sheetState("busy", 0);
-      clearTimeout(back._prep);
-      back._prep = setTimeout(() => { if (!back.hidden && back.classList.contains("on")) prepareFile(); }, REDUCED ? 0 : 400);
-      return;
-    }
+  haptic();
+  const key = exportKey(), url = await preview();
+  if (!back.hidden || key !== exportKey()) { URL.revokeObjectURL(url); return; }
+  if (previewURL) URL.revokeObjectURL(previewURL);
+  previewURL = url;
+  const img = $("#sheetImg");
+  img.src = url;
+  await img.decode().catch(() => {}); // the sheet rises at its full height, not growing as the preview arrives
+  if (url !== previewURL || !back.hidden || key !== exportKey()) return;
+  back.dataset.key = key;
+  $("#sheet").classList.toggle("movie", hasVideo());
+  $("#sizeSeg").hidden = hasVideo();
+  $("#movieSizeSeg").hidden = !hasVideo();
+  showBack(back);
+  clips.sync();
+  setSeg($("#movieSizeSeg"), String(movieWidth));
+  setSeg($("#sizeSeg"), String(S.size)); // measured once the sheet is on screen
+  if (!COARSE) setTimeout(() => $("#sheetClose").focus({ preventScroll: true }), 50);
+  // the heavy drawing starts once the sheet has risen, so the slide never stutters
+  if (!(lastExport && lastExport.key === exportKey())) {
+    sheetState("busy");
+    clearTimeout(back._prep);
+    back._prep = setTimeout(() => { if (!back.hidden && back.classList.contains("on")) prepareFile(); }, REDUCED ? 0 : 400);
+    return;
   }
   prepareFile();
 }
 
-const primary = () => (canShareFiles ? $("#shareBtn") : $("#downloadBtn"));
-function sheetState(state, f = 0) {
+function moviePreview(url) {
+  const v = $("#sheetVideo");
+  v.hidden = !url;
+  $("#sheetImg").hidden = !!url;
+  if (url) {
+    v.style.aspectRatio = String(ratio());
+    v.poster = $("#sheetImg").src;
+    v.muted = true;
+    v.src = url;
+    v.play().catch(() => {}); // native controls remain available
+  } else if (v.hasAttribute("src")) {
+    v.pause();
+    v.removeAttribute("src");
+    v.removeAttribute("poster");
+    v.load();
+  }
+}
+function sheetState(state, error) {
   const share = $("#shareBtn"), dl = $("#downloadBtn"), [W, H] = exportSize();
-  share.hidden = !canShareFiles;
-  dl.classList.toggle("quiet", canShareFiles); // where sharing works it's the way into Photos, so it leads
-  const ready = state === "ready";
+  const ready = state === "ready", movie = hasVideo();
+  const sharing = ready ? canShare(lastExport.file) : movie ? shareMovie : shareImage;
+  share.hidden = !sharing;
+  dl.classList.toggle("quiet", sharing);
   share.disabled = !ready;
   dl.classList.toggle("off", !ready);
   dl.setAttribute("aria-disabled", String(!ready));
   if (ready) { dl.href = lastExport.url; dl.download = lastExport.name; } else dl.removeAttribute("href");
   share.textContent = "Save or share";
   dl.textContent = "Download";
-  if (state === "busy") primary().textContent = `Preparing ${Math.round(f * 100)}%`;
-  $("#sheetMeta").textContent =
-    state === "ready" ? `${lastExport.W} × ${lastExport.H} · ${(lastExport.blob.size / 1e6).toFixed(1)} MB`
-    : state === "failed" ? "Too big for this device. Try 4K."
-    : `${W} × ${H}`;
-  $("#sheetTitle").textContent = state === "busy" ? "One moment." : state === "failed" ? "Too big." : "Ready.";
+  moviePreview(ready && movie ? lastExport.url : null);
+  const duration = Math.ceil(movieDuration() - 0.001);
+  const length = duration ? ` · ${Math.floor(duration / 60)}:${String(duration % 60).padStart(2, "0")}` : "";
+  const info = movie ? `${length}\nMuted` : "";
+  const bytes = ready ? lastExport.blob.size : 0;
+  const size = !bytes ? "" : bytes < 100000 ? ` · ${Math.ceil(bytes / 1000)} KB` : ` · ${(bytes / 1e6).toFixed(1)} MB`;
+  const videoError = error?.name === "NotSupportedError" ? "This browser can’t export video."
+    : W === 1080 ? "Try 720 or a different browser." : "Try fewer clips or a different browser.";
+  $("#sheetMeta").textContent = state === "failed"
+    ? movie ? videoError : "Too big for this device. Try 4K."
+    : `${W} × ${H}${info}${size}`;
+  $("#sheetTitle").textContent = state === "busy" ? (movie ? "Making your video." : "One moment.")
+    : state === "failed" ? (movie ? "Couldn’t make the video." : "Too big.")
+    : movie ? `${lastExport.blob.type === "video/mp4" ? "MP4" : "WebM"} ready.` : "Ready.";
   $("#sheet").classList.toggle("busy", state === "busy");
-  $("#sheetBar").style.transform = `scaleX(${state === "busy" ? f : 0})`;
+  if (state === "busy") exportProgress(0);
+}
+function exportProgress(f) {
+  const primary = $("#shareBtn").hidden ? $("#downloadBtn") : $("#shareBtn");
+  primary.textContent = `Preparing ${Math.round(f * 100)}%`;
+  $("#sheetBar").style.transform = `scaleX(${f})`;
 }
 
 function prepareFile() {
+  clearTimeout($("#sheetBack")._prep);
   const key = exportKey();
+  $("#sheetBack").dataset.key = key;
   if (lastExport && lastExport.key === key) { cancelJob(); sheetState("ready"); return; } // nothing changed since the last one
   cancelJob();
   const [W, H] = exportSize();
-  const j = (job = { off: false, worker: null, tick: (f) => { if (job === j) sheetState("busy", f); } });
-  sheetState("busy", 0);
-  (W * H <= CANVAS_MAX ? renderOne : renderStrips)(W, H, j).then((blob) => {
+  const j = exportJob((f) => { if (job === j) exportProgress(f); });
+  job = j;
+  sheetState("busy");
+  renderFile(W, H, j).then((blob) => {
     if (j.off) return;
     job = null;
-    const d = new Date(), pad = (v) => String(v).padStart(2, "0");
-    const name = `collage-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.jpg`;
+    const name = filename(blob);
     if (lastExport) URL.revokeObjectURL(lastExport.url);
-    lastExport = { key, blob, name, W, H, url: URL.createObjectURL(blob), file: new File([blob], name, { type: "image/jpeg" }) };
+    lastExport = { key, blob, name, W, H, url: URL.createObjectURL(blob), file: new File([blob], name, { type: blob.type }) };
     sheetState("ready");
     haptic(true);
   }).catch((err) => {
     if (j.off || err === CANCEL) return;
     job = null;
     console.error(err);
-    sheetState("failed");
+    sheetState("failed", err);
   });
 }
 
 function closeSheet() {
   cancelJob();
+  clearTimeout($("#sheetBack")._prep);
+  $("#sheetVideo").pause();
   hideBack($("#sheetBack"));
   if (!COARSE) $("#exportBtn").focus({ preventScroll: true });
 }
@@ -1703,7 +1848,10 @@ function hideBack(back) {
   back.classList.remove("on");
   modal($$(".sheet-back.on").at(-1) || null);
   if ($$(".sheet-back.on").length === 0) document.body.classList.remove("pushed");
-  back._hide = setTimeout(() => { back.hidden = true; }, REDUCED ? 0 : 420);
+  back._hide = setTimeout(() => {
+    back.hidden = true;
+    if (back === $("#sheetBack")) { moviePreview(null); clips.sync(); }
+  }, REDUCED ? 0 : 420);
 }
 
 /* Asking first (deleting a collage, library.mjs) happens in a sheet of the app's own. */
@@ -1730,7 +1878,7 @@ function bindSheetDrag(back, close) {
   const sheet = back.querySelector(".sheet");
   let d = null;
   sheet.addEventListener("pointerdown", (e) => {
-    if (!SHEET.matches || e.pointerType === "mouse" || d || e.target.closest("button, a")) return;
+    if (!SHEET.matches || e.pointerType === "mouse" || d || e.target.closest("button, a, video")) return;
     d = { id: e.pointerId, y0: e.clientY, y: e.clientY, t: e.timeStamp, v: 0, on: false };
   });
   sheet.addEventListener("pointermove", (e) => {
@@ -1903,8 +2051,9 @@ function bind() {
     S.adjust = !S.adjust;
     haptic();
     render();
-    if (S.adjust && COARSE) once("collage.hint.compare", "Hold the photo to see the original.");
+    if (S.adjust && COARSE) once("collage.hint.compare", "Hold to see the original.");
   });
+  bindSeg($("#movieSizeSeg"), (v) => { movieWidth = +v; setSeg($("#movieSizeSeg"), v); prepareFile(); });
   bindSeg($("#sizeSeg"), (v) => { S.size = +v; setSeg($("#sizeSeg"), v); writeURL(); prepareFile(); });
 
   $("#shuffleBtn").addEventListener("click", (e) => {
@@ -1935,9 +2084,9 @@ function bind() {
   $("#askNo").addEventListener("click", (e) => { if (inBody(e)) answer(false); });
   $("#askBack").addEventListener("click", (e) => { if (e.target === e.currentTarget) answer(false); });
   bindSheetDrag($("#askBack"), () => answer(false));
-  $("#downloadBtn").addEventListener("click", (e) => { if (job || !lastExport) e.preventDefault(); });
+  $("#downloadBtn").addEventListener("click", (e) => { if (job || lastExport?.key !== exportKey()) e.preventDefault(); });
   $("#shareBtn").addEventListener("click", async (e) => {
-    if (!lastExport || job || !inBody(e)) return;
+    if (job || lastExport?.key !== exportKey() || !inBody(e)) return;
     try { await navigator.share({ files: [lastExport.file] }); }
     catch (err) { if (err.name !== "AbortError") toast("Couldn't open sharing. Use Download."); }
   });
@@ -1964,7 +2113,8 @@ function bind() {
 readURL();
 loadCaption();
 if (COARSE) {
-  $(".empty-title").textContent = "Add your photos.";
+  $(".empty-title").textContent = "Add photos or videos.";
+  $("#emptyAdd").textContent = "Choose from library";
   $("#emptyNote").textContent = "Up to 30. Nothing leaves your phone.";
 }
 bind();
@@ -1988,6 +2138,7 @@ load();
    memory goes, and it loads the way a refresh would. */
 function reopen() {
   cancelJob();
+  clips.reset();
   clearTimeout(H.timer);
   const mem = new Set(S.photos);
   for (const d of [...H.past, ...H.future, H.cur]) if (d) for (const p of d.photos) mem.add(p);
@@ -2002,7 +2153,8 @@ function reopen() {
 }
 Library.attach({
   flush: () => { settle(); saveHistory(); writeURLNow(); },
-  info: () => ({ busy: busy > 0, n: S.photos.length, order: S.photos.map((p) => p.id).join(","), caption: S.caption.text, format: S.format, paper: S.paper, sig: docSig(docNow()) }),
+  playback: clips.sync,
+  info: () => ({ busy: busy > 0 || !!job, n: S.photos.length, videos: videoCount(), order: S.photos.map((p) => p.id).join(","), caption: S.caption.text, format: S.format, paper: S.paper, sig: docSig(docNow()) }),
   preview, reopen, ask, toast, haptic, once, dismissHint, state: () => window.collage.state(),
 });
 
@@ -2035,7 +2187,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     try {
       const html = await (await fetch("/collage/", { cache: "no-cache" })).text();
       const live = /app\.mjs\?v=(\w+)/.exec(html)?.[1];
-      const busyNow = job || !$("#sheetBack").hidden || !$("#askBack").hidden || document.activeElement?.matches?.("input, textarea, [contenteditable]");
+      const busyNow = busy || job || !$("#sheetBack").hidden || !$("#askBack").hidden || document.activeElement?.matches?.("input, textarea, [contenteditable]");
       if (live && live !== mine && !busyNow) { writeURLNow(); settle(); saveHistory(); location.reload(); }
     } catch {}
   });
@@ -2057,34 +2209,42 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   const state = () => {
     const res = solve();
     return {
-      photos: S.photos.map((p, i) => ({ index: i, id: p.id, name: p.name, aspect: +p.a.toFixed(4), crop: p.crop ? { zoom: p.crop.z, x: +p.crop.fx.toFixed(4), y: +p.crop.fy.toFixed(4) } : null, filter: p.edit?.filter || null, light: p.edit?.light || 0 })),
+      photos: S.photos.map((p, i) => ({ index: i, id: p.id, name: p.name, type: p.video ? "video" : "photo", duration: p.duration, aspect: +p.a.toFixed(4), crop: p.crop ? { zoom: p.crop.z, x: +p.crop.fx.toFixed(4), y: +p.crop.fy.toFixed(4) } : null, filter: p.edit?.filter || null, light: p.edit?.light || 0 })),
       layout: S.mode, rows: S.mode === "strips" ? res.counts || null : null, variant: S.variant, variants: res.options || 1,
       ...ED.describe(), // custom: made by hand; tree: the layout on screen, sizes and all
-      format: S.format, frame: S.frame, gutter: S.gutter, paper: S.paper, look: S.look, contrast: S.contrast, grain: S.grain, exportWidth: S.size,
+      format: S.format, frame: S.frame, gutter: S.gutter, paper: S.paper, look: S.look, contrast: S.contrast, grain: S.grain, exportWidth: hasVideo() ? movieWidth : S.size,
       caption: S.caption.text, framesPinned: !!S.slots,
       selected: S.selected ? S.photos.findIndex((p) => p.id === S.selected) : null,
-      canUndo: !!canUndo(), canRedo: !!canRedo(), maxPhotos: MAX_PHOTOS,
-      options: { layout: opts("#modeSeg"), format: opts("#formatSeg"), paper: opts("#colorSeg"), look: opts("#lookSeg"), exportWidth: opts("#sizeSeg").map(Number), frame: [0, 5], gutter: [0, 8], contrast: [-100, 100], grain: [0, 100], filter: [...BW.Develop.FILTERS], light: [-100, 100], captionLength: 48 },
+      canUndo: !!canUndo(), canRedo: !!canRedo(), maxPhotos: MAX_PHOTOS, exportType: hasVideo() ? "video" : "image",
+      options: { layout: opts("#modeSeg"), format: opts("#formatSeg"), paper: opts("#colorSeg"), look: opts("#lookSeg"), exportWidth: opts(hasVideo() ? "#movieSizeSeg" : "#sizeSeg").map(Number), frame: [0, 5], gutter: [0, 8], contrast: [-100, 100], grain: [0, 100], filter: [...BW.Develop.FILTERS], light: [-100, 100], captionLength: 48 },
     };
   };
   const done = () => { render(); settle(); return state(); }; // settle: an agent's change is its own Undo step at once
 
+  const remoteFile = async (url, index) => {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const blob = await r.blob();
+    const fallback = isVideo(blob) ? `video-${index}` : `photo-${index}.jpg`;
+    const name = decodeURIComponent((/^data:/.test(url) ? "" : new URL(url, location.href).pathname.split("/").pop()) || fallback);
+    // Keep support for image endpoints with no Content-Type or filename.
+    const type = blob.type || (isVideo({ name }) ? "" : "image/jpeg");
+    const file = new File([blob], name, { type });
+    if (!isMedia(file)) throw new Error("Expected an image or video");
+    return file;
+  };
   const api = {
     state,
     async addPhotos({ urls }) {
-      if (!Array.isArray(urls) || !urls.length) throw new Error("urls: a list of image URLs (https, data: or blob:).");
-      const files = [], failed = [];
-      for (const [k, u] of urls.entries()) {
-        try {
-          const r = await fetch(u);
-          if (!r.ok) throw new Error(`HTTP ${r.status}`);
-          const blob = await r.blob();
-          const name = decodeURIComponent((/^data:/.test(u) ? "" : new URL(u, location.href).pathname.split("/").pop()) || `photo-${S.photos.length + files.length + 1}.jpg`);
-          files.push(new File([blob], name, { type: blob.type || "image/jpeg" }));
-        } catch (err) { failed.push({ url: String(u).slice(0, 120), error: String(err.message || err) }); }
+      if (!Array.isArray(urls) || !urls.length) throw new Error("urls: a list of image or video URLs (https, data: or blob:).");
+      const files = new Map(), failed = [];
+      const fail = (url, error) => failed.push({ url: String(url).slice(0, 120), error });
+      for (const url of urls) {
+        try { files.set(await remoteFile(url, S.photos.length + files.size + 1), url); }
+        catch (err) { fail(url, String(err.message || err)); }
       }
       const before = S.photos.length;
-      if (files.length) await addFiles(files);
+      if (files.size) await addFiles([...files.keys()], (f) => fail(files.get(f), "Couldn't read this file"));
       settle();
       return { added: S.photos.length - before, failed, state: state() };
     },
@@ -2102,7 +2262,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
       if (o.grain != null) S.grain = clamp(Math.round(+o.grain) || 0, 0, 100);
       if (o.frame != null) S.frame = clamp(Math.round(+o.frame * 10) / 10 || 0, 0, 5);
       if (o.gutter != null) S.gutter = clamp(Math.round(+o.gutter * 20) / 20 || 0, 0, 8);
-      if (o.exportWidth != null) { if (!st.options.exportWidth.includes(+o.exportWidth)) bad("exportWidth", o.exportWidth); S.size = +o.exportWidth; }
+      if (o.exportWidth != null) { if (!st.options.exportWidth.includes(+o.exportWidth)) bad("exportWidth", o.exportWidth); if (hasVideo()) movieWidth = +o.exportWidth; else S.size = +o.exportWidth; }
       if (o.rows != null) {
         const rows = o.rows.map(Number);
         if (rows.some((c) => !(c >= 1)) || rows.reduce((s, c) => s + c, 0) !== S.photos.length) throw new Error(`rows must be whole numbers ≥ 1 adding up to the ${S.photos.length} photos.`);
@@ -2120,10 +2280,8 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     },
     async replacePhoto({ index, url }) {
       const p = photoAt(index);
-      const r = await fetch(url);
-      if (!r.ok) throw new Error(`Couldn't fetch the photo: HTTP ${r.status}`);
-      const blob = await r.blob();
-      await replacePhoto(p.id, new File([blob], decodeURIComponent((/^data:/.test(url) ? "" : new URL(url, location.href).pathname.split("/").pop()) || "photo.jpg"), { type: blob.type || "image/jpeg" }));
+      await replacePhoto(p.id, await remoteFile(url, index + 1));
+      if (S.photos.includes(p)) throw new Error("Couldn't read the replacement file.");
       S.selected = null; return done();
     },
     editPhoto({ index, filter, light }) {
@@ -2151,17 +2309,15 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     redo() { stepHistory(false); return state(); },
     async export({ width, download = false, dataURL = false } = {}) {
       if (!S.photos.length) throw new Error("Add photos first.");
+      if (hasVideo() && dataURL) throw new Error("Video exports return a blob URL. Omit dataURL.");
       if (S.caption.text) await handReady();
-      const was = S.size;
-      if (width != null) { if (!opts("#sizeSeg").map(Number).includes(+width)) throw new Error(`width must be one of ${opts("#sizeSeg").join(", ")}.`); S.size = +width; }
-      const [W, H] = exportSize();
-      S.size = was;
-      const j = { off: false, worker: null, tick: () => {} };
-      const blob = await (W * H <= CANVAS_MAX ? renderOne : renderStrips)(W, H, j);
-      const d = new Date(), pad = (v) => String(v).padStart(2, "0");
-      const name = `collage-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.jpg`, url = URL.createObjectURL(blob); // named like the app's own
+      const sizes = state().options.exportWidth;
+      if (width != null && !sizes.includes(+width)) throw new Error(`width must be one of ${sizes.join(", ")}.`);
+      const [W, H] = exportSize(+width);
+      const blob = await renderFile(W, H, exportJob());
+      const name = filename(blob), url = URL.createObjectURL(blob);
       if (download) { const a = document.createElement("a"); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); }
-      const out = { name, width: W, height: H, bytes: blob.size, type: "image/jpeg", url };
+      const out = { name, width: W, height: H, bytes: blob.size, type: blob.type, url };
       if (dataURL) {
         if (W > 2160) throw new Error("dataURL is for widths up to 2160; use url or download for bigger.");
         out.dataURL = await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); });
@@ -2183,14 +2339,14 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 
   const n = { type: "integer", minimum: 0 }, idx = (d) => ({ ...n, description: d });
   const TOOLS = [
-    ["collage_get_state", "Read the collage: its photos (0-based index, name, aspect, crop), layout, rows, the layout tree on screen (custom: made by hand) and savedLayouts, format, frame, gutter, paper, look, export width, Undo/Redo, and every allowed value.", { type: "object", properties: {} }, () => api.state(), true],
-    ["collage_add_photos", "Add photos from image URLs (https with CORS, data: or blob:). Up to 30 photos in all; the layout adjusts itself.", { type: "object", properties: { urls: { type: "array", items: { type: "string" }, minItems: 1 } }, required: ["urls"] }, (a) => api.addPhotos(a)],
-    ["collage_set_style", "Change the layout and look. Any of: layout (auto, strips, mosaic), rows (photos per row, strips only, must add up to the photo count), format (4:5, 3:4, 1:1, 9:16, 3:2), frame (0–5, % of width), gutter (0–8, % of width), paper (black, white, cream), look (original = Color, mono, silver, noir, grit; 'color' and 'bw' also work; a look resets contrast and grain to its own), contrast (-100–100) and grain (0–100) for a black-and-white look, exportWidth (1080, 2160, 4320, 8640).", { type: "object", properties: { layout: { type: "string", enum: ["auto", "strips", "mosaic"] }, rows: { type: "array", items: { type: "integer", minimum: 1 } }, format: { type: "string", enum: ["4:5", "3:4", "1:1", "9:16", "3:2"] }, frame: { type: "number", minimum: 0, maximum: 5 }, gutter: { type: "number", minimum: 0, maximum: 8 }, paper: { type: "string", enum: ["black", "white", "cream"] }, look: { type: "string", enum: ["original", "mono", "silver", "noir", "grit", "color", "bw"] }, contrast: { type: "integer", minimum: -100, maximum: 100 }, grain: { type: "integer", minimum: 0, maximum: 100 }, exportWidth: { type: "integer", enum: [1080, 2160, 4320, 8640] } } }, (a) => api.setStyle(a)],
+    ["collage_get_state", "Read the collage: its photos and videos (0-based index, name, type, aspect, crop), layout, rows, the layout tree on screen (custom: made by hand) and savedLayouts, format, frame, gutter, paper, look, export type and width, Undo/Redo, and every allowed value.", { type: "object", properties: {} }, () => api.state(), true],
+    ["collage_add_photos", "Add photos or videos from URLs (https with CORS, data: or blob:). Up to 30 total; the layout adjusts itself.", { type: "object", properties: { urls: { type: "array", items: { type: "string" }, minItems: 1 } }, required: ["urls"] }, (a) => api.addPhotos(a)],
+    ["collage_set_style", "Change the layout and look. Any of: layout (auto, strips, mosaic), rows (photos per row, strips only, must add up to the photo count), format (4:5, 3:4, 1:1, 9:16, 3:2), frame (0–5, % of width), gutter (0–8, % of width), paper (black, white, cream), look (original = Color, mono, silver, noir, grit; 'color' and 'bw' also work; a look resets contrast and grain to its own), contrast (-100–100) and grain (0–100) for a black-and-white look, exportWidth (720 or 1080 for videos, 1080, 2160, 4320 or 8640 for photos).", { type: "object", properties: { layout: { type: "string", enum: ["auto", "strips", "mosaic"] }, rows: { type: "array", items: { type: "integer", minimum: 1 } }, format: { type: "string", enum: ["4:5", "3:4", "1:1", "9:16", "3:2"] }, frame: { type: "number", minimum: 0, maximum: 5 }, gutter: { type: "number", minimum: 0, maximum: 8 }, paper: { type: "string", enum: ["black", "white", "cream"] }, look: { type: "string", enum: ["original", "mono", "silver", "noir", "grit", "color", "bw"] }, contrast: { type: "integer", minimum: -100, maximum: 100 }, grain: { type: "integer", minimum: 0, maximum: 100 }, exportWidth: { type: "integer", enum: [720, 1080, 2160, 4320, 8640] } } }, (a) => api.setStyle(a)],
     ["collage_set_layout", "Set the layout by hand, like dragging the lines between photos. tree is a split: { split: \"x\" (side by side) or \"y\" (stacked), sizes: [shares, any positive numbers, normalised], kids: [photo index or another split] }, using every photo index exactly once. collage_get_state returns the tree on screen (custom or automatic) to start from. tree: null goes back to the automatic layout.", { type: "object", properties: { tree: { type: ["object", "null"] } }, required: ["tree"] }, (a) => api.setLayout(a)],
     ["collage_save_layout", "Keep the hand-made layout on screen in Your layouts on this device, to use again with the same number of photos (they're listed in collage_get_state as savedLayouts; pass one to collage_set_layout).", { type: "object", properties: {} }, () => api.saveLayout()],
     ["collage_set_caption", "Write a handwritten caption on a band under the photos, like a Polaroid (up to 48 characters; an empty text removes it).", { type: "object", properties: { text: { type: "string", maxLength: 48 } }, required: ["text"] }, (a) => api.setCaption(a)],
     ["collage_edit_photo", "One photo's own black-and-white settings: filter (the coloured glass in front of the lens: blue, green, none, yellow, orange, red; null follows the look) and light (-100–100).", { type: "object", properties: { index: idx("index of the photo"), filter: { type: ["string", "null"] }, light: { type: "integer", minimum: -100, maximum: 100 } }, required: ["index"] }, (a) => api.editPhoto(a)],
-    ["collage_replace_photo", "Put another photo (an image URL: https with CORS, data: or blob:) in one photo's place; its frame stays.", { type: "object", properties: { index: idx("index of the photo to replace"), url: { type: "string" } }, required: ["index", "url"] }, (a) => api.replacePhoto(a)],
+    ["collage_replace_photo", "Replace one tile with an image or video URL (https with CORS, data: or blob:); its frame stays.", { type: "object", properties: { index: idx("index of the photo to replace"), url: { type: "string" } }, required: ["index", "url"] }, (a) => api.replacePhoto(a)],
     ["collage_shuffle", "Try the next arrangement of the same photos. Each layout usually has several (in strips it changes the photos per row); get_state.variants says how many, and 1 means there is nothing to shuffle.", { type: "object", properties: {} }, () => api.shuffle()],
     ["collage_swap_photos", "Swap two photos' places. The frames stay as they are and each photo is cropped to its new frame.", { type: "object", properties: { a: idx("index of one photo"), b: idx("index of the other") }, required: ["a", "b"] }, (a) => api.swapPhotos(a)],
     ["collage_move_photo", "Move a photo to another position in the order; the layout is rebuilt for the new order.", { type: "object", properties: { from: idx("current index"), to: idx("new index") }, required: ["from", "to"] }, (a) => api.movePhoto(a)],
@@ -2198,7 +2354,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     ["collage_crop_photo", "Zoom and position a photo inside its frame: zoom 1 (fills the frame) to 5; x and y (0–1) are the point of the photo at the frame's centre. zoom 1, x 0.5, y 0.5 resets it.", { type: "object", properties: { index: idx("index of the photo"), zoom: { type: "number", minimum: 1, maximum: 5 }, x: { type: "number", minimum: 0, maximum: 1 }, y: { type: "number", minimum: 0, maximum: 1 } }, required: ["index"] }, (a) => api.cropPhoto(a)],
     ["collage_undo", "Undo the last change.", { type: "object", properties: {} }, () => api.undo()],
     ["collage_redo", "Redo the change just undone.", { type: "object", properties: {} }, () => api.redo()],
-    ["collage_export", "Render the collage as a JPEG (works offline). width: 1080, 2160, 4320 or 8640 (default: the chosen export width). download: true saves the file in the browser. dataURL: true also returns the image as a data URL (widths up to 2160). Returns width, height, bytes and a blob URL.", { type: "object", properties: { width: { type: "integer" }, download: { type: "boolean" }, dataURL: { type: "boolean" } } }, (a) => api.export(a)],
+    ["collage_export", "Export photo collages as JPEG (width 1080, 2160, 4320 or 8640). Any video switches to silent MP4 or WebM (width 720 or 1080), as long as the longest clip. download: true saves the file in the browser. dataURL: true also returns photo-only collages as a data URL (widths up to 2160). Returns width, height, bytes and a blob URL.", { type: "object", properties: { width: { type: "integer" }, download: { type: "boolean" }, dataURL: { type: "boolean" } } }, (a) => api.export(a)],
     ["collage_start_over", "Remove every photo from the open collage and start it again (collage_new_collage keeps it instead). Only when the person asked for it: pass confirm: true.", { type: "object", properties: { confirm: { type: "boolean" } }, required: ["confirm"] }, (a) => api.startOver(a)],
     ...Library.TOOLS,
   ];
