@@ -2,7 +2,7 @@
 # What the website adds to the pack: a page for phones instead of the game (as /portals has), name and picture for links, icons, credits. The Studio models live in models/ and are not touched.
 import sys,os,re,shutil
 pack,site=sys.argv[1].rstrip('/'),sys.argv[2].rstrip('/'); W=os.path.dirname(os.path.abspath(__file__))+'/web/'; D=site+'/public/twb'; os.makedirs(D,exist_ok=True)
-PIECES={'moves.html','moment.html','sound.html','clips','voice','sounds'}; MINE={'models','llms','llms.txt','index.html','credits.txt','phone.jpg','phone.mp4','og.jpg','favicon.svg','favicon-32.png','apple-touch-icon.png'}
+PIECES={'moves.html','moment.html','sound.html','clips','voice','sounds'}; MINE={'models','llms','llms.txt','index.html','credits.txt','phone.jpg','phone.mp4','phone-wind.mp3','phone-hand.mp3','og.jpg','favicon.svg','favicon-32.png','apple-touch-icon.png'}
 for f in os.listdir(D):
     if f not in MINE|PIECES: (shutil.rmtree if os.path.isdir(D+'/'+f) else os.remove)(D+'/'+f)
 for f in os.listdir(pack):
@@ -46,7 +46,8 @@ i=h.index('</style>'); h=h[:i]+'''
 /* Phones and tablets without a mouse get this instead, and never load the game */
 #phone{position:fixed;inset:0;z-index:20;background:#000;color:#fff;overflow:hidden}
 #phone[hidden]{display:none}
-#phone video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%;transform:scale(1.04);animation:ph-settle 2.4s cubic-bezier(.23,1,.32,1) forwards}
+/* the film lies at the top and fades into the dark under the title, there where the cigarette goes to his lips */
+#phone video{position:absolute;left:0;top:0;width:100%;height:min(100%,max(162vw,74%));object-fit:cover;object-position:50% 40%;-webkit-mask-image:linear-gradient(#000 70%,transparent 98%);mask-image:linear-gradient(#000 70%,transparent 98%);transform-origin:50% 0;transform:scale(1.04);animation:ph-settle 2.4s cubic-bezier(.23,1,.32,1) forwards}
 #phone::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.4) 0%,rgba(0,0,0,0) 28%,rgba(0,0,0,0) 44%,rgba(0,0,0,.56) 58%,rgba(0,0,0,.88) 68%,#000 100%)}
 #phone .copy{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:0 max(7vw,24px,env(safe-area-inset-left,0px)) calc(max(28px,env(safe-area-inset-bottom,0px)) + 26px)}
 #phone h1{margin:0 0 12px;font-size:clamp(28px,10vw,56px);white-space:nowrap;line-height:1;letter-spacing:-.025em;font-weight:800;color:rgba(255,255,255,.94)}
@@ -78,8 +79,16 @@ i=h.rindex('</html>'); h=h[:i]+'''<script>
     document.getElementById('all').remove();film.poster='phone.jpg';el.hidden=false;
     // he smokes while he waits for you (made by twb/tools/site/waiting/film.mjs). Whoever wants little movement sees him sit still; a phone that saves power starts it at the first touch
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches){film.src='phone.mp4';const play=()=>film.play().catch(()=>{}),ear=document.getElementById('phone-sound');play();el.addEventListener('pointerdown',play);document.addEventListener('visibilitychange',()=>document.hidden?film.pause():play());
-      // a page may only make a sound after a touch, so there is a button: wind, the ember, his breath
-      ear.hidden=false;ear.addEventListener('click',()=>{film.muted=!film.muted;ear.setAttribute('aria-pressed',String(!film.muted));play()})}
+      // a page may only make a sound after a touch, so there is a button. Not the sound of a film: a phone leaves a gap in it each time the film goes round. The wind goes round by itself; the ember and his breath start with every round of the film
+      let ac,all,wind,hand,part,last=0;const on=()=>ear.getAttribute('aria-pressed')==='true',get=f=>fetch(f).then(r=>r.arrayBuffer()).then(b=>new Promise((y,n)=>ac.decodeAudioData(b,y,n)));
+      const draw=()=>{part?.g.gain.setTargetAtTime(0,ac.currentTime,.03);part?.s.stop(ac.currentTime+.2);const s=ac.createBufferSource(),g=ac.createGain(),t=film.currentTime+.02;s.buffer=hand;s.connect(g).connect(all);g.gain.setValueAtTime(0,ac.currentTime);g.gain.linearRampToValueAtTime(1,ac.currentTime+.06);if(t<hand.duration)s.start(0,t);else s.start();part={s,g,at:ac.currentTime-t}};
+      const hear=async()=>{try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+        if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();all=ac.createGain();all.gain.value=0;all.connect(ac.destination);ac.resume();
+          [wind,hand]=await Promise.all([get('phone-wind.mp3'),get('phone-hand.mp3')]);const s=ac.createBufferSource();s.buffer=wind;s.loop=true;s.loopStart=.2;s.loopEnd=31.2;s.connect(all);s.start(0,.2)}
+        await ac.resume();if(hand&&on()){draw();all.gain.setTargetAtTime(1,ac.currentTime,.25)}};
+      film.addEventListener('timeupdate',()=>{const t=film.currentTime;if(hand&&on()&&ac.state==='running'&&(t<last-1||Math.abs(ac.currentTime-part.at-t)>.3))draw();last=t});
+      document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():on()&&hear()});
+      ear.hidden=false;ear.addEventListener('click',()=>{const y=!on();ear.setAttribute('aria-pressed',String(y));play();if(y)hear().catch(()=>ear.setAttribute('aria-pressed','false'));else if(all)all.gain.setTargetAtTime(0,ac.currentTime,.08)})}
     btn.addEventListener('click',async()=>{
       try{if(navigator.share)return await navigator.share({title:'They Waved Back',text:'Play this on a big screen',url})}catch(e){if(e&&e.name==='AbortError')return}
       try{await navigator.clipboard.writeText(url);label.textContent='Link copied'}catch{label.textContent=url.replace(/^https?:\\/\\//,'')}

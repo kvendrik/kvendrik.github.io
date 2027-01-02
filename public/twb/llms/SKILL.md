@@ -56,6 +56,18 @@ Movement can only be judged from a sheet with at least 4 pictures a second; 12 f
     sh tools/heavy.sh node tools/site/gate.mjs ../public shots            # the page as the site serves it on a phone, a phone held sideways and a tablet
     sh tools/heavy.sh node tools/site/gate.mjs ../public shots computer   # and on a computer
 
+### The film on the phone page
+
+Only after a change in `src/shots/1-smoke.js`, the smoke or the place. In four shells at once (about 7 minutes together; a part that stops goes on where it was):
+
+    node tools/site/waiting/film.mjs shots/waiting 720x1160 loop:0/4      # and loop:1/4, 2/4, 3/4: 312 pictures of the opening itself, slower than in the game (TIME in the file)
+    python3 tools/site/waiting/sound.py tools/site/web                    # phone-wind.mp3 (goes round by itself) and phone-hand.mp3 (as long as the film). Only when the sound or TIME changes
+    python3 tools/site/waiting/join.py shots/waiting tools/site/web/phone.mp4 tools/site/web/phone.jpg     # no sound in the film
+    python3 tools/site/site.py pack-new ..
+    ROOT=../public node tools/site/waiting/see.mjs shots/see              # as an iPhone: plays, goes round, records the loudspeaker for two rounds (longestSilence must stay under .01 s)
+
+Then look at the seam, the filter while the hand rests, and the puff (decision 18).
+
 Then commit `twb/` and `public/twb/` and push to `main`; GitHub Pages builds and deploys by itself (`.github/workflows`). `public/**/*.html` is ignored by git, `public/twb/index.html` is listed as an exception in `.gitignore`. Push to `main` only when the owner has agreed to this release: it is live two minutes later.
 
 ### Studio models

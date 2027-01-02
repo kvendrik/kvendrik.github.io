@@ -1,0 +1,110 @@
+{
+ "shot-kick": {
+  "n": 90,
+  "fps": 30,
+  "sound": 1,
+  "made": "2027-01-02"
+ },
+ "shot-bolt": {
+  "n": 72,
+  "fps": 30,
+  "sound": 1,
+  "made": "2027-01-02"
+ },
+ "shot-reload": {
+  "n": 110,
+  "fps": 24,
+  "sound": 1,
+  "made": "2027-01-02"
+ },
+ "hands-rifle": {
+  "n": 144,
+  "fps": 24,
+  "sound": 1,
+  "made": "2027-01-02"
+ },
+ "shot-drift": {
+  "n": 84,
+  "fps": 30,
+  "sound": 1,
+  "made": "2027-01-02"
+ },
+ "hit-sign": {
+  "n": 90,
+  "fps": 30,
+  "sound": 1,
+  "made": "2027-01-02"
+ },
+ "hit-rock": {
+  "n": 72,
+  "fps": 30,
+  "sound": 1,
+  "made": "2027-01-02"
+ },
+ "hit-snow": {
+  "n": 72,
+  "fps": 30,
+  "sound": 1,
+  "made": "2027-01-02"
+ },
+ "shot-near": {
+  "n": 144,
+  "fps": 24,
+  "sound": 1,
+  "made": "2027-01-02"
+ },
+ "hands-suppressor": {
+  "n": 149,
+  "fps": 24,
+  "sound": 1,
+  "made": "2027-01-02"
+ },
+ "shot-breath": {
+  "n": 192,
+  "fps": 24,
+  "sound": 1,
+  "made": "2027-01-02"
+ },
+ "shot-sway": {
+  "n": 144,
+  "fps": 24,
+  "sound": 1,
+  "made": "2027-01-02"
+ },
+ "shot-miss": {
+  "n": 168,
+  "fps": 24,
+  "sound": 1,
+  "made": "2027-01-02"
+ },
+ "garrow-falls": {
+  "n": 168,
+  "fps": 24,
+  "sound": 1,
+  "made": "2027-01-02"
+ },
+ "hands-load": {
+  "n": 158,
+  "fps": 24,
+  "sound": 1,
+  "made": "2027-01-02"
+ },
+ "roof-guard": {
+  "n": 168,
+  "fps": 24,
+  "sound": 1,
+  "made": "2027-01-02"
+ },
+ "families-out": {
+  "n": 192,
+  "fps": 24,
+  "sound": 1,
+  "made": "2027-01-02"
+ },
+ "garrow-waves": {
+  "n": 106,
+  "fps": 24,
+  "sound": 1,
+  "made": "2027-01-02"
+ }
+}
