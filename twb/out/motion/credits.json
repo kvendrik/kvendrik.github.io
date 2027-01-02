@@ -1,0 +1,42 @@
+[
+ {
+  "file": "out/motion/clips.glb (walkA, walkCarbine, carryPot, slipHobble: legs and arms; walkB; walkC; walkPockets)",
+  "title": "The 100STYLE Dataset (Neutral_FW, Heavyset_FW, Depressed_FW, HandsInPockets_FW), packed as glTF by CodePawl",
+  "author": "Ian Mason",
+  "url": "https://www.ianxmason.com/100style/ , https://huggingface.co/datasets/codepawl/100style-glb",
+  "licence": "CC BY 4.0",
+  "changed": "cut to loops, drift taken out, feet locked to one place per stand and legs solved again, trunk straightened, arms calmed; both sides made alike and head and chest put straight; trunk and arms of walkA from CMU 105_29"
+ },
+ {
+  "file": "out/motion/clips.glb (idles, talk, listen, look around, base movement under the acted clips, shake leg)",
+  "title": "Microsoft Rocketbox Avatar Library, motions (m-idle-neutral-03/04/08, m-idle-waiting-01, m-idle-look-around-03, m-idle-shake-leg-01, m-gestic-talk-neutral-02, m-gestic-talk-relaxed-01, m-gestic-listen-neutral-01, m-gestic-listen-relaxed-01), packed as glTF by CodePawl",
+  "author": "Microsoft Corporation, copyright (c) 2020",
+  "url": "https://github.com/microsoft/Microsoft-Rocketbox , https://huggingface.co/datasets/codepawl/rocketbox-motions-glb",
+  "licence": "MIT",
+  "changed": "moved to the shared skeleton, smoothed, feet locked, hands and trunk posed by hand on top"
+ },
+ {
+  "file": "out/motion/standin.glb, skeleton in out/motion/clips.glb",
+  "title": "Universal Base Characters (male)",
+  "author": "Quaternius",
+  "url": "https://quaternius.com/packs/universalbasecharacters.html",
+  "licence": "CC0 1.0",
+  "changed": "only used until out/men/men.glb exists: made thicker and coloured per vertex, no pictures; the bare skeleton is the shared skeleton of all men"
+ },
+ {
+  "file": "out/motion/clips.glb (runCarbine, limp legs, warmHands, putDown, pickUp, glasses, stepBackWarm, point, shout, standShoot, kneelShoot, crouchDrum, handsUp, slipHobble, limpIdle, limpStop, lighter, smoke, wave, limpWave)",
+  "title": "posed by hand for this game",
+  "author": "own work",
+  "url": "out/motion/build",
+  "licence": "own",
+  "changed": "-"
+ },
+ {
+  "file": "out/motion/clips.glb (limp, walkA, walkCarbine, carryPot: trunk, head and arms from take 105_29, a normal upright walk; limpRun: trunk and arms from take 16_35, a jog)",
+  "title": "CMU Graphics Lab Motion Capture Database, takes 105_29 and 16_35, packed as glTF by CodePawl",
+  "author": "Carnegie Mellon University Graphics Lab",
+  "url": "http://mocap.cs.cmu.edu , https://huggingface.co/datasets/codepawl/cmu-mocap-glb",
+  "licence": "free for any use, also in products; the motions themselves may not be sold as they are",
+  "changed": "five steps laid on new step times; the pelvis and all legs and feet are made new: left knee straight at 5 degrees, feet locked to the ground"
+ }
+]

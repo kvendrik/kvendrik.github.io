@@ -1,0 +1,1111 @@
+{
+  "id": "twb",
+  "label": "They Waved Back",
+  "game": "/twb/",
+  "credits": "/twb/credits.txt",
+  "initial": "model:rifle",
+  "assets": [
+    {
+      "id": "model:hands",
+      "kind": "model",
+      "label": "Gloves and sleeves",
+      "group": "First person",
+      "src": "/twb/models/hands.glb",
+      "thumb": "/twb/models/hands.webp",
+      "view": [
+        180,
+        25
+      ],
+      "credit": "Glove shape after “Military gloves” by Karnaval, CC BY 4.0",
+      "actions": [
+        {
+          "clip": "open",
+          "label": "Open hand"
+        },
+        {
+          "clip": "fist",
+          "label": "Fist"
+        },
+        {
+          "clip": "rifleGrip",
+          "label": "Hold the rifle grip"
+        },
+        {
+          "clip": "foreGrip",
+          "label": "Hold the fore-end"
+        },
+        {
+          "clip": "boltKnob",
+          "label": "Work the bolt"
+        },
+        {
+          "clip": "roundPinch",
+          "label": "Pinch a round"
+        },
+        {
+          "clip": "screwGrip",
+          "label": "Screw on the suppressor"
+        },
+        {
+          "clip": "wipe",
+          "label": "Wipe the lens"
+        },
+        {
+          "clip": "cigHold",
+          "label": "Hold the cigarette"
+        },
+        {
+          "clip": "cigPinch",
+          "label": "Pinch the cigarette"
+        },
+        {
+          "clip": "lighterCup",
+          "label": "Cup the lighter"
+        },
+        {
+          "clip": "tinHold",
+          "label": "Hold the tin"
+        }
+      ],
+      "related": [
+        "model:rifle",
+        "model:legs",
+        "model:cigarette"
+      ]
+    },
+    {
+      "id": "model:legs",
+      "kind": "model",
+      "label": "Trousers and boots",
+      "group": "First person",
+      "src": "/twb/models/legs.glb",
+      "thumb": "/twb/models/legs.webp",
+      "view": [
+        180,
+        38
+      ],
+      "credit": "Boots after “Old Lowa Gore-Tex Boot” by inciprocal.com, CC BY 4.0",
+      "actions": [
+        {
+          "clip": "breathe",
+          "label": "Breathe"
+        }
+      ],
+      "related": [
+        "model:hands"
+      ]
+    },
+    {
+      "id": "model:rifle",
+      "kind": "model",
+      "label": "Sniper rifle",
+      "group": "First person",
+      "src": "/twb/models/rifle.glb",
+      "thumb": "/twb/models/rifle.webp",
+      "view": [
+        78,
+        10
+      ],
+      "credit": "Made for They Waved Back",
+      "actions": [
+        {
+          "clip": "boltCycle",
+          "label": "Cycle the bolt"
+        },
+        {
+          "clip": "stockFold",
+          "label": "Unfold the stock"
+        },
+        {
+          "clip": "bipodOpen",
+          "label": "Open the bipod"
+        },
+        {
+          "clip": "capsOpen",
+          "label": "Open the lens caps"
+        },
+        {
+          "clip": "footSnow",
+          "label": "Feet into the snow"
+        }
+      ],
+      "related": [
+        "model:cartridge",
+        "model:hands"
+      ]
+    },
+    {
+      "id": "model:canvas",
+      "kind": "model",
+      "label": "Canvas roll",
+      "group": "On the canvas",
+      "src": "/twb/models/canvas.glb",
+      "thumb": "/twb/models/canvas.webp",
+      "view": [
+        20,
+        42
+      ],
+      "credit": "Made for They Waved Back",
+      "actions": [
+        {
+          "clip": "rollOpen",
+          "label": "Roll open"
+        }
+      ],
+      "related": [
+        "model:cartridge"
+      ]
+    },
+    {
+      "id": "model:cartridge",
+      "kind": "model",
+      "label": "Cartridge",
+      "group": "On the canvas",
+      "src": "/twb/models/cartridge.glb",
+      "thumb": "/twb/models/cartridge.webp",
+      "view": [
+        40,
+        14
+      ],
+      "credit": "Made for They Waved Back",
+      "related": [
+        "model:rifle",
+        "model:canvas"
+      ]
+    },
+    {
+      "id": "model:field-glasses",
+      "kind": "model",
+      "label": "Field glasses",
+      "group": "On the canvas",
+      "src": "/twb/models/field-glasses.glb",
+      "thumb": "/twb/models/field-glasses.webp",
+      "view": [
+        150,
+        22
+      ],
+      "credit": "Made for They Waved Back"
+    },
+    {
+      "id": "model:radio",
+      "kind": "model",
+      "label": "Radio",
+      "group": "On the canvas",
+      "src": "/twb/models/radio.glb",
+      "thumb": "/twb/models/radio.webp",
+      "view": [
+        20,
+        14
+      ],
+      "credit": "Made for They Waved Back"
+    },
+    {
+      "id": "model:cigarette",
+      "kind": "model",
+      "label": "Cigarette",
+      "group": "On the canvas",
+      "src": "/twb/models/cigarette.glb",
+      "thumb": "/twb/models/cigarette.webp",
+      "view": [
+        35,
+        18
+      ],
+      "credit": "Made for They Waved Back",
+      "related": [
+        "model:lighter",
+        "model:tin",
+        "model:stub"
+      ]
+    },
+    {
+      "id": "model:stub",
+      "kind": "model",
+      "label": "Cigarette stub",
+      "group": "On the canvas",
+      "src": "/twb/models/stub.glb",
+      "thumb": "/twb/models/stub.webp",
+      "view": [
+        35,
+        20
+      ],
+      "credit": "Made for They Waved Back",
+      "related": [
+        "model:cigarette",
+        "model:tin"
+      ]
+    },
+    {
+      "id": "model:tin",
+      "kind": "model",
+      "label": "Cigarette tin",
+      "group": "On the canvas",
+      "src": "/twb/models/tin.glb",
+      "thumb": "/twb/models/tin.webp",
+      "view": [
+        25,
+        28
+      ],
+      "credit": "Made for They Waved Back",
+      "related": [
+        "model:stub"
+      ]
+    },
+    {
+      "id": "model:lighter",
+      "kind": "model",
+      "label": "Lighter",
+      "group": "On the canvas",
+      "src": "/twb/models/lighter.glb",
+      "thumb": "/twb/models/lighter.webp",
+      "view": [
+        25,
+        14
+      ],
+      "credit": "Shape after Poly Haven’s “Vintage Lighter”, CC0",
+      "related": [
+        "model:cigarette"
+      ]
+    },
+    {
+      "id": "model:garrow",
+      "kind": "model",
+      "label": "Garrow, masked",
+      "group": "Men at the station",
+      "src": "/twb/models/garrow.glb",
+      "thumb": "/twb/models/garrow.webp",
+      "view": [
+        28,
+        8
+      ],
+      "credit": "Glove shape after “Military gloves” by Karnaval, CC BY 4.0 · Movement: 100STYLE, CMU, Rocketbox",
+      "actions": [
+        {
+          "clip": "limp",
+          "label": "Limp"
+        },
+        {
+          "clip": "limpIdle",
+          "label": "Stand"
+        },
+        {
+          "clip": "limpStop",
+          "label": "Stop"
+        },
+        {
+          "clip": "limpRun",
+          "label": "Flee"
+        },
+        {
+          "clip": "unmask",
+          "label": "Take off the mask"
+        },
+        {
+          "clip": "limpWave",
+          "label": "Wave"
+        }
+      ],
+      "related": [
+        "model:garrow-face"
+      ]
+    },
+    {
+      "id": "model:garrow-face",
+      "kind": "model",
+      "label": "Garrow, face shown",
+      "group": "Men at the station",
+      "src": "/twb/models/garrow-face.glb",
+      "thumb": "/twb/models/garrow-face.webp",
+      "view": [
+        28,
+        8
+      ],
+      "credit": "Glove shape after “Military gloves” by Karnaval, CC BY 4.0 · Movement: 100STYLE, CMU, Rocketbox",
+      "actions": [
+        {
+          "clip": "lighter",
+          "label": "Play with the lighter"
+        },
+        {
+          "clip": "smoke",
+          "label": "Smoke"
+        },
+        {
+          "clip": "limpIdle",
+          "label": "Stand"
+        },
+        {
+          "clip": "limp",
+          "label": "Limp"
+        }
+      ],
+      "related": [
+        "model:garrow"
+      ]
+    },
+    {
+      "id": "model:guard-hood",
+      "kind": "model",
+      "label": "Guard with carbine",
+      "group": "Men at the station",
+      "src": "/twb/models/guard-hood.glb",
+      "thumb": "/twb/models/guard-hood.webp",
+      "view": [
+        28,
+        8
+      ],
+      "credit": "Glove shape after “Military gloves” by Karnaval, CC BY 4.0 · Movement: 100STYLE, CMU, Rocketbox",
+      "actions": [
+        {
+          "clip": "walkCarbine",
+          "label": "Patrol"
+        },
+        {
+          "clip": "idleCarbine",
+          "label": "Stand guard"
+        },
+        {
+          "clip": "runCarbine",
+          "label": "Run"
+        },
+        {
+          "clip": "standShoot",
+          "label": "Shoot standing"
+        },
+        {
+          "clip": "kneelShoot",
+          "label": "Shoot kneeling"
+        },
+        {
+          "clip": "runLow",
+          "label": "Run low"
+        },
+        {
+          "clip": "coverShoot",
+          "label": "Shoot from cover"
+        },
+        {
+          "clip": "point",
+          "label": "Point"
+        }
+      ],
+      "related": [
+        "model:garrow"
+      ]
+    },
+    {
+      "id": "model:guard-hat",
+      "kind": "model",
+      "label": "Guard in a fur hat",
+      "group": "Men at the station",
+      "src": "/twb/models/guard-hat.glb",
+      "thumb": "/twb/models/guard-hat.webp",
+      "view": [
+        28,
+        8
+      ],
+      "credit": "Glove shape after “Military gloves” by Karnaval, CC BY 4.0 · Movement: 100STYLE, CMU, Rocketbox",
+      "actions": [
+        {
+          "clip": "idleA",
+          "label": "Stand"
+        },
+        {
+          "clip": "walkA",
+          "label": "Walk"
+        },
+        {
+          "clip": "warmHands",
+          "label": "Warm his hands"
+        },
+        {
+          "clip": "talkA",
+          "label": "Talk"
+        }
+      ],
+      "related": [
+        "model:garrow"
+      ]
+    },
+    {
+      "id": "model:guard-pack",
+      "kind": "model",
+      "label": "Guard with a pack",
+      "group": "Men at the station",
+      "src": "/twb/models/guard-pack.glb",
+      "thumb": "/twb/models/guard-pack.webp",
+      "view": [
+        28,
+        8
+      ],
+      "credit": "Glove shape after “Military gloves” by Karnaval, CC BY 4.0 · Movement: 100STYLE, CMU, Rocketbox",
+      "actions": [
+        {
+          "clip": "walkB",
+          "label": "Walk"
+        },
+        {
+          "clip": "idleB",
+          "label": "Stand"
+        },
+        {
+          "clip": "lookAround",
+          "label": "Look around"
+        },
+        {
+          "clip": "glasses",
+          "label": "Use field glasses"
+        }
+      ],
+      "related": [
+        "model:garrow"
+      ]
+    },
+    {
+      "id": "model:guard-scarf",
+      "kind": "model",
+      "label": "Guard with a scarf",
+      "group": "Men at the station",
+      "src": "/twb/models/guard-scarf.glb",
+      "thumb": "/twb/models/guard-scarf.webp",
+      "view": [
+        28,
+        8
+      ],
+      "credit": "Glove shape after “Military gloves” by Karnaval, CC BY 4.0 · Movement: 100STYLE, CMU, Rocketbox",
+      "actions": [
+        {
+          "clip": "idleC",
+          "label": "Stand"
+        },
+        {
+          "clip": "stampFeet",
+          "label": "Stamp his feet"
+        },
+        {
+          "clip": "listenA",
+          "label": "Listen"
+        },
+        {
+          "clip": "walkC",
+          "label": "Walk"
+        }
+      ],
+      "related": [
+        "model:garrow"
+      ]
+    },
+    {
+      "id": "model:guard-hood-b",
+      "kind": "model",
+      "label": "Guard in a hood 2",
+      "group": "Men at the station",
+      "src": "/twb/models/guard-hood-b.glb",
+      "thumb": "/twb/models/guard-hood-b.webp",
+      "view": [
+        28,
+        8
+      ],
+      "credit": "Glove shape after “Military gloves” by Karnaval, CC BY 4.0 · Movement: 100STYLE, CMU, Rocketbox",
+      "actions": [
+        {
+          "clip": "walkPockets",
+          "label": "Walk, hands in pockets"
+        },
+        {
+          "clip": "idleA",
+          "label": "Stand"
+        },
+        {
+          "clip": "shout",
+          "label": "Shout"
+        }
+      ],
+      "related": [
+        "model:garrow"
+      ]
+    },
+    {
+      "id": "model:guard-hood-c",
+      "kind": "model",
+      "label": "Guard in a hood 3",
+      "group": "Men at the station",
+      "src": "/twb/models/guard-hood-c.glb",
+      "thumb": "/twb/models/guard-hood-c.webp",
+      "view": [
+        28,
+        8
+      ],
+      "credit": "Glove shape after “Military gloves” by Karnaval, CC BY 4.0 · Movement: 100STYLE, CMU, Rocketbox",
+      "actions": [
+        {
+          "clip": "talkB",
+          "label": "Talk"
+        },
+        {
+          "clip": "walkA",
+          "label": "Walk"
+        },
+        {
+          "clip": "handsUp",
+          "label": "Hands up"
+        }
+      ],
+      "related": [
+        "model:garrow"
+      ]
+    },
+    {
+      "id": "model:guard-hood-d",
+      "kind": "model",
+      "label": "Guard in a hood 4",
+      "group": "Men at the station",
+      "src": "/twb/models/guard-hood-d.glb",
+      "thumb": "/twb/models/guard-hood-d.webp",
+      "view": [
+        28,
+        8
+      ],
+      "credit": "Glove shape after “Military gloves” by Karnaval, CC BY 4.0 · Movement: 100STYLE, CMU, Rocketbox",
+      "actions": [
+        {
+          "clip": "listenB",
+          "label": "Listen"
+        },
+        {
+          "clip": "walkB",
+          "label": "Walk"
+        },
+        {
+          "clip": "lookAround",
+          "label": "Look around"
+        }
+      ],
+      "related": [
+        "model:garrow"
+      ]
+    },
+    {
+      "id": "model:guard-hood-e",
+      "kind": "model",
+      "label": "Guard in a hood 5",
+      "group": "Men at the station",
+      "src": "/twb/models/guard-hood-e.glb",
+      "thumb": "/twb/models/guard-hood-e.webp",
+      "view": [
+        28,
+        8
+      ],
+      "credit": "Glove shape after “Military gloves” by Karnaval, CC BY 4.0 · Movement: 100STYLE, CMU, Rocketbox",
+      "actions": [
+        {
+          "clip": "idleB",
+          "label": "Stand"
+        },
+        {
+          "clip": "walkC",
+          "label": "Walk"
+        },
+        {
+          "clip": "wave",
+          "label": "Wave"
+        }
+      ],
+      "related": [
+        "model:garrow"
+      ]
+    },
+    {
+      "id": "model:guard-hood-f",
+      "kind": "model",
+      "label": "Guard in a hood 6",
+      "group": "Men at the station",
+      "src": "/twb/models/guard-hood-f.glb",
+      "thumb": "/twb/models/guard-hood-f.webp",
+      "view": [
+        28,
+        8
+      ],
+      "credit": "Glove shape after “Military gloves” by Karnaval, CC BY 4.0 · Movement: 100STYLE, CMU, Rocketbox",
+      "actions": [
+        {
+          "clip": "idleC",
+          "label": "Stand"
+        },
+        {
+          "clip": "walkPockets",
+          "label": "Walk, hands in pockets"
+        },
+        {
+          "clip": "stepBackWarm",
+          "label": "Step back from the fire"
+        }
+      ],
+      "related": [
+        "model:garrow"
+      ]
+    },
+    {
+      "id": "model:carbine",
+      "kind": "model",
+      "label": "Carbine",
+      "group": "Men at the station",
+      "src": "/twb/models/carbine.glb",
+      "thumb": "/twb/models/carbine.webp",
+      "view": [
+        70,
+        12
+      ],
+      "credit": "Made for They Waved Back",
+      "related": [
+        "model:guard-hood"
+      ]
+    },
+    {
+      "id": "model:guard-field-glasses",
+      "kind": "model",
+      "label": "Guard’s field glasses",
+      "group": "Men at the station",
+      "src": "/twb/models/guard-field-glasses.glb",
+      "thumb": "/twb/models/guard-field-glasses.webp",
+      "view": [
+        150,
+        20
+      ],
+      "credit": "Made for They Waved Back",
+      "related": [
+        "model:guard-pack"
+      ]
+    },
+    {
+      "id": "model:pot",
+      "kind": "model",
+      "label": "Cooking pot",
+      "group": "Men at the station",
+      "src": "/twb/models/pot.glb",
+      "thumb": "/twb/models/pot.webp",
+      "view": [
+        25,
+        22
+      ],
+      "credit": "Made for They Waved Back"
+    },
+    {
+      "id": "model:drum",
+      "kind": "model",
+      "label": "Oil drum",
+      "group": "Men at the station",
+      "src": "/twb/models/drum.glb",
+      "thumb": "/twb/models/drum.webp",
+      "view": [
+        25,
+        14
+      ],
+      "credit": "Made for They Waved Back"
+    },
+    {
+      "id": "model:window-family",
+      "kind": "model",
+      "label": "Mother and boy at the window",
+      "group": "Families in the cable car",
+      "src": "/twb/models/window-family.glb",
+      "thumb": "/twb/models/window-family.webp",
+      "view": [
+        0,
+        6
+      ],
+      "credit": "Figures: Microsoft Rocketbox, MIT",
+      "related": [
+        "model:next-cable-car"
+      ]
+    },
+    {
+      "id": "model:passenger-1",
+      "kind": "model",
+      "label": "Passenger 1",
+      "group": "Families in the cable car",
+      "src": "/twb/models/passenger-1.glb",
+      "thumb": "/twb/models/passenger-1.webp",
+      "view": [
+        25,
+        8
+      ],
+      "credit": "Figure: Microsoft Rocketbox, MIT · Movement: 100STYLE, Rocketbox",
+      "actions": [
+        {
+          "clip": "walkB",
+          "label": "Walk"
+        },
+        {
+          "clip": "idleB",
+          "label": "Stand"
+        },
+        {
+          "clip": "handsUp",
+          "label": "Hands up"
+        },
+        {
+          "clip": "wave",
+          "label": "Wave"
+        }
+      ],
+      "related": [
+        "model:next-cable-car"
+      ]
+    },
+    {
+      "id": "model:passenger-2",
+      "kind": "model",
+      "label": "Passenger 2",
+      "group": "Families in the cable car",
+      "src": "/twb/models/passenger-2.glb",
+      "thumb": "/twb/models/passenger-2.webp",
+      "view": [
+        25,
+        8
+      ],
+      "credit": "Figure: Microsoft Rocketbox, MIT · Movement: 100STYLE, Rocketbox",
+      "actions": [
+        {
+          "clip": "walkA",
+          "label": "Walk"
+        },
+        {
+          "clip": "idleA",
+          "label": "Stand"
+        },
+        {
+          "clip": "handsUp",
+          "label": "Hands up"
+        },
+        {
+          "clip": "wave",
+          "label": "Wave"
+        }
+      ],
+      "related": [
+        "model:next-cable-car"
+      ]
+    },
+    {
+      "id": "model:passenger-3",
+      "kind": "model",
+      "label": "Passenger 3",
+      "group": "Families in the cable car",
+      "src": "/twb/models/passenger-3.glb",
+      "thumb": "/twb/models/passenger-3.webp",
+      "view": [
+        25,
+        8
+      ],
+      "credit": "Figure: Microsoft Rocketbox, MIT · Movement: 100STYLE, Rocketbox",
+      "actions": [
+        {
+          "clip": "walkB",
+          "label": "Walk"
+        },
+        {
+          "clip": "idleB",
+          "label": "Stand"
+        },
+        {
+          "clip": "handsUp",
+          "label": "Hands up"
+        },
+        {
+          "clip": "wave",
+          "label": "Wave"
+        }
+      ],
+      "related": [
+        "model:next-cable-car"
+      ]
+    },
+    {
+      "id": "model:passenger-4",
+      "kind": "model",
+      "label": "Passenger 4",
+      "group": "Families in the cable car",
+      "src": "/twb/models/passenger-4.glb",
+      "thumb": "/twb/models/passenger-4.webp",
+      "view": [
+        25,
+        8
+      ],
+      "credit": "Figure: Microsoft Rocketbox, MIT · Movement: 100STYLE, Rocketbox",
+      "actions": [
+        {
+          "clip": "walkA",
+          "label": "Walk"
+        },
+        {
+          "clip": "idleA",
+          "label": "Stand"
+        },
+        {
+          "clip": "handsUp",
+          "label": "Hands up"
+        },
+        {
+          "clip": "wave",
+          "label": "Wave"
+        }
+      ],
+      "related": [
+        "model:next-cable-car"
+      ]
+    },
+    {
+      "id": "model:passenger-5",
+      "kind": "model",
+      "label": "Passenger 5",
+      "group": "Families in the cable car",
+      "src": "/twb/models/passenger-5.glb",
+      "thumb": "/twb/models/passenger-5.webp",
+      "view": [
+        25,
+        8
+      ],
+      "credit": "Figure: Microsoft Rocketbox, MIT · Movement: 100STYLE, Rocketbox",
+      "actions": [
+        {
+          "clip": "walkB",
+          "label": "Walk"
+        },
+        {
+          "clip": "idleB",
+          "label": "Stand"
+        },
+        {
+          "clip": "handsUp",
+          "label": "Hands up"
+        },
+        {
+          "clip": "wave",
+          "label": "Wave"
+        }
+      ],
+      "related": [
+        "model:next-cable-car"
+      ]
+    },
+    {
+      "id": "model:passenger-6",
+      "kind": "model",
+      "label": "Passenger 6",
+      "group": "Families in the cable car",
+      "src": "/twb/models/passenger-6.glb",
+      "thumb": "/twb/models/passenger-6.webp",
+      "view": [
+        25,
+        8
+      ],
+      "credit": "Figure: Microsoft Rocketbox, MIT · Movement: 100STYLE, Rocketbox",
+      "actions": [
+        {
+          "clip": "walkA",
+          "label": "Walk"
+        },
+        {
+          "clip": "idleA",
+          "label": "Stand"
+        },
+        {
+          "clip": "handsUp",
+          "label": "Hands up"
+        },
+        {
+          "clip": "wave",
+          "label": "Wave"
+        }
+      ],
+      "related": [
+        "model:next-cable-car"
+      ]
+    },
+    {
+      "id": "model:passenger-7",
+      "kind": "model",
+      "label": "Passenger 7",
+      "group": "Families in the cable car",
+      "src": "/twb/models/passenger-7.glb",
+      "thumb": "/twb/models/passenger-7.webp",
+      "view": [
+        25,
+        8
+      ],
+      "credit": "Figure: Microsoft Rocketbox, MIT · Movement: 100STYLE, Rocketbox",
+      "actions": [
+        {
+          "clip": "walkB",
+          "label": "Walk"
+        },
+        {
+          "clip": "idleB",
+          "label": "Stand"
+        },
+        {
+          "clip": "handsUp",
+          "label": "Hands up"
+        },
+        {
+          "clip": "wave",
+          "label": "Wave"
+        }
+      ],
+      "related": [
+        "model:next-cable-car"
+      ]
+    },
+    {
+      "id": "model:passenger-8",
+      "kind": "model",
+      "label": "Passenger 8",
+      "group": "Families in the cable car",
+      "src": "/twb/models/passenger-8.glb",
+      "thumb": "/twb/models/passenger-8.webp",
+      "view": [
+        25,
+        8
+      ],
+      "credit": "Figure: Microsoft Rocketbox, MIT · Movement: 100STYLE, Rocketbox",
+      "actions": [
+        {
+          "clip": "walkA",
+          "label": "Walk"
+        },
+        {
+          "clip": "idleA",
+          "label": "Stand"
+        },
+        {
+          "clip": "handsUp",
+          "label": "Hands up"
+        },
+        {
+          "clip": "wave",
+          "label": "Wave"
+        }
+      ],
+      "related": [
+        "model:next-cable-car"
+      ]
+    },
+    {
+      "id": "model:luggage",
+      "kind": "model",
+      "label": "Luggage",
+      "group": "Families in the cable car",
+      "src": "/twb/models/luggage.glb",
+      "thumb": "/twb/models/luggage.webp",
+      "view": [
+        25,
+        24
+      ],
+      "credit": "Made for They Waved Back"
+    },
+    {
+      "id": "model:next-cable-car",
+      "kind": "model",
+      "label": "Next cable car",
+      "group": "The place",
+      "src": "/twb/models/next-cable-car.glb",
+      "thumb": "/twb/models/next-cable-car.webp",
+      "view": [
+        20,
+        8
+      ],
+      "credit": "Made for They Waved Back",
+      "related": [
+        "model:window-family",
+        "model:wrecked-cable-car"
+      ]
+    },
+    {
+      "id": "model:wrecked-cable-car",
+      "kind": "model",
+      "label": "Shot-up cable car",
+      "group": "The place",
+      "src": "/twb/models/wrecked-cable-car.glb",
+      "thumb": "/twb/models/wrecked-cable-car.webp",
+      "view": [
+        20,
+        18
+      ],
+      "credit": "Made for They Waved Back",
+      "related": [
+        "model:next-cable-car"
+      ]
+    },
+    {
+      "id": "model:ski-sign",
+      "kind": "model",
+      "label": "Ski sign",
+      "group": "The place",
+      "src": "/twb/models/ski-sign.glb",
+      "thumb": "/twb/models/ski-sign.webp",
+      "view": [
+        15,
+        6
+      ],
+      "credit": "Made for They Waved Back"
+    },
+    {
+      "id": "model:snow-truck",
+      "kind": "model",
+      "label": "Snow truck",
+      "group": "The place",
+      "src": "/twb/models/snow-truck.glb",
+      "thumb": "/twb/models/snow-truck.webp",
+      "view": [
+        35,
+        14
+      ],
+      "credit": "Made for They Waved Back"
+    },
+    {
+      "id": "model:sandbags",
+      "kind": "model",
+      "label": "Sandbag wall",
+      "group": "The place",
+      "src": "/twb/models/sandbags.glb",
+      "thumb": "/twb/models/sandbags.webp",
+      "view": [
+        20,
+        24
+      ],
+      "credit": "Made for They Waved Back"
+    },
+    {
+      "id": "model:station",
+      "kind": "model",
+      "label": "Station, painted from the ledge",
+      "group": "The place",
+      "src": "/twb/models/station.glb",
+      "thumb": "/twb/models/station.webp",
+      "view": [
+        8,
+        16
+      ],
+      "credit": "Painted from where you lie, so it smears from the side and behind",
+      "related": [
+        "model:ledge"
+      ]
+    },
+    {
+      "id": "model:ledge",
+      "kind": "model",
+      "label": "Snow where you sit",
+      "group": "The place",
+      "src": "/twb/models/ledge.glb",
+      "thumb": "/twb/models/ledge.webp",
+      "view": [
+        25,
+        35
+      ],
+      "credit": "Rocks from Poly Haven scans, CC0",
+      "related": [
+        "model:station"
+      ]
+    }
+  ]
+}

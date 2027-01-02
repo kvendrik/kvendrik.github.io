@@ -1,0 +1,5 @@
+// Where the view goes in the mission: names, directions (degrees) and what is in the picture. node tools/looks.mjs
+import {createRequire} from 'node:module';import {serve} from './serve.mjs';const {chromium}=createRequire(import.meta.url)('playwright');
+const s=await serve(),br=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']}),p=await br.newPage({viewport:{width:844,height:390}});p.on('pageerror',e=>console.log('ERR',e.message));
+await p.goto(`http://127.0.0.1:${s.port}/view/play.html?gl=1&dpr=1&test=1&tex=512&from=roof`);await p.waitForFunction('window.READY===true',null,{timeout:280e3});
+console.log(await p.evaluate(()=>{const G=window.G,e=G.view.p,o=[];for(const n of ['sign','flag','roof','terrace','door','window','nextcar']){const q=G.target(n),x=q.x-e.x,y=q.y-e.y,z=q.z-e.z;o.push(n.padEnd(9)+' yaw '+(Math.atan2(x,-z)*57.3).toFixed(2)+'  pitch '+(Math.atan2(y,Math.hypot(x,z))*57.3).toFixed(2)+'  far '+Math.hypot(x,y,z).toFixed(0))}return o.join('\n')}));await br.close();s.close();process.exit(0)

@@ -1,0 +1,9 @@
+// numbers of the people without a page: node --import ./test/hook.mjs out/families/build/ways.mjs   (when each passes the sill, jumps between two pictures, feet, milliseconds a picture)
+import '../../../test/hook.mjs';import {P,map,m,C} from '../../../test/scene.mjs';import {crowdNow,movers,WHO,OUT,LAST,T,ROW} from '../../../src/families-crowd.js';
+const K=crowdNow(P,{map,M:C}),mv=movers(K),{L}=mv,N=31,cross=Array(N).fill(null),jump=[],feet=[9,-9],ms=[],A=new Float32Array(80*4*40);let prev=[],prevH=[];const wave=T.wave;
+for(let t=0;t<LAST+9;t+=1/30){const a=performance.now();for(const m of L){m.on=true;mv.pose(m,t,wave)}mv.together(t,wave);for(const m of L)mv.write(m,A,m.i*320);ms.push(performance.now()-a);
+  for(const m of L){const[u,d]=K.loc(m.x,m.z),i=m.i;if(cross[i]===null&&d>=1.6)cross[i]=t;const h=['l','r'].map(s=>mv.world(m,m.P[s==='l'?9:13])),hd=mv.world(m,m.P[5]);
+    if(prev[i]){const q=Math.hypot(m.x-prev[i][0],m.z-prev[i][1]),y=Math.abs(Math.atan2(Math.sin(m.yaw-prev[i][2]),Math.cos(m.yaw-prev[i][2]))),e=Math.max(...h.map((v,k)=>Math.hypot(...v.map((x,j)=>x-prevH[i][k][j])))),hh=Math.hypot(...hd.map((x,j)=>x-prevH[i][2][j]));if(q>.09||y>.28||e>.24||hh>.10)jump.push([i+1,t.toFixed(2),'go '+q.toFixed(2),'turn '+y.toFixed(2),'hand '+e.toFixed(2),'head '+hh.toFixed(2)].join(' '))}prev[i]=[m.x,m.z,m.yaw];prevH[i]=[...h,hd];
+    if(d>1.8){const f=[mv.world(m,m.P[17]),mv.world(m,m.P[21])],y=Math.min(...f.map(v=>v[1]-K.ground(v[0],v[2])));feet[0]=Math.min(feet[0],y);feet[1]=Math.max(feet[1],y)}}}
+const e=cross.map((t,i)=>t-OUT[i]);ms.sort((a,b)=>a-b);
+console.log('passes the sill, seconds beside his number:',e.map(x=>x.toFixed(2)).join(' '));console.log('lower foot over the ground',feet.map(x=>x.toFixed(3)).join(' .. '),' ms a picture (all 31): median',ms[ms.length>>1].toFixed(2),'p95',ms[ms.length*.95|0].toFixed(2));console.log('jumps',jump.length,'\n'+jump.slice(0,40).join('\n'));

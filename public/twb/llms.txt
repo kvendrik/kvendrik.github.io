@@ -1,0 +1,42 @@
+# They Waved Back
+
+> An original, hyper-realistic first-person sniping game that runs in the browser (three.js r188, WebGPU with TSL shaders, WebGL 2 as fallback, no framework, no bundler). This file is the way in for any agent (Codex, Claude Code, ...) that has to go on with the game. Everything needed is in the repository: nothing lives only in somebody's chat.
+
+- Play: https://kvendrik.com/twb/ (computer only; a phone or tablet without a mouse gets a "big screen" page. `?play` loads it anyway)
+- Models, one by one: https://kvendrik.com/studio/?project=twb
+- Source: https://github.com/kvendrik/kvendrik.github.io/tree/main/twb
+- This guide in the repository: `public/twb/llms.txt` and `public/twb/llms/`, copied from `twb/docs/`
+
+## The game in six lines
+
+You are alone on a snowy ledge before sunrise, 268 m from a concrete cable car station. Ruth, your boss, talks to you on the radio. Two winters ago Martin Garrow told the families of a cut-off town that his cable car was the safe way out; when he waved, the car left, and he had everyone in it shot. You are the only survivor. In two days he will fill the next one. All men on the terrace wear the same white coat, mask and goggles: you know Garrow only by his limp (his left leg does not bend), and you know the wind only by a red flag. You smoke, set up the rifle (118 seconds, not playable but you can look around), shoot at an old ski sign to learn the wind, find him, wait for his cigarette, and shoot once. Then the door of the next cable car opens and 31 people come out. They were in it already.
+
+## Read in this order
+
+1. [SKILL.md](https://kvendrik.com/twb/llms/SKILL.md): **how to work on it.** Set up, run, take pictures, test, pack, put it on the site; the loop for a change; traps; how the owner likes to work.
+2. [STATUS.md](https://kvendrik.com/twb/llms/STATUS.md): **where it stands.** What works, honest scores, what is known to be wrong, what to do next.
+3. [DECISIONS.md](https://kvendrik.com/twb/llms/DECISIONS.md): **everything the owner decided, in their words, newest wins.** Read it before changing anything a player sees or hears.
+4. [ARCHITECTURE.md](https://kvendrik.com/twb/llms/ARCHITECTURE.md): **how it is built.** Timeline, place, men, wind, bullets, falls, sound, light, weight, packing; a map of every file.
+5. [ASSETS.md](https://kvendrik.com/twb/llms/ASSETS.md): **every model, picture, movement and sound:** where it comes from, how to make it again, licences.
+
+Then the chapter of the part you touch, in `twb/`:
+
+- `BLOCKING.md` the opening second by second, where every thing lies and why
+- `WIND.md` the one wind and everything that reacts to it
+- `SHOT.md` the shot: before, kick, hit, sound, echoes, bolt
+- `MEN.md` the men: models, skeleton, movement, interfaces
+- `WEIGHT.md` memory, triangles, draw calls: measured, goals, rules
+- `SPEC.md` the first specification, with the scale on which the work is judged
+- `story.json` all beats, lines and screen texts of the whole mission; the game reads its texts from here
+- `out/<part>/STATE.md` notes of the person who built that part: files, commands, numbers, traps
+- `LOG.md` the running log in which the builders told each other what changed
+
+## Three things to know before the first change
+
+1. **Everything is a pure function of the time t.** `A.set(t)` shows any moment of the opening, in any order; the men, the wind, the smoke and the crowd follow the same rule. Never add state that depends on the frame before. The exceptions (a man who falls, the cloth of the flag) start again by themselves after a jump in time.
+2. **Look at pictures, not at code.** The goal is a photograph. Every change is judged from pictures of the real renderer, next to the storyboard in `ref/`, at 4 pictures a second for movement. `tools/` has one command for each kind of picture.
+3. **The game folder on the site is made, not written.** Change `twb/`, run `sh tools/pack.sh`, then `python3 tools/site/site.py pack-new ..`. Never edit `public/twb/` by hand.
+
+## Licences in one paragraph
+
+Free works used: gloves (Karnaval, CC BY 4.0), boots (inciprocal.com, CC BY 4.0), movement (100STYLE by Ian Mason, CC BY 4.0; CMU motion capture; Microsoft Rocketbox, MIT), figures of the families (Rocketbox, MIT), rocks, snow and cloth (Poly Haven, CC0), a skeleton (Quaternius, CC0), three.js, meshoptimizer (MIT), Rapier, Basis Universal (Apache 2.0). All the rest was made for this game; paintings of the mountains, voices and raw sounds were generated for it with ElevenLabs. Keep https://kvendrik.com/twb/credits.txt and the licence of Rocketbox with every copy. Nothing was copied from Call of Duty, Hitman or Thin Air, and nothing may be.

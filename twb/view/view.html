@@ -1,0 +1,32 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Model viewer</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style><canvas id="c"></canvas>
+<script type="importmap">{"imports":{"three":"/vendor/package/build/three.webgpu.js","three/webgpu":"/vendor/package/build/three.webgpu.js","three/tsl":"/vendor/package/build/three.tsl.js","three/addons/":"/vendor/package/examples/jsm/"}}</script>
+<script type="module">
+/* Parameters (all optional except m)
+ m=assets/a.glb[,assets/b.glb]   models, drawn together at their own origin
+ clip=name  t=1.2                pose the animation at 1.2 s
+ az, el, d, fov                  camera on a sphere round the target: degrees, degrees, metres, degrees (fov is vertical)
+ at=x,y,z                        target point (default: middle of the model)
+ cam=x,y,z & to=x,y,z            or place the camera directly (first person)
+ hide=name,name  only=name       leave nodes out / show only these
+ lit=studio                      neutral light grey backdrop like the reference sheets, instead of the dawn ledge
+ snow=0                          no snow floor */
+import * as THREE from 'three/webgpu'; import {start,finish,gltf} from '../src/look.js';
+const q=new URLSearchParams(location.search),N=(k,d)=>q.has(k)?+q.get(k):d,V=k=>q.has(k)?new THREE.Vector3(...q.get(k).split(',').map(Number)):null;
+const studio=q.get('lit')==='studio',c=document.getElementById('c');
+const {r,scene,sun}=await start(c,{gl:q.has('gl'),aa:q.get('aa')!=='0',look:studio?{skyLight:.75,sunColor:0xffffff,sunPower:2.2,sun:[-.5,.9,.6],exposure:1.15}:{}});
+if(studio){scene.background=new THREE.Color(0x8d9293)}
+const root=new THREE.Group();scene.add(root);const mix=[];
+for(const f of (q.get('m')||'').split(',').filter(Boolean)){const g=await gltf().loadAsync('/'+f);root.add(g.scene);const k=q.get('clip');const a=g.animations.find(x=>x.name===k)||(k==null&&g.animations.length&&q.has('t')?g.animations[0]:null);if(a){const x=new THREE.AnimationMixer(g.scene);x.clipAction(a).play();x.setTime(N('t',0));mix.push(x)}window.CLIPS=[...(window.CLIPS||[]),...g.animations.map(x=>x.name+' '+x.duration.toFixed(2)+'s')]}
+const hide=(q.get('hide')||'').split(',').filter(Boolean),only=(q.get('only')||'').split(',').filter(Boolean);
+let tris=0;root.traverse(o=>{if(hide.includes(o.name))o.visible=false;if(o.isMesh){if(only.length&&!only.some(n=>{for(let p=o;p;p=p.parent)if(p.name===n)return true}))o.visible=false;o.castShadow=o.receiveShadow=true;o.frustumCulled=false;if(o.visible)tris+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;for(const m of [].concat(o.material))for(const t of ['map','normalMap','roughnessMap','metalnessMap'])if(m[t])m[t].anisotropy=8}});
+root.updateMatrixWorld(true);const box=new THREE.Box3();root.traverse(o=>{if(o.isMesh&&o.visible)box.expandByObject(o,true)});const mid=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3()),rad=size.length()/2;
+if(q.get('snow')!=='0'){const g=new THREE.Mesh(new THREE.PlaneGeometry(6,6),new THREE.MeshStandardMaterial({color:studio?0x8d9293:0xdfe6ee,roughness:.95}));g.rotation.x=-Math.PI/2;g.position.y=studio?box.min.y-.004:N('floor',box.min.y-.01);g.receiveShadow=true;scene.add(g)}
+const cam=new THREE.PerspectiveCamera(N('fov',28),innerWidth/innerHeight,.01,2000);const at=V('at')||mid;
+if(q.has('cam')){cam.position.copy(V('cam'));cam.lookAt(V('to')||mid)}else{const a=N('az',35)*Math.PI/180,e=N('el',22)*Math.PI/180,d=N('d',rad/Math.sin(cam.fov*Math.PI/360)*1.05);cam.position.set(Math.sin(a)*Math.cos(e),Math.sin(e),Math.cos(a)*Math.cos(e)).multiplyScalar(d).add(at);cam.lookAt(at)}
+sun.target.position.copy(at);sun.position.add(at);const k=Math.max(.15,Math.min(1.4,rad*1.1)),sc=sun.shadow.camera;sc.left=sc.bottom=-k;sc.right=sc.top=k;sc.updateProjectionMatrix();
+const size2=()=>{r.setPixelRatio(q.has('dpr')?N('dpr',1):Math.min(devicePixelRatio,2));r.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};size2();addEventListener('resize',size2);
+const post=q.has('raw')?{render:()=>r.render(scene,cam)}:finish(r,scene,cam,{parts:q.get('fx')??'ao,bloom',aoRadius:Math.min(.05,rad*.12),grain:studio?0:.03,vignette:studio?0:.35});
+window.INFO=JSON.stringify({backend:r.backend.isWebGPUBackend?'webgpu':'webgl2',triangles:Math.round(tris),size:size.toArray().map(x=>+x.toFixed(3)),mid:mid.toArray().map(x=>+x.toFixed(3)),clips:window.CLIPS});
+let n=0;const frame=()=>{post.render();if(++n===4)window.READY=true;if(q.has('spin')){root.rotation.y+=.01;requestAnimationFrame(frame)}else if(n<4)requestAnimationFrame(frame)};frame();
+window.SHOT=()=>{post.render();return c.toDataURL('image/png')};
+</script>

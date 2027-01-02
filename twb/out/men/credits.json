@@ -1,0 +1,82 @@
+[
+ {
+  "file": "men.glb: coats, hoods, trousers, gaiters, boots, chest gear, belts, straps, scarf, pack, radio, masks, goggles, Garrow's face (shape, colour, folds)",
+  "title": "own work after the picture sheets ref-guards.jpg and ref-target.jpg",
+  "author": "made for this game",
+  "url": "",
+  "licence": "own",
+  "changed": "shapes built ring by ring from the front, side and back views; colour and folds taken from the sheets; label on the radio painted over; folds of bent elbows, knees and hips from our own cloth simulation; belts, slings, straps, cuff tabs and collar modelled by script; hood (sewn from pattern pieces in our own cloth simulation, build/hood2.py, hood3.py), raised goggles, boots and gaiter straps (build/boots3.py, gaits.py) made by script"
+ },
+ {
+  "file": "men.glb: gloves (shape and part of the relief)",
+  "title": "Military gloves - Tan - Metahuman - Gameready",
+  "author": "Karnaval",
+  "url": "https://sketchfab.com/3d-models/86ce519b150a48bf9aea8ab9212b9482",
+  "licence": "CC BY 4.0",
+  "changed": "version of out/hands (smoothed, thicker fingers, new strap and colours, no marks), made coarser and bound to the finger bones of the shared skeleton; Garrow's: knuckle guards smoothed away, own leather picture (build/gloves2.py)"
+ },
+ {
+  "file": "men.glb: glove texture (leather grain)",
+  "title": "Fabric Leather 02",
+  "author": "Rob Tuytel / Poly Haven",
+  "url": "https://polyhaven.com/a/fabric_leather_02",
+  "licence": "CC0",
+  "changed": "fine grain, by way of out/hands"
+ },
+ {
+  "file": "men.glb: glove texture (cloth sides)",
+  "title": "Scuba Suede",
+  "author": "colormass, Rico Cilliers / Poly Haven",
+  "url": "https://polyhaven.com/a/scuba_suede",
+  "licence": "CC0",
+  "changed": "fine grain, by way of out/hands"
+ },
+ {
+  "file": "men.glb: skeleton (bone names, axes, lengths)",
+  "title": "Universal Base Characters",
+  "author": "Quaternius",
+  "url": "https://quaternius.com/packs/universalbasecharacters.html",
+  "licence": "CC0",
+  "changed": "arms 6 % longer, collar bones 6 % shorter; empties gripR, gripL, mouth, eyes added"
+ },
+ {
+  "file": "men.glb: skeleton as used in the clip library",
+  "title": "100STYLE dataset, packed for the web by CodePawl",
+  "author": "Ian Mason and others",
+  "url": "https://www.ianxmason.com/100style/",
+  "licence": "CC BY 4.0",
+  "changed": "only the skeleton is in this file, no motion"
+ },
+ {
+  "file": "men.glb: carbine, fieldGlasses, pot, lighterG, cigaretteG, drum",
+  "title": "own work",
+  "author": "made for this game",
+  "url": "",
+  "licence": "own",
+  "changed": "modelled and painted by build/things.py and build/carbine.py, no brand, model or serial marks"
+ },
+ {
+  "file": "not in the file, tool used while building",
+  "title": "LaMa (ONNX version by Carve)",
+  "author": "Samsung AI Center; Carve",
+  "url": "https://huggingface.co/Carve/LaMa-ONNX",
+  "licence": "Apache-2.0",
+  "changed": "filled cloth that no picture shows"
+ },
+ {
+  "file": "not in the file, tool used while building",
+  "title": "Lotus normal estimator",
+  "author": "Jing He and others",
+  "url": "https://huggingface.co/jingheya/lotus-normal-g-v1-1",
+  "licence": "Apache-2.0 (built on Stable Diffusion 2 base, CreativeML Open RAIL++-M)",
+  "changed": "estimated the folds of the cloth from the sheets"
+ },
+ {
+  "file": "not in the file, tool used while building",
+  "title": "BiRefNet",
+  "author": "Peng Zheng and others",
+  "url": "https://huggingface.co/ZhengPeng7/BiRefNet",
+  "licence": "MIT",
+  "changed": "cut the figures out of the sheets"
+ }
+]

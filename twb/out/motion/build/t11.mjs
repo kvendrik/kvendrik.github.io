@@ -1,0 +1,4 @@
+// where exactly does a foot slide: node t11.mjs name from to
+import {C,P,map,fake,m,run} from './scene.mjs';const [n,a,b]=[process.argv[2],+process.argv[3],+process.argv[4]],M=fake();m.terraceMorning(M,P);m.garrowComesOut(M,P,331);const L=M.list.filter(x=>!x.opt.garrow);for(const x of L)x.where(384);m.alarm(M,P,384,L);const x=L.find(x=>x.name===n),g=(x,z)=>map.boot(x,z)-.012;
+console.log(x.plan.seg.filter(s=>s.t1>a-1&&s.t0<b+1).map(s=>s.t0.toFixed(2)+' '+s.type+' '+(s.clip?.name||'')).join(' | '));
+for(const s of[0,1]){let p=null;for(const f of run(C,x.plan,a,b,g)){const h=f.heel[s],q=f.sole[s],gh=h[1]-g(h[0],h[2]),gb=q[1]-g(q[0],q[2]);if(p&&Math.min(gh,gb)<.008){const w=gh<gb?0:1,v=Math.hypot([h,q][w][0]-p[w][0],[h,q][w][2]-p[w][2])*100;if(v>.15)console.log('LR'[s],f.t.toFixed(3),f.type,f.clip,'heel',(gh*100).toFixed(1),'toe',(gb*100).toFixed(1),'moves',v.toFixed(2),'cm',f.down[s])}p=[h,q]}}

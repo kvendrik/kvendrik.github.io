@@ -1,0 +1,80 @@
+// Smoke of the cigarette, the breath he blows out, the puff of steam when the ember dies, ash flakes, and torn wisps of snow that stream off the edges of rocks. All of it moves in the one wind of wind.js.
+// The thread: a thin tube of smoke that is really carried along: 8 lines of smoke rise side by side from the ember, every point is moved by the air (warm air that climbs, the lee of the hand, the wind, small whirls). Together
+// they are a skin; where it is pulled wide it gets thin, where it folds or is seen from the side it gets dense. That is why it looks like silk and not like a cloud or a ribbon. Torn pictures of smoke ride on it as it gets old. It is worked out in steps of 1/60 s, counted from zero,
+// so the same moment always gives the same picture; after a jump it begins again 1.2 s earlier by itself.
+// Cost: 960 points a step and at most 64 small soft pictures, two draw calls, only while there is something to see.
+import {attribute,uv,abs,vec2,vec3,vec4,float,uniform,texture,mix,cameraPosition,positionLocal,step} from 'three/tsl';import {smoothstep} from './safe.js';import {picture} from './lean.js';import {gust,phase,table,LOOP,N as TN,wind as air} from './wind.js';
+const fr=x=>x-Math.floor(x),rnd=i=>fr(Math.sin(i*127.1+311.7)*43758.5453),st=(x,a,b)=>{const k=Math.min(1,Math.max(0,(x-a)/(b-a)));return k*k*(3-2*k)};
+const H=1/60,ROW=H/2,N=124,K=8,PI2=Math.PI*2; // step, seconds between two rows, rows, lines
+const SIN=new Float32Array(4097);for(let i=0;i<4097;i++)SIN[i]=Math.sin(i/4096*PI2);
+const LEE=g=>.085+.165*g; // share of the wind that gets to the smoke beside his hand
+// how far the air beside the hand has gone by the time t: the whirls travel with it, so they have time to fold the smoke
+const GONE=(()=>{const A=new Float64Array(TN+1);for(let i=0;i<TN;i++){const g=table.gust[i];A[i+1]=A[i]+6*(.74+.78*g)*LEE(g)*LOOP/TN}return A})(),gone=(p,t)=>{const q=phase(p.x,p.z,t)/LOOP,c=Math.floor(q),x=(q-c)*TN,i=Math.floor(x);return c*GONE[TN]+GONE[i]+(GONE[i+1]-GONE[i])*(x-i)};
+// small whirls: 9 waves whose push is square to their own direction, so the air is only turned and never pressed together. [kx,ky,kz, ax,ay,az, w, phase]
+const WHIRL=(()=>{const L=[.34,.19,.125,.088,.064,.049,.038,.030,.024],o=[];let s=0;L.forEach((l,i)=>{const a=PI2*rnd(i+3),c=rnd(i+17)*1.6-.8,q=Math.sqrt(1-c*c),k=[q*Math.cos(a),c,q*Math.sin(a)],r=[rnd(i+31)-.5,rnd(i+47)-.5,rnd(i+59)-.5],d=r[0]*k[0]+r[1]*k[1]+r[2]*k[2],v=r.map((x,j)=>x-d*k[j]),n=Math.hypot(...v),A=Math.pow(l,.40);s+=A*A/2;const f=PI2/l;o.push([k[0]*f,k[1]*f,k[2]*f,v[0]/n*A,v[1]/n*A,v[2]/n*A,(rnd(i+71)-.5)*(3+.25/l),rnd(i+83)*PI2])});for(const m of o)for(let j=3;j<6;j++)m[j]/=Math.sqrt(s);return o})();
+// edges of rocks and drifts in front of him off which the gusts tear snow
+const EDGES=[{p:[-3.7,-1.10,-6.0],k:.42,s:.30,n:6,wide:.9,life:.8},{p:[-1.42,-.93,-4.8],k:.45,s:.19,n:6,wide:.35,life:.75},{p:[2.1,-1.06,-7.7],k:.45,s:.36,n:6,wide:1.1,life:.9},{p:[2.45,-.10,-3.65],k:.4,s:.15,n:5,wide:.4,life:.6},{p:[1.28,-.07,-2.4],k:.36,s:.085,n:5,wide:.22,life:.5}];
+export class Smoke{
+  constructor(scene,o){Object.assign(this,o);const T=this.THREE,n=N+1;this.life=N*ROW;this.ledges=EDGES;this.cur=-1e9;
+    this.p=new Float32Array(N*K*3);this.v=new Float32Array(N*K*3);this.E=new Float32Array(N);this.A=new Float32Array(N);this.w={x:0,y:0,z:0};
+    const pos=this.pos=new Float32Array(n*K*3),al=this.al=new Float32Array(n*K),u=new Float32Array(n*K*2),ix=[];for(let i=0;i<n;i++)for(let j=0;j<K;j++){const a=i*K+j,b=i*K+(j+1)%K;u[a*2]=j<=K/2?j/K*2:2-j/K*2;if(i<n-1)ix.push(a,b,b+K,a,b+K,a+K)}
+    const g=this.g=new T.BufferGeometry();const dyn=(a,k)=>{const x=new T.BufferAttribute(a,k);x.setUsage(T.DynamicDrawUsage);return x};g.setAttribute('position',dyn(pos,3));g.setAttribute('al',dyn(al,1));g.setAttribute('uv',dyn(this.uv=u,2));g.setIndex(ix);
+    const dot=()=>{const t=new T.DataTexture(new Uint8Array([128,128,128,255]),1,1);t.needsUpdate=true;return t},wisp=this.wisp=o.wisps||dot();
+    // fine layers lie along the smoke and travel with it
+    this.ut=uniform(0);const m=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,side:T.DoubleSide}),q=uv(),age=this.ut.sub(q.y).div(this.life),lay=texture(wisp,vec2(q.y.mul(.31),q.x.mul(.22).add(.1))).b,lay2=texture(wisp,vec2(q.y.mul(.83).add(.4),q.x.mul(.61))).b;
+    m.colorNode=vec3(.52,.60,.74);m.opacityNode=attribute('al','float').mul(mix(float(1),lay.mul(1.5).add(lay2.mul(1.3)).sub(.55).clamp(.02,1.8),smoothstep(.01,.16,age).mul(.92))).clamp(0,.48);
+    this.mesh=new T.Mesh(g,m);this.mesh.name='smoke_thread';this.mesh.frustumCulled=false;this.mesh.renderOrder=20;scene.add(this.mesh);
+    // breath, steam, torn snow, ash: small pictures of folded smoke that point along their way. ofs = place and size; ext = strength, seed, age, kind (0 smoke, 1 flake of ash, 2 glowing speck, -1 snow); dir = way x length
+    const M=this.M=72,G=new T.PlaneGeometry(1,1),I=this.I=new T.InstancedBufferGeometry();I.index=G.index;I.attributes.position=G.attributes.position;I.attributes.uv=G.attributes.uv;I.instanceCount=M;const inst=(k,name)=>{const a=new Float32Array(M*k),x=new T.InstancedBufferAttribute(a,k);x.setUsage(T.DynamicDrawUsage);I.setAttribute(name,x);return a};this.o=inst(4,'ofs');this.e=inst(4,'ext');this.d=inst(4,'dir');
+    const p=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,side:T.DoubleSide}),O=attribute('ofs','vec4'),X=attribute('ext','vec4'),D=attribute('dir','vec4'),see=cameraPosition.sub(O.xyz).normalize(),along=D.xyz.sub(see.mul(D.xyz.dot(see))).normalize(),across=along.cross(see).normalize();
+    p.positionNode=O.xyz.add(along.mul(positionLocal.x.mul(O.w).mul(D.w))).add(across.mul(positionLocal.y.mul(O.w)));
+    const c=uv().sub(.5),s=X.y,turn=s.mul(6.283),bend=texture(wisp,uv().mul(.23).add(vec2(s,s.mul(3.7)))).rg.sub(.4).mul(X.z.mul(.10)),cs=turn.cos(),sn=turn.sin(),zoom=X.z.mul(-.10).add(.96),r=vec2(c.x.mul(cs).sub(c.y.mul(sn)),c.x.mul(sn).add(c.y.mul(cs))).mul(zoom).add(.5).add(bend),two=texture(wisp,r).rg,body=mix(two.x,two.y,step(.5,s.mul(7.3).fract())),rim=smoothstep(1,.35,c.length().mul(2)),thin=smoothstep(X.z.mul(.30),X.z.mul(.35).add(.62),body.add(rim.mul(.16)));
+    const veil=texture(wisp,vec2(c.x.mul(.42).add(s.mul(5.1)).sub(X.z.mul(.12)),c.y.mul(.34).add(s.mul(9.7)))).b,round=c.length().mul(2).oneMinus().max(0),snow=smoothstep(.34,.92,veil.add(round.mul(.20))).mul(round.mul(1.5).min(1)).mul(smoothstep(.5,.28,abs(c.y)));
+    const smoke=mix(thin.mul(rim),snow,step(.5,X.w.negate())),flake=smoothstep(.62,.40,c.length().mul(2).add(c.x.mul(9).add(s.mul(40)).sin().mul(.16)).add(c.y.mul(11).add(s.mul(70)).sin().mul(.12)));
+    p.colorNode=mix(mix(mix(vec3(.56,.64,.79),vec3(1.0,1.2,1.56),step(.5,X.w.negate())),vec3(.20,.21,.225),step(.5,X.w)),vec3(6,1.5,.22),step(1.5,X.w));p.opacityNode=mix(smoke,flake,step(.5,X.w)).mul(X.x).clamp(0,1);
+    const B=new T.Mesh(I,p);B.name='smoke_wisps';B.frustumCulled=false;B.renderOrder=21;scene.add(B);this.B=B}
+  // one step of the thread, from step s-1 to s
+  go(s){const{p,v,E,A,w}=this,te=s*H,g=gust(this.tip,te),x0=this.tip.x,y0=this.tip.y,z0=this.tip.z,h=this.hand;
+    // move what is there
+    const U=6*(.74+.78*g)*LEE(g),ux=.978,uz=.208,wx=U*ux,wy=.02*Math.sin(te*2.3)-.04*g,wz=U*uz,M=WHIRL,nm=M.length,D=gone(this.tip,te),F=4096/PI2,ph=M.map(m=>(m[7]-m[6]*te-(m[0]*.978+m[2]*.208)*D-m[1]*.085*te)*F),start=.018-.012*g;
+    for(let i=0;i<N;i++){const age=(i+.5)*ROW,up=.045+.25*Math.exp(-age*2.6),fine=age>.5?nm-2:nm;for(let j=0;j<K;j++){const a=(i*K+j)*3,x=p[a],y=p[a+1],z=p[a+2],dx=x-x0,dy=y-y0,dz=z-z0,d=Math.sqrt(dx*dx+dy*dy+dz*dz);let k=(d-.010)/.085;k=k<0?0:k>1?1:k;k=k*k*(3-2*k);let q=(d-start)/.062;q=q<0?0:q>1?1:q;
+      let tx=0,ty=0,tz=0;if(q>0)for(let n=0;n<fine;n++){const m=M[n],c=SIN[((m[0]*x+m[1]*y+m[2]*z)*F+ph[n])&4095];tx+=m[3]*c;ty+=m[4]*c;tz+=m[5]*c}
+      let S=(.075+.27*U)*q*q*(3-2*q),vx=wx*(.05+.95*k),vy=wy*k+up*(1-.35*k),vz=wz*(.05+.95*k);
+      // round the hand, not through it; behind it the air is slow and turns
+      if(h){const rx=x-h.x,ry=y-h.y,rz=z-h.z,r=Math.sqrt(rx*rx+ry*ry+rz*rz)+1e-6,R=.050;if(r<R*2.2){const f=1-Math.min(1,Math.max(0,(r-R)/(R*1.2))),n=(vx*rx+vy*ry+vz*rz)/r;if(n<0){const b=n*f/r;vx-=rx*b;vy-=ry*b;vz-=rz*b}if(r<R){const o=(R-r)*6/r;vx+=rx*o;vy+=ry*o;vz+=rz*o}}const lx=rx*ux+rz*uz;if(lx>0&&lx<.22){const c=Math.sqrt(Math.max(0,r*r-lx*lx)),b=(1-Math.min(1,c/.075))*(1-lx/.22);if(b>0){vx*=1-.55*b;vz*=1-.55*b;S*=1+.9*b}}}
+      v[a]=vx+=tx*S;v[a+1]=vy+=ty*S;v[a+2]=vz+=tz*S;p[a]=x+vx*H;p[a+1]=y+vy*H;p[a+2]=z+vz*H}}
+    p.copyWithin(K*6,0,(N-2)*K*3);v.copyWithin(K*6,0,(N-2)*K*3);E.copyWithin(2,0,N-2);
+    const live=te>=0&&te<=this.until,o0=this._o??=this.tip.clone();o0.copy(this.tip);const q=live?this.tipAt(te):this.tip;if(live){this.tip.copy(q);if(q.hand)(this.hand??=q.hand.clone()).copy(q.hand)}const e=live?this.ember(te):0,e1=.35*Math.min(1,e*8)+.75*Math.min(1,e*1.6);
+    // two rows a step: one from now, one from half a step ago, which has already risen a little
+    for(const[row,b]of[[0,0],[1,1]]){E[row]=e1;const X=q.x+(o0.x-q.x)*.5*b,Y=q.y+(o0.y-q.y)*.5*b,Z=q.z+(o0.z-q.z)*.5*b,tt=te-b*ROW;for(let j=0;j<K;j++){const a=j/K*PI2,r=.0009*(1+.25*Math.sin(a*2+tt*3)),o=(row*K+j)*3;p[o]=X+r*Math.cos(a);p[o+1]=Y+.0006*Math.sin(a*3)+b*ROW*.25;p[o+2]=Z+r*Math.sin(a);v[o]=0;v[o+1]=.25;v[o+2]=0}}
+    this.cur=s}
+  thread(t,cam){const s=Math.floor(t/H+1e-6);this.mesh.visible=t<this.until+this.life&&t>0;if(!this.mesh.visible)return;
+    if(!this.tip)this.tip=new this.THREE.Vector3;if(s<this.cur||s>this.cur+20){const a=s-Math.ceil(N/2);this.tip.copy(this.tipAt(Math.min(this.until,Math.max(0,a*H))));this.p.fill(0);for(let i=0;i<this.p.length;i+=3){this.p[i]=this.tip.x;this.p[i+1]=this.tip.y;this.p[i+2]=this.tip.z}this.E.fill(0);this.cur=a}while(this.cur<s)this.go(this.cur+1);
+    const{p,v,pos,al,uv:tx,E}=this,f=t-s*H,now=this.tipAt(Math.min(this.until,Math.max(0,t))),mx=now.x-this.tip.x,my=now.y-this.tip.y,mz=now.z-this.tip.z,c=cam.position;
+    for(let j=0;j<K;j++){pos[j*3]=p[j*3]+mx;pos[j*3+1]=p[j*3+1]+my;pos[j*3+2]=p[j*3+2]+mz}for(let i=0,n=N*K*3;i<n;i++)pos[i+K*3]=p[i]+v[i]*f;
+    for(let i=0;i<=N;i++){const age=Math.max(0,(i-1)*ROW+f),k=age/this.life,I0=Math.max(0,i-1)*K,I1=Math.min(N,i+1)*K,te=t-age,thick=.0010+.013*age,A0=E[Math.max(0,i-1)]*(1-st(age,.05,.40))*Math.min(1,age*30+.3)/Math.max(1,I1/K-I0/K)*2;
+      for(let j=0;j<K;j++){const q=i*K+j,a=(I0+j)*3,b=(I1+j)*3,d=(i*K+(j+1)%K)*3,e=(i*K+(j+K-1)%K)*3,o=q*3,ax=pos[b]-pos[a],ay=pos[b+1]-pos[a+1],az=pos[b+2]-pos[a+2],bx=pos[d]-pos[e],by=pos[d+1]-pos[e+1],bz=pos[d+2]-pos[e+2],cx=ay*bz-az*by,cy=az*bx-ax*bz,cz=ax*by-ay*bx;let sx=c.x-pos[o],sy=c.y-pos[o+1],sz=c.z-pos[o+2];const sl=Math.sqrt(sx*sx+sy*sy+sz*sz)||1,seen=Math.abs(cx*sx+cy*sy+cz*sz)/sl,len=Math.sqrt(ax*ax+ay*ay+az*az);
+        // as much smoke as was given off, spread over the area on which it is seen
+        const tau=this.dense*A0*9e-6/(seen+len*thick*.55+1.2e-6);const far=Math.hypot(pos[o]-now.x,pos[o+1]-now.y,pos[o+2]-now.z);al[q]=(1-Math.exp(-tau))*(1-st(far,.08,.34))*Math.min(1,Math.max(0,(sl-.05)/.10));tx[q*2+1]=te}}
+    this.g.attributes.position.needsUpdate=this.g.attributes.al.needsUpdate=this.g.attributes.uv.needsUpdate=true}
+  put(x,y,z,size,a,seed,age,kind,dx,dy,dz,long){const n=this.n;if(n>=this.M||a<.004)return;const i=n*4;this.o[i]=x;this.o[i+1]=y;this.o[i+2]=z;this.o[i+3]=size;this.e[i]=a;this.e[i+1]=seed;this.e[i+2]=age;this.e[i+3]=kind;this.d[i]=dx;this.d[i+1]=dy;this.d[i+2]=dz;this.d[i+3]=long;this.n++}
+  update(t,cam){const T=this.THREE;this.n=0;this.ut.value=t;this.dense??=2.3;this.wispy??=.27;this.thread(t,cam);
+    const at=this._a??=new T.Vector3,w=this.w,ahead=(this._b??=new T.Vector3).set(0,0,-1).applyQuaternion(cam.quaternion),mouth=(this._c??=new T.Vector3).set(0,-.085,-.02).applyQuaternion(cam.quaternion).add(cam.position),o=this._d??=new T.Vector3;
+    // torn pictures of smoke that ride on the thread where it is old: each belongs to one moment of giving off and goes where that smoke went
+    if(this.mesh.visible){const s=this.cur,f=t-s*H,pos=this.pos,v=this.v,Q=.062;for(let c=Math.ceil((t-this.life)/Q);c<=(t-.10)/Q;c++){const te=(c+.5*rnd(c+900))*Q,a=t-te;if(te<.1||te>this.until||a<.10||a>=this.life-.01)continue;const q=Math.max(0,(a-f)/ROW),i=Math.min(N-2,Math.floor(q)),u=q-i,k=a/this.life;let X=0,Y=0,Z=0,vx=0,vy=0,vz=0,sp=0;for(let j=0;j<K;j+=2){const o=((i+1)*K+j)*3,d=o+K*3;X+=pos[o]+(pos[d]-pos[o])*u;Y+=pos[o+1]+(pos[d+1]-pos[o+1])*u;Z+=pos[o+2]+(pos[d+2]-pos[o+2])*u}
+        const e=i*K*3,b=Math.min(N-1,i+6)*K*3,g=Math.max(0,i-6)*K*3;vx=this.p[g]-this.p[b];vy=this.p[g+1]-this.p[b+1];vz=this.p[g+2]-this.p[b+2];const V=Math.hypot(vx,vy,vz)||1;sp=Math.hypot(v[e],v[e+1],v[e+2]);X*=2/K;Y*=2/K;Z*=2/K;
+        this.put(X,Y,Z,(.010+.125*a)*(.75+.5*rnd(c+3)),this.wispy*this.E[i]*2.2*st(a,.10,.34)*(1-k)**1.2/(1+.9*sp),rnd(c+31),.15+.7*k,0,vx/V,vy/V,vz/V,1.15+Math.min(1.3,sp*.9))}}
+    // breath, and steam where `at` is given. t, len: when; power; dir, reach: which way and how far; life, size [first,last], rise. He blows it out, it slows down within half a metre, comes out of the lee of his body and is gone to the right
+    for(const x of this.exhale){const L=x.life||1.5;if(t<x.t||t>x.t+x.len+L)continue;const n=x.at?9:15,[s0,s1]=x.size||[.05,.36];if(x.at){o.set(0,1,0);at.set(...x.at)}else{o.set(...(x.dir||[.06,-.10,-1])).applyQuaternion(cam.quaternion);at.copy(mouth)}
+      for(let i=0;i<n;i++){const te=x.t+(i+.5*rnd(i))/n*x.len,a=t-te;if(a<0||a>L)continue;const k=a/L,sl=x.slow||2.4,go=(x.reach||.62)*(1-Math.exp(-a*sl))*x.power,vo=(x.reach||.62)*sl*Math.exp(-a*sl)*x.power;air(at,te+a*.5,w);
+        const free=x.at?.05:.42,c=x.at?.9:.34,dr=free*(a-c*(1-Math.exp(-a/c))),vd=free*(1-Math.exp(-a/c)),sp=x.at?.02:.09,X=at.x+o.x*go+w.x*dr+(rnd(i)-.5)*sp*(.25+k*1.6),Y=at.y+o.y*go+w.y*dr*.6+(x.rise??.05)*a+(rnd(i+9)-.5)*sp*(.2+k*1.5),Z=at.z+o.z*go+w.z*dr+(rnd(i+5)-.5)*sp*(.25+k*1.6),vx=o.x*vo+w.x*vd,vy=o.y*vo+(x.rise??.05),vz=o.z*vo+w.z*vd,V=Math.hypot(vx,vy,vz);
+        const far=(X-cam.position.x)*ahead.x+(Y-cam.position.y)*ahead.y+(Z-cam.position.z)*ahead.z,open=x.at?1:st(far,.16,.55);
+        this.put(X,Y,Z,(s0+(s1-s0)*Math.pow(k,.62))*(.75+.5*rnd(i+3)),open*(x.alpha||.34)*x.power*Math.min(1,a*7)*(1-k)**1.5*Math.sin(Math.PI*Math.min(1,(i+3)/n))**.5,rnd(i+31+x.t),k,0,vx,vy,vz,1+Math.min(1.3,V*.42))}}
+    // ash: when a gust takes hold of the ember, flakes let go, some still glowing
+    if(t<this.until+1.2)for(let c=Math.floor((t-1.1)/.17);c<=t/.17;c++){const te=(c+rnd(c+500))*.17,a=t-te;if(a<0||a>1.1||te<3.4||te>this.until-.6)continue;const g=gust(this.tip,te);if(g*Math.min(1,this.ember(te)*4)<.30+.75*rnd(c+7))continue;const tip=this.tipAt(te),hot=rnd(c+77)<.45&&a<.10+.28*rnd(c+91);air(tip,te+a*.5,w);const d=.30*(a-.16*(1-Math.exp(-a/.16))),y=tip.y+.05*a-.42*a*a*rnd(c+13)+.010*Math.sin(a*17+c)*Math.min(1,a*4)+w.y*d;
+      this.put(tip.x+w.x*d+.012*Math.sin(a*13+c*2)*a,y,tip.z+w.z*d+(rnd(c+21)-.5)*.10*a,(hot?.0013:.0022+.0022*rnd(c+33)),(hot?1:.9)*Math.min(1,(1.1-a)*3),rnd(c+44),a,hot?2:1,w.x,.2*Math.sin(a*21+c),w.z,hot?2.6:.7+.6*Math.abs(Math.sin(a*19+c)))}
+    // snow that is torn off an edge: {p:[x,y,z], k: how much, s: size, n, wide, life}
+    if(this.edges!==false)for(const[q,e]of this.ledges.entries()){const n=e.n||5,L=e.life||.9;for(let i=0;i<n;i++){const T0=t/L+(i+.5*rnd(q*9+i))/n,c=Math.floor(T0),k=T0-c,a=k*L,te=t-a,g=gust({x:e.p[0],z:e.p[2]},te);if(g<.22)continue;const s=c*3.7+q*17+i;air({x:e.p[0],y:e.p[1],z:e.p[2]},te+a*.5,w);const d=.62*(a-.10*(1-Math.exp(-a/.10))),x=e.p[0]+(rnd(s)-.5)*(e.wide||.12)+w.x*d,y=e.p[1]+.01+w.y*d+.16*a*(1-a)+(rnd(s+2)-.5)*.10*k,z=e.p[2]+(rnd(s+1)-.5)*(e.wide||.12)+w.z*d;
+      this.put(x,y,z,(e.s||.14)*(.35+1.5*Math.sqrt(k))*(.7+.6*rnd(s+3)),(e.k||.5)*st(g,.22,.8)*Math.min(1,k*9)*(1-k)**1.3,rnd(s+4),k*.9,-1,w.x,.18*(1-2*a),w.z,4.2)}}
+    const z=this.n;this.B.visible=z>0;if(z){this.I.instanceCount=z;for(const k of ['ofs','ext','dir'])this.I.attributes[k].needsUpdate=true}}
+}

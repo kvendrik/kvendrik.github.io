@@ -1,0 +1,1 @@
+import {world} from './world.mjs';let t=Date.now();const A=await world();console.log('load',Date.now()-t);console.log(A.settled.join('\n'));t=Date.now();for(let i=0;i<100;i++)A.set(i);console.log('100 frames',Date.now()-t);console.log(A.check(0,104,.25).join('\n'));

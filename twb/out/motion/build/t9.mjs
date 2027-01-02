@@ -1,0 +1,3 @@
+import {C,P,map,fake,m,run,judge} from './scene.mjs';
+console.log('floor (cm) round the flag, x 17..28, z down');console.log('      '+Array.from({length:23},(_,i)=>(17+i*.5).toFixed(1).padStart(5)).join(''));for(let z=-294;z<=-284;z+=.5)console.log(z.toFixed(1),Array.from({length:23},(_,i)=>{const x=17+i*.5,f=map.floor(x,z)+79.12,t=map.top(x,z)+79.12;return(t-f>.4?'#':'')+(f*100).toFixed(0)}).map(s=>s.padStart(5)).join(''));
+{const M=fake();m.terraceMorning(M,P);const x=M.list.find(x=>x.name==='roof'),gd=()=>-59.4,F=run(C,x.plan,115.76,115.98,gd);for(const f of F)console.log(f.t.toFixed(3),f.clip,'sole',f.sole[0].map(v=>v.toFixed(3)).join(),'heel',f.heel[0].map(v=>v.toFixed(3)).join(),f.down.join())}

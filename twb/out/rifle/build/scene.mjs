@@ -1,0 +1,11 @@
+// Pictures of the assembled scene with some files swapped, so that a new rifle or a proposed change in src/ can be judged without touching the shared files.
+// sh tools/heavy.sh node out/rifle/build/scene.mjs <out dir> --t 44.4,97.2 [--size 1600x900] [--swap assets/opening/rifle.glb=out/rifle/rifle.glb,src/look.js=out/rifle/proposal/look.js] [--q "fx=none"] [--eval js]
+import {createRequire} from 'node:module';import fs from 'node:fs';import {serve} from '../../../tools/serve.mjs';
+const {chromium}=createRequire(import.meta.url)('playwright');const a=process.argv.slice(2),opt=(k,d)=>{const i=a.indexOf('--'+k);if(i<0)return d;const v=a[i+1];a.splice(i,2);return v};
+const T=opt('t','97.2').split(',').map(Number),[w,h]=opt('size','1600x900').split('x').map(Number),swap=opt('swap',''),q=opt('q',''),ev=opt('eval',''),page=opt('page','view/opening.html?nofade=1'),dir=a[0];fs.mkdirSync(dir,{recursive:true});
+const s=await serve(),b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({viewport:{width:w,height:h}});let die;const dead=new Promise((_,n)=>die=n);dead.catch(()=>{});
+p.on('pageerror',e=>die(new Error('page error: '+e.message+' '+(e.stack||'').split('\n').slice(0,4).join(' | '))));p.on('console',m=>{if(['error','warning'].includes(m.type())&&!/GPU stall|GL Driver/.test(m.text()))console.log(m.type(),m.text().slice(0,900))});
+for(const x of swap.split(',').filter(Boolean)){const[f,g]=x.split('=');await p.route(u=>u.pathname.endsWith('/'+f),r=>r.fulfill({body:fs.readFileSync(g),contentType:g.endsWith('.js')?'text/javascript':'application/octet-stream'}))}
+let bad=0;try{const t0=Date.now();await p.goto(`http://127.0.0.1:${s.port}/${page}${q?'&'+q:''}&gl=1&dpr=1&t=${T[0]}`);await Promise.race([p.waitForFunction('window.READY===true',null,{timeout:150e3}),dead]);console.log('loaded',((Date.now()-t0)/1000).toFixed(1));
+if(ev)console.log('EVAL',JSON.stringify(await p.evaluate(ev)));for(const t of T){const d=await Promise.race([p.evaluate(t=>window.SHOT(t),t),dead]);fs.writeFileSync(`${dir}/${t}.png`,Buffer.from(d.split(',')[1],'base64'));console.log(t,((Date.now()-t0)/1000).toFixed(1))}}catch(e){bad=1;console.log('FAILED',e.message.slice(0,900))}
+await b.close();s.close();process.exit(bad);

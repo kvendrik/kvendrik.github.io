@@ -1,0 +1,6 @@
+// the alarm at every moment the player can shoot: does anybody run through somebody, a wall or a drum?
+import {C,P,map,fake,m} from './scene.mjs';let bad=0,n=0,ms=0,mx=0;const A0=+(process.argv[2]||366),A1=+(process.argv[3]||440),st=+(process.argv[4]||4);
+for(let T=A0;T<=A1;T+=st){const M=fake();m.terraceMorning(M,P);m.garrowComesOut(M,P,331);const L=M.list.filter(x=>!x.opt.garrow);for(const x of L)x.where(T);const D=m.coverDrums(M,P),t1=performance.now(),A=m.alarm(M,P,T,L),d=performance.now()-t1;ms+=d;mx=Math.max(mx,d);n++;const S=new Map;
+ for(let t=T+1;t<T+75;t+=.08){const p=L.map(x=>x.where(t));p.forEach((h,i)=>{if(L[i].opt.roof)return;if(map.blocked(h.x,h.z))S.set(L[i].name+' wall',(S.get(L[i].name+' wall')||0)+.08);for(const q of D)if(Math.hypot(h.x-q.x,h.z-q.z)<.45)S.set(L[i].name+' drum',(S.get(L[i].name+' drum')||0)+.08);for(let k=i+1;k<p.length;k++)if(Math.hypot(h.x-p[k].x,h.z-p[k].z)<.5){const w=L[i].name+'+'+L[k].name;S.set(w,(S.get(w)||0)+.08)}})}
+ if(S.size){bad++;console.log(T.toFixed(1),[...S].map(([k,v])=>k+' '+v.toFixed(1)+' s').join(', '))}}
+console.log(`${n} moments, ${bad} with somebody inside something or somebody (closer than 0.5 m); alarm() takes ${(ms/n).toFixed(0)} ms on average, at most ${mx.toFixed(0)}`);

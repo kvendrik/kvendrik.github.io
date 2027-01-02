@@ -1,0 +1,3 @@
+import './hook.mjs';import fs from 'node:fs';
+const m=await import('../../../src/men.js');const b=fs.readFileSync(new URL('../clips.glb',import.meta.url)),M=m.readClips(b.buffer.slice(b.byteOffset,b.byteOffset+b.length));
+for(const k in M.clips){const c=M.clips[k];if(!c.ex.gait)continue;const T=c.dur,o=m.newPose(),r=[];for(let i=-5;i<=5;i++){const t=((i/60)+T)%T;m.sample(c,t,o);const z=c.root?0:0;r.push(o.pel.map(x=>(x*100).toFixed(1)).join(','))}console.log(k,T.toFixed(3),c.fps.toFixed(2),r.join(' | '));const rz=[];for(let i=0;i<c.n;i+=Math.floor(c.n/8))rz.push((c.root[i*3+2]-c.ex.speed*i/c.fps).toFixed(3));console.log('  root against even travel',rz.join(' '),'dist',c.ex.dist,'speed*T',(c.ex.speed*T).toFixed(3))}

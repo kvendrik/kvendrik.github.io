@@ -1,0 +1,22 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Wind at the station</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{display:block}</style><canvas id="c"></canvas>
+<script type="importmap">{"imports":{"three":"/vendor/package/build/three.webgpu.js","three/webgpu":"/vendor/package/build/three.webgpu.js","three/tsl":"/vendor/package/build/three.tsl.js","three/addons/":"/vendor/package/examples/jsm/"}}</script>
+<script type="module">
+/* Only the place and the men, no opening: for looking at the wind through the scope. film.mjs drives it.  men=0: nobody  garrow=T  alarm=T  fx=ao,bloom  close=1: from 6 m */
+import * as THREE from 'three/webgpu';import {start,finish} from '../../../src/look.js';import {men,terraceMorning,garrowComesOut,alarm,places} from '../../../src/men.js';
+const q=new URLSearchParams(location.search),N=(k,d)=>q.has(k)?+q.get(k):d,c=document.getElementById('c');
+const {r,scene,sun}=await start(c,{gl:q.has('gl'),aa:q.get('aa')!=='0'});r.setPixelRatio(1);r.setSize(innerWidth,innerHeight,false);
+const cam=new THREE.PerspectiveCamera(3,innerWidth/innerHeight,.4,6000);
+const {ledge}=await import(q.get('ledge')||'../../../src/ledge.js'),P=await ledge(scene,{r,sun,front:false});let M=null,S,G,A;
+if(q.get('men')!=='0'){M=await men({scene,P,camera:cam,sun});S=terraceMorning(M,P,{open:N('open',20),search:N('search',60)});if(q.has('garrow'))G=garrowComesOut(M,P,N('garrow',40));if(q.has('alarm'))A=alarm(M,P,N('alarm',60))}
+const eye=(P.points.prone||new THREE.Vector3(.03,.22,-.63)).clone(),to=new THREE.Vector3,post=finish(r,scene,cam,{parts:q.get('fx')??'bloom',grain:0});
+let F=null,level=2;P.air.at=t=>typeof level==='function'?level(t):level;
+const find=n=>M?.list.find(m=>m.name===n);
+const aim=(s,t)=>{const p=P.points,m=find(s.look);cam.position.copy(eye);if(Array.isArray(s.look))to.fromArray(s.look);else if(m){const h=m.where(t),k=m.opt.roof?(M.map?.top(h.x,h.z)??0):M.ground(h.x,h.z);to.set(h.x,k+(s.y??1),h.z)}else to.copy(p[s.look]||p.terrace);const o=s.off||[0,0,0];to.x+=o[0];to.y+=o[1];to.z+=o[2];if(s.from)cam.position.copy(to).add(new THREE.Vector3(...s.from));cam.fov=s.fov;cam.near=s.from?.05:.4;cam.updateProjectionMatrix();cam.lookAt(to);cam.updateMatrixWorld()};
+const draw=(s,t)=>{aim(s,t);if(s.level!=null)level=s.level;M?.update(t,1/60);window.TICK?.(t,cam);P.update(t,cam);r.info.reset();post.render()};
+r.info.autoReset=false;
+/* shots=[{look,fov,off,level,t:[...]|t0,dt,n, pre: seconds in steps before}] -> one sheet */
+window.SHEET=async(shots,cols,scale=1)=>{const n=shots.reduce((a,s)=>a+s.t.length,0),w=Math.round(c.width*scale),h=Math.round(c.height*scale),o=document.createElement('canvas');o.width=w*cols;o.height=h*Math.ceil(n/cols);const g=o.getContext('2d');let i=0;g.font='bold 13px sans-serif';
+  for(const s of shots)for(const t of s.t){await new Promise(q=>requestAnimationFrame(q));draw(s,t);await r.backend.device?.queue?.onSubmittedWorkDone?.();const x=(i%cols)*w,y=Math.floor(i/cols)*h;g.drawImage(c,x,y,w,h);if(!s.bare){g.fillStyle='#ff0';g.strokeStyle='#000';g.lineWidth=3;const T=(s.name||'')+' '+t.toFixed(3);g.strokeText(T,x+5,y+15);g.fillText(T,x+5,y+15)}i++}
+  return o.toDataURL('image/jpeg',.92)};
+Object.assign(window,{P,M,cam,S,G,A,THREE,R:r,scene,draw,eye,places});let k=0;const f=()=>{draw({look:'terrace',fov:3},20);if(++k<3)requestAnimationFrame(f);else{window.INFO=JSON.stringify({tri:r.info.render.triangles,calls:r.info.render.drawCalls,eye:eye.toArray()});window.READY=true}};f();
+</script>

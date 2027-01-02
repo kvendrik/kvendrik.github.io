@@ -1,0 +1,38 @@
+import {uv,float,vec2,vec3,uniform,mix,max,min} from 'three/tsl';import {smoothstep} from '../safe.js';import {gust} from '../wind.js';
+// 0:37 to 0:42. He takes the field glasses that hang on his chest and looks at the station: the next cable car, then the wreck outside it.
+export default C=>{const{S,V,mat,look,frame,E,span,curve,wob,lerp,clamp,P}=C,T=C.THREE,D=C.D;
+  // until props.glb brings the real ones: two black tubes with a bridge
+  if(!C.G.glasses){const g=new T.Group(),m=new T.MeshStandardMaterial({color:0x101011,roughness:.6});g.name='glasses';for(const s of [-1,1])for(const[r,a,b]of [[.0215,-.054,.026],[.017,.026,.0526]]){const c=new T.Mesh(new T.CylinderGeometry(r,r,b-a,32),m);c.rotation.x=Math.PI/2;c.position.set(s*.032,0,(a+b)/2);g.add(c)}const b=new T.Mesh(new T.BoxGeometry(.040,.017,.05),m);b.position.set(0,.002,0);g.add(b);const w=new T.Group();w.add(g);g.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true});C.scene.add(w);C.G.glasses={scene:w,animations:[]}}
+  C.cam.push([39.1,[0,.803,-.01,10.5,-17,0,48]],[41.9,[0,.803,-.01,12.6,-18,0,48]]);C.poleL.push([37.1,[.1,-1,.4]],[37.7,[-1,-.75,.35]],[38.25,[-1,-.1,.35]],[38.8,[-1,-.55,.30]],[41.95,[-1,-.55,.30]],[42.6,[-.55,-1,.25]]);
+  const ON=39.17,OFF=41.9;
+  // the left hand leads, the glasses lie in it (hold fitted on the model, out/anim3/fit.mjs, in the axes of the glasses). Up from the chest, before the eyes, and down again
+  const H={/*H*/
+    field:{m:frame(V(-.0948,-.0299,-.0929),V(.1705,.7173,.6756),V(-.9733,.2296,.0018)),p:{index:[52,2.5,29.8,17],middle:[78.4,-6.1,14.8,8.4],ring:[90.4,-4.6,25,14.5],pinky:[85,-12.6,30,17.9],thumb:[6,-19.7,2.8,-6.2,8.4],cup:[6.9,9.6],wrist:[0,0,0]}}/*/H*/}.field,Hi=H.m.clone().invert(),inHandNow=()=>S.w('L').clone().multiply(Hi);
+  // they hang from his neck: before the thick jacket while he sits, straight down while he leans over the canvas (a little behind his movement)
+  const chest=()=>{const s=C.shoulders(S.t-.07),n=s.R.add(s.L).multiplyScalar(.5),k=clamp(1-(.05-n.z)/.30),a=lerp(3,45,E.soft(k))*D;return look(V(n.x,n.y+.078-.272*Math.cos(a),n.z-.018-.272*Math.sin(a)),V(.05*k,-1+.2*k,-.05-.5*k),V(0,.55*k,-1+.2*k))},eyes=()=>C.head(S.t).multiply(mat([0,-.002,-.073]));
+  const held=f=>()=>f().multiply(H.m),g0=C.easy('L',37.4,held(chest),{max:30,pivot:[0,.08,-.03]}),g2=C.easy('L',42.46,held(chest),{max:30,pivot:[0,.08,-.03]});
+  S.add('L',[{t:37.35,stay:.32,at:g0,arc:[.015,.129,-.013]},{t:39.14,stay:OFF-39.14+.03,at:held(eyes),arc:[0,.03,-.115]},{t:42.46,stay:.04,at:g2,arc:[0,0,-.10]}]);
+  C.fingers.L.push({t:37.4,stay:42.46-37.4,p:H.p},{t:42.6,p:'ready'});
+  S.thing('glasses',[{t:36.3,stay:1.08,show:true,hideBefore:true,at:chest},{t:37.55,stay:42.50-37.55,at:inHandNow},{t:42.58,at:chest},{t:43.2,show:false,at:chest}]);
+  // (0:26 to 0:37, here because 6-down.js sets C.free) while he leans, his shoulder comes right over the hand on the knee: there the elbow keeps to its direction instead of looking for the easiest wrist (else it flips over at 36.3)
+  const free0=C.free;C.free=(s,t)=>s==='R'&&t>25.5&&t<40.6?Math.max(1-span(t,26.2,27.2)*.92,.08+.92*E.soft(span(t,36.8,38.2))):free0?free0(s,t):1;
+  // the strap round his neck: a flat dark band from each lug to the side of the neck; it always keeps its length and sags by what is left over
+  const n=24,band=[-1,1].map(q=>{const g=new T.BufferGeometry(),P=new T.BufferAttribute(new Float32Array(n*6),3),I=[];for(let i=0;i<n-1;i++){const a=i*2;I.push(a,a+1,a+2,a+1,a+3,a+2)}g.setAttribute('position',P);g.setAttribute('normal',new T.BufferAttribute(new Float32Array(n*6),3));g.setIndex(I);const o=new T.Mesh(g,new T.MeshStandardMaterial({color:0x0e0f11,roughness:.85,side:T.DoubleSide}));o.frustumCulled=false;o.castShadow=true;o.visible=false;o.name='glassStrap';o.userData.quick='strap';C.scene.add(o);
+    const a=V(),b=V(),p=V(),l=V(),k=V(),w=V(),up=V(),X=V();return()=>{o.visible=S.shown('glasses');if(!o.visible)return;const M=S.w('glasses');a.set(q*.051,.009,.036).applyMatrix4(M);X.set(q,0,.3).transformDirection(M);b.set(q*.062,-.135,.062).applyMatrix4(C.head(S.t));const d=a.distanceTo(b),L=Math.max(.335,d+.001),sag=Math.sqrt(3*d*(L-d)/8);
+      const at=(u,v)=>{v.lerpVectors(a,b,u);v.y-=sag*4*u*(1-u);v.z-=sag*.5*4*u*(1-u);v.x+=q*sag*.35*4*u*(1-u);return v};for(let i=0;i<n;i++){const u=i/(n-1);at(u,p);at(Math.min(1,u+.01),k);at(Math.max(0,u-.01),l);k.sub(l).normalize();up.set(q*.6,.8,0).lerp(X,1-u).normalize();w.crossVectors(k,up).normalize();up.crossVectors(w,k);for(const e of [0,1]){const h=(e?1:-1)*.0045,j=i*2+e;P.setXYZ(j,p.x+w.x*h,p.y+w.y*h,p.z+w.z*h);o.geometry.attributes.normal.setXYZ(j,up.x,up.y,up.z)}}P.needsUpdate=o.geometry.attributes.normal.needsUpdate=true}});
+  C.tick.push(()=>{for(const f of band)f()});
+  C.glass.push([ON,0],[ON+.001,1],[OFF,1],[OFF+.001,0]);
+  // through the glasses: the next cable car first, then down to the wreck; one hand holds them, so the picture is never quite still
+  const q=n=>P.points[n]?P.points[n].toArray():[-60,-128,-330],nx=q('nextcar'),wr=q('wreck'),FOV=curve([[39.95,3.7],[41.1,3.1,'soft']]);
+  const to=curve([[39.17,[nx[0]-3,nx[1]-1.2,nx[2]]],[39.65,[nx[0],nx[1]+.3,nx[2]]],[40.0,[nx[0]-.1,nx[1]+.3,nx[2]]],[40.72,[wr[0]+1.2,wr[1]+.55,wr[2]],'mj'],[41.1,[wr[0]+.5,wr[1]+.75,wr[2]],'soft'],[41.9,[wr[0]+.3,wr[1]+.7,wr[2]]]]);
+  C.glassAt=t=>{const p=V().setFromMatrixPosition(C.head(t)),v=V(...to(t)).sub(p),d=v.length(),r=V(-v.z,0,v.x).normalize(),g=.7+1.5*gust(p,t)/* the wind pushes at the glasses */,a=(.070*wob(t,50,.55)+.024*g*wob(t,51,2.4)+.006*g*Math.sin(t*51)*(.6+.4*wob(t,57,3)))*D,b=(.062*wob(t,52,.5)+.026*g*wob(t,53,2.1)+.006*g*Math.sin(t*47+1)*(.6+.4*wob(t,58,3)))*D;v.addScaledVector(r,a*d);v.y+=b*d;return{p,to:v.add(p),fov:FOV(t),roll:(1.1+.35*wob(t,54,.4))*D}};
+  // what is round the picture: black, two soft circles that overlap; it opens when the eyes come to the lenses
+  const g=new T.PlaneGeometry(2,2),m=new T.MeshBasicNodeMaterial({transparent:true,depthTest:false,depthWrite:false,fog:false}),asp=uniform(16/9),R=uniform(1),soft=uniform(.08),off=uniform(new T.Vector2()),shut=uniform(0),inn=uniform(0),dark=uniform(0);
+  const pt=uv().sub(.5).mul(2).mul(vec2(asp,1)).sub(off),half=.30,d1=pt.sub(vec2(-half,0)).length(),d2=pt.sub(vec2(half,0)).length(),k=.10,h=float(k).sub(d1.sub(d2).abs()).max(0).div(k),dd=min(d1,d2).sub(h.mul(h).mul(k*.25));
+  const rim=smoothstep(R.sub(soft),R.add(.012),dd),shade=smoothstep(R.mul(.50),R,dd).mul(.42),ring=smoothstep(R.sub(soft.mul(1.1)),R.sub(soft.mul(.35)),dd).mul(rim.oneMinus());
+  const out=max(max(rim,shade),dark),lid=smoothstep(shut.oneMinus().mul(2.6).sub(.55),shut.oneMinus().mul(2.6).add(.05),uv().sub(.5).mul(2).mul(vec2(asp.mul(.62),1)).length());
+  m.colorNode=vec3(.020,.030,.045).mul(ring).mul(inn);m.opacityNode=mix(lid,out,inn);
+  const pl=new T.Mesh(g,m);pl.name='glassPlane';pl.frustumCulled=false;pl.renderOrder=999;pl.visible=false;C.scene.add(pl);const f=V();
+  C.glassPlane=(cam,on)=>{const t=S.t,a=E.soft(span(t,38.93,39.15)),b=E.soft(span(t,41.92,42.12)),s=t<40?a:t<OFF?1:1-b;pl.visible=on||s>.001&&s<=1&&t>38.9&&t<42.2;if(!pl.visible)return;const o=E.out(span(t,ON,ON+.38)),c=1-E.in(span(t,OFF-.16,OFF)),w=Math.min(o,c);
+    inn.value=on?1:0;shut.value=on?1:s;R.value=lerp(t<40?.16:.36,.93,w);dark.value=t<40?0:E.soft(clamp(1-w*2.2));soft.value=lerp(.17,.075,w);off.value.set(.05*(1-w)+.012*wob(t,55,.7),(t<40?-.34:-.5)*(1-w)+.010*wob(t,56,.6));asp.value=cam.aspect;const z=.0125,hh=Math.tan(cam.fov*D/2)*z;pl.position.copy(cam.position).add(f.set(0,0,-z).applyQuaternion(cam.quaternion));pl.quaternion.copy(cam.quaternion);pl.scale.set(hh*cam.aspect*1.01,hh*1.01,1)};
+};

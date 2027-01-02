@@ -1,0 +1,266 @@
+[
+ {
+  "file": "assets/place (from namaqualand_boulder_03)",
+  "title": "Namaqualand Boulder 03",
+  "url": "https://polyhaven.com/a/namaqualand_boulder_03",
+  "licence": "CC0",
+  "changed": "rocks round the station: fewer triangles, colour per point, our own snow on it",
+  "author": "Jenelle van Heerden, Dario Barresi"
+ },
+ {
+  "file": "assets/place (from rock_face_02)",
+  "title": "Rock Face 02",
+  "url": "https://polyhaven.com/a/rock_face_02",
+  "licence": "CC0",
+  "changed": "rocks round the station: form (fewer triangles) and surface (station_rock_d/n.webp, recoloured to grey granite, 1024)",
+  "author": "Dario Barresi, Rico Cilliers"
+ },
+ {
+  "file": "assets/place (from snow_02)",
+  "title": "Snow 02",
+  "url": "https://polyhaven.com/a/snow_02",
+  "licence": "CC0",
+  "changed": "only the normal picture, as fine snow grain, 1024; its heights in snow_near.webp",
+  "author": "Rob Tuytel"
+ },
+ {
+  "file": "out/place/plates/p1.jpg",
+  "title": "clean mountain plate in the exact view of open1-smoke",
+  "author": "us",
+  "url": "",
+  "licence": "made by us (generated for this project with ElevenLabs, model gemini-nano-banana-3)",
+  "changed": "stored as scene light through the inverse of the finishing in look.js; used in left/right/inset.webp and both sky pictures"
+ },
+ {
+  "file": "out/place/plates/p2.jpg",
+  "title": "wide mountain plate",
+  "author": "us",
+  "url": "",
+  "licence": "made by us (generated for this project with ElevenLabs, model gemini-nano-banana-3)",
+  "changed": "registered to p1, sun patches turned to shade, joined; same files"
+ },
+ {
+  "file": "assets/place/ledge.bin, station.bin, matte_a/b/d/w.webp, valley.webp, ledge_boulders.webp, noise",
+  "title": "snow, station, light",
+  "author": "us",
+  "url": "",
+  "licence": "made by us",
+  "changed": "built by out/place/build (Cycles paintings from our own forms and the scans listed here)"
+ },
+ {
+  "file": "assets/place (from concrete_wall_008)",
+  "title": "Concrete Wall 008",
+  "url": "https://polyhaven.com/a/concrete_wall_008",
+  "licence": "CC0",
+  "changed": "only its fine grain, under our own board-marked concrete (build/concrete.py)",
+  "author": "Dario Barresi, Charlotte Baglioni"
+ },
+ {
+  "file": "assets/place (from namaqualand_cliff_01)",
+  "title": "Namaqualand Cliff 01",
+  "url": "https://polyhaven.com/a/namaqualand_cliff_01",
+  "licence": "CC0",
+  "changed": "rocks round the station: fewer triangles, colour per point, our own snow on it",
+  "author": "Jenelle van Heerden, Rico Cilliers"
+ },
+ {
+  "file": "assets/place (from namaqualand_boulder_04)",
+  "title": "Namaqualand Boulder 04",
+  "url": "https://polyhaven.com/a/namaqualand_boulder_04",
+  "licence": "CC0",
+  "changed": "rocks round the station: same treatment",
+  "author": "Jenelle van Heerden"
+ },
+ {
+  "file": "out/place/plates/pl.jpg",
+  "title": "mountains to his left",
+  "author": "us",
+  "url": "",
+  "licence": "made by us (generated for this project with ElevenLabs, model gemini-nano-banana-3)",
+  "changed": "sky replaced by one smooth sky, tone matched to p1, joined; used in left.webp and left2.webp"
+ },
+ {
+  "file": "out/place/plates/pr.jpg",
+  "title": "mountains to his right",
+  "author": "us",
+  "url": "",
+  "licence": "made by us (generated for this project with ElevenLabs, model gemini-nano-banana-3)",
+  "changed": "same treatment; used in right.webp and right2.webp"
+ },
+ {
+  "file": "(tool only, not shipped) out/place/dl/depth_model",
+  "title": "Depth Anything V2 Small (ONNX)",
+  "author": "Lihe Yang and others",
+  "url": "https://huggingface.co/depth-anything/Depth-Anything-V2-Small",
+  "licence": "Apache-2.0",
+  "changed": "used once to read how near the stones in our own picture are; nothing of it is in the shipped files"
+ },
+ {
+  "file": "assets/place/car_next.webp, car_wreck.webp, concrete_d.webp, concrete_n.webp",
+  "title": "paint of the cable cars and the ski sign, concrete",
+  "author": "us",
+  "url": "",
+  "licence": "made by us",
+  "changed": "drawn by build/carpaint.py and build/concrete.py; no real operator, brand or number"
+ },
+ {
+  "file": "assets/place/ledge_front, ledge_left, ledge_right, ledge_stone, ledge_mask (.webp)",
+  "title": "snow and stones of the ledge",
+  "author": "us",
+  "url": "",
+  "licence": "made by us (from our own storyboard picture ref/open1-smoke.jpg, generated for this project)",
+  "changed": "hand and leg taken out, split into snow and stones, stored as scene light, laid on our own relief (build/plate.py, build/relief.py)"
+ },
+ {
+  "file": "assets/place (from concrete_layers_02)",
+  "title": "Concrete Layers 02",
+  "url": "https://polyhaven.com/a/concrete_layers_02",
+  "licence": "CC0",
+  "changed": "surface of the concrete in the painting",
+  "author": "Rob Tuytel"
+ },
+ {
+  "file": "assets/place (from concrete_wall_006)",
+  "title": "Concrete Wall 006",
+  "url": "https://polyhaven.com/a/concrete_wall_006",
+  "licence": "CC0",
+  "changed": "stains of the concrete in the painting",
+  "author": "Dario Barresi, Charlotte Baglioni"
+ },
+ {
+  "file": "assets/place (from snow_01)",
+  "title": "Snow 01",
+  "url": "https://polyhaven.com/a/snow_01",
+  "licence": "CC0",
+  "changed": "relief of the trodden snow in the painting",
+  "author": "Rob Tuytel"
+ },
+ {
+  "file": "assets/place (from barrel_03)",
+  "title": "Barrel 03",
+  "url": "https://polyhaven.com/a/barrel_03",
+  "licence": "CC0",
+  "changed": "drums in the painting, own colours",
+  "author": "Serhii Khromov"
+ },
+ {
+  "file": "assets/place (from Barrel_01)",
+  "title": "Barrel 01",
+  "url": "https://polyhaven.com/a/Barrel_01",
+  "licence": "CC0",
+  "changed": "drums in the painting, own colours",
+  "author": "Jorge Camacho"
+ },
+ {
+  "file": "assets/place (from wooden_military_crate)",
+  "title": "Wooden Military Crate",
+  "url": "https://polyhaven.com/a/wooden_military_crate",
+  "licence": "CC0",
+  "changed": "crates in the painting",
+  "author": "Prabhjinder Singh"
+ },
+ {
+  "file": "assets/place (from namaqualand_cliff_02)",
+  "title": "Namaqualand Cliff 02",
+  "url": "https://polyhaven.com/a/namaqualand_cliff_02",
+  "licence": "CC0",
+  "changed": "outcrop by the ski sign",
+  "author": "Dario Barresi, Rico Cilliers"
+ },
+ {
+  "file": "assets/place (from namaqualand_boulder_02)",
+  "title": "Namaqualand Boulder 02",
+  "url": "https://polyhaven.com/a/namaqualand_boulder_02",
+  "licence": "CC0",
+  "changed": "boulder on the ledge",
+  "author": "Greg Zaal, Rico Cilliers"
+ },
+ {
+  "file": "assets/place (from namaqualand_boulder_05)",
+  "title": "Namaqualand Boulder 05",
+  "url": "https://polyhaven.com/a/namaqualand_boulder_05",
+  "licence": "CC0",
+  "changed": "boulder on the ledge",
+  "author": "Jenelle van Heerden, Dario Barresi"
+ },
+ {
+  "file": "assets/place (from namaqualand_boulder_06)",
+  "title": "Namaqualand Boulder 06",
+  "url": "https://polyhaven.com/a/namaqualand_boulder_06",
+  "licence": "CC0",
+  "changed": "boulder on the ledge",
+  "author": "Greg Zaal, Jenelle van Heerden"
+ },
+ {
+  "file": "assets/place (from rock_09)",
+  "title": "Rock 09",
+  "url": "https://polyhaven.com/a/rock_09",
+  "licence": "CC0",
+  "changed": "boulder on the ledge, enlarged",
+  "author": "Jenelle van Heerden"
+ },
+ {
+  "file": "assets/place (from stone_01)",
+  "title": "Stone 01",
+  "url": "https://polyhaven.com/a/stone_01",
+  "licence": "CC0",
+  "changed": "boulder on the ledge, enlarged",
+  "author": "Dario Barresi, Rico Cilliers"
+ },
+ {
+  "file": "assets/place (from rock_moss_set_01)",
+  "title": "Rock Moss Set 01",
+  "url": "https://polyhaven.com/a/rock_moss_set_01",
+  "licence": "CC0",
+  "changed": "boulders on the ledge",
+  "author": "Kless Gyzen"
+ },
+ {
+  "file": "assets/place (from rock_moss_set_02)",
+  "title": "Rock Moss Set 02",
+  "url": "https://polyhaven.com/a/rock_moss_set_02",
+  "licence": "CC0",
+  "changed": "boulders on the ledge",
+  "author": "Kless Gyzen"
+ },
+ {
+  "file": "assets/place (from wood_textured_concrete)",
+  "title": "Wood Textured Concrete",
+  "url": "https://polyhaven.com/a/wood_textured_concrete",
+  "licence": "CC0",
+  "changed": "painting of the station (matte_*.webp): grain of the board-marked concrete",
+  "author": "Dimitrios Savva"
+ },
+ {
+  "file": "assets/place (from rock_boulder_dry)",
+  "title": "Rock Boulder Dry",
+  "url": "https://polyhaven.com/a/rock_boulder_dry",
+  "licence": "CC0",
+  "changed": "rock_near.webp: grain of stone flanks, 1024, recoloured",
+  "author": "Dimitrios Savva, Rico Cilliers"
+ },
+ {
+  "file": "assets/place (from mossy_rock)",
+  "title": "Mossy Rock",
+  "url": "https://polyhaven.com/a/mossy_rock",
+  "licence": "CC0",
+  "changed": "rock_near.webp: lichen on stone flanks, 1024, recoloured",
+  "author": "Rob Tuytel"
+ },
+ {
+  "file": "assets/place (from snow_03)",
+  "title": "Snow 03",
+  "url": "https://polyhaven.com/a/snow_03",
+  "licence": "CC0",
+  "changed": "snow_near.webp: crust and small lumps of the near snow, lit by our own sky",
+  "author": "Rob Tuytel"
+ },
+ {
+  "file": "assets/place (from snow_field_aerial)",
+  "title": "Snow Field Aerial",
+  "url": "https://polyhaven.com/a/snow_field_aerial",
+  "licence": "CC0",
+  "changed": "snow_near.webp: fine grain of the near snow",
+  "author": "Rob Tuytel"
+ }
+]

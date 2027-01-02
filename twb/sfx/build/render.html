@@ -1,0 +1,9 @@
+<!doctype html><meta charset=utf-8><script type=module>
+import {sounds} from '../../src/play-sound.js';import {AIR} from '../../src/wind.js';
+// the real mixing desk of the game, without a loudspeaker: list = [[second,name,metres,k,info] ...] as play.js calls them; level 0..2 = wind; gives back 16 bit stereo as base64
+window.RENDER=async(sec,list,{level=2,t0=0,seed=1,loud=true,say=[]}={})=>{let z=seed;Math.random=()=>(z=(z*16807)%2147483647)/2147483647;AIR.at=()=>level;const R=48000,X=new OfflineAudioContext(2,sec*R,R),S=await sounds('../sfx/',{ctx:X});window.S=S;S.start();
+  const E=new Map,put=(t,f)=>{const q=Math.round(t*375);(E.get(q)||E.set(q,[]).get(q)).push(f)};let held=false;for(let t=0;t<sec-.05;t+=.1)put(t,()=>loud&&S.air(level,held,t0+t));
+  for(const[t,n,m=0,k=1,i]of list)put(t,()=>{if(n==='hold')held=true;if(/free|gasp/.test(n))held=false;S.play(n,m,0,k,i)});for(const[t,w,x]of say)put(t,()=>S.say(w,x));
+  const nodes=[];for(const[q,fs]of E){if(q===0){for(const f of fs)f();continue}X.suspend(q/375).then(()=>{for(const f of fs)f();X.resume()})}
+  const wait=say.length?new Promise(r=>setTimeout(r,800)):0;await wait;const b=await X.startRendering(),l=b.getChannelData(0),r=b.getChannelData(1),o=new Int16Array(l.length*2);let pk=0;for(let i=0;i<l.length;i++){pk=Math.max(pk,Math.abs(l[i]),Math.abs(r[i]));o[i*2]=l[i]*32767;o[i*2+1]=r[i]*32767}
+  const u=new Uint8Array(o.buffer);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return{peak:pk,data:btoa(s)}};window.OK=true</script>

@@ -1,0 +1,2 @@
+// camera words for film.mjs --q: node peek.mjs t thing x,y,z ox,oy,oz [fov]  (point and camera offset in the axes of the thing) 
+import {world,THREE} from './world.mjs';const [,,t,n,p,o,fov='35',rig]=process.argv,A=await world(rig?{rig}:{});A.C.S.at(+t);const M=A.C.S.w(n),V=s=>new THREE.Vector3(...s.split(',').map(Number)),f=v=>v.toArray().map(x=>x.toFixed(3)).join(',');console.log(`nofade=1&place=0&fx=ao&cam=${f(V(p).add(V(o)).applyMatrix4(M))}&to=${f(V(p).applyMatrix4(M))}&fov=${fov}`);

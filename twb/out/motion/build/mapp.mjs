@@ -1,0 +1,3 @@
+import {P,map} from './scene.mjs';const p=P.points,T=p.terrace;for(const k in p)if(k!=='drums')console.log(k,p[k].toArray().map(v=>v.toFixed(1)).join(' '));
+const mk={f:p.flag,d:p.door,s:p.stove,c:p.cat,T:p.terrace,l:p.lamp};(p.drums||[]).forEach((d,i)=>mk[i]=d);console.log('rows z from',T.z-42,'columns x from',T.x-34);
+for(let z=T.z-42;z<=T.z+12;z+=1){let r='';for(let x=T.x-34;x<=T.x+36;x+=1){let c=map.floor(x,z)<T.y-.6?' ':map.blocked(x,z,.3)?'#':map.floor(x,z)>T.y+.42?'+':'.';for(const k in mk)if(Math.abs(mk[k].x-x)<.5&&Math.abs(mk[k].z-z)<.5)c=k;r+=c}console.log(z.toFixed(0).padStart(5),r)}

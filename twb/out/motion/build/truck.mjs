@@ -1,0 +1,6 @@
+// the snow vehicle: found, cut out, its way. node truck.mjs
+import {P,map,m} from './scene.mjs';const THREE=await import('three/webgpu');const{truckOf}=await import('../../../src/men-truck.js');
+P.root.traverse(o=>{if(o.isMesh)o.material=new THREE.MeshBasicNodeMaterial()});for(const o of P.root.children[0].children)o.material.colorNode=THREE.TSL.vec3(1);
+console.time('truck');const K=truckOf({root:new THREE.Group,P,M:{map}});console.timeEnd('truck');console.log({L:K.L,B:K.B,H:K.H,h:K.h,O:K.O,shifts:K.covers.map(q=>[q.ch,...q.shift,q.shift.cost,...(q.x||q.z||[])]),u:K.group.userData});console.log(K.group.children[0].children.map(o=>o.name+' '+(o.geometry.index||o.geometry.attributes.position).count/3),K.cover.children.map(o=>o.name+' '+(o.geometry.index||o.geometry.attributes.position).count/3));
+console.log('cost',K.group.userData.gap);console.log('way',K.way.filter((p,i)=>i%6===0).map(p=>p.map(x=>x.toFixed(1)).join()).join(' '));console.log('away after',(K.leave(100)-100).toFixed(1));for(const u of[1,3,5,7,9,11,13,15]){K.update(100+u);console.log(u,K.pos.s.toFixed(1),K.pos.x.toFixed(1),K.pos.z.toFixed(1),(K.pos.yaw*57.3).toFixed(0),K.pos.y.toFixed(1))}
+for(let z=-309;z<-299;z+=.5){let r='';for(let x=-6;x<14;x+=.35){const f=map.floor(x,z),t=map.top(x,z);r+=t-f>.45?'#':Math.abs(f+79.12)>1.3?'~':'.'}console.log(z,r)}

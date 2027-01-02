@@ -1,0 +1,4 @@
+import {createRequire} from 'node:module';import {serve} from '../../../tools/serve.mjs';
+const {chromium}=createRequire(import.meta.url)('playwright');const s=await serve(),b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({viewport:{width:200,height:200}});p.on('pageerror',e=>console.log('ERR',e.message));
+await p.goto(`http://127.0.0.1:${s.port}/out/men/build/close.html?close=1&gl=1&dpr=1&t=2`);await p.waitForFunction('window.READY===true',null,{timeout:100e3});
+console.log(await p.evaluate(()=>{const o={};for(const[clip,kind]of[['idleA','guardHood'],['idleCarbine','guardHood'],['lighter','garrow']]){SETQ({clip,kind,az:0});SHOT(2);const t0=performance.now();for(let i=0;i<200;i++)M.update(2+i/60,1/60);o[clip]=+((performance.now()-t0)/200).toFixed(3)}return JSON.stringify(o)}));await b.close();s.close();

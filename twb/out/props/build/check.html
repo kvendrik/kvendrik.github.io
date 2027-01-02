@@ -1,0 +1,9 @@
+<!DOCTYPE html><canvas id=c></canvas><script type="importmap">{"imports":{"three":"/vendor/package/build/three.webgpu.js","three/webgpu":"/vendor/package/build/three.webgpu.js","three/tsl":"/vendor/package/build/three.tsl.js","three/addons/":"/vendor/package/examples/jsm/"}}</script>
+<script type=module>
+// prints what the game will find in props.glb: nodes, origins, sizes, morphs, clip
+import * as THREE from 'three/webgpu';import {gltf} from '/src/look.js';
+const g=await gltf().loadAsync('/out/props/props.glb');const o=[];g.scene.updateMatrixWorld(true);
+for(const n of g.scene.children){const b=new THREE.Box3().setFromObject(n,true),s=b.getSize(new THREE.Vector3());let t=0,m=[];n.traverse(x=>{if(x.isMesh)t+=x.geometry.index.count/3;if(x.morphTargetDictionary)m.push(x.name+':'+Object.keys(x.morphTargetDictionary))});o.push(`${n.name} pos ${n.position.toArray()} size mm ${s.toArray().map(x=>(x*1e3).toFixed(1))} y ${(b.min.y*1e3).toFixed(1)}..${(b.max.y*1e3).toFixed(1)} z ${(b.min.z*1e3).toFixed(1)}..${(b.max.z*1e3).toFixed(1)} tris ${t} ${m} | ${n.children.map(x=>x.name).filter(x=>!/^(near|far)_/.test(x))}`)}
+const mats={};g.scene.traverse(x=>{for(const m of [].concat(x.material||[]))mats[m.name]=m.emissiveIntensity});
+window.INFO=o.join('\n')+'\n'+JSON.stringify(mats)+'\n'+g.animations.map(a=>a.name+' '+a.duration);window.READY=true;
+</script>

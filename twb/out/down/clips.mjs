@@ -1,0 +1,3 @@
+import {world,THREE} from '../hands/build/scene/world.mjs';const log=console.error;console.error=()=>{};const A=await world({});console.error=log;const C=A.C,q0=n=>C.find('rifle',n).quaternion.clone();
+C.clip('rifle','boltCycle',0);const h=q0('boltHandle'),b=C.find('rifle','bolt').position.z;for(let t=0;t<=1.41;t+=.05){C.clip('rifle','boltCycle',t);console.log('bolt',t.toFixed(2),(C.find('rifle','boltHandle').quaternion.angleTo(h)*57.3).toFixed(0),((C.find('rifle','bolt').position.z-b)*1000).toFixed(0))}
+C.clip('rifle','bipodOpen',0);const l=q0('bipodL');console.log('bipod',[...Array(21)].map((_,i)=>{C.clip('rifle','bipodOpen',i/20);return (i/20).toFixed(2)+':'+(q0('bipodL').angleTo(l)*57.3).toFixed(0)}).join(' '));process.exit(0)

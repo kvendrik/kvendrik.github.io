@@ -1,0 +1,2 @@
+import {world} from '../hands/build/scene/world.mjs';const log=console.error;console.error=()=>{};const A=await world(process.env.SRC?{src:process.env.SRC}:{});console.error=log;const C=A.C;
+for(const s of ['R','L']){console.log(s,'hand',[...C.S.defs[s].keys].sort((a,b)=>a.t-b.t).filter(k=>k.t>48&&k.t<106).map(k=>k.t+(k.stay?'+'+(+k.stay).toFixed(2):'')).join(' '));console.log(s,'fingers',[...C.fingers[s]].sort((a,b)=>a.t-b.t).filter(k=>k.t>48&&k.t<106).map(k=>k.t+(k.stay?'+'+(+k.stay).toFixed(2):'')+(typeof k.p==='string'?':'+k.p:':*')).join(' '))}process.exit(0)

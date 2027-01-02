@@ -1,0 +1,27 @@
+<!DOCTYPE html><meta charset="utf-8"><title>The ledge</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style><canvas id="c"></canvas>
+<script type="importmap">{"imports":{"three":"/vendor/package/build/three.webgpu.js","three/webgpu":"/vendor/package/build/three.webgpu.js","three/tsl":"/vendor/package/build/three.tsl.js","three/addons/":"/vendor/package/examples/jsm/"}}</script>
+<script type="module">
+/* Parameters, all optional. Without any: the view of ref/open1-smoke.jpg.
+ cam=x,y,z  to=x,y,z   camera place and target (metres, he sits at 0,0,0 and looks along -z)
+ aim=station|flag|door|hall   look at that thing instead of to=
+ fov=45.95             vertical, degrees
+ zoom=1                scope: divides the picture angle (5 to 25)
+ t=0                   seconds, for wind, flag and drifting snow; run=1 lets it run
+ hide=a,b only=a,b     leave parts out / show only these (names: window.PARTS)
+ front=1               with the big block at his left foot (the canvas is unrolled there later, so the scene never shows it)
+ fx=ao,bloom  dpr=1  gl=1 (WebGL)  raw=1 (no finishing)  grey=1 (a grey ball and a grey box on the snow) */
+import * as THREE from 'three/webgpu'; import {start,finish} from '../src/look.js'; import {ledge,REF} from '../src/ledge.js';
+const q=new URLSearchParams(location.search),N=(k,d)=>q.has(k)?+q.get(k):d,V=k=>new THREE.Vector3(...q.get(k).split(',').map(Number));
+const c=document.getElementById('c'),{r,scene,sun}=await start(c,{gl:q.has('gl'),aa:q.get('aa')!=='0'});
+r.setPixelRatio(q.has('dpr')?N('dpr',1):Math.min(devicePixelRatio,2));r.setSize(innerWidth,innerHeight,false);
+const T0=performance.now(),P=await ledge(scene,{r,sun,front:q.get('front')==='1'});const cam=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.02,6000);
+cam.position.fromArray(REF.cam);if(q.has('cam'))cam.position.copy(V('cam'));const to=q.has('aim')?P.points[q.get('aim')].clone():q.has('to')?V('to'):new THREE.Vector3(...REF.to);cam.lookAt(to);
+const F=N('fov',REF.fov)*Math.PI/180;cam.fov=2*Math.atan(Math.tan(F/2)/N('zoom',1))*180/Math.PI;cam.updateProjectionMatrix();
+const parts=[];P.root.traverse(o=>o.name&&parts.push(o.name));window.PARTS=parts;const H=(q.get('hide')||'').split(',').filter(Boolean),O=(q.get('only')||'').split(',').filter(Boolean);P.root.traverse(o=>{if(H.includes(o.name))o.visible=false;if(O.length&&(o.isMesh||o.isSprite)){let k=o,ok=false;for(;k;k=k.parent)if(O.includes(k.name))ok=true;if(!ok)o.visible=false}});
+if(q.has('grey')){const m=new THREE.MeshStandardMaterial({color:0x777777,roughness:.6});for(const [g,x]of [[new THREE.SphereGeometry(.07,48,32),.12],[new THREE.BoxGeometry(.12,.12,.12),-.12]]){const o=new THREE.Mesh(g,m);o.position.set(x,P.height(x,-1.15)+.06,-1.15);o.castShadow=o.receiveShadow=true;scene.add(o)}}
+const post=q.has('raw')?{render:()=>r.render(scene,cam)}:finish(r,scene,cam,{parts:q.get('fx')??'ao,bloom',grain:.03});
+const size=()=>{r.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',size);
+r.info.autoReset=false;let n=0;const t0=N('t',0),draw=t=>{r.info.reset();P.update(t,cam);post.render()};
+const frame=()=>{draw(q.has('run')?t0+(performance.now()-T0)/1000:t0);if(++n===3){window.INFO=JSON.stringify({backend:r.backend.isWebGPUBackend?'webgpu':'webgl2',triangles:r.info.render.triangles,calls:r.info.render.drawCalls,textures:r.info.memory.textures});window.READY=true}if(q.has('run')||n<3)requestAnimationFrame(frame)};frame();
+window.SHOT=(t=t0)=>{draw(t);return c.toDataURL('image/png')};window.P=P;window.cam=cam;
+</script>
