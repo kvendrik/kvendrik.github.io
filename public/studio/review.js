@@ -1134,5 +1134,6 @@ export function createReview({ choose, copy, notify }) {
     body.append(save);
   }
 
-  return { start, attach, connect, link };
+  // Until playback is ready, keep the address bar's mesh and timing parameters.
+  return { start, attach, connect, link: () => (media ? link() : location.href) };
 }

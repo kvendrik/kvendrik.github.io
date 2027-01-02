@@ -1,5 +1,5 @@
 import { bottomBar, mountControls } from './mobile.js?v=2';
-import { createReview } from './review.js?v=3';
+import { createReview } from './review.js?v=4';
 import { connectTimeline } from './timeline.js?v=1';
 import { icon } from './icons.js?v=3';
 import { transport, waveform } from './playback.js?v=4';
@@ -100,7 +100,7 @@ function syncSteps() {
 }
 function step(delta) {
   const pos = sequence.indexOf(asset);
-  if (pos >= 0 && sequence[pos + delta]) choose(sequence[pos + delta], true);
+  if (pos >= 0 && sequence[pos + delta]) choose(sequence[pos + delta], { keepSearch: true });
 }
 function showList(reveal = false) {
   const query = search.value.trim().toLowerCase();
@@ -147,7 +147,7 @@ function showList(reveal = false) {
       }
       row.append(thumb, el('span', a.label));
       row.onclick = () => {
-        if (a !== asset || !compact.matches) return choose(a, !!query);
+        if (a !== asset || !compact.matches) return choose(a, { keepSearch: !!query });
         // Returning to the selected asset should preserve a paused frame or camera.
         kind = asset.kind;
         drawer(false);
@@ -300,7 +300,7 @@ function containModelGestures(root, signal, selector) {
     root.addEventListener(type, prevent, { passive: false, capture: true, signal });
   }
 }
-async function showModel(a, signal) {
+async function showModel(a, signal, position) {
   containModelGestures(preview, signal);
   const canvas = el('canvas');
   canvas.setAttribute('aria-label', a.label + '. Drag to orbit, scroll or pinch to zoom.');
@@ -350,14 +350,34 @@ async function showModel(a, signal) {
       preview.append(still);
     }
     finishedLoading('3D preview unavailable. Check WebGL or the model file.');
-    $('status').append(button('reset', 'Retry', () => show(a)));
+    $('status').append(button('reset', 'Retry', () => show(a, { position })));
   }
 }
-function show(a, mesh = false, position = null) {
+function connectModels(frame, signal) {
+  const win = frame.contentWindow;
+  // The workshop replaces its own hash without emitting hashchange. Read its
+  // selection after the picker, sidebar, toolbar or keyboard handler has run.
+  function sync() {
+    if (signal.aborted) return;
+    const id = win.__modelsPage?.S.model;
+    const next = id && resolve('model:' + id);
+    if (next && next !== asset && next.workshop) choose(next, { modelFrame: frame });
+  }
+  const afterInput = () => requestAnimationFrame(sync);
+  for (const type of ['change', 'click', 'keydown', 'hashchange']) {
+    win.addEventListener(type, afterInput, { capture: true, signal });
+  }
+  sync();
+}
+function show(a, { position = null, modelFrame } = {}) {
+  const canInspectMesh = a.kind === 'model' && a.src && a.frame;
+  const mesh = canInspectMesh && position?.mesh === '1';
+  const frameSrc = modelFrame ? a.workshop : a.frame;
   session?.abort();
   session = new AbortController();
   const { signal } = session;
-  preview.replaceChildren();
+  // Removing a live iframe resets its renderer, controls and keyboard focus.
+  if (!modelFrame) preview.replaceChildren();
   $('meta').replaceChildren();
   $('tools').classList.remove('editing');
   $('tools').replaceChildren();
@@ -373,30 +393,29 @@ function show(a, mesh = false, position = null) {
   $('eyebrow').textContent = a.kind + '  /  ' + (a.group ?? project.label);
   document.querySelector('h1').textContent = a.label;
   document.title = a.label + ' · ' + project.label + ' · Studio';
-  $('stage').className = a.frame && !mesh ? 'embedded' : a.kind;
+  $('stage').className = frameSrc && !mesh ? 'embedded' : a.kind;
   const expand = button('expand', 'Focus preview', () =>
     focusStage(!document.body.classList.contains('focus')),
   );
   expand.id = 'expand';
   $('tools').append(expand);
-  focusStage(false);
+  focusStage(!!modelFrame && document.body.classList.contains('focus'));
   document.querySelector('main').scrollTop = 0;
   showRelated(a);
   review.start(project, a, signal, position);
-  if (a.frame && a.src && a.kind === 'model') {
+  if (canInspectMesh) {
     const mode = el('button', mesh ? 'In game' : 'Raw mesh', 'mode');
-    mode.onclick = () => show(a, !mesh);
+    mode.onclick = () =>
+      choose(a, { keepSearch: true, push: false, position: mesh ? null : { mesh: '1' } });
     $('tools').prepend(mode);
   }
-  if (a.frame && !mesh) {
-    $('tools').prepend(external(a.frame, 'Open'));
-    const frame = el('iframe');
+  if (frameSrc && !mesh) {
+    $('tools').prepend(external(frameSrc, 'Open'));
+    const frame = modelFrame ?? el('iframe');
     frame.title = a.label;
-    frame.allow = 'fullscreen; autoplay';
-    frame.src = a.frame;
     let connection;
     signal.addEventListener('abort', () => connection?.abort(), { once: true });
-    frame.onload = () => {
+    function connect() {
       if (signal.aborted) return;
       connection?.abort();
       $('tools').querySelector('.timing')?.remove();
@@ -405,27 +424,36 @@ function show(a, mesh = false, position = null) {
       // Adapt the embedded workshop only. The standalone game keeps its own controls.
       const doc = frame.contentDocument;
       if (doc && /^\/portals\/workshop\/(animations|models)\/$/.test(doc.location.pathname)) {
-        const sheet = doc.createElement('link');
-        sheet.rel = 'stylesheet';
-        sheet.href = '/studio/portals.css?v=4';
-        doc.head.append(sheet);
+        if (!doc.querySelector('link[href^="/studio/portals.css"]')) {
+          const sheet = doc.createElement('link');
+          sheet.rel = 'stylesheet';
+          sheet.href = '/studio/portals.css?v=4';
+          doc.head.append(sheet);
+        }
         connection = new AbortController();
         if (doc.location.pathname.endsWith('/animations/')) {
           connectTimeline(doc, $('tools'), focusStage, connection.signal);
           review.connect(doc, connection.signal);
         } else {
           containModelGestures(doc, connection.signal, '.mv-canvas');
+          connectModels(frame, connection.signal);
         }
       }
-    };
-    preview.append(frame);
+    }
+    frame.onload = connect;
+    if (modelFrame) connect();
+    else {
+      frame.allow = 'fullscreen; autoplay';
+      frame.src = frameSrc;
+      preview.append(frame);
+    }
   } else if (a.kind === 'model') {
     if (a.credit) $('meta').append(el('span', a.credit));
     if (a.workshop) $('meta').append(external(a.workshop, 'Workshop'));
-    showModel(a, signal);
+    showModel(a, signal, position);
   } else showAudio(a, signal);
 }
-function choose(next, keepSearch = false, push = true, position = null) {
+function choose(next, { keepSearch = false, push = true, position = null, modelFrame } = {}) {
   const refresh = kind !== next.kind || (!keepSearch && !!search.value) || !list.childElementCount;
   if (!keepSearch) search.value = '';
   kind = next.kind;
@@ -435,6 +463,7 @@ function choose(next, keepSearch = false, push = true, position = null) {
   else markRows(true);
   drawer(false);
   const url = new URL(location.href);
+  url.hash = '';
   url.search = new URLSearchParams({ project: project.id, asset: next.id });
   if (position) {
     for (const field of ['t', 'rev', 'track', 'mesh']) {
@@ -442,10 +471,11 @@ function choose(next, keepSearch = false, push = true, position = null) {
     }
   }
   if (url.href !== location.href) history[push ? 'pushState' : 'replaceState']({}, '', url);
+  document.querySelector('link[rel="canonical"]').href = url.href;
   if (installed) {
     try { localStorage.setItem('studio.resume', JSON.stringify([project.id, next.id])); } catch {}
   }
-  show(next, position?.mesh === '1', position);
+  show(next, { position, modelFrame });
 }
 function loadProject(p, id, push, position) {
   project = p;
@@ -480,8 +510,12 @@ function loadProject(p, id, push, position) {
     nav.append(tab);
   }
   kind = null;
-  if (id && !resolve(id)) notify('Asset not found. Showing the project default.');
-  choose((id && resolve(id)) || (p.initial && resolve(p.initial)) || p.assets[0], false, push, position);
+  const target = id && resolve(id);
+  if (id && !target) notify('Asset not found. Showing the project default.');
+  choose(target || (p.initial && resolve(p.initial)) || p.assets[0], {
+    push,
+    position: target ? position : null,
+  });
 }
 const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 function route() {
@@ -503,13 +537,13 @@ function route() {
 mountControls({ icon, drawer, step });
 $('game').insertAdjacentHTML('beforeend', icon('open'));
 $('share').innerHTML = icon('link') + '<span>Copy link</span>';
-$('share').onclick = () => copy(review.link() ?? location.href);
+$('share').onclick = () => copy(review.link());
 if (navigator.share) {
   $('send').innerHTML = icon('send');
   $('send').hidden = false;
   $('send').onclick = async () => {
     try {
-      await navigator.share({ title: document.title, url: review.link() ?? location.href });
+      await navigator.share({ title: document.title, url: review.link() });
     } catch (error) {
       if (error.name !== 'AbortError') notify('Sharing unavailable. Use Copy link.');
     }
