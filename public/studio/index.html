@@ -26,10 +26,10 @@
       content="Review the models, motion and sound behind the games."
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="stylesheet" href="studio.css?v=9" />
+    <link rel="stylesheet" href="studio.css?v=10" />
     <link rel="stylesheet" href="review.css?v=1" />
-    <link rel="stylesheet" href="mobile.css?v=3" />
-    <script type="module" src="studio.js?v=12"></script>
+    <link rel="stylesheet" href="mobile.css?v=4" />
+    <script type="module" src="studio.js?v=13"></script>
   </head>
   <body>
     <header>
@@ -111,6 +111,12 @@
             <option value="2">2×</option>
           </select>
           <button id="loop" aria-label="Loop" title="Loop" aria-pressed="false"></button>
+          <button id="take" hidden></button>
+        </section>
+        <section id="control" aria-label="Your turn" hidden>
+          <p id="controlHint"></p>
+          <button id="controlAgain">Start again</button>
+          <button id="controlStop">Stop</button>
         </section>
         <section id="transcript" hidden>
           <div class="row">

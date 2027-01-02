@@ -56,6 +56,7 @@ h2.tag { display:flex; justify-content:space-between; margin:24px 12px 10px }
 .item.edited::after { content:""; width:6px; height:6px; background:var(--ink); border-radius:50%; margin-left:auto; flex:none }
 .thumb { width:24px; flex:none; display:grid; place-items:center; color:var(--muted) }
 .thumb:has(img),.thumb img { width:48px; height:48px }
+.thumb img { object-fit:cover }
 footer { justify-content:space-between; height:48px; flex:none; border-top:1px solid var(--rule); padding:0 20px }
 
 main { min-height:0; min-width:0; display:flex; flex-direction:column; overflow:auto }
@@ -81,6 +82,13 @@ h1 { font:400 clamp(36px,3.8vw,60px)/1.04 Instrument,serif; margin:6px 0 0; lett
 #transport { gap:16px; min-height:84px; font:13px var(--mono) }
 #track { max-width:22%; font:15px Allo,system-ui }
 #loop,#play { width:44px; padding:0; flex:none }
+#take { flex:none; gap:8px; padding:0 16px; border:1px solid var(--rule); color:var(--ink); font:500 14px system-ui,sans-serif; white-space:nowrap }
+#take:disabled,#control button:disabled { opacity:.45 }
+#control { flex:none; display:flex; align-items:center; gap:8px; min-height:84px; padding:16px 32px; border-top:1px solid var(--rule) }
+#control p { flex:1; margin:0 16px 0 0; color:var(--soft); font-size:14px; text-wrap:pretty }
+#control button { flex:none; padding:0 16px; border:1px solid var(--rule); font-weight:500 }
+#controlStop { background:var(--ink); color:var(--paper) }
+.playing :is(#meta,#related,#dock,#heading) { display:none!important }
 #loop,#duration { color:var(--muted) }
 #seek { appearance:none; flex:1; min-width:32px; height:44px; cursor:pointer; background:linear-gradient(to right,var(--ink) var(--pos),var(--down) var(--pos) var(--have,100%),var(--rule) 0) center / 100% 3px no-repeat }
 #seek::-webkit-slider-thumb { appearance:none; width:10px; height:16px; background:var(--ink) }
@@ -90,7 +98,7 @@ h1 { font:400 clamp(36px,3.8vw,60px)/1.04 Instrument,serif; margin:6px 0 0; lett
 #related svg { color:var(--muted); width:16px }
 .embedded #preview { top:112px; height:calc(100% - 112px) }
 .embedded h1 { font-size:36px }
-.embedded #meta { inset:88px 24px auto 32px; min-height:0 }
+.embedded #meta { inset:94px 24px auto 32px; min-height:0 }
 #stage.embedded { min-height:440px }
 #stage.voice,#stage.sound { min-height:310px; background:var(--card) }
 .wave { width:88%; height:32%; position:relative; top:6%; cursor:crosshair; --pos:0%; --wave:linear-gradient(transparent 49%,black 49%,black 51%,transparent 51%) }

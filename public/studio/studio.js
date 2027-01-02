@@ -2,8 +2,9 @@ import { bottomBar, mountControls } from './mobile.js?v=2';
 import { connectPiece } from './piece.js?v=1';
 import { createReview } from './review.js?v=5';
 import { connectTimeline } from './timeline.js?v=1';
-import { icon } from './icons.js?v=4';
-import { transport, waveform } from './playback.js?v=7';
+import { icon } from './icons.js?v=5';
+import { transport, waveform } from './playback.js?v=8';
+import { connectControl, offerControl } from './control.js?v=1';
 import { createTune, dialEdits } from './tune.js?v=1';
 
 const $ = (id) => document.getElementById(id);
@@ -359,12 +360,13 @@ async function showModel(a, signal, position) {
   }
 }
 // Any game page that describes itself in window.studio (see piece.js and llms.txt).
-function showPiece(a, win, signal) {
-  let control, tune, extras;
+function showPiece(a, win, signal, position) {
+  let control, tune, extras, hands;
   connectPiece(win, signal, (piece, first) => {
     if (!first) {
       control.refresh();
       tune.refresh();
+      hands?.reflect();
       return;
     }
     finishedLoading();
@@ -403,10 +405,19 @@ function showPiece(a, win, signal) {
       },
     });
     review.attach(control);
+    if (piece.control) {
+      hands = connectControl({
+        piece, signal, notify, focus: focusStage,
+        before: () => control.play(false),
+        after: () => control.refresh(),
+      });
+      // Someone chose to play while the recording was showing.
+      if (position?.control) hands.start();
+    }
   });
   // Space works wherever the focus is. The page keeps keys it handles itself.
   win.addEventListener('keydown', (e) => {
-    if (!win.studio || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (!win.studio || win.studio.control?.on || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.code !== 'Space' || e.target.closest?.('button,a,input,select,textarea')) return;
     e.preventDefault();
     $('play').click();
@@ -414,6 +425,10 @@ function showPiece(a, win, signal) {
 }
 // A recording of a page, for devices that are too small or too slow to run it.
 function showFilm(a, signal) {
+  if (a.control) {
+    offerControl(a.control, signal, () =>
+      choose(a, { keepSearch: true, push: false, position: { mode: 'live', control: true } }));
+  }
   const film = el('video');
   film.playsInline = true;
   film.preload = 'auto';
@@ -533,7 +548,7 @@ function show(a, { position = null, modelFrame } = {}) {
         }
       } else if (doc) {
         connection = new AbortController();
-        showPiece(a, doc.defaultView, connection.signal);
+        showPiece(a, doc.defaultView, connection.signal, position);
       }
     }
     frame.onload = connect;

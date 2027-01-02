@@ -135,6 +135,10 @@ main,#list,#reviewBody { overscroll-behavior:contain }
     grid-template-rows:44px 44px; column-gap:10px; padding:0 16px 8px;
   }
   #play { grid-area:2/1 }
+  #take { grid-area:3/1/4/-1; margin-top:4px; border-radius:22px; background:var(--card); border:0 }
+  #control { min-height:0; padding:8px 16px; flex-wrap:wrap }
+  #control p { flex:1 0 100%; margin:0; font-size:13px }
+  #control button { flex:1; border-radius:22px }
   /* A stable footprint prevents a jump when metadata or the renderer is ready. */
   #stage[aria-busy=true]:not(.embedded) + #transport[hidden] { display:grid!important; visibility:hidden }
   #stage:is(.voice,.sound) + #transport {

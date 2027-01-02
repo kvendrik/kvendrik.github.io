@@ -1,4 +1,4 @@
-import { icon } from './icons.js?v=4';
+import { icon } from './icons.js?v=5';
 import { afterDraw, clockOf } from './piece.js?v=1';
 
 const $ = (id) => document.getElementById(id);
