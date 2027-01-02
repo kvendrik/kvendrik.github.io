@@ -117,6 +117,8 @@ button svg { width: 23px; height: 23px; stroke: currentColor; fill: none; stroke
   transition: opacity .2s, color .16s;
   pointer-events: auto;
 }
+#action > span { pointer-events: none }
+body:not([data-mode="ready"]) #action [aria-hidden] { display: none }
 #action:active { color: #bbb }
 #action:focus-visible { color: #ddd }
 #foot { position: absolute; left: 50%; bottom: var(--footer); transform: translateX(-50%); pointer-events: none; width: min(92%, 518px) }

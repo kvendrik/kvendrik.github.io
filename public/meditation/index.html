@@ -22,7 +22,7 @@
   <link rel="apple-touch-icon" href="icon.png">
   <link rel="manifest" href="app.webmanifest">
   <link rel="preload" href="fonts/instrument-serif.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
   <link rel="preload" href="gong.m4a" as="fetch" crossorigin>
 </head>
 <body data-mode="ready">
@@ -37,7 +37,7 @@
           <svg id="digits" viewBox="-164 -159 656 424" aria-hidden="true"></svg>
           <span class="sr-only" id="clock">10:00</span>
         </div>
-        <button type="button" id="action">Tap to start</button>
+        <button type="button" id="action"><span aria-hidden="true">Drag to adjust&ensp;·&ensp;</span><span id="actionLabel">Tap to start</span></button>
       </div>
     </div>
 
@@ -227,6 +227,6 @@
       </div>
     </section>
   </dialog>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=2"></script>
 </body>
 </html>

@@ -129,7 +129,7 @@ function controls() {
   }
   health.update(paused && session.active >= 1000);
   if (!changed) return;
-  $('action').textContent = running ? 'Tap to pause' : paused ? 'Tap to resume' : 'Tap to start';
+  $('actionLabel').textContent = running ? 'Tap to pause' : paused ? 'Tap to resume' : 'Tap to start';
   clearTimeout(fadeTimer);
   body.classList.remove('rest');
   if (running) {
