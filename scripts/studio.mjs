@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { validateProjectInfo } from '../studio/project-info.js';
 import { indexProject, levelUses } from '../studio/revisions.js';
 import portals from '../studio/portals.js';
 import pipingHot from '../studio/piping-hot.js';
@@ -24,6 +25,7 @@ const local = (path) => typeof path === 'string' && /^\/[\w-]/.test(path) && !pa
 for (const project of projects) {
   const { id, label, assets, initial } = project;
   if (!id || seen.has(id) || !label || !assets?.length) throw Error('Invalid Studio project ' + id);
+  validateProjectInfo(project);
   seen.add(id);
   const byId = new Map(assets.map((a) => [a.id, a]));
   if (byId.size !== assets.length || (initial && !byId.has(initial)))
@@ -39,7 +41,6 @@ for (const project of projects) {
     if (a.kind === 'voice' && !a.src) fail('missing voice recording');
     if (!a.src && !a.frame) fail('missing media');
     for (const path of [
-      project.game,
       project.credits,
       project.mixer,
       a.src,

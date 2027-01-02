@@ -23,4 +23,12 @@ for i in range(1,9): m('passenger-%d'%i,'Passenger %d'%i,F,(25,8),X(*(('walkB','
 m('luggage','Luggage',F,(25,24))
 m('next-cable-car','Next cable car',P,(20,8),(),('window-family','wrecked-cable-car')); m('wrecked-cable-car','Shot-up cable car',P,(20,18),(),('next-cable-car',)); m('ski-sign','Ski sign',P,(15,6)); m('snow-truck','Snow truck',P,(35,14)); m('sandbags','Sandbag wall',P,(20,24))
 m('station','Station, painted from the ledge',P,(8,16),(),('ledge',),'Painted from where you lie, so it smears from the side and behind'); m('ledge','Snow where you sit',P,(25,35),(),('station',),'Rocks from Poly Haven scans, CC0')
-json.dump(dict(id='twb',label='They Waved Back',game='/twb/',credits=B+'credits.txt',initial='model:rifle',assets=A),open('tools/site/site/twb.json','w'),indent=2,ensure_ascii=False); print(len(A),'models')
+info = dict(
+    genre='First-person shooter',
+    updated='2027-01-02',
+    description='From a snowy ledge, watch the cable car station for a man with a limp.',
+    cover=B+'og.jpg',
+    devices='Computer with a mouse',
+    desktopOnly=True,
+)
+json.dump(dict(id='twb',label='They Waved Back',game='/twb/',info=info,credits=B+'credits.txt',initial='model:rifle',assets=A),open('tools/site/site/twb.json','w'),indent=2,ensure_ascii=False); print(len(A),'models')

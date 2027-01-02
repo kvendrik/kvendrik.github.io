@@ -1,3 +1,4 @@
+import { projectPanel } from './project.js?v=1';
 import { bottomBar, mountControls } from './mobile.js?v=2';
 import { createReview } from './review.js?v=4';
 import { connectTimeline } from './timeline.js?v=1';
@@ -64,6 +65,7 @@ function external(url, title) {
 function drawer(open) {
   const returning = !open && document.body.classList.contains('browse') && bottomBar.matches;
   document.body.classList.toggle('browse', open);
+  intro.place();
   $('browse').setAttribute('aria-expanded', open);
   $('browse').innerHTML = bottomBar.matches ? icon('library') + 'Library' : icon(open ? 'close' : 'menu');
   const modal = open && bottomBar.matches;
@@ -480,10 +482,9 @@ function choose(next, { keepSearch = false, push = true, position = null, modelF
 function loadProject(p, id, push, position) {
   project = p;
   $('project').value = p.id;
-  for (const link of ['game', 'credits']) {
-    $(link).hidden = !p[link];
-    if (p[link]) $(link).href = p[link];
-  }
+  intro.show(p);
+  $('credits').hidden = !p.credits;
+  if (p.credits) $('credits').href = p.credits;
   for (const a of p.assets.filter((a) => a.kind === 'voice')) {
     try {
       const value = localStorage.getItem(key(a));
@@ -534,8 +535,8 @@ function route() {
   loadProject(match ?? projects[0], q.get('asset'), false, Object.fromEntries(q));
 }
 
+const intro = projectPanel({ icon, copy, compact });
 mountControls({ icon, drawer, step });
-$('game').insertAdjacentHTML('beforeend', icon('open'));
 $('share').innerHTML = icon('link') + '<span>Copy link</span>';
 $('share').onclick = () => copy(review.link());
 if (navigator.share) {
@@ -609,7 +610,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 try {
-  projects = await (await fetch('./catalog.json', { cache: 'no-cache' })).json();
+  projects = await (await fetch('./catalog.json?v=2', { cache: 'no-cache' })).json();
   for (const p of projects) $('project').add(new Option(p.label, p.id));
   $('project').disabled = projects.length === 1;
   $('project').onchange = () => {

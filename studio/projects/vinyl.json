@@ -2,6 +2,15 @@
   "id": "vinyl",
   "label": "Vinyl",
   "game": "/music/",
+  "info": {
+    "genre": "Interactive record collection",
+    "updated": "2027-01-01",
+    "description": "On Rotation is my 3D record shelf. Flip through the sleeves and listen on Spotify.",
+    "cover": "/music/on-rotation.jpg",
+    "devices": "Phone or computer",
+    "desktopOnly": false,
+    "action": "Open On Rotation"
+  },
   "credits": "/vinyl/credits.txt",
   "initial": "model:who-coppin",
   "assets": [
