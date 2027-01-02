@@ -93,7 +93,7 @@ header #project { position:absolute; inset:0; width:100%; min-width:0; font:inhe
 @media (max-width:900px),(max-width:1024px) and (max-height:540px) {
   #aboutProject { margin-inline-start:-9px }
   #aboutProject svg { width:20px; height:20px }
-  :is(.browse,.focus,.keyboard) #projectIntro.compact, .keyboard #aboutProject { display:none }
+  #library #projectIntro, :is(.browse,.focus,.keyboard) #projectIntro, .keyboard #aboutProject { display:none }
   .browse #aboutProject { visibility:hidden }
   #projectIntro.compact { position:relative }
   .compact .project-inner { display:flex; align-items:stretch; gap:15px; padding-inline:16px }
