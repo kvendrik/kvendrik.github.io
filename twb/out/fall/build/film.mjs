@@ -1,0 +1,6 @@
+// quick drawn film strips of falls, no browser: node --import ./hook.mjs film.mjs out.png "case:seed,case:seed" [times] [azimuth of the camera]    cases of dead.mjs
+import {THREE,falls,stand} from './real.mjs';import {Pic,skin,png} from './draw.mjs';process.argv[3+0]??='0:1';
+const [out,list,times='.1,.25,.4,.55,.7,.9,1.2,1.6,2.2,4.5',az='20']=process.argv.slice(2),V=THREE.Vector3;const save=process.argv.splice(2);const {CASES}=await import('./dead.mjs');
+const T=times.split(',').map(Number),pics=[];for(const q of list.split(',')){const [c,s]=q.split(':').map(Number),[clip,bone,kind='guardHood']=CASES[c],m=stand({clip,kind,seed:s,turn:(s*67+c*31)%360});m.pose(.4);m.root.updateMatrixWorld(true);const F=await falls({}),p=m.bones[bone].getWorldPosition(new V),d=new V(.12,-.28,-.95).normalize();p.addScaledVector(d,-.1);const H=F.hit(m,{bone,point:p,dir:d,speed:760,seed:s,t:.4});
+ for(const t of T){F.seek(H,t);const P=new Pic(180,190),b=H.fig.b.pelvis.getWorldPosition(new V),fo=new V(b.x,.55,b.z),z=+az/57.3;P.cam(new V(Math.sin(z),.4,Math.cos(z)).normalize().multiplyScalar(60).add(fo),fo,2.0);P.floor(0,4);P.man(skin(m.root));pics.push(P)}console.log(q,clip,bone,kind,H.nerve.way,'weak',H.nerve.weak,'end',H.end.toFixed(2),'down',H.down?.toFixed(2))}
+png(out,pics,T.length);

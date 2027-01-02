@@ -1,0 +1,12 @@
+// pictures of the real game with one file swapped: [ALT=src/ledge.js=/path/other.js] node out/place/light/game.mjs <folder> <WxH> "<extra query>" opening:6,21,33 search:3 out:3 families:4 ...
+//   opening:<seconds>  moments of the opening;  <place>:<seconds>  the game started with from=<place>, goes on in steps of 1/30 s. Writes <folder>/<name>_<seconds>.jpg and what the card holds and draws
+import {createRequire} from 'node:module';import fs from 'node:fs';import {serve} from '../../../tools/serve.mjs';const {chromium}=createRequire(import.meta.url)('playwright');
+const [dir,size,extra,...L]=process.argv.slice(2),[w,h]=size.split('x').map(Number),s=await serve();fs.mkdirSync(dir,{recursive:true});const T0=Date.now(),el=()=>((Date.now()-T0)/1000).toFixed(0)+'s';
+for(const job of L){const[k,ts]=job.split(':'),br=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--enable-precise-memory-info']}),p=await br.newPage({viewport:{width:w,height:h}});let bad=0;
+  await p.addInitScript({path:new URL('../../../tools/card.js',import.meta.url).pathname});p.on('pageerror',e=>{bad++;console.log(k,'ERR',e.message,(e.stack||'').split('\n').slice(0,4).join(' < '))});p.on('console',m=>{if(['error','warning'].includes(m.type())&&!/GPU stall/.test(m.text()))console.log(k,m.type(),m.text().slice(0,300))});
+  for(const x of(process.env.ALT||'').split(',').filter(Boolean)){const[u,f]=x.split('=');await p.route('**/'+u+'*',r=>r.fulfill({body:fs.readFileSync(f),contentType:'text/javascript'}))}
+  try{const o=k==='opening';await p.goto(`http://127.0.0.1:${s.port}/view/${o?'opening.html?gl=1&dpr=1':'play.html?gl=1&dpr=1&test=1&from='+k}${extra}`);await p.waitForFunction('window.READY===true',null,{timeout:200e3});console.log(k,'loaded',el());let t=0;
+    for(const x of ts.split(',')){const f=`${dir}/${k}_${x}.jpg`;let d;if(o)d=await p.evaluate(t=>window.JPG(t),+x);else{const n=Math.round((+x-t)*30);t=+x;d=await p.evaluate(async n=>{STEP(1/30,{},n);return PIC()},n)}
+      if(typeof d==='string'&&d.startsWith('data:'))fs.writeFileSync(f,Buffer.from(d.split(',')[1],'base64'));else await p.screenshot({path:f,type:'jpeg',quality:92});console.log(k,x,el(),await p.evaluate(()=>JSON.stringify({card:window.CARD?.now(),draw:window.R?.info?.render&&{calls:R.info.render.drawCalls,tris:R.info.render.triangles},G:window.G?.state?.beat})))}}catch(e){console.log(k,'FAILED',e.message.slice(0,300))}
+  await br.close()}
+s.close();process.exit(0);

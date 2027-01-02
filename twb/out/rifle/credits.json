@@ -1,0 +1,28 @@
+{
+  "rifle.glb": {
+    "models": [
+      {
+        "what": "everything: rifle, scope, tape, suppressor, bipod, clips",
+        "source": "made from scratch for this project with the scripts in build/",
+        "author": "this project",
+        "licence": "own work"
+      }
+    ],
+    "textures": [
+      {
+        "what": "all colour, normal and roughness sheets, digits included",
+        "source": "computed by build/paint.py, build/cloth.py and build/frost.py; where the white paint is worn is measured in the project's own reference picture ref/ref-gear.jpg (build/wear.py)",
+        "author": "this project",
+        "licence": "own work"
+      }
+    ]
+  },
+  "build tools (nothing of them is in the picture)": [
+    {
+      "what": "mesh compression in build/pack.mjs",
+      "source": "npm package meshoptimizer 1.3.0",
+      "author": "Arseny Kapoulkine",
+      "licence": "MIT"
+    }
+  ]
+}

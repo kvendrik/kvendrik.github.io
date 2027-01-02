@@ -1,0 +1,8 @@
+// film strips of falls: node strip.mjs out.png clip:t:bone:seed[:sit] ...   one row per fall
+import {THREE,falls,man,at0,box,pole} from './cast.mjs';import {Pic,skin,png} from './draw.mjs';const V=THREE.Vector3;
+const [out,...L]=process.argv.slice(2),T=(process.env.T||'0,.1,.2,.3,.4,.55,.7,.9,1.2,1.6,2.9').split(',').map(Number),w=+(process.env.W||190),h=+(process.env.H||230),pics=[];
+for(const s of L){const [c,t,bone,seed,how]=s.split(':');const m=await man(c);at0(m,+t);const pr=['wall','pole'].includes(how)?how:null;const boxes=pr==='wall'?[box([0,.55,1.0],[3,1.1,.3])]:pr==='pole'?[pole([.35,0,.15],.05,4)]:[];const F=await falls({boxes});
+ const o=m.root.getObjectByName({head:'Head',chest:'spine_03',stomach:'spine_01'}[bone]||bone)||m.root.getObjectByName('spine_03'),p=o.getWorldPosition(new V);const az=(+(process.env.AZ||50))*Math.PI/180;const side=process.env.DIR?new V(...process.env.DIR.split(',').map(Number)):new V(-Math.sin(az),-.25,-Math.cos(az)).normalize();
+ const H=F.hit(m,{t:+t,bone:{head:'Head',chest:'spine_03',stomach:'spine_01'}[bone]||bone,point:p,dir:side,speed:600,seed:+seed,how:how==='sit'?'sit':undefined});
+ const foc=new V(0,.62,0);for(const x of T){F.seek(H,x);const P=new Pic(w,h),q=H.fig.b.pelvis.getWorldPosition(new V);foc.set(q.x*.8,.62,q.z*.8);const e=new V(Math.sin(az),.28,Math.cos(az)).normalize().multiplyScalar(60).add(foc);P.cam(e,foc,2.15);P.floor(0,4);for(const b of boxes)P.box(b);P.man(skin(m.root));pics.push(P)}console.log(s,'pace',H.pace.toFixed(2),'side',H.side,H.nerve.way,'lean',(H.nerve.lean.dir*57.3).toFixed(0),'end',H.end?.toFixed(2),'down',H.down?.toFixed(2),'speed',H.speed.toFixed(3))}
+png(out,pics,T.length);

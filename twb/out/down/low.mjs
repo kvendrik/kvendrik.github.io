@@ -1,0 +1,3 @@
+import {world,THREE} from '../hands/build/scene/world.mjs';import {Skin} from '../hands/build/scene/solid.mjs';const log=console.error;console.error=()=>{};const A=await world({src:process.env.SRC});console.error=log;const C=A.C,s=process.argv[2],k=new Skin(C.G,s,10);
+for(const t of process.argv.slice(3).map(Number)){A.set(t);A.scene.updateMatrixWorld(true);k.move();const m={};for(let i=0;i<k.n;i++){const x=k.out[i*3],y=k.out[i*3+1],z=k.out[i*3+2],g=y-C.ground(x,z);if(!(m[k.part[i]]<g))m[k.part[i]]=g}console.log(t,Object.entries(m).map(([a,b])=>a+' '+(b*1000).toFixed(0)).join(' '))}
+const cx=C.ROLL.elements[12],cz=C.ROLL.elements[14];console.log('roll at',cx,C.ROLL.elements[13],cz,'ground',C.ground(-.4,-.77),C.ground(-.4,-.95),C.ground(-.55,-.5));process.exit(0)

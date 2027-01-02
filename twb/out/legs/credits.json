@@ -1,0 +1,26 @@
+[
+ {
+  "file": "legs.glb (boots)",
+  "title": "Old Lowa Gore-Tex Boot (2021 / FREE)",
+  "author": "inciprocal.com",
+  "url": "https://sketchfab.com/3d-models/old-lowa-gore-tex-boot-2021-free-417531d1bfcd4fc39f9cedbc1c85963e",
+  "licence": "CC BY 4.0",
+  "changed": "Brand marks painted out of colour and normal maps, shaft bent to follow the shin, mirrored for the left foot, leather recoloured dark olive-brown, own laces and eyelets added, black rubber edge painted all round, two creases bent into the shape, triangles deep inside the trouser legs removed, loose snow grains added in texture and shape, textures repacked."
+ },
+ {
+  "file": "legs.glb (trousers, jacket, folds, seams, camouflage, snow, contact shadow), snowpress.png",
+  "title": "made for this project",
+  "author": "us",
+  "url": "",
+  "licence": "own work",
+  "changed": "Own cutting pattern, own cloth simulation, painted by script (out/suit/build/cloth.py). The weave is drawn by script too. Laces and eyelets modelled by script."
+ },
+ {
+  "file": "legs.glb (fine relief of the pushed-up snow round the boots)",
+  "title": "Snow 02",
+  "author": "Poly Haven",
+  "url": "https://polyhaven.com/a/snow_02",
+  "licence": "CC0",
+  "changed": "Normal map scaled to 512 px."
+ }
+]

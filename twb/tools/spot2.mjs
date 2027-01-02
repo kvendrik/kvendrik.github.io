@@ -1,0 +1,3 @@
+// open places on the terrace where all of him shows: node --import ./test/hook.mjs tools/spot2.mjs
+const {P,map}=await import('../test/scene.mjs');const e=[.03,.22,-.63],T=P.points.terrace;const hid=(x,z,up=0)=>{const gy=map.boot(x,z)+up,r=Math.hypot(e[0]-x,e[2]-z);let h=0;for(let s=.5;s<18;s+=.15)for(const o of [-.35,0,.35]){const X=x+o+(e[0]-x)*s/r,Z=z+(e[2]-z)*s/r;h=Math.max(h,map.top(X,Z)-gy-(e[1]-gy)*s/r)}return h};
+console.log('x      '+Array.from({length:22},(_,i)=>String(-30+i*2).padStart(4)).join(''));for(let z=-282;z<=-250;z+=2){let r=String(z).padStart(5)+'  ';for(let x=-30;x<14;x+=2){r+=(map.blocked(x,z,.6)?'##':Math.abs(map.floor(x,z)-T.y)>.5?'~~':hid(x,z).toFixed(1)).padStart(4)}console.log(r)}

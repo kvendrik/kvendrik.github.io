@@ -1,0 +1,28 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Model viewer</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style><canvas id="c"></canvas>
+<script type="importmap">{"imports":{"three":"/vendor/package/build/three.webgpu.js","three/webgpu":"/vendor/package/build/three.webgpu.js","three/tsl":"/vendor/package/build/three.tsl.js","three/addons/":"/vendor/package/examples/jsm/"}}</script>
+<script type="module">
+/* Parameters (all optional except m)
+ m=assets/a.glb[,assets/b.glb]   models, drawn together at their own origin
+ clip=name  t=1.2                pose the animation at 1.2 s
+ az, el, d, fov                  camera on a sphere round the target: degrees, degrees, metres, degrees (fov is vertical)
+ at=x,y,z                        target point (default: middle of the model)
+ cam=x,y,z & to=x,y,z            or place the camera directly (first person)
+ hide=name,name  only=name       leave nodes out / show only these
+ lit=studio                      neutral light grey backdrop like the reference sheets, instead of the dawn ledge
+ snow=0                          no snow floor */
+import * as THREE from 'three/webgpu'; import {start,finish,gltf} from '/src/look.js';
+const q=new URLSearchParams(location.search),N=(k,d)=>q.has(k)?+q.get(k):d,V=k=>q.has(k)?new THREE.Vector3(...q.get(k).split(',').map(Number)):null;
+const studio=q.get('lit')==='studio',c=document.getElementById('c');
+const {r,scene,sun}=await start(c,{gl:q.has('gl'),aa:q.get('aa')!=='0',look:studio?{skyLight:.75,sunColor:0xffffff,sunPower:2.2,sun:[-.5,.9,.6],exposure:1.15}:{}});
+if(studio){scene.background=new THREE.Color(0x8d9293)}
+const root=new THREE.Group();scene.add(root);const mix=[];
+for(const f of (q.get('m')||'').split(',').filter(Boolean)){const g=await gltf().loadAsync('/'+f);root.add(g.scene);const k=q.get('clip');const a=g.animations.find(x=>x.name===k)||(g.animations[0]||null);if(a){a.tracks.length;const x=new THREE.AnimationMixer(g.scene);x.clipAction(a).play();x.setTime(N('t',0));mix.push(x)}window.CLIPS=[...(window.CLIPS||[]),...g.animations.map(x=>x.name+' '+x.duration.toFixed(2)+'s')]}
+const hide=(q.get('hide')||'').split(',').filter(Boolean),only=(q.get('only')||'').split(',').filter(Boolean);
+let tris=0;root.traverse(o=>{if(hide.includes(o.name))o.visible=false;if(o.isMesh){if(only.length&&!only.some(n=>{for(let p=o;p;p=p.parent)if(p.name===n)return true}))o.visible=false;o.castShadow=o.receiveShadow=true;o.frustumCulled=false;if(o.visible)tris+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;for(const m of [].concat(o.material))for(const t of ['map','normalMap','roughnessMap','metalnessMap'])if(m[t])m[t].anisotropy=8}});
+root.updateMatrixWorld(true);const box=new THREE.Box3();root.traverse(o=>{if(o.isMesh&&o.visible)box.expandByObject(o,true)});const mid=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3()),rad=size.length()/2;
+if(q.get('snow')!=='0'){const g=new THREE.Mesh(new THREE.PlaneGeometry(6,6),new THREE.MeshStandardMaterial({color:studio?0x8d9293:0xdfe6ee,roughness:.95}));g.rotation.x=-Math.PI/2;g.position.y=studio?box.min.y-.004:N('floor',box.min.y-.01);g.receiveShadow=true;scene.add(g)}
+const cam=new THREE.PerspectiveCamera(30,innerWidth/innerHeight,.004,2000);r.setPixelRatio(1);r.setSize(innerWidth,innerHeight,false);const mixers=mix;
+const fl=scene.children.find(o=>o.isMesh&&o.geometry.type==='PlaneGeometry');const S0=sun.position.clone(),T0=sun.target.position.clone();const post=finish(r,scene,cam,{parts:'ao,bloom',aoRadius:.02,grain:.03,vignette:.2});
+// v: {only:[...],t:clip time,cam:[x,y,z],to:[x,y,z],fov,floor}
+window.LOOK=async v=>{root.traverse(o=>{if(o.isMesh){let k=!v.only;for(let p=o;p&&!k;p=p.parent)if(v.only.includes(p.name))k=true;for(let p=o;p;p=p.parent)if((v.hide||[]).includes(p.name))k=false;o.visible=k}});for(const x of mixers)x.setTime(v.t??2.2);cam.fov=v.fov||30;cam.position.set(...v.cam);cam.lookAt(new THREE.Vector3(...v.to));cam.updateProjectionMatrix();if(fl)fl.position.y=v.floor??-.02;const at=new THREE.Vector3(...v.to);sun.target.position.copy(at);sun.position.copy(S0).sub(T0).add(at);const k=v.k||.35,sc=sun.shadow.camera;sc.left=sc.bottom=-k;sc.right=sc.top=k;sc.updateProjectionMatrix();sun.target.updateMatrixWorld(true);for(let i=0;i<4;i++)post.render();return c.toDataURL('image/png')};window.READY=true;
+</script>

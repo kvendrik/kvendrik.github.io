@@ -1,0 +1,3 @@
+import {world,THREE} from '../hands/build/scene/world.mjs';const [a,b,st]=process.argv.slice(2).map(Number);const L=console.error;console.error=()=>{};const A=await world({src:process.env.SRC});console.error=L;const C=A.C,V=(...x)=>new THREE.Vector3(...x);let o=[];
+for(let t=a;t<=b+1e-6;t+=st){A.set(t);const s=C.shoulders(t),m=s.R.clone().add(s.L).multiplyScalar(.5).sub(A.camera.position);const w=k=>s[k].distanceTo(V().setFromMatrixPosition(C.S.w(k))).toFixed(2);o.push(`${t.toFixed(1)}: ${m.toArray().map(v=>(v*100).toFixed(0)).join(',')} L${w('L')} R${w('R')}`)}
+for(let i=0;i<o.length;i+=5)console.log(o.slice(i,i+5).join('   |  '));process.exit(0)

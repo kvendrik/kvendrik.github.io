@@ -1,0 +1,4 @@
+import {C,P,map,fake,m} from './scene.mjs';const pts=[];let D;
+for(const cut of[true,false]){const M=fake();m.terraceMorning(M,P);m.garrowComesOut(M,P,331,{cut});D=m.coverDrums(M,P);for(const x of M.list){if(x.opt.roof)continue;for(let t=60;t<384;t+=.15){if(x.opt.show&&(t<x.opt.show[0]||t>x.opt.show[1]))continue;const h=x.where(t);pts.push([h.x,h.z])}}}
+const near=(x,z)=>{let d=9;for(const p of pts){const e=Math.abs(p[0]-x)<9?Math.hypot(p[0]-x,p[1]-z):9;if(e<d)d=e}return d};
+D.forEach((q,i)=>{const L=[];for(let a=-3;a<=3;a+=.5)for(let b=-3;b<=3;b+=.5){const x=q.x+a,z=q.z+b;if(map.blocked(x,z)||map.blocked(x+.9,z-2.3)||map.blocked(x-.1,z-.9))continue;const n=near(x,z);if(n>1.3)L.push([Math.hypot(a,b),a,b,n])}L.sort((a,b)=>a[0]-b[0]);console.log(i,'now',near(q.x,q.z).toFixed(2),L.slice(0,6).map(l=>`${l[1]},${l[2]} (${l[3].toFixed(1)})`).join('  '))})

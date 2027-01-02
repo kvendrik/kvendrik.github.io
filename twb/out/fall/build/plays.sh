@@ -1,0 +1,3 @@
+#!/bin/sh
+# every played fall once, seen from where the player lies: sh plays.sh out.png
+cd "$(dirname "$0")";exec node --import ./hook.mjs view.mjs "$1" "smoke:spine_03:7:22;smoke:Head:4:20:9;idleCarbine:Head:3:19::guardHood;idleB:Head:8:-30::guardHoodB;idleA:Head:5:50::guardPack;idleB:spine_03:6:-30::guardHoodB;talkA:spine_03:4:40::guardScarf;idleC:spine_01:9:60::guardHood;walkCarbine:spine_03:4:60::guardHood;walkA:Head:3:-60::guardHoodD;runCarbine:spine_03:3:60::guardHood;runLow:Head:4:-70::guardHoodC;idleCarbine:thigh_l:2:20::guardHood" "${2:-.12,.25,.4,.55,.75,.95,1.2,1.6,2.4,3.4}" ${3:-210} ${4:-140} ${5:-2.0}

@@ -1,0 +1,3 @@
+// where does Garrow stop, and what stands between him and the player? node --import ./test/hook.mjs tools/spot.mjs
+const {P,map,fake,m}=await import('../test/scene.mjs');for(const w of [23,30]){const N=fake();m.terraceMorning(N,P);const G=m.garrowComesOut(N,P,300,{walk:w}),[x,z]=G.spot,gy=map.boot(x,z),e=[.03,.22,-.63],r=Math.hypot(e[0]-x,e[2]-z);let h=0;for(let s=.6;s<16;s+=.15){const X=x+(e[0]-x)*s/r,Z=z+(e[2]-z)*s/r;h=Math.max(h,map.top(X,Z)-gy-(e[1]-gy)*s/r)}
+console.log('walk',w,'spot',x.toFixed(1),z.toFixed(1),'ground',gy.toFixed(2),'hidden up to',h.toFixed(2),'m; stops',G.times.stops.toFixed(1),'flame',G.times.flame.toFixed(1),'flag right by',(P.points.flag.x-x).toFixed(1),'behind by',(z-P.points.flag.z).toFixed(1))}

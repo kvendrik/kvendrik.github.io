@@ -1,0 +1,1 @@
+import {table,phase,AIR,press} from '../../src/wind.js';AIR.at=()=>2;const p={x:-12,y:-78,z:-258};console.log('station is earlier by',phase(p.x,p.z,0).toFixed(2));for(const f of table.fronts)if(f[1]>.7){const t=f[0]-phase(p.x,p.z,0);console.log(f[1],'at',t.toFixed(1),[0,.5,1,2,3,4].map(d=>press(p,t+d).toFixed(2)).join(' '))}

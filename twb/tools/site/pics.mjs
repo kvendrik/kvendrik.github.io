@@ -1,0 +1,7 @@
+// pictures of the game for the website: node tools/site/pics.mjs <folder> <W>x<H> <dpr> opening:6,60 search:3 ...   (the fixed copy ../rel/twb is not used: this is the folder with the sources)
+import {createRequire} from 'node:module';import fs from 'node:fs';import {serve} from '../../tools/serve.mjs';const {chromium}=createRequire(import.meta.url)('playwright');
+const [dir,size,dpr,...L]=process.argv.slice(2),[w,h]=size.split('x').map(Number),s=await serve();fs.mkdirSync(dir,{recursive:true});const T0=Date.now();
+for(const job of L){const[k,ts]=job.split(':'),br=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']}),p=await br.newPage({viewport:{width:w,height:h}}),o=k==='opening';p.on('pageerror',e=>console.log('ERR',e.message));
+  await p.goto(`http://127.0.0.1:${s.port}/view/${o?'opening.html?gl=1':'play.html?gl=1&test=1&from='+k}&dpr=${dpr}&tex=4096`);await p.waitForFunction('window.READY===true',null,{timeout:250e3});let t=0;
+  for(const x of ts.split(',')){let d;if(o)d=await p.evaluate(t=>window.JPG(t),+x);else{const n=Math.round((+x-t)*30);t=+x;d=await p.evaluate(async n=>{STEP(1/30,{},n);return PIC()},n)}const f=`${dir}/${k}_${x}_${size}.jpg`;if(typeof d==='string'&&d.startsWith('data:'))fs.writeFileSync(f,Buffer.from(d.split(',')[1],'base64'));else await p.screenshot({path:f,type:'jpeg',quality:92});console.log(f,((Date.now()-T0)/1000).toFixed(0)+'s')}await br.close()}
+process.exit();

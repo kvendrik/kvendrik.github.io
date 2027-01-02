@@ -1,0 +1,5 @@
+// where the eye is and looks during the opening: node out/place/light/survey.mjs out.json
+import {createRequire} from 'node:module';import fs from 'node:fs';import {serve} from '../../../tools/serve.mjs';const {chromium}=createRequire(import.meta.url)('playwright');
+const s=await serve(),b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({viewport:{width:422,height:195}});p.on('pageerror',e=>{console.log('ERR',e.message);process.exit(1)});
+await p.goto(`http://127.0.0.1:${s.port}/view/opening.html?gl=1&dpr=1&t=5&people=0&tex=256&nofade=1&place=0`);await p.waitForFunction('window.READY===true',null,{timeout:150e3});
+const o=await p.evaluate(()=>{const L=[];const c=A.camera||null;let cam=null;const f=A.scene.getObjectByProperty('isPerspectiveCamera',true);for(let t=0;t<=118;t+=.25){A.set(t);const c=A.camera;c.updateMatrixWorld();const e=c.matrixWorld.elements;L.push([t,...c.position.toArray(),c.fov,...Array.from(e).slice(0,12)])}return L});fs.writeFileSync(process.argv[2],JSON.stringify(o));console.log(o.length);await b.close();s.close();process.exit(0);

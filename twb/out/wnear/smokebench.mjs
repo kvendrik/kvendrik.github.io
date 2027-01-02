@@ -1,0 +1,4 @@
+import '../motion/build/hook.mjs';globalThis.document={createElement:()=>({getContext:()=>null}),createElementNS:()=>({style:{}})};
+const THREE=await import('three/webgpu');const{Smoke}=await import('../../src/smoke.js');
+const S=new THREE.Scene,V=(x,y,z)=>new THREE.Vector3(x,y,z);const tipAt=t=>{const v=V(.12+.01*Math.sin(t),.6,-.5);v.hand=V(.12,.54,-.42);return v};const sm=new Smoke(S,{tipAt,ember:()=>.25,until:18.7,exhale:[{t:4,len:1.7,power:.9,reach:2.1,slow:.95}],THREE});const cam=new THREE.PerspectiveCamera(50,1.7,.01,100);cam.position.set(0,.8,0);
+const go=(a,b)=>{const t0=performance.now();let n=0;for(let t=a;t<b;t+=1/60){sm.update(t,cam);n++}return((performance.now()-t0)/n).toFixed(3)};const j0=performance.now();sm.update(3,cam);console.log('jump',(performance.now()-j0).toFixed(1));go(3,4);console.log('thread',go(4,5),'with breath',go(5,6),go(8,10));process.exit(0);

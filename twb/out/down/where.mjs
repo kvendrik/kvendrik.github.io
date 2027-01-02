@@ -1,0 +1,4 @@
+import {world,THREE} from '../hands/build/scene/world.mjs';const log=console.error;console.error=()=>{};const A=await world(process.env.SRC?{src:process.env.SRC}:{});console.error=log;const C=A.C,S=C.S,f=v=>v.toArray().map(x=>x.toFixed(3)).join(' ');
+const P=m=>new THREE.Vector3().setFromMatrixPosition(m);
+for(const t of process.argv.slice(2).map(Number)){A.set(t);A.scene.updateMatrixWorld(true);const sh=C.shoulders(t);console.log('t',t,'eye',f(A.camera.position),'body',JSON.stringify(C.body.length));for(const s of ['R','L']){const M=S.w(s),r=S.w('rifle').clone().invert().multiply(M);console.log('  ',s,'wrist',f(P(M)),'in rifle',f(P(r)),'dir',f(new THREE.Vector3(0,1,0).transformDirection(r)),'back',f(new THREE.Vector3(0,0,1).transformDirection(r)),'shoulder',f(sh[s]),'elbow',A.arm[s].info.elbow.map(x=>x.toFixed(2)).join(' '),'reach',P(M).distanceTo(sh[s]).toFixed(3))}}
+process.exit(0)

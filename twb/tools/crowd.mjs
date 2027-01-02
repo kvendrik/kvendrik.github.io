@@ -1,0 +1,6 @@
+// who comes near Garrow in the picture between the door and the flag? node --import ./test/hook.mjs tools/crowd.mjs
+import {P,fake} from '../test/scene.mjs';import * as THREE from 'three/webgpu';import {play} from '../src/play.js';import {player,good} from '../src/bot.js';
+P.root.updateWorldMatrix(true,true);const eye=new THREE.Vector3(.03,.22,-.63);
+for(const from of ['sign','out']){const M=fake(),G=play({P,M,eye,seed:1,from}),pl=player(G),dt=1/30;G.start();let n=0,out={},T0=0;while(!G.state.done&&n++<30*330){G.update(dt,good(G,pl,dt)||{});if(G.state.beat==='out'&&G.garrow){const T=G.garrow.times;if(!T0){T0=T.door;console.log(from,'door',T.door.toFixed(1),'stops',(T.stops-T.door).toFixed(1),'flame',(T.flame-T.door).toFixed(1),'wave',(T.wave-T.door).toFixed(1))}
+ const g=G.garrow.garrow;if(n%15||G.t<T.door+6||g.fallen)continue;const h=g.where(G.t),ax=h.x-eye.x,az=h.z-eye.z,D=Math.hypot(ax,az);for(const m of M.list){if(m===g||m.opt.roof||m.fallen)continue;const q=m.where(G.t),bx=q.x-eye.x,bz=q.z-eye.z,side=(bx*az-bz*ax)/D,dd=(bx*ax+bz*az)/D-D;if(Math.abs(side)<1.6)(out[m.name]??=[]).push((G.t-T.door).toFixed(1)+':'+side.toFixed(1)+'/'+dd.toFixed(0))}}
+ else if(T0&&G.state.beat!=='out')break}for(const k in out)console.log('  ',k,out[k].length,out[k].filter((_,i)=>i%3===0).slice(0,24).join(' '))}

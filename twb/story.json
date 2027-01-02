@@ -1,0 +1,244 @@
+{
+ "title": "They Waved Back",
+ "note": "Everything that is said is also on screen as subtitles, with the name of who says it. They are on from the start.",
+ "beats": [
+  {
+   "time": "0:00, 7 s",
+   "seen": "Black. Wind, and slow breathing through cloth. An orange glow brightens and lights a gloved hand around a cigarette. The picture comes up around it: blue light before sunrise, a snowy ledge, a deep valley. A concrete cable car station stands on the other side with two yellow lamps. The ice on its cables gives one loud crack, like a shot. He doesn't flinch.",
+   "heard": "",
+   "screen": "OSTREL PASS. WEDNESDAY.",
+   "player": "Look around a little with the mouse."
+  },
+  {
+   "time": "0:07, 10 s",
+   "seen": "He draws on the cigarette, the paper crackles, and he breathes out. The wind pulls the smoke flat to the right. A radio on the snow clicks and its small green light comes on.",
+   "heard": "RUTH: \"You always smoke one before you shoot. Martin Garrow smokes one before he waves. He's the man you're here for.\"",
+   "screen": "",
+   "player": ""
+  },
+  {
+   "time": "0:17, 11 s",
+   "seen": "He pinches the cigarette out, puts the stub in a small tin with three others, and closes it.",
+   "heard": "RUTH: \"Two winters ago, the war cut this town off. Garrow told the families his cable car was the safe way out.\"",
+   "screen": "",
+   "player": ""
+  },
+  {
+   "time": "0:28, 10 s",
+   "seen": "He opens a canvas roll on the snow. In it lie a magazine, the suppressor and five long rounds in loops. The rifle, painted white and chipped, lies in the snow beside his other leg.",
+   "heard": "RUTH: \"When Garrow waves, the cable car starts.\"\nOne second of wind.\nRUTH: \"So he waved. Some of the families waved back.\"",
+   "screen": "",
+   "player": ""
+  },
+  {
+   "time": "0:38, 11 s",
+   "seen": "He looks down the valley. Under the cables an old cable car lies on its side in the snow, its windows gone. Then he lifts the rifle onto his knee and swings the folded stock round. It locks with a hard click.",
+   "heard": "RUTH: \"Just outside the station, he stopped it. His men were waiting in the rocks. They shot everyone.\"",
+   "screen": "",
+   "player": ""
+  },
+  {
+   "time": "0:49, 14 s",
+   "seen": "He screws the suppressor onto the barrel, turn by turn. At her question his hands stop. Two seconds of wind. He answers, then gives it the last half turn.",
+   "heard": "RUTH: \"You were in that car. Thirty-four people. In the hospital I asked you how many were still alive.\"\nYOU: \"One. Just me.\"",
+   "screen": "",
+   "player": ""
+  },
+  {
+   "time": "1:03, 17 s",
+   "seen": "He folds down the legs under the barrel, pushes them into the snow, moves the radio up beside the rifle and lies down behind it.",
+   "heard": "YOU: \"The man who waved had a bad leg. The left one doesn't bend.\"\nRUTH: \"I knew that leg. For eleven years we got families out of wars together. He broke it saving my life.\"",
+   "screen": "",
+   "player": ""
+  },
+  {
+   "time": "1:20, 12 s",
+   "seen": "He brushes the frost off the front glass of the scope. It turns from white to dark and shows the valley upside down.",
+   "heard": "RUTH: \"You and I warned the town. But Garrow told them enemy soldiers shot that car. They believe him.\"",
+   "screen": "",
+   "player": ""
+  },
+  {
+   "time": "1:32, 12 s",
+   "seen": "One round goes into the rifle with two fingers. The bolt closes after she has finished.",
+   "heard": "RUTH: \"On Friday, in two days, he fills the next cable car with families. Nobody else will stop him. So I taught you to shoot.\"",
+   "screen": "",
+   "player": ""
+  },
+  {
+   "time": "1:44, 14 s",
+   "seen": "His cheek comes down and the view slides into the scope. First the old cable car in the snow, close up: its wall is full of bullet holes. Then the view follows the cables up to the station: a long concrete terrace, a red flag at its right end standing straight out to the right, and at its left end another cable car with windows white with frost. Men in white coats walk around.",
+   "heard": "RUTH: \"Somewhere on that terrace is a man whose left leg doesn't bend. Find him.\"",
+   "screen": "",
+   "player": "The mouse now moves the scope."
+  },
+  {
+   "time": "1:58, 16 s",
+   "seen": "Left of the station, behind a shoulder of rock where the men can't see it, an old round ski sign hangs from a dead lift pole and rocks in the wind.",
+   "heard": "RUTH: \"Before you look for him, try the rifle. There's an old ski sign, left of the station. The ice on those cables cracks all morning. They'll think your shot is the ice.\"",
+   "screen": "Shoot the ski sign\nLeft click: fire",
+   "player": "Aims straight at the sign and fires. Snow jumps up just to the right of it.",
+   "failure": "Shoot a man now and a siren starts. Screen: \"That gave you away. Shoot the ski sign first.\" You restart here."
+  },
+  {
+   "time": "2:14, 14 s",
+   "seen": "The view moves to the red flag: it stands straight out to the right. Then it goes back to the sign. There are small marks to the right of the middle of the crosshair, numbered 1 and 2. Mark 2 lights up red.",
+   "heard": "YOU: \"Wind took it right.\"\nRUTH: \"What's the flag doing?\"\nYOU: \"Straight out.\"\nRUTH: \"Then use mark two.\"",
+   "screen": "Flag straight out: put mark 2 on the sign",
+   "player": "Puts mark 2 on the sign and fires. It swings hard and frost bursts off it."
+  },
+  {
+   "time": "2:28, 16 s",
+   "seen": "The view moves to the flag. The wind drops, it sinks to half. Back at the sign, mark 1 lights up instead.",
+   "heard": "YOU: \"Hit. Flag's dropping.\"\nRUTH: \"Half flag, mark one. Once more.\"",
+   "screen": "Flag half down: put mark 1 on the sign\nHold Shift: hold your breath",
+   "player": "Puts mark 1 on the sign and hits it again."
+  },
+  {
+   "time": "2:44, 24 s",
+   "seen": "The terrace. Eight men, all in the same white coat, hood, mask and goggles, and one more on the roof. You can't see a face. One slips on the ice, hobbles three steps, shakes his leg and walks on normally. One carries a big steaming pot to the cable car, goes behind it, and comes back without it. Every left knee bends.",
+   "heard": "RUTH: \"Now see if he's outside. They all wear the same coat, so watch the legs. Don't shoot anyone.\"\nYOU: \"The next cable car is standing there. Frozen windows. One of them's taking soup to it.\"\nRUTH: \"It should be empty until Friday. Find the leg first.\"",
+   "screen": "Look at the legs of the men on the terrace (0 of 8). Don't shoot yet.\nMouse wheel: zoom",
+   "player": "Moves the scope from man to man. The number goes up for each man he has looked at. At 8, or after 24 seconds, the scene goes on.",
+   "failure": "Shoot any of them and a siren starts. Screen: \"That was not Garrow. Look at the legs.\" You restart at the search."
+  },
+  {
+   "time": "3:08, 11 s",
+   "seen": "The scope rests on the station's main door. It is shut, with warm light under it.",
+   "heard": "YOU: \"That's all of them. One slipped, but he's not here.\"\nRUTH: \"Then he's inside. He'll come out to smoke.\"",
+   "screen": "",
+   "player": ""
+  },
+  {
+   "time": "3:19, 18 s",
+   "seen": "Through the scope: a guard on the roof lifts his field glasses. Then he looks up: the edge of the sunlight is sliding down the rock towards him. Then back to the guard.",
+   "heard": "YOU: \"Guard on the roof, with field glasses. And the sun's coming down on me.\"\nRUTH: \"Then he'll see you. Shoot him when he steps back from the edge. The men below won't see him fall.\"",
+   "screen": "Shoot the roof guard when he steps back from the edge.\nDo it before the sun reaches you.",
+   "player": "Follows the guard. He walks along the front edge, looks through his glasses, then steps back to the middle of the roof to warm his hands for six seconds. He does this three times before the sun arrives.",
+   "failure": "Shot at the edge: siren. Screen: \"They saw him fall. Wait until he steps back from the edge.\" Too slow: sunlight floods the scope and he points at you. Screen: \"The guard saw you. Shoot him before the sun reaches you.\" You restart at the roof."
+  },
+  {
+   "time": "3:37, up to 45 s",
+   "seen": "He steps back from the edge and blows into his hands. The view goes to the flag, which is straight out, and back to the guard. Mark 2 lights up.",
+   "heard": "YOU, quietly: \"Flag's out. Mark two.\"",
+   "screen": "",
+   "player": "Puts mark 2 on him and fires. He sits down in the snow on the roof and doesn't get up."
+  },
+  {
+   "time": "4:22, 6 s",
+   "seen": "The men on the terrace go on working. From down there you can't see the roof. The main door is still shut.",
+   "heard": "YOU: \"Roof's clear.\"\nRUTH: \"Good. Now we wait for Garrow.\"",
+   "screen": "Wait for Garrow",
+   "player": "Watches. Nothing to shoot.",
+   "failure": "Shoot anyone now and a siren starts. Screen: \"That gave you away. Wait for Garrow.\" You restart five seconds earlier."
+  },
+  {
+   "time": "4:28, 16 s",
+   "seen": "The sun reaches the ledge and lights the snow on his gloves. Down there it is still blue and cold.",
+   "heard": "YOU: \"You never told me why he changed.\"\nRUTH: \"With that leg he couldn't walk the mountains any more. So I sent him away.\"",
+   "screen": "",
+   "player": ""
+  },
+  {
+   "time": "4:44, 24 s",
+   "seen": "The next cable car rocks at the end of the terrace in the wind. Its windows are white.",
+   "heard": "RUTH: \"Then another man offered him money. A man who gets rich from this war.\"\nThree seconds of wind.\nRUTH: \"When families die, the town blames the enemy, and the war goes on.\"\nTwo seconds of wind.\nRUTH: \"That's what Garrow gets paid for.\"",
+   "screen": "",
+   "player": ""
+  },
+  {
+   "time": "5:08, 9 s",
+   "seen": "From inside, a bare hand wipes a hole in the frost of a cable car window. A woman's face, then a boy's. If you were looking somewhere else, the scope goes there by itself.",
+   "heard": "YOU: \"Ruth. There are people in the cable car.\"",
+   "screen": "",
+   "player": ""
+  },
+  {
+   "time": "5:17, 14 s",
+   "seen": "Three seconds without a word.",
+   "heard": "RUTH: \"Then he isn't waiting for Friday. He's doing it today. When he waves, that car leaves. Shoot him before he waves.\"",
+   "screen": "Watch the main door",
+   "player": "Goes to the main door."
+  },
+  {
+   "time": "5:31, 8 s",
+   "seen": "The door opens and warm light falls on the snow. Three men come out, hoods up. Two walk normally. The third swings his left leg out stiff and it leaves a curved scrape in the snow.",
+   "heard": "YOU: \"Left leg.\"\nRUTH: \"That's him.\"",
+   "screen": "Follow the man who limps to the flag. There he stands still and the wind drops: shoot then.",
+   "player": "Puts the scope on the man who limps.",
+   "failure": "Shoot one of the other two: siren. Screen: \"That was not Garrow. Shoot the man whose left leg doesn't bend.\" You restart as the door opens."
+  },
+  {
+   "time": "5:39, 16 s",
+   "seen": "The two others stay at the door. He limps alone along the terrace to the flag at the far right end. The flag is straight out.",
+   "heard": "RUTH: \"Not while he's walking. He'll stop at the flag to smoke. Then he'll stand still.\"",
+   "screen": "",
+   "player": "Follows him. If he shoots now and hits, that counts too."
+  },
+  {
+   "time": "5:55, 14 s",
+   "seen": "He stops beside the flag pole. Behind him there is only rock and snow. He turns his back to the wind, so he half faces you, but it is dark inside the hood. He puts a cigarette in his mouth and cups his hands. A spark. The wind takes it. Again. The wind takes it.",
+   "heard": "YOU: \"Lighter won't catch.\"\nRUTH, quietly: \"Go on, Martin.\"",
+   "screen": "Wait for the wind to drop, then shoot",
+   "player": "Settles the scope on him and holds his breath."
+  },
+  {
+   "time": "6:09, 6 s",
+   "seen": "The wind drops. The flag sinks to half and mark 1 lights up. Everything goes quiet but his heartbeat. The flame catches and lights the face in the hood: pale eyes, broken nose, short grey beard. He stands completely still.",
+   "heard": "YOU, quietly: \"Half flag. Mark one.\"",
+   "screen": "Put mark 1 on Garrow. Shoot before he waves.",
+   "player": "Puts mark 1 on Garrow and fires.",
+   "failure": "If you wait, he smokes for forty seconds. Ruth: \"Don't let him wave.\" Then he turns to the cable car and lifts his arm for three seconds. If it comes down, the car leaves and the screen goes black: \"He waved. Shoot Garrow before he waves.\" You restart as he comes out. If you miss, he limps back to the door, which takes him twenty seconds: time for two more shots."
+  },
+  {
+   "time": "6:15, 9 s",
+   "seen": "The rifle kicks. When the scope settles, he folds and goes down beside the flag. The cigarette lies in the snow, still burning. For two seconds nobody has noticed.",
+   "heard": "YOU: \"Down.\"\nFour seconds of wind.\nRUTH: \"Right.\"",
+   "screen": "",
+   "player": ""
+  },
+  {
+   "time": "6:24, 12 s",
+   "seen": "A man sees him and shouts. Five men run right, to a snow truck. Five others go left, towards the cable car, and shoot at the ledge. A bullet hits the rock beside you, stone chips fly and the scope jumps.",
+   "heard": "YOU: \"Five to the truck. Five to the cable car.\"\nRUTH: \"Let the truck go. The others want to hide behind those families. Stop them.\"",
+   "screen": "Stop the five men going to the cable car. Let the truck go.",
+   "player": "Works the bolt and goes to the open ground in front of the cable car."
+  },
+  {
+   "time": "6:36, about 60 s",
+   "seen": "The truck drives off. The five others cross thirty metres of open terrace, one or two at a time. Each one stops behind a fuel drum, shoots at you, and then runs on. Every bullet that hits close makes the scope jump. The mark for the wind lights up as before.",
+   "heard": "",
+   "screen": "R: reload",
+   "player": "Puts the lit mark on them and stops them. He can shoot them behind the drums or while they run. The reload text only shows when the rifle is empty.",
+   "failure": "One gets there: \"He reached the families. Stop the men going to the cable car.\" You hit the cable car: \"You hit the cable car.\" You restart as they start to run."
+  },
+  {
+   "time": "7:36, 8 s",
+   "seen": "Nobody moves on the terrace. He opens the bolt, takes out the last round and leaves the rifle open.",
+   "heard": "YOU: \"Nobody left near the cable car.\"",
+   "screen": "",
+   "player": "Can only look now."
+  },
+  {
+   "time": "7:44, 32 s",
+   "seen": "The sun reaches the terrace. Faces and hands move behind the frosted windows. The two doors slide open, warm light inside, people wait in line. A man steps out with his hands up. Then a woman with a suitcase, then the boy from the window. They keep coming, with bags and blankets, blinking in the light.",
+   "heard": "YOU: \"The doors are opening.\"\nRUTH: \"Count them for me.\"\nYOU, whispering, counts all of them: one number for each person who climbs out, from \"One.\" to \"Thirty-one.\"",
+   "screen": "The number, large: 1, 2, 3 ... 31",
+   "player": "Follows them with the scope."
+  },
+  {
+   "time": "8:16, 12 s",
+   "seen": "They stand together in the sun. Nobody else comes out.",
+   "heard": "RUTH: \"How many?\"\nYOU: \"Thirty-one. All alive.\"\nFour seconds of wind.\nRUTH: \"Last time you said one.\"",
+   "screen": "",
+   "player": ""
+  },
+  {
+   "time": "8:28, 7 s",
+   "seen": "The people in the sun a moment longer. Black. Wind.",
+   "heard": "",
+   "screen": "THEY WAVED BACK",
+   "player": ""
+  }
+ ]
+}

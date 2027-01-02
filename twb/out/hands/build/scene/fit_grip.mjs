@@ -1,0 +1,16 @@
+// The right hand round the pistol grip of the real rifle. node fit_grip.mjs out.json [seconds] [seed]
+import fs from 'node:fs';import {world,THREE} from './world.mjs';import {Hand,V,M4,D,flat,unflat,limits,natural} from './hand.mjs';import {cma} from './cma.mjs';
+const [,,out='grip.json',sec='40',seed='1',from='']=process.argv,A=await world(),h=new Hand(A,'R',+(process.env.STEP||40)),C=A.C,G=C.G;
+const ts=[46.5,67.6,73,79,105],ctx=ts.map(t=>{h.at(t);return{t,M:C.S.w('rifle').clone(),sh:h.sh.clone(),pole:h.pole.clone()}});h.at(46.5);const inv=ctx[0].M.clone().invert();
+const p0=[4,2,16,8, 52,1,62,34, 56,-2,64,35, 58,-5,62,36, 8,2,10,14,20, 3,8],H=x=>{const Y=V(x[3],x[4],-1).normalize(),Xh=V(x[5],-1,0),Z=Xh.clone().cross(Y).normalize(),X=Y.clone().cross(Z);return new THREE.Matrix4().makeBasis(X,Y,Z).setPosition(x[0],x[1],x[2])};
+const x0=[.030,-.035,.095,-.25,-.15,.1,...p0],s0=[.02,.02,.02,.4,.4,.4,...[...Array(4)].flatMap(()=>[25,4,25,14]),14,14,14,14,18,3,5];
+const loc=(n,off)=>h.tip(n,off).applyMatrix4(inv),sq=(v,s)=>(v/s)**2;
+const f=(x,say)=>{const p=x.slice(6),Hr=H(x),L={};L.lim=limits(p)*2;L.nat=natural(p);L.arm=0;for(const c of ctx){const k=h.arm.solve(c.M.clone().multiply(Hr),c.sh,c.pole).b;L.arm+=k.cost*.4+(Math.max(0,Math.abs(k.dev)-14)/6)**2*.5+(Math.max(0,Math.abs(k.flex)-38)/12)**2*.5}
+  h.put(ctx[0].M.clone().multiply(Hr),unflat(p));const T=h.touch();L.pen=T.pen*.25+Math.max(0,-T.worst-2)**2*2;L.self=h.self()*.4;const n=T.near;
+  L.con=0;for(const[k,w,to]of [['middle1',.5,0],['ring1',.5,0],['middle2',1.3,0],['ring2',1.3,0],['pinky2',1,0],['middle3',1.3,0],['ring3',1.3,0],['pinky3',1.2,0],['hand',1.5,0],['thumb1',1.2,0],['thumb2',1,0],['thumb3',1,0],['index3',1.2,0],['index2',.4,1]])L.con+=w*sq(Math.max(0,Math.abs(n[k]-to)-.4),2.2);
+  const i=loc('index3'),m=loc('middle3'),r=loc('ring3'),q=loc('pinky3'),t=loc('thumb3');L.pos=sq((i.x-.028)*1e3,8)+sq((i.y-.014)*1e3,8)+sq((i.z+.080)*1e3,16)+[m,r,q].reduce((a,v)=>a+sq(Math.max(0,v.x+.019)*1e3,6),0)+sq(Math.max(0,m.y+.026)*1e3,6)+sq(Math.max(0,t.x+.022)*1e3,6)+sq((t.y-.002)*1e3,10)+sq((t.z+.022)*1e3,16);
+  const s=Object.values(L).reduce((a,b)=>a+b,0);if(say)return{L,T,i:i.toArray(),m:m.toArray(),t:t.toArray()};return s};
+const st=from&&fs.existsSync(from)?JSON.parse(fs.readFileSync(from)).x:null;let best=st?{x:st,f:f(st)}:null;for(let k=0;k<3;k++){const b=cma(f,best?best.x:x0,s0,{evals:1e6,ms:sec*1000/3,seed:+seed+k,sigma:from?.2:best?.12:.35});if(!best||b.f<best.f)best=b;console.log(k,b.ev,b.f.toFixed(2))}
+const r=f(best.x,1),R=v=>+v.toFixed(2);console.log(Object.entries(r.L).map(([k,v])=>k+' '+R(v)).join('  '));console.log('worst',R(r.T.worst),r.T.where,Object.entries(r.T.near).map(([k,v])=>k+' '+v.toFixed(1)).join(' '));console.log('points',h.sk.n,JSON.stringify([r.i,r.m,r.t].map(a=>a.map(v=>Math.round(v*1000)))));
+const Hr=H(best.x);for(const c of ctx){h.arm.cost;const s=h.arm.solve(c.M.clone().multiply(Hr),c.sh,c.pole).b;console.log(c.t,'roll',R(s.roll),'flex',R(s.flex),'dev',R(s.dev),'over',R(h.arm.info.over*100))}
+fs.writeFileSync(out,JSON.stringify({f:best.f,H:Hr.toArray(),pose:unflat(best.x.slice(6)),x:best.x}));console.log(JSON.stringify(unflat(best.x.slice(6).map(v=>+v.toFixed(1)))));

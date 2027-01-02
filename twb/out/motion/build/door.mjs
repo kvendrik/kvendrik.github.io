@@ -1,0 +1,7 @@
+// the men at the door: when they cross the threshold, how near they come to each other and to everybody else. node door.mjs [t0]
+import {m,P,map,fake,C,run,judge} from './scene.mjs';
+for(const t0 of process.argv.slice(2).map(Number)){const M=fake();m.terraceMorning(M,P);const c0=performance.now(),G=m.garrowComesOut(M,P,t0);const ms=performance.now()-c0,f=x=>Array.isArray(x)?x.map(v=>+v.toFixed(1)).join('/'):+x?.toFixed?.(1);
+console.log('t0',t0,'planned in',ms.toFixed(0),'ms',Object.entries(G.times).map(([k,v])=>k+' '+f(v)).join('  '));const W=[G.a,G.b,G.garrow],a=42*Math.PI/180,d=P.points.door,uOf=h=>Math.cos(a)*(h.x-d.x)-Math.sin(a)*(h.z-d.z);
+console.log('  threshold',W.map(x=>{for(let t=t0;t<t0+20;t+=.05)if(uOf(x.where(t))<.4)return(t-t0).toFixed(2)}).join(' '),' way',G.garrow.plan.seg.filter(s=>s.type==='go').map(s=>s.L.toFixed(1)+'m V'+s.V.toFixed(2)+' k'+s.k.toFixed(2)).join());
+const L=M.list,near=[];for(let i=0;i<L.length;i++)for(let k=i+1;k<L.length;k++){if(![L[i],L[k]].some(x=>W.includes(x)))continue;let b=9,w=0;for(let t=t0;t<t0+140;t+=.1){const p=L[i].where(t),q=L[k].where(t),e=Math.hypot(p.x-q.x,p.z-q.z);if(e<b){b=e;w=t}}if(b<1.4)near.push(`${L[i].name}-${L[k].name} ${b.toFixed(2)} at +${(w-t0).toFixed(1)}`)}console.log('  near:',near.join(', '));
+for(const x of W){let bad=[],l=-9;for(let t=t0+9;t<t0+140;t+=.1){const h=x.where(t);if(map.blocked(h.x,h.z)){if(t-l>1)bad.push((t-t0).toFixed(1)+`(${h.x.toFixed(1)},${h.z.toFixed(1)})`);l=t}}if(bad.length)console.log('  ',x.name,'inside something',bad.join(' '))}}

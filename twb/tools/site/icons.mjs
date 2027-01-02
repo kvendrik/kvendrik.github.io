@@ -1,0 +1,2 @@
+import fs from 'node:fs';import {sharp} from './lib.mjs';const W='tools/site/web/',s=fs.readFileSync(W+'favicon.svg');
+await sharp(s,{density:400}).resize(32,32).png().toFile(W+'favicon-32.png');await sharp(Buffer.from(s.toString().replace('rx="14"','').replace('a14 14 0 0 1-14 14H14A14 14 0 0 1 0 50z','V64H0z')),{density:600}).resize(180,180).flatten({background:'#0c1218'}).png().toFile(W+'apple-touch-icon.png');await sharp(s,{density:800}).resize(400,400).png().toFile('tools/site/icon.png')

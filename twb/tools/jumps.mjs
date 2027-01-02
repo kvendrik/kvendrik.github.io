@@ -1,0 +1,8 @@
+// Measures the whole opening 30 times a second: jumps of things and hands, things that nobody holds and that do not lie on the snow, hands through each other, things that appear or go in view.
+import {createRequire} from 'node:module';import fs from 'node:fs';import {serve} from './serve.mjs';const {chromium}=createRequire(import.meta.url)('playwright');
+const s=await serve(),b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({viewport:{width:64,height:36}});p.on('pageerror',e=>console.log('ERR',e.message));
+await p.goto(`http://127.0.0.1:${s.port}/view/opening.html?gl=1&dpr=1&t=0&people=0&tex=512&fx=none&aa=0`);await p.waitForFunction('window.READY===true',null,{timeout:150e3});
+const r=await p.evaluate(()=>{const {S,C,arm,camera}=A,out=[],names=Object.keys(C.G),D=1/30,P0={},V0={};const rows=[];const q=new C.THREE.Vector3;
+ for(let i=0;i<=118*30;i++){const t=i*D;A.set(t);camera.updateMatrixWorld();const o={t};for(const n of ['R','L',...Object.keys(S.defs)]){let M;try{M=S.w(n)}catch{continue}if(!M)continue;const e=M.elements;const vis=S.defs[n]&&S.shown?!!S.shown(n):true;q.set(e[12],e[13],e[14]).project(camera);const seen=vis&&q.z<1&&Math.abs(q.x)<1.05&&Math.abs(q.y)<1.05;o[n]=[e[12],e[13],e[14],vis?1:0,seen?1:0,e[0],e[1],e[2],e[8],e[9],e[10]].map(x=>+x.toFixed(4))}
+  o.cam=[camera.position.x,camera.position.y,camera.position.z,camera.rotation.x,camera.rotation.y,camera.rotation.z,camera.fov].map(x=>+x.toFixed(4));rows.push(o)}return rows});
+fs.writeFileSync('shots/track.json',JSON.stringify(r));console.log('rows',r.length,Object.keys(r[0]).join(' '));await b.close();s.close();process.exit(0);

@@ -1,0 +1,3 @@
+import {C,m} from './scene.mjs';const {fk,newPose,sample,qrot,ROOT,BONES,qinv,qmul}=m;const P=[],Q=[],q=new Float64Array(88);C.sk.restQ.forEach((x,i)=>q.set(x,i*4));fk(C.body,q,qrot(ROOT,C.sk.restT[0]),P,Q);const H=P[5],e=(v)=>qrot(Q[5],v).map((x,i)=>x+H[i]);
+console.log('head joint',H,'mouth',e([0,.014,.129]),'eyes',e([0,.088,.113]));
+for(const [k,t] of [['kneelShoot',3],['crouchDrum',2],['kneelShoot',.9],['kneelShoot',5.8]]){const o=newPose(),p=[],r=[];sample(C.clips[k],t,o);fk(C.body,o.q,o.pel,p,r);console.log(k,'knees',p[BONES.indexOf('calf_l')].map(v=>v.toFixed(3)),p[BONES.indexOf('calf_r')].map(v=>v.toFixed(3)),'foot r',p[BONES.indexOf('foot_r')].map(v=>v.toFixed(3)))}

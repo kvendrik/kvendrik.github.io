@@ -1,0 +1,8 @@
+[
+ {"what":"Rapier 3D physics 0.21.0 (vendor/rapier, with its own wasm)","used_in":"src/fall.js","licence":"Apache-2.0","by":"Dimforge EURL","from":"https://github.com/dimforge/rapier.js","shipped":true},
+ {"what":"out/fall/puffs.png, the sheet of eight dust clouds","used_in":"src/impact.js, view/fall.html","licence":"made by us (out/fall/build/puffs.py, from random numbers)","by":"us","shipped":true},
+ {"what":"splinters, brass case, craters, all bursts","used_in":"src/impact.js","licence":"made by us, in code","by":"us","shipped":true},
+ {"what":"The 100STYLE Dataset - Ian Mason, packed as glb by CodePawl: Neutral_FW, Neutral_ID, Swat_FW, Swat_FR, Swat_ID, LimpLeft_FW, LimpLeft_ID","used_in":"out/fall/dl, only for the tests and view/fall.html","licence":"CC BY 4.0","by":"Ian Mason","from":"https://huggingface.co/datasets/codepawl/100style-glb","shipped":false},
+ {"what":"the bare test figure inside those files","used_in":"only for the tests and view/fall.html","licence":"CC0","by":"Quaternius","shipped":false},
+ {"what":"three.quarks 0.18.0 and quarks.core 0.18.0","used_in":"tried only (out/fall/build/quarks.html), not used in the game","licence":"MIT","by":"Alchemist0823","from":"https://www.npmjs.com/package/three.quarks","shipped":false}
+]

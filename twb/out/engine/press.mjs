@@ -1,0 +1,5 @@
+import {serve,chromium,GL,GPU,O} from '../frame/tools/lib.mjs';import fs from 'node:fs';const s=await serve(O);
+for(const[k,A]of[['gl',GL],['gpu',GPU]]){const br=await chromium.launch({args:A}),p=await br.newPage();p.on('pageerror',e=>console.log('ERR',e.message.slice(0,800)));p.on('console',m=>{if(/error|warn/i.test(m.type())&&!/GL Driver|GPU stall/.test(m.text()))console.log(m.type(),m.text().slice(0,1500))});
+ await p.goto(`http://127.0.0.1:${s.port}/out/engine/press.html?${k==='gl'?'gl=1':''}`);await p.waitForFunction('window.READY===true',null,{timeout:60e3});
+ for(const kind of['bc','astc'])for(const[u,o]of[['a.webp',{}],['n.webp',{pair:true}]])try{console.log(k,kind,u,JSON.stringify(await p.evaluate(([u,kind,o])=>T('/tmp/eng/'+u,kind,o),[u,kind,o])));const d=await p.evaluate(()=>window.PNG);fs.writeFileSync(`${O}/tmp/eng/${k}_${kind}_${u}.png`,Buffer.from(d.split(',')[1],'base64'))}catch(e){console.log(k,kind,u,'FAILED',e.message.slice(0,500))}await br.close()}
+s.close();process.exit(0);

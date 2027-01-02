@@ -1,0 +1,19 @@
+{
+  "name": "they-waved-back",
+  "private": true,
+  "description": "Tools for the game in this folder. The game itself needs none of this.",
+  "scripts": {
+    "start": "node tools/serve.mjs 8123",
+    "test": "node tools/mission-test.mjs && node --import ./test/hook.mjs tools/play-test.mjs",
+    "pack": "sh tools/pack.sh"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "esbuild": "0.28.2",
+    "meshoptimizer": "^1.3.0",
+    "playwright": "1.63.0",
+    "sharp": "^0.34.0"
+  }
+}

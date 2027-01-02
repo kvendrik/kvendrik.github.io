@@ -1,0 +1,19 @@
+// the settings without a picture: who is where, who comes too close to whom, who walks through what. node scene.mjs
+import './hook.mjs';import fs from 'node:fs';
+const m=await import('../src/men.js'),{run,rest,judge}=await import('./measure.mjs'),THREE=await import('three/webgpu');
+const rd=f=>{const b=fs.readFileSync(new URL(f,import.meta.url));return b.buffer.slice(b.byteOffset,b.byteOffset+b.length)};
+export const C=m.readClips(rd('../out/motion/clips.glb'));rest(C,m.fk);
+// the station, read like ledge.js does
+const Q=JSON.parse(fs.readFileSync(new URL('../assets/place/station2.json',import.meta.url))),V=rd('../assets/place/station2.bin'),root=new THREE.Group,g=new THREE.Group;root.add(g);let S=V;if(new Uint8Array(V)[0]===31){const z=await import('node:zlib');const u=z.gunzipSync(Buffer.from(V));S=u.buffer.slice(u.byteOffset,u.byteOffset+u.length)}
+// parts = drawn; hidden = backs and insides, never drawn, but men stand on them and shots meet them
+for(const[k,q]of[...Object.entries(Q.parts),...Object.entries(Q.hidden).map(([k,q])=>[k+'_hid',q])]){const p=new Uint16Array(S,q.p[0],q.p[1]),P=new Float32Array(q.n*3);for(let i=0;i<q.n;i++)for(let a=0;a<3;a++)P[i*3+a]=q.min[a]+p[i*4+a]/65535*(q.max[a]-q.min[a]);const I=Uint32Array.from(new(q.big?Uint32Array:Uint16Array)(S,q.i[0],q.i[1])),G=new THREE.BufferGeometry;G.setAttribute('position',new THREE.BufferAttribute(P,3));G.setIndex(new THREE.BufferAttribute(I,1));const o=new THREE.Mesh(G);o.name='st_'+k;g.add(o)}
+export const P={root,points:Object.fromEntries(Object.entries(Q.points).filter(([k,v])=>Array.isArray(v)&&(k==='drums'||typeof v[0]==='number'&&v.length===3)).map(([k,v])=>[k,k==='drums'?v.map(p=>new THREE.Vector3(...p)):new THREE.Vector3(...v)]))};console.time('floor map');export const map=m.floorMap(P);console.timeEnd('floor map');
+export const fake=()=>{const list=[],M={list,clips:C.clips,sk:C.sk,body:C.body,ground:map.floor,map,add(o){const plan=new m.Plan(C,o),x={opt:o,name:o.name,plan,things:{},where:t=>{const s=plan.where(t);return{x:s[0],z:s[1],yaw:s[2]}},then(t,i){plan.then(t,i)}};list.push(x);return x},remove(x){const i=list.indexOf(x);if(i>=0)list.splice(i,1)}};return M};
+export {m,run,judge};
+if(process.argv[1].endsWith('scene.mjs')){
+  const M=fake(),R=m.terraceMorning(M,P);console.log('pot leaves',R.leave.map(x=>x.toFixed(1)));const at=(x,t)=>x.where(t);
+  for(const x of M.list){const f=x.opt.roof?map.top:map.floor;let bad=[],last=-9;for(let t=60;t<420;t+=.1){const h=at(x,t);const b=x.opt.roof?Math.abs(map.top(h.x,h.z)+59.4)>1:map.blocked(h.x,h.z);if(b&&t-last>2){bad.push(`${t.toFixed(0)}s(${h.x.toFixed(1)},${h.z.toFixed(1)})`);last=t}else if(b)last=t}
+    const s=x.plan.seg.filter(s=>s.t1>100&&s.t0<200).map(s=>`${s.t0.toFixed(0)} ${s.type==='stay'?s.clip.name:s.type==='go'?'go '+s.L.toFixed(1)+'m k'+s.k.toFixed(2):'turn'}`);console.log(x.name.padEnd(8),'blocked:',bad.slice(0,6).join(' ')||'never','|',s.join(', '))}
+  let c=[];for(let i=0;i<M.list.length;i++)for(let j=i+1;j<M.list.length;j++){let d=9,w=0;for(let t=60;t<420;t+=.1){const a=at(M.list[i],t),b=at(M.list[j],t),e=Math.hypot(a.x-b.x,a.z-b.z);if(e<d){d=e;w=t}}if(d<1.3)c.push(`${M.list[i].name}-${M.list[j].name} ${d.toFixed(2)} m at ${w.toFixed(0)} s`)}console.log('closest:',c.join(', ')||'nobody nearer than 1.3 m');
+  for(const cut of[true,false]){const N=fake(),G=m.garrowComesOut(N,P,331,{cut});console.log('garrow cut',cut,Object.fromEntries(Object.entries(G.times).map(([k,v])=>[k,Array.isArray(v)?v.map(x=>+x.toFixed(1)):+v?.toFixed(1)])));for(const x of N.list){let bad=[],last=-9;for(let t=x.opt.show[0];t<Math.min(x.opt.show[1],470);t+=.1){const h=at(x,t);if(map.blocked(h.x,h.z)){if(t-last>2)bad.push(`${t.toFixed(0)}s(${h.x.toFixed(1)},${h.z.toFixed(1)})`);last=t}}console.log('  ',x.name,'blocked:',bad.slice(0,6).join(' ')||'never')}}
+}

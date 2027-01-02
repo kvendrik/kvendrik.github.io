@@ -1,0 +1,16 @@
+node_modules/
+/pack/
+/pack-new/
+/pack-new.tmp/
+/pack-cache/
+/shots/
+/tmp/
+/old/
+/out/*/tmp/
+/out/*/shots/
+/out/*/dl/
+__pycache__/
+*.pyc
+/tools/.wait/
+/tools/site/site/
+/tools/site/raw/

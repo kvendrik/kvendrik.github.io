@@ -1,0 +1,2 @@
+import {C,P,map,fake,m,run} from './scene.mjs';const M=fake();m.terraceMorning(M,P);const L=M.list,x=L.find(x=>x.name==='roof');x.where(384);m.alarm(M,P,384,L);console.log(x.plan.seg.filter(s=>s.t0>370&&s.t0<395).map(s=>[s.t0.toFixed(2),s.type,s.clip?.name,s.hold].join(' ')));
+const F=run(C,x.plan,384.1,385.4,()=>-59.4);for(let i=0;i<F.length;i+=2){const f=F[i];console.log(f.t.toFixed(3),f.clip,f.J[13].map(v=>v.toFixed(2)).join(),f.J[9].map(v=>v.toFixed(2)).join())}

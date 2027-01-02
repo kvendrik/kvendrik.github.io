@@ -1,0 +1,4 @@
+import fs from 'node:fs';import {world,THREE} from '../hands/build/scene/world.mjs';const log=console.error;console.error=()=>{};const A=await world({});console.error=log;const C=A.C,V=(...a)=>new THREE.Vector3(...a),f=v=>v.toArray().map(x=>x.toFixed(3)).join(' ');
+const rel=(s,H,pose)=>{const I=H.clone();const W=A.arm[s].fk(pose);const o={};for(const k of ['index3','middle3','ring3','thumb3'])o[k]=f(V(0,.011,-.0085).applyMatrix4(W[k]).applyMatrix4(I));return o};
+for(const n of ['wipe2','cap2','pick1']){const j=JSON.parse(fs.readFileSync(`out/down/${n}.json`));console.log(n,rel('R',new THREE.Matrix4().fromArray(j.H),j.pose))}
+const g=C.inHand('R','roundPinch','grip'),p=new THREE.Matrix4().fromArray(JSON.parse(fs.readFileSync('out/down/pick1.json')).H).invert(),x=(m,i)=>V().setFromMatrixColumn(m,i);console.log('roundPinch: origin',f(x(g,3)),'axis',f(x(g,2)),' pick: origin',f(x(p,3)),'axis',f(x(p,2)),'angle',(x(g,2).angleTo(x(p,2))*57.3).toFixed(0));process.exit(0)

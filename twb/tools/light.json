@@ -1,0 +1,326 @@
+{
+ "about": "How light every file gets in the pack. s = phone and tablet, b = computer. nets: triangles (see tools/light.mjs). size: longest side of the pictures inside a model; the key is looked up in 'C:material' (C colour, N normal, R roughness and shade, O shade, E glow), first match wins; q = quality 1..100. pictures: files that are loaded with picture().",
+ "data": "(noise|drift|snow_tile|rock_tile|mask|_t)(_s)?\\.",
+ "nets": {
+  "assets/opening/hands.glb": {
+   "s": {
+    "tri": 80000,
+    "bits": 15,
+    "poses": [
+     "fist",
+     "cigPinch",
+     "screwGrip"
+    ],
+    "more": {
+     "watch|glass": 1.5,
+     "skin": 1.5
+    }
+   },
+   "b": {
+    "tri": 130000,
+    "bits": 15,
+    "poses": [
+     "fist",
+     "cigPinch",
+     "screwGrip"
+    ],
+    "more": {
+     "watch|glass": 1.5,
+     "skin": 1.5
+    }
+   }
+  },
+  "assets/opening/rifle.glb": {
+   "s": {
+    "tri": 90000,
+    "bits": 16,
+    "normal": 0.005,
+    "more": {
+     "frost|snowFoot": 0.5
+    }
+   },
+   "b": {
+    "tri": 140000,
+    "bits": 16,
+    "normal": 0.005,
+    "more": {
+     "frost|snowFoot": 0.5
+    }
+   }
+  },
+  "assets/opening/props.glb": {
+   "s": {
+    "tri": 120000
+   },
+   "b": {
+    "tri": 220000
+   }
+  },
+  "assets/opening/legs.glb": {
+   "s": {
+    "tri": 60000,
+    "n16": false
+   },
+   "b": {
+    "tri": 110000,
+    "n16": false
+   }
+  },
+  "out/men/men.glb": {
+   "s": {
+    "fine": {
+     "^Head$|neck|hand|index|middle|ring|pinky|thumb": 2
+    },
+    "bits": 13,
+    "groups": [
+     {
+      "match": "^guard.*_(gear|sling)",
+      "tri": 37800
+     },
+     {
+      "match": "^guard",
+      "tri": 52000
+     },
+     {
+      "match": "^garrow_(face|body_head|mask|gog)",
+      "tri": 13500
+     },
+     {
+      "match": "^garrow",
+      "tri": 12500
+     },
+     {
+      "match": "carbine",
+      "tri": 3000
+     }
+    ],
+    "least": 0.0004,
+    "n16": false
+   },
+   "b": {
+    "fine": {
+     "^Head$|neck|hand|index|middle|ring|pinky|thumb": 2
+    },
+    "bits": 13,
+    "groups": [
+     {
+      "match": "^guard.*_(gear|sling)",
+      "tri": 37800
+     },
+     {
+      "match": "^guard",
+      "tri": 52000
+     },
+     {
+      "match": "^garrow_(face|body_head|mask|gog)",
+      "tri": 13500
+     },
+     {
+      "match": "^garrow",
+      "tri": 12500
+     },
+     {
+      "match": "carbine",
+      "tri": 3000
+     }
+    ],
+    "least": 0.0004,
+    "n16": false
+   }
+  },
+  "out/families/families.glb": {
+   "s": {
+    "n16": false
+   },
+   "b": {
+    "n16": false
+   }
+  },
+  "out/families/window.glb": {
+   "s": {
+    "n16": false
+   },
+   "b": {
+    "n16": false
+   }
+  },
+  "out/families/loads.glb": {
+   "s": {
+    "n16": false
+   },
+   "b": {
+    "n16": false
+   }
+  },
+  "out/motion/clips.glb": {
+   "b": {}
+  }
+ },
+ "size": {
+  "*": {
+   "C:": {
+    "s": 1020,
+    "b": 2040,
+    "q": 75
+   },
+   "N:": {
+    "s": 1020,
+    "b": 2040,
+    "q": 75
+   },
+   "R:|O:": {
+    "s": 516,
+    "b": 1020,
+    "q": 70
+   },
+   "E:": {
+    "s": 252,
+    "b": 516,
+    "q": 70
+   }
+  },
+  "out/men/men.glb": {
+   "C:|N:": {
+    "s": 756,
+    "b": 1260,
+    "q": 72
+   },
+   "R:": {
+    "s": 372,
+    "b": 636,
+    "q": 65
+   }
+  },
+  "assets/opening/props.glb": {
+   "[CN]:(canvas|canvas_parts)$": {
+    "s": 1020,
+    "b": 1500,
+    "q": 75
+   },
+   "C:(radio|tin|glasses_body)$": {
+    "s": 1020,
+    "b": 1260,
+    "q": 75
+   },
+   "N:(radio|tin|glasses_body)$": {
+    "s": 756,
+    "b": 1020,
+    "q": 72
+   },
+   "C:(kit|canvas_back|lighter)$": {
+    "s": 756,
+    "b": 1020,
+    "q": 72
+   },
+   "[CN]:(cig_paper|stub_paper|ash|ember|round|kit|lighter|snow|frost)": {
+    "s": 516,
+    "b": 756,
+    "q": 72
+   },
+   "[CN]:": {
+    "s": 516,
+    "b": 756,
+    "q": 72
+   },
+   "R:|O:": {
+    "s": 372,
+    "b": 516,
+    "q": 68
+   },
+   "E:": {
+    "s": 128,
+    "b": 252,
+    "q": 68
+   }
+  },
+  "assets/opening/rifle.glb": {
+   "C:(paintedWhite|darkMetal)$": {
+    "s": 1020,
+    "b": 1752,
+    "q": 75
+   },
+   "N:(paintedWhite|darkMetal)$": {
+    "s": 1020,
+    "b": 1500,
+    "q": 72
+   },
+   "[CN]:clothTape": {
+    "s": 756,
+    "b": 1260,
+    "q": 72
+   },
+   "[CN]:snowFrost": {
+    "s": 516,
+    "b": 1020,
+    "q": 72
+   },
+   "R:": {
+    "s": 516,
+    "b": 756,
+    "q": 68
+   }
+  },
+  "assets/opening/hands.glb": {
+   "C:glove": {
+    "s": 1020,
+    "b": 2040,
+    "q": 75
+   },
+   "[CN]:": {
+    "s": 1020,
+    "b": 1500,
+    "q": 72
+   },
+   "R:": {
+    "s": 516,
+    "b": 756,
+    "q": 68
+   }
+  },
+  "assets/opening/legs.glb": {
+   "[CN]:": {
+    "s": 1020,
+    "b": 1500,
+    "q": 72
+   },
+   "R:|O:": {
+    "s": 516,
+    "b": 756,
+    "q": 68
+   }
+  }
+ },
+ "pictures": {
+  "assets/place/scope": {
+   "q": 75,
+   "levels": 3,
+   "filter": "box",
+   "wrap": false
+  },
+  "assets/place/pano": {
+   "q": 75,
+   "wrap": true
+  },
+  "assets/place/ring": {
+   "q": 75,
+   "wrap": true
+  },
+  "assets/place/": {
+   "q": 75
+  }
+ },
+ "sky": {
+  "assets/sky/ledge_dawn.hdr": {
+   "gain": 2,
+   "s": 2040,
+   "b": 2040,
+   "q": 90,
+   "block": "4x4"
+  }
+ },
+ "also": [
+  "out/families/window.glb",
+  "out/families/loads.glb",
+  "out/families/families.glb"
+ ]
+}

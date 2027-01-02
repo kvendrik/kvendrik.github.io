@@ -1,0 +1,26 @@
+[
+ {
+  "file": "out/families/window.glb (woman, boy, hand)",
+  "title": "Microsoft Rocketbox Avatar Library (Female_Adult_09, Male_Child_01), packed as glTF by CodePawl",
+  "author": "Microsoft",
+  "url": "https://github.com/microsoft/Microsoft-Rocketbox , https://huggingface.co/datasets/codepawl/rocketbox-avatars-glb",
+  "licence": "MIT, Copyright (c) 2020 Microsoft (text in out/families/LICENSE-Rocketbox.md)",
+  "changed": "only head, shoulders and one hand kept, thinned out, a few face shapes baked; headscarf, neck scarves and knitted hat made by script"
+ },
+ {
+  "file": "out/families/families.glb (eight figures)",
+  "title": "Microsoft Rocketbox Avatar Library (Male_Adult_03, Male_Adult_14, Female_Adult_09, Female_Adult_14, Female_Adult_15, Male_Child_01, Female_Child_01, delivery male 01), packed as glTF by CodePawl",
+  "author": "Microsoft",
+  "url": "https://github.com/microsoft/Microsoft-Rocketbox , https://huggingface.co/datasets/codepawl/rocketbox-avatars-glb",
+  "licence": "MIT, Copyright (c) 2020 Microsoft (text in out/families/LICENSE-Rocketbox.md)",
+  "changed": "thinned out, moved to the skeleton of our men, clothes thickened and turned to grey folds that are tinted per person; coats, scarves, hats, blankets, lining and cloth pictures made by script"
+ },
+ {
+  "file": "out/families/loads.glb",
+  "title": "Suitcase, bag, sack, blanket roll",
+  "author": "made by script for this project",
+  "url": "",
+  "licence": "own work",
+  "changed": ""
+ }
+]

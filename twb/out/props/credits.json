@@ -1,0 +1,26 @@
+[
+ {
+  "file": "props.glb: lighter (shape, UVs, part of the inner surfaces)",
+  "title": "Vintage Lighter",
+  "author": "Poly Haven",
+  "url": "https://polyhaven.com/a/vintage_lighter",
+  "licence": "CC0",
+  "changes": "Pattern and lettering removed from colour, roughness and normal maps; all outer surfaces repainted as scratched brushed steel; new wick; lid pivot kept"
+ },
+ {
+  "file": "props.glb: roll (weave in the colour and normal pictures of canvas, canvas_back and canvas_parts)",
+  "title": "Rough Linen",
+  "author": "colormass (photography), Rico Cilliers (processing), Poly Haven",
+  "url": "https://polyhaven.com/a/rough_linen",
+  "licence": "CC0",
+  "changes": "Only the brightness and height of the threads is used, enlarged; recoloured to old bleached canvas, with our own folds, seams, dirt and light painted over it"
+ },
+ {
+  "file": "props.glb: cigarette, stub, tin, radio, roll, cartridge",
+  "title": "Own work",
+  "author": "made for this project",
+  "url": "",
+  "licence": "own",
+  "changes": "Modelled and painted by the scripts in build/; the weave of the canvas comes from the picture named below"
+ }
+]

@@ -1,0 +1,9 @@
+<!DOCTYPE html><meta charset="utf-8"><canvas id="c"></canvas><script type="importmap">{"imports":{"three":"/vendor/package/build/three.webgpu.js","three/webgpu":"/vendor/package/build/three.webgpu.js","three/tsl":"/vendor/package/build/three.tsl.js","three/addons/":"/vendor/package/examples/jsm/"}}</script>
+<script type="module">
+// raw light of the place, before look.js limits it: brightest value and broken pixels (not a number) for many views and moments
+import * as THREE from 'three/webgpu';import {start} from '/src/look.js';import {ledge} from '/src/ledge.js';
+const {r,scene}=await start(document.getElementById('c'),{gl:true,aa:false});const W=960,H=540;r.setSize(W,H,false);const P=await ledge(scene,{r}),cam=new THREE.PerspectiveCamera(48,W/H,.012,6000),rt=new THREE.RenderTarget(W,H,{type:THREE.FloatType});
+const V=[[[0,.8,0],[0,.475,-1],48],[[-.15,.37,-.63],[-.1,.2,-1.6],60],[[-.15,.37,-.63],[1.2,.3,-2],60],[[.03,.22,-.63],[0,.12,-1.6],48],[[-.22,.69,-.32],[-.7,0,-.8],53],[[0,.8,0],[-1,.5,-.6],60],[[0,.8,0],[1,.5,-.6],60],[[.03,.22,-.63],'door',4.3],[[.03,.22,-.63],'wreck',2.5],[[.03,.22,-.63],'flag',4.2],[[.03,.22,-.63],'nextcar',2.6],[[.03,.22,-.63],'cat',2],[[.03,.22,-.63],'sign',1.5]],out=[];
+r.toneMapping=THREE.NoToneMapping;for(const [p,to,f] of V)for(const t of [3,96.7]){cam.position.set(...p);cam.lookAt(typeof to==='string'?P.points[to]:new THREE.Vector3(...to));cam.fov=f;cam.updateProjectionMatrix();P.update(t,cam);r.setRenderTarget(rt);r.render(scene,cam);r.render(scene,cam);const a=await r.readRenderTargetPixelsAsync(rt,0,0,W,H);r.setRenderTarget(null);let m=0,bad=0,over=0;for(let i=0;i<a.length;i+=4){const v=Math.max(a[i],a[i+1],a[i+2]);if(!(v<1e9))bad++;else{m=Math.max(m,v);if(v>3)over++}if(!(a[i]>=0)||!(a[i+1]>=0)||!(a[i+2]>=0))bad++}out.push([String(to),t,'max',+m.toFixed(2),'broken',bad,'over 3',over])}
+window.INFO='\n'+out.map(x=>x.join(' ')).join('\n');window.READY=true;
+</script>
