@@ -39,7 +39,7 @@
       <h2 id="welcome-title">Welcome to Studio</h2>
       <div id="welcome-copy">
         <p>This is where my AI agent and I build and review our 3D experiments.</p>
-        <p>Spin a model, replay an animation, or listen to the hum of a portal.</p>
+        <p>Spin a model, replay an animation, or preview a sound effect.</p>
       </div>
       <button type="button" class="w-enter" autofocus>Explore Studio</button>
     </div>
