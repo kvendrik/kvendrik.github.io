@@ -7,12 +7,12 @@
 import * as THREE from 'three/webgpu';
 import {mission} from './mission.js';
 import {LEAD,FIRST} from './count.js';
-import {marksman} from './marksman.js'; import {gust,eddy} from './wind.js';
+import {marksman,FEEL} from './marksman.js'; import {gust,eddy} from './wind.js';
 import {terraceMorning,garrowComesOut,garrowFlees,alarm,places} from './men.js';
 
 export const UNIT=.0025,FLY=.35,ROUNDS=5,SLOW=.45;
 // the work after the shot, seconds after it begins: .55 s after the shot, or when the trigger is let go, at the latest after 1.5 s. Up, back, then he listens: the sound of the hit comes back after 1.14 s, and only then he closes (1.34 s after the shot at the earliest). 'end' = he can shoot again
-export const STAY=.55,STAYMAX=1.5,bolt=(late=STAY)=>{const f=Math.max(.48,1.34-late);return[[0,'up'],[.17,'back'],[f,'forward'],[f+.26,'down'],[f+.51,'end']]},LAST=[[0,'up'],[.17,'back'],[.80,'out'],[1.30,'grab'],[2.10,'in'],[2.43,'tap'],[2.84,'forward'],[3.10,'down'],[3.45,'end']],CHANGE=[[.05,'out'],[.55,'grab'],[1.40,'in'],[1.72,'tap'],[2.15,'end']];
+export const STAY=.55,STAYMAX=1.5,bolt=(late=FEEL.boltPause)=>{const f=Math.max(.48,1.34-late);return[[0,'up'],[.17,'back'],[f,'forward'],[f+.26,'down'],[f+.51,'end']]},LAST=[[0,'up'],[.17,'back'],[.80,'out'],[1.30,'grab'],[2.10,'in'],[2.43,'tap'],[2.84,'forward'],[3.10,'down'],[3.45,'end']],CHANGE=[[.05,'out'],[.55,'grab'],[1.40,'in'],[1.72,'tap'],[2.15,'end']];
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),lerp=(a,b,k)=>a+(b-a)*k,soft=k=>{k=clamp(k,0,1);return k*k*(3-2*k)},UP=V(0,1,0);
 const wob=(t,s,f=1)=>Math.sin(t*f*1.7+s*12.9)*.5+Math.sin(t*f*2.9+s*4.7+1.3)*.3+Math.sin(t*f*5.3+s*7.1+.4)*.2;
 export const dirOf=(yaw,pitch,o=V())=>o.set(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
@@ -29,8 +29,8 @@ export function play({P,M,F=null,I=null,X=null,eye,t=118,from='sign',view=null,t
   const eyeP=eye.clone(),v0=view||{},look={yaw:v0.yaw??0,pitch:v0.pitch??0,fov:v0.fov??3.2};if(!view){const a=anglesTo(eyeP,pt.flag);[look.yaw,look.pitch]=a}
   let landed=-1e9,pend=null,held=false,move=null,up=null,sunUp=null,seenFor=new Map,roof={back:0,mid:false},R=null,A=null;
   const man=n=>M.list.find(m=>m.name===n),stand=(m,y=1.15)=>{const h=m.where(now);return V(h.x,(m.opt.roof?roofY():M.ground(h.x,h.z))+y,h.z)},roofY=()=>M.map?.top?M.map.top(...places(M,P).hall(12,4)):pt.hall.y+4;
-  const target=n=>{if(n==='runners'&&A){const l=A.car;const c=V();for(const m of l){const h=m.where(now+2.2);c.x+=h.x/l.length;c.z+=h.z/l.length}c.y=M.ground(c.x,c.z)+1;return c}if(n==='terrace'){const a=man('stove'),b=man('talk1');return a&&b?stand(a).lerp(stand(b),.6):pt.terrace.clone()}if(n==='roof'&&man('roof'))return stand(man('roof'));if(n==='door')return pt.door.clone().add(V(0,-.1,0));if(n==='window'&&pt.peek)return pt.peek.clone().add(V(.40,-.46,0)); /* the wiped window (families.js) stands left of and above the lines */if(n==='window')return(pt.nextcarWindows||pt.nextcar.clone().add(V(0,2.2,0))).clone();if(n==='nextcar')return pt.nextcar.clone().add(V(1.9,-.35,0));if(n==='sign')return pt.sign.clone();if(n==='flag')return pt.flag.clone().add(V(1.5,-1.9,0)); /* the point is the upper corner at the pole: the lines stand under the cloth, so that they do not hide it */const m=man(n);return m?stand(m):(pt[n]||pt.station).clone()};
-  const FOV={sign:2.3,flag:2.4,terrace:3.0,door:2.7,roof:2.0,window:.70,nextcar:2.6,runners:4.2};
+  const target=n=>{if((n==='runners'||n==='truck')&&A){const l=n==='truck'?A.truck:A.car;if(!l.length)return pt.cat.clone().add(V(0,1,0));const c=V();for(const m of l){const h=m.where(now+2.2);c.x+=h.x/l.length;c.z+=h.z/l.length}c.y=M.ground(c.x,c.z)+1;return n==='truck'?c.lerp(pt.cat.clone().add(V(0,1,0)),.55):c} /* the five and the truck they run to, both in the circle */if(n==='terrace'){const a=man('stove'),b=man('talk1');return a&&b?stand(a).lerp(stand(b),.6):pt.terrace.clone()}if(n==='roof'&&man('roof'))return stand(man('roof'));if(n==='door')return pt.door.clone().add(V(0,-.1,0));if(n==='window'&&pt.peek)return pt.peek.clone().add(V(.24,-.27,0)); /* the wiped window (families.js) stands left of and above the lines */if(n==='window')return(pt.nextcarWindows||pt.nextcar.clone().add(V(0,2.2,0))).clone();if(n==='nextcar')return pt.nextcar.clone().add(V(1.9,-.35,0));if(n==='sign')return pt.sign.clone();if(n==='flag')return pt.flag.clone().add(V(1.5,-1.9,0)); /* the point is the upper corner at the pole: the lines stand under the cloth, so that they do not hide it */const m=man(n);return m?stand(m):(pt[n]||pt.station).clone()};
+  const FOV={sign:2.3,flag:2.4,terrace:3.0,door:2.7,roof:2.0,window:.56,nextcar:2.6,runners:4.2,truck:4.4};
   // ---- the men: put together anew for a part of the story
   const L=()=>places(M,P);let hits=[];
   const wipe=()=>{for(const h of hits)F?.remove(h);hits=[];for(const m of M.list.slice())M.remove(m);M.alarmed=null;if(M.door)M.door.t0=null;R=A=null;I?.clear?.()};
@@ -71,22 +71,23 @@ export function play({P,M,F=null,I=null,X=null,eye,t=118,from='sign',view=null,t
     if(best){if(w&&w.distance>best.D)best.beyond={D:w.distance,name:w.object.name.replace(/^st_/,''),point:w.point.clone(),normal:w.face?w.face.normal.clone().transformDirection(w.object.matrixWorld):UP.clone()};return best}return null}
   // the wind takes it to the right: one mark for half the wind, two for all of it
   const drift=(dir,l)=>dir.clone().addScaledVector(V().crossVectors(dir,UP).normalize(),Math.tan(l*UNIT)).normalize();
+  const told=x=>api.range?null:G.shot(x);
   function land(q){const o=eyeP,l=level(),d=drift(q.dir,l),h=trace(o,d,Math.abs(l-q.level)<1e-3?q.walls:null);G.last=h&&{what:h.man?h.man.name:h.name,point:h.point};const side=clamp((-look.yaw-Math.atan2(d.x,-d.z))*-30,-1,1);if(q.slow&&slow.on){slow.on=false;slow.t=0;sound('slowoff')}
-    if(!h)return G.shot({what:'snow',near:false});
-    if(h.man){const m=h.man,b=h.beyond;I?.cloth?.(h.point.clone().addScaledVector(d,-.17),d,{t:now,size:1.5});if(b&&/snow|ground/.test(b.name)&&b.D-h.D<16){if(b.normal.dot(d)>0)b.normal.negate();I?.snow?.(b.point,b.normal,{dir:d,t:now+.01,size:.5})}if(m.fallen)return;const hl=!!m.opt.roof,edge=hl&&depth(m)<3.6;down(m,{bone:h.bone,point:h.point.clone(),dir:d.clone()});sound('hit',h.D,0,1,{pan:side,man:m.name});sound('fall',h.D,.75,1,{pan:side});return G.shot({what:'man',man:{name:m.name,roof:hl,garrow:!!m.opt.garrow},edge})}
-    const n=h.name;if(n==='sign'||n==='signiron'){P.sign?.userData?.hit?.(1);I?.frost?.(h.point,h.normal,{dir:d,t:now});sound('ring',h.D,0,1,{pan:side});return G.shot({what:'sign'})}
-    if(n==='next'){I?.frost?.(h.point,h.normal,{dir:d,t:now});sound('metal',h.D,0,1,{pan:side});return G.shot({what:'car'})}
+    if(!h)return told({what:'snow',near:false});
+    if(h.man){const m=h.man,b=h.beyond;I?.cloth?.(h.point.clone().addScaledVector(d,-.17),d,{t:now,size:1.5});if(b&&/snow|ground/.test(b.name)&&b.D-h.D<16){if(b.normal.dot(d)>0)b.normal.negate();I?.snow?.(b.point,b.normal,{dir:d,t:now+.01,size:.5})}if(m.fallen)return;const hl=!!m.opt.roof,edge=hl&&depth(m)<3.6;down(m,{bone:h.bone,point:h.point.clone(),dir:d.clone()});sound('hit',h.D,0,1,{pan:side,man:m.name});sound('fall',h.D,.75,1,{pan:side});return told({what:'man',man:{name:m.name,roof:hl,garrow:!!m.opt.garrow},edge})}
+    const n=h.name;if(n==='sign'||n==='signiron'){P.sign?.userData?.hit?.(1);I?.frost?.(h.point,h.normal,{dir:d,t:now});sound('ring',h.D,0,1,{pan:side});return told({what:'sign'})}
+    if(n==='next'){I?.frost?.(h.point,h.normal,{dir:d,t:now});sound('metal',h.D,0,1,{pan:side});return told({what:'car'})}
     const drum=/things/.test(n)&&pt.drums?.some?.(p=>Math.hypot(p.x-h.point.x,p.z-h.point.z)<.55&&h.point.y<p.y+1.3);
     if(/snow|ground/.test(n)){I?.snow?.(h.point,h.normal,{dir:d,t:now});sound('snow',h.D,0,1,{pan:side})}else if(drum){I?.frost?.(h.point,h.normal,{dir:d,t:now,bare:false});sound('metal',h.D,0,1,{pan:side})}else{I?.stone?.(h.point,h.normal,{dir:d,t:now,kind:/things/.test(n)?'rock':'concrete'});sound('rock',h.D,0,1,{pan:side})}
-    const g=R?.garrow,gh=g&&!g.fallen?g.where(now):null;G.shot({what:'snow',near:!!gh&&Math.hypot(gh.x-h.point.x,gh.z-h.point.z)<7})}
+    const g=R?.garrow,gh=g&&!g.fallen?g.where(now):null;told({what:'snow',near:!!gh&&Math.hypot(gh.x-h.point.x,gh.z-h.point.z)<7})}
   // how far a man on the roof stands behind its front edge
   const depth=m=>{const o=pt.origin,h=m.where(now),c=Math.cos(42*Math.PI/180),s=Math.sin(42*Math.PI/180);return-(s*(h.x-o.x)+c*(h.z-o.z))};
 
   // ---- the work at the bolt, step by step
-  const start=(steps,at)=>{gun.work={steps,at,i:0};gun.ready=at+steps.at(-1)[0]},SOUND={up:'bolt1',back:'bolt2',forward:'bolt3',down:'bolt4',out:'magout',in:'magin',tap:'tap'};
+  const start=(steps,at)=>{gun.work={steps,at,i:0};gun.ready=at+steps.at(-1)[0]/FEEL.boltSpeed},SOUND={up:'bolt1',back:'bolt2',forward:'bolt3',down:'bolt4',out:'magout',in:'magin',tap:'tap'};
   const slow={on:false,k:1,t:9};
-  function works(){const w=gun.work;if(!w)return;if(w.at===null){if(now>=w.t0+STAY&&(!gun.finger||now>=w.t0+STAYMAX))start(w.steps||bolt(now-w.t0),now);else return}
-    while(gun.work){const g=gun.work;if(g.i>=g.steps.length||now<g.at+g.steps[g.i][0])break;const n=g.steps[g.i++][1];mind.bolt(n);if(SOUND[n])sound(SOUND[n]);if(n==='in')gun.rounds=ROUNDS;if(n==='end'){gun.reloading=0;gun.rounds=gun.rounds||ROUNDS;gun.work=null;break}}}
+  function works(){const w=gun.work;if(!w)return;if(w.at===null){if(now>=w.t0+FEEL.boltPause&&(!gun.finger||now>=w.t0+STAYMAX))start(w.steps||bolt(now-w.t0),now);else return}
+    while(gun.work){const g=gun.work;if(g.i>=g.steps.length||now<g.at+g.steps[g.i][0]/FEEL.boltSpeed)break;const n=g.steps[g.i++][1];mind.bolt(n);if(SOUND[n])sound(SOUND[n]);if(n==='in')gun.rounds=ROUNDS;if(n==='end'){gun.reloading=0;gun.rounds=gun.rounds||ROUNDS;gun.work=null;break}}}
   // the shot at Garrow: from the click to the hit time runs slower, for everything
   const his=dir=>{const g=R?.garrow;if(!g||g.fallen||G.state.beat!=='out')return false;const h=g.where(now+FLY),p=V(h.x,M.ground(h.x,h.z)+1.1,h.z).sub(eyeP),d=drift(dir,level()),D=p.length();return p.divideScalar(D).angleTo(d)*D<1.3};
 
@@ -96,7 +97,7 @@ export function play({P,M,F=null,I=null,X=null,eye,t=118,from='sign',view=null,t
     fire(){return api.pull()},
     pull(){if(api.locked||pend||G.state.locked||now<gun.ready||gun.work)return false;if(!gun.rounds){sound('click');return false}want=-1;gun.rounds--;gun.shots++;const dir=aimDir(),l=level(),d=drift(dir,l),his_=his(dir);bullets.push({t:now+FLY,dir,level:l,slow:his_,walls:S.length?walls(eyeP,d):null,done:0});mind.shot();
       sound('shot',0,0,1,{wind:l,rounds:gun.rounds,last:!gun.rounds,garrow:his_});if(his_){slow.on=true;sound('slowon')}scope.fx=scope.fx.filter(f=>now-f.t<4);scope.fx.push({k:'shot',t:now,seed:gun.shots});scope.trace={t:now,dir,level:l,n:gun.shots};
-      gun.work={steps:gun.rounds?null:LAST,at:null,t0:now,i:0};gun.ready=now+STAY+(gun.rounds?bolt():LAST).at(-1)[0];if(!gun.rounds)gun.reloading=gun.ready;return true},
+      gun.work={steps:gun.rounds?null:LAST,at:null,t0:now,i:0};gun.ready=now+FEEL.boltPause+(gun.rounds?bolt():LAST).at(-1)[0]/FEEL.boltSpeed;if(!gun.rounds)gun.reloading=gun.ready;return true},
     // a new magazine: by itself when the last round is gone (the bolt stays open), or by hand with rounds left (then the bolt stays shut and it goes quicker)
     reload(){if(gun.reloading||gun.work||gun.rounds===ROUNDS||now<gun.ready)return;start(CHANGE,now);gun.reloading=gun.ready},
     again(){if(!G.state.fail)return;G.again()},
@@ -111,16 +112,18 @@ export function play({P,M,F=null,I=null,X=null,eye,t=118,from='sign',view=null,t
       const people=/^(families|end)$/.test(st.beat)&&X?.view?.(now)||null;if(people){[people.yaw,people.pitch]=anglesTo(eyeP,people);if(move){move.yaw=people.yaw;move.pitch=people.pitch;move.fov=people.fov}}else own.x=own.y=own.q=0,own.z=1;
       if(move){const k=(now-move.a)/move.d,e=k<=0?0:k>=1?1:k*k*k*(k*(k*6-15)+10);look.yaw=lerp(move.y0,move.yaw,e);look.pitch=lerp(move.p0,move.pitch,e);look.fov=lerp(move.f0,move.fov,soft(k))+move.wide*Math.sin(Math.PI*clamp(k,0,1))**2;if(k>=1)move=null}
       else if(people){own.q=i.dx||i.dy?0:own.q+dt;const b=Math.exp(-dt*.9*soft((own.q-1.2)/1.5)),R=people.fov*.0060;own.x=clamp((own.x+(i.dx||0)*.6)*b,-R,R);own.y=clamp((own.y+(i.dy||0)*.6)*b,-R*.7,R*.7);if(i.zoom)own.z=clamp(own.z*i.zoom,.72,1.3);look.yaw=people.yaw+own.x;look.pitch=people.pitch+own.y;look.fov=people.fov*own.z}
-      else if(!st.fail&&!up&&!st.done&&!held){const fine=1-.45*mind.still;look.yaw=clamp(look.yaw+(i.dx||0)*fine,-.6,.6);look.pitch=clamp(look.pitch+(i.dy||0)*fine,-.6,.1);if(i.zoom)look.fov=clamp(look.fov*i.zoom,st.beat==='window'?.6:1.3,5.2)}
+      else if(!st.fail&&!up&&!st.done&&!held){const fine=1-.45*mind.still;look.yaw=clamp(look.yaw+(i.dx||0)*fine,-.6,.6);look.pitch=clamp(look.pitch+(i.dy||0)*fine,-.6,.1);if(i.zoom)look.fov=clamp(look.fov*i.zoom,st.beat==='window'?.5:1.3,5.2)}
       for(const q of bullets)if(q.walls&&dt>0)q.walls.go(Math.min(1,dt/FLY*1.25)); // done before it lands
       for(let k=bullets.length-1;k>=0;k--)if(now>=bullets[k].t){const q=bullets.splice(k,1)[0];landed=now;land(q)}
       // what the men shoot back: the bullet hits the rock beside him and the scope jumps
       if(A&&!st.fail&&st.beat==='alarm'&&M.shots)for(const m of A.car)if(!m.fallen)for(const q of M.shots(m,now-dt,now)){incoming.push({t:now+.38,k:.35+.65*rnd()})}
-      for(let k=incoming.length-1;k>=0;k--)if(now>=incoming[k].t){const q=incoming.splice(k,1)[0],side=rnd()<.5?-1:1;mind.near(q.k,side);shake=q.k;scope.fx=scope.fx.filter(f=>now-f.t<4);scope.fx.push({k:'near',t:now,p:q.k,side,seed:Math.floor(rnd()*1e4),snow:rnd()<.5});sound('near',0,0,q.k,{pan:side*.6})}shake*=Math.exp(-dt*6);
+      for(let k=incoming.length-1;k>=0;k--)if(now>=incoming[k].t){const q=incoming.splice(k,1)[0],side=rnd()<.5?-1:1;mind.near(q.k,side);shake=q.k;scope.fx=scope.fx.filter(f=>now-f.t<4);const snow=rnd()<.5;scope.fx.push({k:'near',t:now,p:q.k,side,seed:Math.floor(rnd()*1e4),snow});sound('near',0,0,q.k,{pan:side*.6,kind:snow?'snow':'stone'})}shake*=Math.exp(-dt*6);
       const rm=man('roof');if(rm&&!rm.fallen){const d=depth(rm);if(d>4.4)roof.mid=true;else if(roof.mid&&d<2){roof.mid=false;roof.back++}}
-      const d=aimDir(),seen=[];if(st.beat==='search'&&!move){for(const m of M.list){if(m.opt.roof||m.fallen)continue;const q=stand(m,1).sub(eyeP).normalize(),in_=Math.acos(clamp(q.dot(d),-1,1))<look.fov*Math.PI/360*.45;const s=(seenFor.get(m.name)||0)+(in_?dt:0);seenFor.set(m.name,s);if(s>.5)seen.push(m.name)}}
-      G.update(dt,{seen});api.last=G.last;
+      const d=aimDir(),seen=[],all=[];if(st.beat==='search'&&!move){for(const m of M.list){if(m.opt.roof||m.fallen)continue;all.push(m.name);const q=stand(m,1).sub(eyeP).normalize(),in_=Math.acos(clamp(q.dot(d),-1,1))<look.fov*Math.PI/360*.45;const s=(seenFor.get(m.name)||0)+(in_?dt:0);seenFor.set(m.name,s);if(s>.5)seen.push(m.name)}}
+      if(api.range){const v=level(),m=Math.abs(v-Math.round(v))<.2?Math.round(v):0;st.lit=st.mark=m}else G.update(dt,{seen,all});api.last=G.last;
       const v=api.view;v.scoped=!up;v.fov=look.fov*mind.look.zoom;v.to.copy(eyeP).addScaledVector(aimDir(),280);v.shake=shake;scope.t=now;scope.wind=level();return st}};
-  api.start=(id=from)=>{if(!M.list.length)morning(now-40);G.start(id,now)};
+  // the shooting range (for the Studio): the story stands still, he can aim and shoot as often as he likes, everything that is hit still answers
+  api.free=on=>{api.range=on;if(!on)return;const st=G.state;move=null;held=false;pend=null;up=sunUp=null;st.fail=null;st.locked=false;st.who=st.text='';st.tag=st.ticks=st.find=null;st.task=''};
+  api.start=(id=from)=>{api.range=false;if(!M.list.length)morning(now-40);G.start(id,now)};
   return api;
 }

@@ -60,13 +60,20 @@ Then commit `twb/` and `public/twb/` and push to `main`; GitHub Pages builds and
 
 ### Studio models
 
+    sh tools/heavy.sh node tools/site/record-men.mjs   # what every man does, written down from the game's own code -> tools/site/rec/ (10 s)
     node tools/site/models.mjs [name ...]      # plain GLB files (no meshopt, pictures at most 2048, walks in place) -> tools/site/site/models/; without a name: all
     node tools/site/station.mjs; node tools/site/ledge.mjs     # station and ledge, from the nets of the running game (node tools/site/scene.mjs nets first)
     /tmp/twb-extra/models/venv/bin/python tools/site/place.py  # cable cars, ski sign, truck, sandbags; needs out/place/tmp/station.npz (made by out/place/build), which is too big for git
     python3 tools/site/manifest.py             # the list -> tools/site/site/twb.json
     cp tools/site/site/models/* ../public/twb/models/ -r; cp tools/site/site/twb.json ../studio/projects/twb.json
     node tools/site/thumbs.mjs ../public       # previews with the Studio's own viewer
+    node tools/site/qa-sheets.mjs ../public 0 1 [id ...]   # check: every model from four sides and every movement at four moments -> tools/site/qa/<id>.jpg
+    node tools/site/pairs.mjs [id ...]         # check: the game's file left, the Studio's file right, same light; prints the difference
+    sh tools/site/try.sh <repository>          # the whole site with the newest game in a folder beside it (11 s), to look at pieces in the real Studio before anything is released
+    ROOT=<that folder>/public node tools/site/real.mjs clip:shot-kick desk|phone|flat x.jpg "js that runs in the Studio; return ..."   # check: one piece in the real Studio
     cd .. && bun run build && bun test studio
+
+The pages of the single pieces (`view/moves.html`, `moment.html`, `sound.html`) are put into the site by `tools/site/pieces.py`, which `site.py` calls. They use the packed game beside them, so after a change in `src/` pack again. They have no buttons: `window.studio` at the end of each page tells the Studio what there is (see `ASSETS.md`).
 
 The Studio's own rules are in `public/studio/llms.txt`.
 

@@ -59,7 +59,7 @@ export async function opening({r,scene,sun,camera},{place=true,people=true,file=
   const breath=t=>Math.sin(t*2*Math.PI/4.3)*.5+.5*Math.sin(t*2*Math.PI/4.3+.7*Math.sin(t*.31));
   const head=t=>{const[x,y,z,yaw,pitch,roll,fov]=C.camTry||cam(t),b=breath(t),q=C.calm?C.calm(t):1;return{p:[x+.0025*wob(t,3,.35)*q,y+.0035*b*q+.0015*wob(t,5,.6)*q,z+.002*wob(t,7,.4)*q],e:[pitch+.22*b*q+.25*wob(t,1,.5)*q,yaw+.35*wob(t,2,.38)*q,roll+.2*wob(t,4,.3)*q],fov}};
   C.head=t=>{const h=head(t);return mat(h.p,h.e)};
-  const tipLight=new THREE.PointLight(0xff5a1c,0,.34,2);scene.add(tipLight);
+  const tipLight=C.M?.flameLight||new THREE.PointLight(0xff5a1c,0,.34,2);scene.add(tipLight); /* one light for both flames of the game, his cigarette here and Garrow's lighter later (men-fx.js): a light that comes or goes makes three.js build every material again, in the middle of the game */
   const obj={cigarette:G.cigarette.scene,stub:G.stub.scene,tin:G.tin.scene,radio:G.radio.scene,roll:G.roll.scene,rifle:G.rifle.scene,cartridge:G.cartridge.scene,lighter:G.lighter.scene};if(G.glasses)obj.glasses=G.glasses.scene; // the field glasses, once props.glb has them
   for(const o of Object.values(obj))o.matrixAutoUpdate=false;
   // the hole the ember melts into the snow (from the moment he presses it in), and the cord of the radio: its morph `second` lays it over the canvas while the radio goes to its second place
@@ -70,7 +70,9 @@ export async function opening({r,scene,sun,camera},{place=true,people=true,file=
   C.shoulders=shoulders;C.poles=poles;const settled=C.settle();
   const tipAt=t=>{const old=S.t;S.at(t);const m=S.w('cigarette'),k=burn(t);const v=V(0,0,lerp(-.058,-.030,k)).applyMatrix4(m);v.hand=V(0,.075,-.012).applyMatrix4(S.w('R'));S.at(old);return v};
   // wind within reach of his hands (wind-near.js): cloth, loose ends, snow on the crust, grass; the fine pictures of smoke and blown snow are shared with the smoke
-  const wisps=place&&!skip?await wispPic():null,near=place?await windNear({scene,C,S,G,obj,wisps}):null;
+  const wisps=place?await wispPic():null,near=place?await windNear({scene,C,S,G,obj,wisps}):null;
+  // his breath in the cold: a thin veil each time the view sinks with the breathing (same beat as breath()), and with the words he says himself; the wind takes it away at once
+  {const own=[[58.95,.7],[60.15,1.1],[64.65,2.3],[67.75,1.5]],busy=C.exhale.map(x=>[x.t-2.6,x.t+x.len+1.8]);for(const[t,len]of own)C.exhale.push({t,len,n:6+Math.round(len*3),power:1,reach:1.0,slow:2.2,dir:[.0,-.02,-1],life:1.0,size:[.03,.30],alpha:.19});for(let t=1.15;t<103.5;t+=4.3)if(t>19.5&&!(t>37&&t<42.5)&&!(t>57.5&&t<70.5)&&!busy.some(b=>t>b[0]&&t<b[1]))C.exhale.push({t,len:1.1,n:8,power:1,reach:.85,slow:2.3,dir:[.0,-.05,-1],life:1.0,size:[.03,.28],alpha:.15})}
   const smoke=new Smoke(scene,{tipAt,ember,wind:P.wind,until:18.7,exhale:C.exhale,THREE,wisps});
   const scope=curve(C.scope),glass=curve(C.glass);
   const set=t=>{S.at(t);const through=(C.scopeNow?C.scopeNow(t):scope(t))>0; /* through the scope nothing near is seen: it is not drawn, and in the game not even worked out */if(!through||!C.scopeNow)for(const f of C.tick)f(t,S);
@@ -78,8 +80,8 @@ export async function opening({r,scene,sun,camera},{place=true,people=true,file=
     const sh=through?null:shoulders(t);if(sh)for(const s of ['R','L']){const a=arm[s];a.pose(S.w(s),sh[s],V(...poles[s](t)),fing(s,t),C.free?C.free(s,t):1)}
     for(const[n,o]of Object.entries(obj)){const d=S.defs[n];o.visible=!through&&!!d&&S.shown(n);if(o.visible){o.matrix.copy(S.w(n));o.matrixWorldNeedsUpdate=true}}
     if(burnt)burnt.visible=t>=18.3;if(cordM.length){const k=E.soft(clamp(at0.setFromMatrixPosition(obj.radio.matrix).sub(r1).dot(r12)/r12.lengthSq(),0,1));for(const m of cordM)m.morphTargetInfluences[0]=k}
-    const dark=1/Math.max(.05,fade(t)),e=ember(t)*Math.min(dark,9),k=burn(t);for(const m of morph)m.morphTargetInfluences[0]=k;if(emb)emb.material.emissiveIntensity=lerp(.25,8,e)*(1+2.2*clamp((dark-1)/6))*(1+.12*wob(t,11,4));
-    if(obj.cigarette.visible){const p=V(0,.017,lerp(-.059,-.031,k)).applyMatrix4(S.w('cigarette'));/* a little above the ember, so that it lights the paper first and then the glove */tipLight.position.copy(p);tipLight.intensity=e*lerp(.0014,.015,clamp((dark-1)/6,0,1))*(1+.15*wob(t,11,4))}else tipLight.intensity=0;
+    const dark=1/Math.max(.05,fade(t)),e=ember(t)*Math.min(dark,9)*(1+.75*(near?.gust(t)??0)),k=burn(t);for(const m of morph)m.morphTargetInfluences[0]=k;if(emb)emb.material.emissiveIntensity=lerp(.25,8,e)*(1+2.2*clamp((dark-1)/6))*(1+.12*wob(t,11,4));
+    if(obj.cigarette.visible){const p=V(0,.017,lerp(-.059,-.031,k)).applyMatrix4(S.w('cigarette'));/* a little above the ember, so that it lights the paper first and then the glove */tipLight.position.copy(p);tipLight.color.setHex(0xff5a1c);tipLight.distance=.34;tipLight.intensity=e*lerp(.0014,.015,clamp((dark-1)/6,0,1))*(1+.15*wob(t,11,4))}else if(t<120)tipLight.intensity=0;
     if(mixer&&t<(C.legsOff??1e9))mixer.setTime(t%4);G.legs.scene.visible=t<(C.legsOff??1e9);const z=C.scopeNow?C.scopeNow(t):scope(t);if(z>0&&C.aimAt){const a=C.aimAt(t);camera.position.copy(a.p);camera.lookAt(a.to);camera.fov=a.fov;camera.updateProjectionMatrix();for(const n of ['rifle','cartridge'])obj[n].visible=false;G.hands.scene.visible=false}else G.hands.scene.visible=true;const gl=C.scopeNow?0:glass(t);if(gl>0&&C.glassAt){const a=C.glassAt(t);camera.position.copy(a.p);camera.lookAt(a.to);if(a.roll)camera.rotateZ(a.roll);camera.fov=a.fov;camera.updateProjectionMatrix();for(const o of Object.values(obj))o.visible=false;G.hands.scene.visible=false;G.legs.scene.visible=false}C.glassPlane?.(camera,gl>0);C.scopePlane?.(camera,z>0);if(C.M){const on=t>=C.menFrom;C.M.root.visible=on;if(on){camera.updateMatrixWorld();C.M.update(t,1/60)}}P.update(t,camera);near?.update(t,camera,{through:z>0||gl>0});if(!G.props.gone)smoke.update(t,camera);few?.update();
     return{fade:fade(t),scope:z}};
   // the same things in fewer draws, and plain shapes for their shadows (few.js). Last, when everybody has put his things and materials in place

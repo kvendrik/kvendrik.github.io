@@ -1,6 +1,9 @@
 // The wind. One field for everything that moves in it: flag, coats, snow, smoke, ropes, canvas, sound. Plain numbers, no page; the same field for shaders is in wind-tsl.js.
 // Gusts are fronts that travel over the land with the wind at GO metres a second: what is at the station now is at the ledge about four seconds later. A pure function of place and time.
 export const AIR={at:null}; // the game sets AIR.at=(t)=>0..2: how strong the wind is, 2 = flag straight out, 1 = half down (src/play.js)
+// the wind in three numbers, 1 = as made: how hard it blows on average, how much the fronts add, how restless it is. Only what you see and hear: the drift of the bullet follows the level in play.js. The Studio turns them while the game runs
+export const BLOW={strength:1,gusts:1,unrest:1};
+export const BLOWS={strength:[0,2,.01],gusts:[0,2,.01],unrest:[0,3,.01]}; // from, to, step
 export const GO=13,TURN=.21,LOOP=128,N=1024;           // speed of the fronts; angle by which the wind comes towards him; seconds after which the fronts repeat; samples in the table
 const CX=Math.cos(TURN),CZ=Math.sin(TURN);
 const R=(n,k=0)=>{const s=Math.sin(n*127.1+k*311.7+13.7)*43758.5453;return s-Math.floor(s)};
@@ -15,12 +18,12 @@ export const table=(()=>{
 const read=(A,x)=>{x=((x%N)+N)%N;const i=Math.floor(x),f=x-i;return A[i]*(1-f)+A[(i+1)%N]*f};
 // when the air that is here now was at the origin: the line of a front is not straight
 export const phase=(x,z,t)=>t-(x*CX+z*CZ)/GO+.55*Math.sin(z*.061+x*.017)+.3*Math.sin(z*.17-x*.05+1.3);
-export const gustAt=(x,z,t)=>read(table.gust,phase(x,z,t)*N/LOOP);
+export const gustAt=(x,z,t)=>BLOW.gusts*read(table.gust,phase(x,z,t)*N/LOOP);
 export const gust=(p,t)=>gustAt(p.x??0,p.z??0,t);
 // fine unrest -1..1; k chooses another, independent one
-export const eddy=(p,t,k=0)=>read(table.eddy,(phase(p.x??0,p.z??0,t)*(1+k*.13)+(p.y??0)*.35)*N/32+k*217);
+export const eddy=(p,t,k=0)=>BLOW.unrest*read(table.eddy,(phase(p.x??0,p.z??0,t)*(1+k*.13)+(p.y??0)*.35)*N/32+k*217);
 // the mean speed, metres a second: 3.8 = flag half down, 9.2 = flag straight out
-export const base=t=>{const L=AIR.at?AIR.at(t):null;return L===null?6+3.2*Math.min(1,Math.max(0,(t-112)/5.5))/* the opening: it swells before the mission begins, as the sound does */:L<1?1.2+2.6*L:3.8+5.4*(L-1)};
+export const base=t=>{const L=AIR.at?AIR.at(t):null;return BLOW.strength*(L===null?6+3.2*Math.min(1,Math.max(0,(t-112)/5.5))/* the opening: it swells before the mission begins, as the sound does */:L<1?1.2+2.6*L:3.8+5.4*(L-1))};
 // lee: things that break the wind. {x,z,r(half width),y(top),k(how much, 0..1)}; behind them (down the wind, up to 7 widths) it is weaker and swirls
 export const LEE=[ // (PLACE) true places and sizes, measured on the nets: middle x, z, half width across the wind, top, share, ground beneath
   [-38.7,-283,9,-59.3,.55,-80],[-29.6,-265,4,-71.8,.35,-79.1],[-20,-292,7,-69.4,.5,-79.1],[-2.1,-299.5,5,-73.6,.6,-79.1],[8,-281,2.6,-74.7,.6,-79.1],[-44.8,-253.5,1.6,-74.2,.4,-78.2],[-56.8,-236.8,2.2,-78,.6,-80.4],[-66,-248.2,2.4,-75.4,.6,-79.4], // hall, house with the door, rear house, hut, snow cat, hanging car, wreck, rocks by the sign

@@ -108,6 +108,7 @@ src/men-fx.js
 src/men-shadow.js
 src/men-stub.js
 src/men-truck.js
+src/men-tune.js
 src/men.js
 src/meter.js
 src/mission.js
@@ -116,6 +117,7 @@ src/pace.js
 src/place-flag.js
 src/play-sound.js
 src/play.js
+src/press.js
 src/rig.js
 src/safe.js
 src/scope-lines.js

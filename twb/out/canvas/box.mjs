@@ -1,4 +1,0 @@
-import {world,THREE} from '../hands/build/scene/world.mjs';console.error=()=>{};const A=await world({src:process.env.SRC}),{S,C}=A,V=(...x)=>new THREE.Vector3(...x);
-const bb=n=>{A.set(n==='cigarette'?18:20);const o=C.G[n].scene,inv=o.matrixWorld.clone().invert();o.updateMatrixWorld(true);const b=new THREE.Box3();o.traverse(m=>{if(m.isMesh&&m.geometry.attributes.position){const p=m.geometry.attributes.position,v=V();const M=o.matrixWorld.clone().invert().multiply(m.matrixWorld);for(let i=0;i<p.count;i++)b.expandByPoint(m.getVertexPosition(i,v).applyMatrix4(M))}});return[b.min.toArray(),b.max.toArray()].map(a=>a.map(x=>x.toFixed(4)).join(' '))};
-console.log('cig',bb('cigarette'),'stub',bb('stub'));
-const gS=C.inHand('R','cigPinch','grip'),W=C.arm.R.fk(C.pose('cigPinch')),gi=gS.clone().invert();for(const n of ['thumb3','index3','middle3','index2'])console.log(n,V(0,.02,0).applyMatrix4(W[n]).applyMatrix4(gi).toArray().map(x=>x.toFixed(4)).join(' '));

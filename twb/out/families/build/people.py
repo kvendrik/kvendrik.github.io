@@ -94,7 +94,7 @@ def lining(P,w,isb,bd,T,hands,feet,legs,nu=10,low=1.02):
         L.append(dress(q,'wool',part,wf(q['P']) if own else near(q['P'],P[sel],w[sel],16),ao=ao,su=.3,sv=.3))
     def chest(q): t=sm(1.16,1.36,q[:,1]); o=torsoW(q[:,1],q[:,0])*(1-t)[:,None]; o[:,J['spine_03']]+=t; return o
     tor=isb&(arms<.35)&(hands<.1); ys=np.linspace(low,1.47,6); cz=P[tor&(np.abs(P[:,1]-1.2)<.1)][:,2]; cz=(cz.min()+cz.max())/2
-    pipe([np.array([0,y,cz]) for y in ys],np.array([0,1.,0]),tor,.86,'coat',chest)
+    pipe([np.array([0,y,cz]) for y in ys],np.array([0,1.,0]),tor,.80,'coat',chest,ao=.85)
     for sd in 'lr':
         a,b=BP['upperarm_'+sd],BP['lowerarm_'+sd]; ax=unit(b-a); sel=isb&(np.sign(P[:,0])==np.sign(a[0]))&(np.abs(P[:,0])>.09)
         def wa(q,a=a,ax=ax,sd=sd): t=sm(-.07,.05,(q-a)@ax); o=np.zeros((len(q),22)); o[:,J['upperarm_'+sd]]=t; o[:,J['clavicle_'+sd]]=(1-t)*.7; o[:,J['spine_03']]=(1-t)*.3; return o

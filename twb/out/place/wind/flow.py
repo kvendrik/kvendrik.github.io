@@ -60,7 +60,7 @@ tall=nd.binary_dilation(nd.binary_opening(b-g>2.4,iterations=1),iterations=1)
 low=np.where(tall,g,np.minimum(b,g+2.2));env=low.copy()
 for d in np.arange(.35,14,.35): env=np.maximum(env,np.where(at(tall.astype(float),x-CX*d,z-CZ*d)>.3,-999,at(low,x-CX*d,z-CZ*d)-.05*d-.02*d*d)) # behind a wall or an edge it goes on through the air
 for d in np.arange(.35,3,.35): env=np.maximum(env,at(low,x+CX*d,z+CZ*d)-.55*d)
-env=np.where(tall,g,env);sm=nd.gaussian_filter(env,1.3);ground=np.maximum(sm,nd.maximum_filter(g,3)+.02)
+env=np.where(tall,g,env);sm=nd.gaussian_filter(env,2.2);ground=np.maximum(sm,nd.gaussian_filter(nd.maximum_filter(g,5),1.8)) # smooth everywhere: a kink in the skin is a kink in every streak on it
 e=env-g;al=np.clip(1-tall.astype(float),0,1);al=nd.gaussian_filter(nd.binary_erosion(al>.5,iterations=1).astype(float),1.);air=np.clip(e-.5,0,None);al*=np.exp(-air*.28)
 bx=np.minimum.reduce([x-X0,X0+NX*ST-x,z-Z0,Z0+NZ*ST-z])/8;al*=np.clip(bx,0,1);al*=nd.gaussian_filter((g>-92).astype(float),4)
 # what his eye cannot see of it is left out: behind the houses and below the near brow
@@ -68,26 +68,38 @@ eye=np.array([.03,.22,-.63]);seen=np.zeros_like(g,bool);dx,dz=x-eye[0],z-eye[2];
 for d in np.arange(.7,60,.35):
     f=1-d/R;hx=at(a,eye[0]+dx*f,eye[2]+dz*f);ins=(eye[2]+dz*f<Z0+NZ*ST-.5);line=eye[1]+(P-eye[1])*f;vis&=~(ins&(hx>line+.3))
 vis=nd.binary_dilation(vis,iterations=5);al*=vis
-Image.fromarray((np.stack([al,1-L,sun],2)*255).clip(0,255).astype(np.uint8)).resize((1080,768)).save(O+'shots/place/w/flow1.png')
-mesh(ground,al,3,[(.07,1.),(.30,.75)],0.)
+Image.fromarray((np.stack([al,1-L,sun],2)*255).clip(0,255).astype(np.uint8)).resize((1080,768)).save(O+'out/place/wind/see_flow1.png')
+def skin(H,alpha,step,layers,want): # the same as mesh, but with as few triangles as the form of the ground needs; never under the ground
+    import fast_simplification as fs
+    zi,xi=np.arange(1,NZ,step),np.arange(1,NX,step);ZI,XI=np.meshgrid(zi,xi,indexing='ij');ak=alpha[ZI,XI];nr,nc=ZI.shape;id=np.arange(nr*nc).reshape(nr,nc)
+    f=np.concatenate([np.stack([id[:-1,:-1],id[1:,:-1],id[:-1,1:]],2).reshape(-1,3),np.stack([id[:-1,1:],id[1:,:-1],id[1:,1:]],2).reshape(-1,3)]);f=f[ak.ravel()[f].max(1)>.02];use=np.unique(f);re=np.full(nr*nc,-1);re[use]=np.arange(len(use));f=re[f]
+    # the share counts as a third of a height, so that its edges keep their points
+    P=np.stack([x[ZI,XI],H[ZI,XI]*1.6+ak*1.1,z[ZI,XI]],2).reshape(-1,3)[use];Q,F=fs.simplify(P.astype(np.float32),f.astype(np.int32),target_count=want,agg=9);X,Z=Q[:,0].astype(float),Q[:,2].astype(float);Y=at(H,X,Z);K_=at(alpha,X,Z)
+    w=np.array([(i,j,6-i-j) for i in range(7) for j in range(7-i)])/6.
+    for _ in range(4):
+        short=at(H,w@X[F].T,w@Z[F].T)-w@Y[F].T-.03;need=np.clip(short,0,.8).max(0);up_=np.zeros(len(Y));[np.maximum.at(up_,F[:,c],need*.7) for c in range(3)];Y+=up_
+    print('skin',len(f),'->',len(F),'under the ground',round(float((short>.05).mean()),4))
+    for l,(up,k) in enumerate(layers): add(np.stack([X,Y+up,Z],1),F,np.stack([K_*k,np.full(len(X),float(l)),np.zeros(len(X)),np.full(len(X),up/3)],1))
+skin(ground,al,3,[(.07,1.),(.30,.75)],4600)
 # roofs: powder that runs over them and leaves their edges on the lee side, as clean strips: u along the edge, v with the wind. [from, to, height]
 def strip(P,al,lift,ly=1.): # P [u,v,3]
     nu,nv=P.shape[:2];id=np.arange(nu*nv).reshape(nu,nv);f=np.concatenate([np.stack([id[:-1,:-1],id[1:,:-1],id[:-1,1:]],2).reshape(-1,3),np.stack([id[:-1,1:],id[1:,:-1],id[1:,1:]],2).reshape(-1,3)]);add(P.reshape(-1,3),f,np.stack([al.ravel(),np.full(nu*nv,ly),np.ones(nu*nv),np.clip(lift.ravel()/3,0,1)],1));return len(f)
-way=np.array([-6,-3.5,-1.6,-.5,0,.5,1.2,2.2,3.6,5.6,8.2,11.5]);nt=0
+way=np.array([-6,-3,-1,0,.7,1.8,3.4,5.6,8.2,11.5]);nt=0
 for (x0,z0),(x1,z1),y,k in(((-35.2,-300.1),(-18.8,-281.8),-59.15,1.),((-18.8,-281.8),(-42.4,-260.5),-59.15,1.),((-19.8,-302.6),(-10.4,-292.),-69.4,1.),((-10.4,-292.),(-20,-283.4),-69.4,1.),((-27.9,-272.8),(-21.3,-265.7),-71.75,.9),((-21.3,-265.7),(-31,-256.9),-71.75,.9),((-1.2,-304.7),(3.2,-299.6),-74.3,.8),((3.2,-299.6),(-2.9,-294.1),-74.3,.8)):
-    n=max(6,int(np.hypot(x1-x0,z1-z0)/1.3));U=np.linspace(0,1,n+1)[:,None];w=way[None];wob=.5*np.sin(U*n*1.9)+.3*np.sin(U*n*.83+2)
+    n=max(6,int(np.hypot(x1-x0,z1-z0)/2.1));U=np.linspace(0,1,n+1)[:,None];w=way[None];wob=.5*np.sin(U*n*1.9)+.3*np.sin(U*n*.83+2)
     on=np.clip(1+w/6,0,1);out=np.exp(-(np.clip(w,0,None)/6.5)**1.35)*(w<11);al=k*np.where(w<0,on**1.4,out)*np.ones_like(U);al*=np.clip(np.minimum(U,1-U)*n/1.5+.0,0,1)
     for l,(a0,a1,kk) in enumerate(((.05,.02,1.),(.10,.13,.8),(.16,.30,.5))):
         d=np.clip(w,0,None);lift=a0+a1*d+np.zeros_like(U);yy=y+lift-.05*d-.006*d*d+(.02*d*wob if l else 0)
         nt+=strip(np.stack([x0+(x1-x0)*U+CX*w,np.broadcast_to(yy,(n+1,len(way))),z0+(z1-z0)*U+CZ*w],2),al*kk,lift,l*.4)
 # the low wall of the terrace: what runs over the snow there is thrown over it and sinks outside
-way=np.array([-1.6,-.7,-.15,.4,1.1,2.2,3.6,5.4,7.6,10.5])
+way=np.array([-1.6,-.7,-.1,.7,1.9,3.6,5.8,10.5])
 for (x0,z0),(x1,z1) in(((-12.1,-236.4),(3.6,-254.8)),((10.9,-267.4),(23.2,-285.2)),((23.2,-285.2),(16.9,-299.6)),((3.4,-255.2),(10.8,-267.2))):
-    y=-77.72;n=max(6,int(np.hypot(x1-x0,z1-z0)/1.1));U=np.linspace(0,1,n+1)[:,None];w=way[None];wob=.5*np.sin(U*n*1.7)+.3*np.sin(U*n*.77+2);d=np.clip(w,0,None)
+    y=-77.72;n=max(6,int(np.hypot(x1-x0,z1-z0)/1.9));U=np.linspace(0,1,n+1)[:,None];w=way[None];wob=.5*np.sin(U*n*1.7)+.3*np.sin(U*n*.77+2);d=np.clip(w,0,None)
     al=np.where(w<0,np.clip(1+w/1.6,0,1),np.exp(-(d/5)**1.4)*(w<10))*np.ones_like(U)*np.clip(np.minimum(U,1-U)*n/1.5+.25,0,1)
     for l,(a0,a1,kk) in enumerate(((.04,.03,1.),(.12,.12,.8),(.22,.26,.5))):
         lift=a0+a1*d+np.zeros_like(U);yy=y+lift-.10*d-.014*d*d+np.where(w<0,w*.45,0)+(.03*d*wob if l else 0)
-        nt+=strip(np.stack([x0+(x1-x0)*U+CX*w,np.broadcast_to(yy,(n+1,len(way))),z0+(z1-z0)*U+CZ*w],2),al*kk,lift,l*.4)
+        sx,sz=x0+(x1-x0)*U+CX*w,z0+(z1-z0)*U+CZ*w;yy=np.broadcast_to(yy,sx.shape);over=np.where(w>.4,np.clip((yy-at(a,sx,sz))/.9,0,1),1.) # thins out where it comes near the drifts outside
+        nt+=strip(np.stack([sx,yy,sz],2),al*kk*over,lift,l*.4)
 print('roofs',nt)
 # brows of the ground as he sees them: curtains that stand a little over the line, the snow runs along it
 import sys;sys.path.insert(0,O+'out/place/light');from kit import parts,ras
@@ -101,10 +113,11 @@ up=np.array([-.25,.05,.35,.8,1.5,2.6]);ual=np.array([0,1,.72,.42,.18,0])
 for a0,a1 in zip(cut,cut[1:]):
     if a1-a0<8: continue
     L_=R_[a0:a1].copy();n=len(L_);rs=nd.gaussian_filter1d(nd.median_filter(L_[:,3],9),5);AA=A_[a0:a1];L_=np.stack([eye[0]+rs*np.sin(AA),eye[1]+rs*np.tan(np.radians(nd.uniform_filter1d(L_[:,4],3))),eye[2]-rs*np.cos(AA)],1);e=np.clip(np.minimum(np.arange(n),n-1-np.arange(n))/4,0,1)
+    o_=np.unique(np.r_[np.arange(0,n,2),n-1]);L_=L_[o_];e=e[o_];n=len(o_)
     for off,kk in((0.,1.),(3.,.7)):
         P=np.stack([L_[:,0][:,None]+np.zeros(6),L_[:,1][:,None]+up*(1+off*.15),L_[:,2][:,None]-off+np.zeros(6)],2);nt+=strip(P,e[:,None]*ual*kk*.9,np.broadcast_to(np.clip(up,0,None),(n,6)))
 print('brows',nt,len(cut)-1)
-Image.fromarray((np.stack([(dT+9)/18,(dC+12)/24,sp/1.6],2)*255).clip(0,255).astype(np.uint8)).resize((1080,768)).save(O+'shots/place/w/flow3.png')
+Image.fromarray((np.stack([(dT+9)/18,(dC+12)/24,sp/1.6],2)*255).clip(0,255).astype(np.uint8)).resize((1080,768)).save(O+'out/place/wind/see_flow3.png')
 # ---- his own ledge: the same skin over the snow from two to nine metres round him (nearer than that it is WINDNEAR's), 8 cm a cell
 far3=(V,A,I);V,A,I=[],[],[]
 N_=np.load(O+'out/place/wind/ledge_near.npz');q_=.08;nx,nz=250,163;k4=4
@@ -136,7 +149,7 @@ for a0,a1 in zip(cut,cut[1:]):
     strip(np.stack([L_[:,0][:,None]+np.zeros(6),L_[:,1][:,None]+up,L_[:,2][:,None]+np.zeros(6)],2),e[:,None]*ual*.9,np.broadcast_to(np.clip(up,0,None),(n,6)))
 print('ledge',sum(map(len,V)),sum(map(len,I)))
 near3=(V,A,I)
-Image.fromarray((np.stack([an_,1-Ll,np.clip(up_*3,0,1)],2)*255).clip(0,255).astype(np.uint8)).resize((1000,652)).save(O+'shots/place/w/flow4.png')
+Image.fromarray((np.stack([an_,1-Ll,np.clip(up_*3,0,1)],2)*255).clip(0,255).astype(np.uint8)).resize((1000,652)).save(O+'out/place/wind/see_flow4.png')
 o=0;J=dict(map=dict(o=0,w=NX,h=NZ,x0=X0,z0=Z0,sx=NX*ST,sz=NZ*ST));blob=half
 for nm,(V,A,I) in(('far',far3),('near',near3)):
     V,A,I=np.concatenate(V),np.concatenate(A),np.concatenate(I);use=np.unique(I);re=np.zeros(len(V),int);re[use]=np.arange(len(use));V,A,I=V[use],A[use],re[I];lo,hi=V.min(0),V.max(0);assert len(V)<65536

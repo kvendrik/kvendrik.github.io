@@ -1,1 +1,0 @@
-[{"name":"close","look":[-36,10,-50],"from":[36,-10,50],"fov":14.5,"t":[46.2]},{"name":"left","look":[-22,5,-50],"from":[22,-5,50],"fov":14.5,"t":[46.2]},{"name":"mid","look":[14,2,-50],"from":[-14,-2,50],"fov":14.5,"t":[46.2,60]},{"name":"terrace","look":"terrace","fov":6,"t":[5.2]},{"name":"edge","look":"terrace","off":[10,0,8],"fov":3,"t":[5.7]}]

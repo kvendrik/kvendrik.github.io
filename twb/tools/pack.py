@@ -59,6 +59,20 @@ def ktx(src,m,srgb,normal,q,wrap,block=None,exact=False,flip=False,name='',level
             os.rename(tmp,out); print(name,(w,h),'->',(W,H),block,f'{len(src)/1e3:.0f} -> {os.path.getsize(out)/1e3:.0f} KB',flush=True)
         JOBS.append(('pic',name,(W,H),go,out))
     return out
+def webp(src,m,srgb,normal,q,wrap,exact=False,name=''):   # for computers: a picture as webp, pressed by the graphics card while loading (src/press.js). A normal map becomes a grey picture twice as wide: x left, y right
+    im=Image.open(io.BytesIO(src)); w,h=im.size; W,H=(w,h) if exact or (max(w,h)<=320 and w%4==0 and h%4==0) else fit(w,h,m)
+    if W%4 or H%4: sys.exit(f'{name}: {w} x {h} is not a multiple of 4')
+    alpha='A' in im.getbands() and not normal and im.getchannel('A').getextrema()[0]<255; facts={'k':'img',**({'pair':1} if normal else {}),**({'alpha':1} if alpha else {})}
+    if exact and im.format=='WEBP' and not normal: return None,facts
+    k=sha(src,[W,H,srgb,normal,q,wrap,'w1']); out=f'{CACHE}/w-{k}.webp'
+    if not os.path.exists(out):
+        def go():
+            a=np.asarray(Image.open(io.BytesIO(src)).convert('RGBA' if alpha else 'RGB')); h_,w_=a.shape[:2]
+            if (W,H)!=(w_,h_): e=16*max(1,round(w_/W)); a=np.asarray(Image.fromarray(np.pad(a,((e,e),(e,e),(0,0)),mode='wrap' if wrap else 'edge')).resize((W,H),Image.LANCZOS,box=(e,e,e+w_,e+h_)))
+            if normal: a=a.astype(np.float32)/127.5-1; a/=np.maximum(1e-6,np.linalg.norm(a[...,:3],axis=2,keepdims=True)); a=np.clip(np.round((a+1)*127.5),0,255).astype(np.uint8); a=np.concatenate([a[...,0],a[...,1]],1)
+            tmp=out+f'.{os.getpid()}'; Image.fromarray(a).save(tmp,'WEBP',quality=q,method=5,**({} if normal else {'use_sharp_yuv':True}),**({'alpha_quality':95,'exact':True} if alpha else {})); os.rename(tmp,out); print(name,(w,h),'->',(W,H),f'webp {len(src)/1e3:.0f} -> {os.path.getsize(out)/1e3:.0f} KB',flush=True)
+        JOBS.append(('pic',name,(W,H),go,out))
+    return out,facts
 def rule_for(f,keys):
     for t in (CFG['size'].get(f,{}),CFG['size']['*']):
         for r,v in t.items():
@@ -77,7 +91,8 @@ def pictures(f,z):   # the pictures inside a model: [(file, facts)]
                 if isinstance(v,dict) and 'index' in v: ref(v,'C' if 'olor' in k else 'N' if 'ormal' in k else 'R',q)
     for i,im in enumerate(J.get('images',[])):
         v=J['bufferViews'][im['bufferView']]; o=v.get('byteOffset',0); d=B[o:o+v['byteLength']]; u=use.get(i) or {'k':['O:unused'],'wrap':[10497,10497],'later':False}; r=rule_for(f,u['k']); K={x[0] for x in u['k']}; srgb=bool(K&{'C','E'})
-        L.append((ktx(d,r[z],srgb,K=={'N'},r['q'],u['wrap'][0]==10497,r.get('block'),name=f'{os.path.basename(f)} {i} {u["k"][0]}'),{'k':'pic','name':u['k'][0],'srgb':srgb,'wrap':u['wrap'],**({'later':True} if u['later'] else {})}))
+        nm=f'{os.path.basename(f)} {i} {u["k"][0]}'; p,fact=webp(d,r[z],srgb,K=={'N'},CFG['webp']['q'],u['wrap'][0]==10497,name=nm) if z in CFG['webp']['for'] else (ktx(d,r[z],srgb,K=={'N'},r['q'],u['wrap'][0]==10497,r.get('block'),name=nm),{'k':'pic'})
+        L.append((p,{**fact,'name':u['k'][0],'srgb':srgb,'wrap':u['wrap'],**({'later':True} if u['later'] else {})}))
     return L
 # ---- the sky that is seen: 8 bits, with a little noise so that no steps show, times gain
 def hdr(b):
@@ -106,7 +121,7 @@ def plan():
         if e=='glb':
             N=CFG['nets'].get(f,{'s':{},'b':{}}); LIST[f]={}
             for z in N:
-                P=pictures(f,z); LIST[f][z]=([(net(f,N[z]),{'k':'net'})]+P,{'glb':1,**({'pics':len(P)} if P else {})})
+                P=pictures(f,z); LIST[f][z]=([(net(f,N[z]),{'k':'net'})]+P,{'glb':1,**({'pics':len(P),'ktx':sum(h['k']=='pic' for _,h in P)} if P else {})})
         elif e in('bin',): LIST[f]={'b':([(G+'/'+f,{'k':'raw'})],{})}
         elif e=='hdr':
             r=CFG['sky'].get(f)
@@ -119,6 +134,8 @@ def plan():
             srgb=r.get('srgb'); data=re.search(CFG.get('data','(noise|snow_tile|rock_tile|mask|_t)(_s)?\\.'),f); srgb=not data if srgb is None else srgb; b=rd(f); w,h=Image.open(io.BytesIO(b)).size
             if not r.get('all') and (w%4 or h%4): continue
             z='s' if re.search(r'_s\.\w+$',f) else 'b'; ONLYS[f]=z if z=='s' or re.sub(r'(\.\w+)$',r'_s\1',f) in files else ''
+            if (z if ONLYS[f] else 'b') in CFG['webp']['for'] and ONLYS[f] and f.endswith('.webp'):   # only a computer asks for it: the webp goes along as it is
+                _,fact=webp(b,0,srgb,False,0,False,True,name=f); fact.pop('k'); LIST[f]={'b':([(G+'/'+f,{'k':'webp'})],{'webp':{**fact,'flip':1,**({'levels':r['levels']} if r.get('levels') else {})}})}; continue
             LIST[f]={'b':([(ktx(b,0,srgb,False,r.get('q',75),r.get('wrap',bool(re.search('tile|noise|grain|drift',f))),r.get('block'),True,True,name=f,levels=r.get('levels',0),filt=r.get('filter')),{'k':'pic','srgb':srgb})],{})}
 plan(); JOBS.sort(key=lambda j:(j[0]!='net',j[2][0]*j[2][1] if j[0]=='pic' else 0))   # nets, then the small pictures: the phone is ready first
 ABC=np.frombuffer(bytes(c for c in range(33,127) if chr(c) not in '"\\\\,'),np.uint8)   # 91 signs that a .json string may hold as they are
@@ -150,7 +167,10 @@ def write(OUT):
     for f,Z in LIST.items():
         P[f]={}
         for z,(parts,facts) in Z.items():
-            n=f+('.s.json' if z=='s' else '.json'); raw,sz=text(parts,tmp+'/'+n); P[f][z]={'f':n,**facts}
+            n=f if 'webp' in facts else f+('.s.json' if z=='s' else '.json')
+            if 'webp' in facts: x=rd(f); os.makedirs(os.path.dirname(tmp+'/'+n),exist_ok=True); open(tmp+'/'+n,'wb').write(x); raw=sz=len(x)
+            else: raw,sz=text(parts,tmp+'/'+n)
+            P[f][z]={'f':n,**facts}
             for y in ('s','b'):
                 if (y==z or y not in Z) and ONLYS.get(f,'') in('',y): total[y]+=raw; kind(y,f.rsplit('/',1)[1],sz)
     S=[f for f in files if f.startswith('sfx/')]; at={}; b=b''
@@ -171,8 +191,8 @@ def write(OUT):
         else: both({'mp3':'sounds','json':'lists'}.get(e,f.rsplit('/',1)[1]),len(x))
         os.makedirs(os.path.dirname(d),exist_ok=True); open(d,'wb').write(x)
     # licences and credits of what is in the game
-    for a,b_ in (('out/families/LICENSE-Rocketbox.md','credits/LICENSE-Rocketbox.md.txt'),('out/families/credits.json','credits/credits.json'),('tools/basis/LICENSE','credits/LICENSE-BasisUniversal.txt'),('vendor/rapier/LICENSE','credits/LICENSE-Rapier.txt'),('tools/lib/LICENSE.md','credits/LICENSE-meshoptimizer.txt'),('vendor/package/LICENSE','credits/LICENSE-three.txt')):
-        if os.path.exists(G+'/'+a): os.makedirs(tmp+'/credits',exist_ok=True); shutil.copyfile(G+'/'+a,tmp+'/'+b_)
+    for a,b_ in (('out/families/LICENSE-Rocketbox.md','credits/LICENSE-Rocketbox.md.html'),('out/families/credits.json','credits/credits.json'),('tools/basis/LICENSE','credits/LICENSE-BasisUniversal.html'),('vendor/rapier/LICENSE','credits/LICENSE-Rapier.html'),('tools/lib/LICENSE.md','credits/LICENSE-meshoptimizer.html'),('vendor/package/LICENSE','credits/LICENSE-three.html')):
+        if os.path.exists(G+'/'+a): os.makedirs(tmp+'/credits',exist_ok=True); x=rd(a).decode(); open(tmp+'/'+b_,'w').write(x if b_.endswith('.json') else '<!DOCTYPE html><meta charset="utf-8"><title>Licence</title><pre>'+x.replace('&','&amp;').replace('<','&lt;')+'</pre>')   # .txt is no file type of an artifact page
     h=open(G+'/view/play.html').read().replace("'../src/","'./src/").replace("'../assets/","'./assets/").replace('"/vendor/','"./vendor/')
     PACK={'files':P,'total':total,'basis':'vendor/basis/unpack.json','sfx':{'f':'sfx.mp3','at':at}}
     HEAD='<meta name="claude:search" content="They Waved Back, a realistic sniping game in the browser. You sit on a snowy ledge, smoke, set up a rifle while your boss Ruth talks on the radio, then look through the scope at a mountain station, read the wind from a red flag and find the man who limps.">\n<script>window.PACK='+json.dumps(PACK,separators=(',',':'))+'</script>'
@@ -180,7 +200,7 @@ def write(OUT):
     if os.path.exists(OUT): shutil.rmtree(OUT)
     os.rename(tmp,OUT); A=[(os.path.getsize(os.path.join(p,f)),f) for p,_,q in os.walk(OUT) for f in q]
     for z,n in (('s','phone'),('b','computer')): print(n,f'{sum(size[z].values())/1e6:.1f} MB:',', '.join(f'{k} {v/1e6:.2f}' for k,v in sorted(size[z].items(),key=lambda x:-x[1]) if v>5e4))
-    print('folder',f'{sum(a for a,_ in A)/1e6:.1f} MB in {len(A)} files, largest',max(A)); assert max(A)[0]<32e6 and len(A)<=256,'too big for an artifact page'
+    print('folder',f'{sum(a for a,_ in A)/1e6:.1f} MB in {len(A)} files, largest',max(A)); assert max(A)[0]<32e6 and len(A)<=256,'too big for an artifact page'; bad=[f for _,f in A if f.rsplit('.',1)[-1] not in 'html js css json png jpg webp svg mp3'.split()]; assert not bad,f'not served by an artifact page: {bad}'
 c=sys.argv[1] if len(sys.argv)>1 else 'jobs'
 if c=='jobs': print(len(JOBS),'to make:',', '.join(sorted({f'{j[0]} {j[1]}' for j in JOBS}))[:1500]); sys.exit(3 if JOBS else 0)
 if c=='work':

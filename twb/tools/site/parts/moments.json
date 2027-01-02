@@ -1,0 +1,356 @@
+[
+ {
+  "id": "clip:hands-smoke",
+  "kind": "clip",
+  "label": "Smoking",
+  "group": "Hands",
+  "frame": "/twb/moment.html?id=hands-smoke",
+  "thumb": "/twb/clips/hands-smoke.webp",
+  "related": [
+   "model:cigarette",
+   "model:hands"
+  ]
+ },
+ {
+  "id": "clip:hands-press",
+  "kind": "clip",
+  "label": "Pressing out the cigarette",
+  "group": "Hands",
+  "frame": "/twb/moment.html?id=hands-press",
+  "thumb": "/twb/clips/hands-press.webp",
+  "related": [
+   "model:tin",
+   "model:stub",
+   "model:cigarette"
+  ]
+ },
+ {
+  "id": "clip:hands-roll",
+  "kind": "clip",
+  "label": "Opening the canvas roll",
+  "group": "Hands",
+  "frame": "/twb/moment.html?id=hands-roll",
+  "thumb": "/twb/clips/hands-roll.webp",
+  "related": [
+   "model:canvas",
+   "model:hands"
+  ]
+ },
+ {
+  "id": "clip:hands-glasses",
+  "kind": "clip",
+  "label": "Field glasses",
+  "group": "Hands",
+  "frame": "/twb/moment.html?id=hands-glasses",
+  "thumb": "/twb/clips/hands-glasses.webp",
+  "related": [
+   "model:field-glasses"
+  ]
+ },
+ {
+  "id": "clip:hands-rifle",
+  "kind": "clip",
+  "label": "Taking the rifle, unfolding the stock",
+  "group": "Hands",
+  "frame": "/twb/moment.html?id=hands-rifle",
+  "thumb": "/twb/clips/hands-rifle.webp",
+  "related": [
+   "model:rifle",
+   "model:hands"
+  ]
+ },
+ {
+  "id": "clip:hands-suppressor",
+  "kind": "clip",
+  "label": "Screwing on the suppressor",
+  "group": "Hands",
+  "frame": "/twb/moment.html?id=hands-suppressor",
+  "thumb": "/twb/clips/hands-suppressor.webp",
+  "related": [
+   "model:rifle",
+   "model:hands"
+  ]
+ },
+ {
+  "id": "clip:hands-bipod",
+  "kind": "clip",
+  "label": "Opening the bipod",
+  "group": "Hands",
+  "frame": "/twb/moment.html?id=hands-bipod",
+  "thumb": "/twb/clips/hands-bipod.webp",
+  "related": [
+   "model:rifle"
+  ]
+ },
+ {
+  "id": "clip:hands-down",
+  "kind": "clip",
+  "label": "Lying down",
+  "group": "Hands",
+  "frame": "/twb/moment.html?id=hands-down",
+  "thumb": "/twb/clips/hands-down.webp",
+  "related": [
+   "model:legs",
+   "model:radio"
+  ]
+ },
+ {
+  "id": "clip:hands-lens",
+  "kind": "clip",
+  "label": "Wiping the lens",
+  "group": "Hands",
+  "frame": "/twb/moment.html?id=hands-lens",
+  "thumb": "/twb/clips/hands-lens.webp",
+  "related": [
+   "model:rifle",
+   "model:hands"
+  ]
+ },
+ {
+  "id": "clip:hands-load",
+  "kind": "clip",
+  "label": "Bolt open, one round in",
+  "group": "Hands",
+  "frame": "/twb/moment.html?id=hands-load",
+  "thumb": "/twb/clips/hands-load.webp",
+  "related": [
+   "model:cartridge",
+   "model:rifle"
+  ]
+ },
+ {
+  "id": "clip:hands-scope",
+  "kind": "clip",
+  "label": "Bolt shut, eye to the scope",
+  "group": "Hands",
+  "frame": "/twb/moment.html?id=hands-scope",
+  "thumb": "/twb/clips/hands-scope.webp",
+  "related": [
+   "model:rifle"
+  ]
+ },
+ {
+  "id": "clip:shot-kick",
+  "kind": "clip",
+  "label": "One shot with its kick",
+  "group": "Sniper",
+  "frame": "/twb/moment.html?id=shot-kick",
+  "thumb": "/twb/clips/shot-kick.webp",
+  "related": [
+   "clip:shot-bolt",
+   "model:rifle"
+  ]
+ },
+ {
+  "id": "clip:shot-bolt",
+  "kind": "clip",
+  "label": "The bolt after the shot",
+  "group": "Sniper",
+  "frame": "/twb/moment.html?id=shot-bolt",
+  "thumb": "/twb/clips/shot-bolt.webp",
+  "related": [
+   "clip:shot-kick",
+   "clip:hands-load"
+  ]
+ },
+ {
+  "id": "clip:shot-reload",
+  "kind": "clip",
+  "label": "Changing the magazine",
+  "group": "Sniper",
+  "frame": "/twb/moment.html?id=shot-reload",
+  "thumb": "/twb/clips/shot-reload.webp",
+  "related": [
+   "model:rifle"
+  ]
+ },
+ {
+  "id": "clip:shot-breath",
+  "kind": "clip",
+  "label": "Holding the breath",
+  "group": "Sniper",
+  "frame": "/twb/moment.html?id=shot-breath",
+  "thumb": "/twb/clips/shot-breath.webp",
+  "related": [
+   "clip:shot-sway"
+  ]
+ },
+ {
+  "id": "clip:shot-sway",
+  "kind": "clip",
+  "label": "Sway of the scope",
+  "group": "Sniper",
+  "frame": "/twb/moment.html?id=shot-sway",
+  "thumb": "/twb/clips/shot-sway.webp",
+  "related": [
+   "clip:shot-breath"
+  ]
+ },
+ {
+  "id": "clip:shot-drift",
+  "kind": "clip",
+  "label": "Bullet flight and wind drift",
+  "group": "Sniper",
+  "frame": "/twb/moment.html?id=shot-drift",
+  "thumb": "/twb/clips/shot-drift.webp",
+  "related": [
+   "clip:hit-sign"
+  ]
+ },
+ {
+  "id": "clip:hit-sign",
+  "kind": "clip",
+  "label": "Hit on the sign",
+  "group": "Sniper",
+  "frame": "/twb/moment.html?id=hit-sign",
+  "thumb": "/twb/clips/hit-sign.webp",
+  "related": [
+   "model:ski-sign"
+  ]
+ },
+ {
+  "id": "clip:hit-rock",
+  "kind": "clip",
+  "label": "Hit on rock",
+  "group": "Sniper",
+  "frame": "/twb/moment.html?id=hit-rock",
+  "thumb": "/twb/clips/hit-rock.webp",
+  "related": [
+   "clip:hit-snow"
+  ]
+ },
+ {
+  "id": "clip:hit-snow",
+  "kind": "clip",
+  "label": "Hit on snow",
+  "group": "Sniper",
+  "frame": "/twb/moment.html?id=hit-snow",
+  "thumb": "/twb/clips/hit-snow.webp",
+  "related": [
+   "clip:hit-rock"
+  ]
+ },
+ {
+  "id": "clip:shot-near",
+  "kind": "clip",
+  "label": "Bullets that come back",
+  "group": "Sniper",
+  "frame": "/twb/moment.html?id=shot-near",
+  "thumb": "/twb/clips/shot-near.webp",
+  "related": [
+   "clip:shot-kick"
+  ]
+ },
+ {
+  "id": "clip:shot-miss",
+  "kind": "clip",
+  "label": "Near miss: he runs",
+  "group": "Sniper",
+  "frame": "/twb/moment.html?id=shot-miss",
+  "thumb": "/twb/clips/shot-miss.webp",
+  "related": [
+   "clip:garrow-falls"
+  ]
+ },
+ {
+  "id": "clip:flag-wind",
+  "kind": "clip",
+  "label": "The flag in the scope",
+  "group": "Mission",
+  "frame": "/twb/moment.html?id=flag-wind",
+  "thumb": "/twb/clips/flag-wind.webp",
+  "related": [
+   "clip:shot-drift"
+  ]
+ },
+ {
+  "id": "clip:roof-guard",
+  "kind": "clip",
+  "label": "The roof guard falls",
+  "group": "Mission",
+  "frame": "/twb/moment.html?id=roof-guard",
+  "thumb": "/twb/clips/roof-guard.webp",
+  "related": [
+   "model:guard-field-glasses"
+  ]
+ },
+ {
+  "id": "clip:garrow-out",
+  "kind": "clip",
+  "label": "Garrow comes out",
+  "group": "Mission",
+  "frame": "/twb/moment.html?id=garrow-out",
+  "thumb": "/twb/clips/garrow-out.webp",
+  "related": [
+   "model:garrow"
+  ]
+ },
+ {
+  "id": "clip:garrow-light",
+  "kind": "clip",
+  "label": "He lights his cigarette",
+  "group": "Mission",
+  "frame": "/twb/moment.html?id=garrow-light",
+  "thumb": "/twb/clips/garrow-light.webp",
+  "related": [
+   "model:garrow",
+   "model:garrow-lighter"
+  ]
+ },
+ {
+  "id": "clip:garrow-waves",
+  "kind": "clip",
+  "label": "He waves",
+  "group": "Mission",
+  "frame": "/twb/moment.html?id=garrow-waves",
+  "thumb": "/twb/clips/garrow-waves.webp",
+  "related": [
+   "model:garrow"
+  ]
+ },
+ {
+  "id": "clip:garrow-falls",
+  "kind": "clip",
+  "label": "Garrow falls",
+  "group": "Mission",
+  "frame": "/twb/moment.html?id=garrow-falls",
+  "thumb": "/twb/clips/garrow-falls.webp",
+  "related": [
+   "model:garrow",
+   "clip:shot-kick"
+  ]
+ },
+ {
+  "id": "clip:families-out",
+  "kind": "clip",
+  "label": "The families come out",
+  "group": "Mission",
+  "frame": "/twb/moment.html?id=families-out",
+  "thumb": "/twb/clips/families-out.webp",
+  "related": [
+   "clip:families-count"
+  ]
+ },
+ {
+  "id": "clip:families-count",
+  "kind": "clip",
+  "label": "The count to thirty-one",
+  "group": "Mission",
+  "frame": "/twb/moment.html?id=families-count",
+  "thumb": "/twb/clips/families-count.webp",
+  "related": [
+   "clip:families-out"
+  ]
+ },
+ {
+  "id": "clip:the-end",
+  "kind": "clip",
+  "label": "The end",
+  "group": "Mission",
+  "frame": "/twb/moment.html?id=the-end",
+  "thumb": "/twb/clips/the-end.webp",
+  "related": [
+   "clip:families-count"
+  ]
+ }
+]

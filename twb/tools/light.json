@@ -1,10 +1,15 @@
 {
  "about": "How light every file gets in the pack. s = phone and tablet, b = computer. nets: triangles (see tools/light.mjs). size: longest side of the pictures inside a model; the key is looked up in 'C:material' (C colour, N normal, R roughness and shade, O shade, E glow), first match wins; q = quality 1..100. pictures: files that are loaded with picture().",
+ "webp": {
+  "about": "for which devices (b = computer) pictures travel as webp and are pressed by the graphics card (src/press.js); q = quality",
+  "for": "b",
+  "q": 88
+ },
  "data": "(noise|drift|snow_tile|rock_tile|mask|_t)(_s)?\\.",
  "nets": {
   "assets/opening/hands.glb": {
    "s": {
-    "tri": 80000,
+    "tri": 72000,
     "bits": 15,
     "poses": [
      "fist",
@@ -32,7 +37,7 @@
   },
   "assets/opening/rifle.glb": {
    "s": {
-    "tri": 90000,
+    "tri": 76000,
     "bits": 16,
     "normal": 0.005,
     "more": {
@@ -58,7 +63,7 @@
   },
   "assets/opening/legs.glb": {
    "s": {
-    "tri": 60000,
+    "tri": 50000,
     "n16": false
    },
    "b": {

@@ -4,6 +4,8 @@ Use /studio/ to hand off a game asset for review. Send a link to the specific as
 
 Select the game name in the header to switch games. Studio remembers the last asset opened in each game until reload. Add /studio/ to the Home Screen for a standalone window that resumes the last asset on launch. It needs a network connection. Explicit asset links take priority. Use a project-specific URL to start a new review.
 
+The game summary appears above the desktop asset list. On mobile, keep it above the preview and out of the Library drawer so there is room to browse and search. The info button beside the title toggles it. The address there opens the live project in a new tab. Its copy button copies the live address. Use Copy link in the header to share an individual asset.
+
 ## Asset locations
 
 Keep each file in its game's published directory. Studio reads models, textures, thumbnails, audio and interactive previews from their original URLs. The build writes a catalog of references and the viewer code. Do not copy game assets into public/studio/. Multiple projects can point to the same file. For example, another game can reference /portals/assets/sounds/knife/edge-ring.mp3 without adding a second recording.
@@ -46,6 +48,14 @@ Add one file such as studio/projects/vault.json. Use stable IDs within the proje
   "id": "vault",
   "label": "Vault",
   "game": "/vault/",
+  "info": {
+    "genre": "Puzzle adventure",
+    "updated": "2026-12-14",
+    "description": "Listen for the clicks in a stone lock to open the door to the next chamber.",
+    "cover": "/vault/hall.webp",
+    "devices": "Computer with a keyboard and mouse",
+    "desktopOnly": true
+  },
   "initial": "model:door",
   "assets": [
     {
@@ -60,7 +70,16 @@ Add one file such as studio/projects/vault.json. Use stable IDs within the proje
   ]
 }
 
-The required project fields are id, label and assets. Each asset needs id, kind, label and a media path. Voice also needs the transcript. Use a frame for a playable interaction, procedural model or synthesized sound. Sound cues attached to a model action need a recording with a src. The same-origin page must work in an iframe. Let it describe itself, as the next section explains, so that Studio can supply the controls. A page that says nothing handles its own controls and audio. No game code is executed from a URL parameter.
+Every project needs id, label, game, info and assets. The catalog build checks the live page and artwork for both JSON manifests and adapters.
+
+- Point game at the public page people can play or explore. Use the canonical path, including the trailing slash for a directory. Keep review links and embedded previews separate.
+- Include all six info fields shown above. Use a specific genre such as “First-person puzzle game” or “2D platformer” and one or two plain sentences describing what the visitor does. Aim for about 80 characters in the description.
+- Set info.updated to the latest public release of that project as YYYY-MM-DD. Check the history of the live files. Bump this date whenever you publish changes to the game or experience. Leave it alone for Studio-only changes such as a new sidebar image or review tools.
+- Reuse a still from the project for cover. Choose an image without lettering, with a central subject that survives a wide crop and a square phone crop. Keep it with the original project.
+- Describe the controls or devices needed for the live experience in devices. Set desktopOnly to true when a phone cannot play it. For non-game projects, use an optional action such as “Open On Rotation” instead of the default “Play” followed by the title.
+- Keep generated manifests in sync. Edit studio/portals.js or studio/piping-hot.js for those projects. For They Waved Back, update twb/tools/site/manifest.py, run it from twb/ and copy tools/site/site/twb.json to studio/projects/twb.json in the repo root.
+
+Each asset needs id, kind, label and a media path. Voice also needs the transcript. Use a frame for a playable interaction, procedural model or synthesized sound. Sound cues attached to a model action need a recording with a src. The same-origin page must work in an iframe. Let it describe itself, as the next section explains, so that Studio can supply the controls. A page that says nothing handles its own controls and audio. No game code is executed from a URL parameter.
 
 An asset with a frame can also have a film, a recording of that page as an MP4 on this site, with an optional poster. Phones start with the film. The button Live runs the page. On larger screens the page comes first and the button reads Film. Notes, slow motion, loops and Compare work on both.
 
@@ -98,6 +117,6 @@ What is changed in Tune stays in this browser. The panel keeps versions side by 
 
 ## Verify and hand off
 
-Run bun install and bun run build at the repo root. Run bun test studio. Serve public/ with bun dev, open the exact review link at http://localhost:8000 and check the framing, playback, audio and transcript. Do not edit the generated catalog.json, viewer.js, dials.js or dials.css. The sources are studio/viewer.js and studio/dials.js. public/studio/piece.js connects a game page, public/studio/tune.js holds the Tune panel and its edits, public/studio/control.js hands the controls to a person.
+Run bun install and bun run build at the repo root. Run bun test studio. Serve public/ with bun dev, open the exact review link at http://localhost:8000 and check the framing, playback, audio and transcript. On desktop and phone, switch games and load a shared asset directly. Check that the genre, summary, last update, cover and device requirements match the selected game. Open and copy the live address and check that the header still shares the asset. Do not edit the generated catalog.json, viewer.js, dials.js or dials.css. The sources are studio/viewer.js and studio/dials.js. public/studio/piece.js connects a game page, public/studio/tune.js holds the Tune panel and its edits, public/studio/control.js hands the controls to a person.
 
 For voice assets, Copy text returns a single edited line. Copy edits returns JSON for every changed line in the selected project, including its id, file, original and revised transcript. Drafts are local to the browser and keyed by the original wording. Before applying pasted edits, compare the original with the current source, flag conflicts and update the game source. Text edits alone leave the recording unchanged. If a new performance is requested, replace the audio and review duration, word timings, captions and cues together.

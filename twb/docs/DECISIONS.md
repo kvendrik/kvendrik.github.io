@@ -16,6 +16,10 @@ Their words in quotes, newest at the bottom. Where two lines disagree, the newer
 12. **Place.** "Put the game on Kvendrik.com/twb".
 13. **No phones.** "on mobile you show a screen that you can only play on a big screen like /portals has too".
 14. **Hand-over.** An llms text that documents "everything about how the game is built so that I can always have Codex pick it up".
+15. **The Studio is the workplace.** "the point of the studio is really to be a space for us to work on all the pieces together that make up the game ... I can review them individually and then give you feedback on very specific individual things ... and the game is then really the product that comes out of all these parts." So every piece is in it: models, every movement of the men ("the model for Garrett, for example, doesn't just show Garrett, but you can also see him walk, and we can fine tune all of that"), "animations for shooting, for reloading that belong to the sniper, and other stuff", sounds and lines. They "match the game and aren't duplicates": a piece runs the game's own code or is made from the game's own file by a script, never by hand a second time.
+16. **Extend the Studio, for all games.** "if the studio doesn't do things that you need it to do, prefer extending the studio's capabilities over implementing specific UI just for this game, because I want to be able to use anything you build for all games." And about the controls: "https://www.dialkit.dev/ see if this is useful": yes, the Tune panel is made with it.
+17. **Take over where it makes sense.** "let the user take over to for example try shooting themselves instead of having it be a clip": done for every moment behind the scope, as a feature of the Studio for all games.
+18. **The phone page lives.** "On /twb you see him smoking on mobile. Can we animate that? So that he slowly smokes and takes inhales ... It would be like he's waiting for you to open it on desktop": a film of 13 seconds that goes round without a seam, made from the opening itself by `tools/site/waiting/film.mjs`.
 
 ## Agreed on the way
 

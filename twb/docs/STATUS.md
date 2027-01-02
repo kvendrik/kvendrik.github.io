@@ -5,7 +5,7 @@
 - The whole game from the first picture to the last line: 118 s of opening, seven beats to play, two endings of failure for each beat, kept places, subtitles, all voices.
 - Packed game on a computer, drawn without a graphics card: no errors, 261 MB on the graphics card (it was 1,166 MB on 27 December), about 88 MB to download.
 - Phones and tablets get the big-screen page and load nothing else.
-- All 43 models in the Studio.
+- All pieces in the Studio: 41 models, every movement of Garrow and the seven guards with sliders, moments, sounds and lines. Checked on 2 January against the game: one man was there twice, two guards and a lighter that the game never uses were taken out, passengers and luggage got the colours of the game.
 
 ## Honest scores
 

@@ -1,0 +1,1170 @@
+[
+ {
+  "id": "sound:shot",
+  "kind": "sound",
+  "label": "The shot",
+  "group": "Sounds of the shot",
+  "frame": "/twb/sound.html?play=shot",
+  "related": [
+   "sound:round",
+   "sound:garrow",
+   "sound:bolt",
+   "sound:near"
+  ]
+ },
+ {
+  "id": "sound:round",
+  "kind": "sound",
+  "label": "One whole round",
+  "group": "Sounds of the shot",
+  "frame": "/twb/sound.html?play=round",
+  "related": [
+   "sound:shot",
+   "sound:bolt",
+   "sound:hit-sign"
+  ]
+ },
+ {
+  "id": "sound:garrow",
+  "kind": "sound",
+  "label": "The shot at Garrow",
+  "group": "Sounds of the shot",
+  "frame": "/twb/sound.html?play=garrow",
+  "related": [
+   "sound:shot",
+   "sound:hit-man",
+   "sound:heartbeat"
+  ]
+ },
+ {
+  "id": "sound:bolt",
+  "kind": "sound",
+  "label": "The bolt, all four movements",
+  "group": "Sounds of the shot",
+  "frame": "/twb/sound.html?play=bolt",
+  "related": [
+   "sound:bolt-up",
+   "sound:bolt-back",
+   "sound:bolt-forward",
+   "sound:bolt-down",
+   "sound:case"
+  ]
+ },
+ {
+  "id": "sound:bolt-up",
+  "kind": "sound",
+  "label": "Bolt 1, handle up",
+  "group": "Sounds of the shot",
+  "frame": "/twb/sound.html?play=bolt-up"
+ },
+ {
+  "id": "sound:bolt-back",
+  "kind": "sound",
+  "label": "Bolt 2, back",
+  "group": "Sounds of the shot",
+  "frame": "/twb/sound.html?play=bolt-back",
+  "related": [
+   "sound:case",
+   "sound:bolt"
+  ]
+ },
+ {
+  "id": "sound:bolt-forward",
+  "kind": "sound",
+  "label": "Bolt 3, forward",
+  "group": "Sounds of the shot",
+  "frame": "/twb/sound.html?play=bolt-forward"
+ },
+ {
+  "id": "sound:bolt-down",
+  "kind": "sound",
+  "label": "Bolt 4, handle down",
+  "group": "Sounds of the shot",
+  "frame": "/twb/sound.html?play=bolt-down"
+ },
+ {
+  "id": "sound:case",
+  "kind": "sound",
+  "label": "The empty case",
+  "group": "Sounds of the shot",
+  "frame": "/twb/sound.html?play=case",
+  "related": [
+   "sound:bolt-back"
+  ]
+ },
+ {
+  "id": "sound:click",
+  "kind": "sound",
+  "label": "Trigger, rifle empty",
+  "group": "Sounds of the shot",
+  "frame": "/twb/sound.html?play=click"
+ },
+ {
+  "id": "sound:magazine-out",
+  "kind": "sound",
+  "label": "Magazine out",
+  "group": "Sounds of the shot",
+  "frame": "/twb/sound.html?play=magazine-out"
+ },
+ {
+  "id": "sound:magazine-in",
+  "kind": "sound",
+  "label": "Magazine in",
+  "group": "Sounds of the shot",
+  "frame": "/twb/sound.html?play=magazine-in"
+ },
+ {
+  "id": "sound:magazine-tap",
+  "kind": "sound",
+  "label": "Palm against the magazine",
+  "group": "Sounds of the shot",
+  "frame": "/twb/sound.html?play=magazine-tap"
+ },
+ {
+  "id": "sound:reload",
+  "kind": "sound",
+  "label": "New magazine, by hand",
+  "group": "Sounds of the shot",
+  "frame": "/twb/sound.html?play=reload",
+  "related": [
+   "sound:magazine-out",
+   "sound:magazine-in",
+   "sound:magazine-tap",
+   "sound:reload-last"
+  ]
+ },
+ {
+  "id": "sound:reload-last",
+  "kind": "sound",
+  "label": "New magazine, after the last round",
+  "group": "Sounds of the shot",
+  "frame": "/twb/sound.html?play=reload-last",
+  "related": [
+   "sound:bolt",
+   "sound:magazine-out",
+   "sound:magazine-in",
+   "sound:magazine-tap",
+   "sound:reload"
+  ]
+ },
+ {
+  "id": "sound:hit-sign",
+  "kind": "sound",
+  "label": "Hit: ski sign",
+  "group": "Sounds of the shot",
+  "frame": "/twb/sound.html?play=hit-sign"
+ },
+ {
+  "id": "sound:hit-man",
+  "kind": "sound",
+  "label": "Hit: a man",
+  "group": "Sounds of the shot",
+  "frame": "/twb/sound.html?play=hit-man"
+ },
+ {
+  "id": "sound:hit-snow",
+  "kind": "sound",
+  "label": "Hit: snow",
+  "group": "Sounds of the shot",
+  "frame": "/twb/sound.html?play=hit-snow"
+ },
+ {
+  "id": "sound:hit-rock",
+  "kind": "sound",
+  "label": "Hit: rock or concrete",
+  "group": "Sounds of the shot",
+  "frame": "/twb/sound.html?play=hit-rock"
+ },
+ {
+  "id": "sound:hit-metal",
+  "kind": "sound",
+  "label": "Hit: oil drum or cable car",
+  "group": "Sounds of the shot",
+  "frame": "/twb/sound.html?play=hit-metal"
+ },
+ {
+  "id": "sound:hit-wood",
+  "kind": "sound",
+  "label": "Hit: wood",
+  "group": "Sounds of the shot",
+  "frame": "/twb/sound.html?play=hit-wood"
+ },
+ {
+  "id": "sound:hit-glass",
+  "kind": "sound",
+  "label": "Hit: glass",
+  "group": "Sounds of the shot",
+  "frame": "/twb/sound.html?play=hit-glass"
+ },
+ {
+  "id": "sound:near",
+  "kind": "sound",
+  "label": "A bullet hits beside him",
+  "group": "Sounds of the shot",
+  "frame": "/twb/sound.html?play=near",
+  "related": [
+   "sound:near-snow",
+   "sound:their-rifle"
+  ]
+ },
+ {
+  "id": "sound:near-snow",
+  "kind": "sound",
+  "label": "A bullet into the snow beside him",
+  "group": "Sounds of the shot",
+  "frame": "/twb/sound.html?play=near-snow",
+  "related": [
+   "sound:near"
+  ]
+ },
+ {
+  "id": "sound:their-rifle",
+  "kind": "sound",
+  "label": "Their rifle, from the station",
+  "group": "Sounds of the shot",
+  "frame": "/twb/sound.html?play=their-rifle",
+  "related": [
+   "sound:near"
+  ]
+ },
+ {
+  "id": "sound:breath",
+  "kind": "sound",
+  "label": "Breath and heart, live",
+  "group": "Sounds of the shot",
+  "frame": "/twb/sound.html?play=breath",
+  "related": [
+   "sound:breath-out",
+   "sound:breath-in",
+   "sound:breath-strain",
+   "sound:breath-gasp",
+   "sound:heartbeat"
+  ]
+ },
+ {
+  "id": "sound:breath-out",
+  "kind": "sound",
+  "label": "Breath out",
+  "group": "Sounds of the shot",
+  "frame": "/twb/sound.html?play=breath-out"
+ },
+ {
+  "id": "sound:breath-in",
+  "kind": "sound",
+  "label": "Breath in",
+  "group": "Sounds of the shot",
+  "frame": "/twb/sound.html?play=breath-in"
+ },
+ {
+  "id": "sound:breath-strain",
+  "kind": "sound",
+  "label": "Breath, straining",
+  "group": "Sounds of the shot",
+  "frame": "/twb/sound.html?play=breath-strain"
+ },
+ {
+  "id": "sound:breath-gasp",
+  "kind": "sound",
+  "label": "Gasp",
+  "group": "Sounds of the shot",
+  "frame": "/twb/sound.html?play=breath-gasp"
+ },
+ {
+  "id": "sound:heartbeat",
+  "kind": "sound",
+  "label": "Heartbeat",
+  "group": "Sounds of the shot",
+  "frame": "/twb/sound.html?play=heartbeat"
+ },
+ {
+  "id": "sound:wind",
+  "kind": "sound",
+  "label": "Wind, live",
+  "group": "Sounds of the place",
+  "frame": "/twb/sound.html?play=wind",
+  "related": [
+   "sound:rumble",
+   "sound:whistle",
+   "sound:cloth",
+   "sound:flag-rope",
+   "sound:flag",
+   "sound:ski-sign",
+   "sound:sheet",
+   "sound:tarpaulin",
+   "sound:ice"
+  ]
+ },
+ {
+  "id": "sound:rumble",
+  "kind": "sound",
+  "label": "Wind, rumble in the ears",
+  "group": "Sounds of the place",
+  "frame": "/twb/sound.html?play=rumble"
+ },
+ {
+  "id": "sound:whistle",
+  "kind": "sound",
+  "label": "Wind, whistle on the suppressor",
+  "group": "Sounds of the place",
+  "frame": "/twb/sound.html?play=whistle"
+ },
+ {
+  "id": "sound:cloth",
+  "kind": "sound",
+  "label": "Cloth beside him in the wind",
+  "group": "Sounds of the place",
+  "frame": "/twb/sound.html?play=cloth"
+ },
+ {
+  "id": "sound:flag-rope",
+  "kind": "sound",
+  "label": "Rope on the flag pole",
+  "group": "Sounds of the place",
+  "frame": "/twb/sound.html?play=flag-rope"
+ },
+ {
+  "id": "sound:flag",
+  "kind": "sound",
+  "label": "The flag cracks",
+  "group": "Sounds of the place",
+  "frame": "/twb/sound.html?play=flag",
+  "related": [
+   "sound:tarpaulin",
+   "sound:flag-rope"
+  ]
+ },
+ {
+  "id": "sound:ski-sign",
+  "kind": "sound",
+  "label": "The ski sign squeaks",
+  "group": "Sounds of the place",
+  "frame": "/twb/sound.html?play=ski-sign"
+ },
+ {
+  "id": "sound:sheet",
+  "kind": "sound",
+  "label": "Loose sheet metal on the wreck",
+  "group": "Sounds of the place",
+  "frame": "/twb/sound.html?play=sheet"
+ },
+ {
+  "id": "sound:tarpaulin",
+  "kind": "sound",
+  "label": "Tarpaulin on the crates",
+  "group": "Sounds of the place",
+  "frame": "/twb/sound.html?play=tarpaulin"
+ },
+ {
+  "id": "sound:ice",
+  "kind": "sound",
+  "label": "Ice breaks off the cable",
+  "group": "Sounds of the place",
+  "frame": "/twb/sound.html?play=ice"
+ },
+ {
+  "id": "sound:door",
+  "kind": "sound",
+  "label": "The steel door",
+  "group": "Sounds of the place",
+  "frame": "/twb/sound.html?play=door"
+ },
+ {
+  "id": "sound:truck",
+  "kind": "sound",
+  "label": "The snow truck",
+  "group": "Sounds of the place",
+  "frame": "/twb/sound.html?play=truck"
+ },
+ {
+  "id": "sound:people",
+  "kind": "sound",
+  "label": "The families come out",
+  "group": "Sounds of the place",
+  "frame": "/twb/sound.html?play=people",
+  "related": [
+   "sound:window",
+   "sound:door"
+  ]
+ },
+ {
+  "id": "sound:window",
+  "kind": "sound",
+  "label": "A hand wipes the frost off the window",
+  "group": "Sounds of the place",
+  "frame": "/twb/sound.html?play=window"
+ },
+ {
+  "id": "sound:siren",
+  "kind": "sound",
+  "label": "The siren",
+  "group": "Sounds of the place",
+  "frame": "/twb/sound.html?play=siren"
+ },
+ {
+  "id": "sound:opening",
+  "kind": "sound",
+  "label": "The whole sound of the opening",
+  "group": "Sounds of the opening",
+  "src": "/twb/assets/opening/sound.mp3"
+ },
+ {
+  "id": "sound:opening-drag",
+  "kind": "sound",
+  "label": "Draws on the cigarette",
+  "group": "Sounds of the opening",
+  "src": "/twb/sounds/opening-drag.mp3"
+ },
+ {
+  "id": "sound:opening-blow",
+  "kind": "sound",
+  "label": "Breathes the smoke out",
+  "group": "Sounds of the opening",
+  "src": "/twb/sounds/opening-blow.mp3"
+ },
+ {
+  "id": "sound:opening-press-out",
+  "kind": "sound",
+  "label": "Presses the cigarette out",
+  "group": "Sounds of the opening",
+  "src": "/twb/sounds/opening-press-out.mp3"
+ },
+ {
+  "id": "sound:opening-tin-open",
+  "kind": "sound",
+  "label": "The tin opens",
+  "group": "Sounds of the opening",
+  "src": "/twb/sounds/opening-tin-open.mp3"
+ },
+ {
+  "id": "sound:opening-stub",
+  "kind": "sound",
+  "label": "The stub falls into the tin",
+  "group": "Sounds of the opening",
+  "src": "/twb/sounds/opening-stub.mp3"
+ },
+ {
+  "id": "sound:opening-tin-shut",
+  "kind": "sound",
+  "label": "The tin shuts",
+  "group": "Sounds of the opening",
+  "src": "/twb/sounds/opening-tin-shut.mp3"
+ },
+ {
+  "id": "sound:opening-canvas-straps",
+  "kind": "sound",
+  "label": "The straps of the canvas",
+  "group": "Sounds of the opening",
+  "src": "/twb/sounds/opening-canvas-straps.mp3"
+ },
+ {
+  "id": "sound:opening-canvas-open",
+  "kind": "sound",
+  "label": "The canvas rolls open",
+  "group": "Sounds of the opening",
+  "src": "/twb/sounds/opening-canvas-open.mp3"
+ },
+ {
+  "id": "sound:opening-rifle-lift",
+  "kind": "sound",
+  "label": "Lifts the rifle out of the snow",
+  "group": "Sounds of the opening",
+  "src": "/twb/sounds/opening-rifle-lift.mp3"
+ },
+ {
+  "id": "sound:opening-stock",
+  "kind": "sound",
+  "label": "The stock swings round and locks",
+  "group": "Sounds of the opening",
+  "src": "/twb/sounds/opening-stock.mp3"
+ },
+ {
+  "id": "sound:opening-suppressor-on",
+  "kind": "sound",
+  "label": "Sets the suppressor on the barrel",
+  "group": "Sounds of the opening",
+  "src": "/twb/sounds/opening-suppressor-on.mp3"
+ },
+ {
+  "id": "sound:opening-suppressor-turn",
+  "kind": "sound",
+  "label": "Screws the suppressor on",
+  "group": "Sounds of the opening",
+  "src": "/twb/sounds/opening-suppressor-turn.mp3"
+ },
+ {
+  "id": "sound:opening-suppressor-last",
+  "kind": "sound",
+  "label": "The last turn of the suppressor",
+  "group": "Sounds of the opening",
+  "src": "/twb/sounds/opening-suppressor-last.mp3"
+ },
+ {
+  "id": "sound:opening-bipod",
+  "kind": "sound",
+  "label": "Folds the bipod down",
+  "group": "Sounds of the opening",
+  "src": "/twb/sounds/opening-bipod.mp3"
+ },
+ {
+  "id": "sound:opening-feet",
+  "kind": "sound",
+  "label": "Lifts the rifle and sets it on its feet",
+  "group": "Sounds of the opening",
+  "src": "/twb/sounds/opening-feet.mp3"
+ },
+ {
+  "id": "sound:opening-radio",
+  "kind": "sound",
+  "label": "Puts the radio beside the rifle",
+  "group": "Sounds of the opening",
+  "src": "/twb/sounds/opening-radio.mp3"
+ },
+ {
+  "id": "sound:opening-lie-down",
+  "kind": "sound",
+  "label": "Lies down behind the rifle",
+  "group": "Sounds of the opening",
+  "src": "/twb/sounds/opening-lie-down.mp3"
+ },
+ {
+  "id": "sound:opening-out-of-breath",
+  "kind": "sound",
+  "label": "Out of breath",
+  "group": "Sounds of the opening",
+  "src": "/twb/sounds/opening-out-of-breath.mp3"
+ },
+ {
+  "id": "sound:opening-cap",
+  "kind": "sound",
+  "label": "The lens cap flips up",
+  "group": "Sounds of the opening",
+  "src": "/twb/sounds/opening-cap.mp3"
+ },
+ {
+  "id": "sound:opening-frost",
+  "kind": "sound",
+  "label": "Rubs the frost off the lens",
+  "group": "Sounds of the opening",
+  "src": "/twb/sounds/opening-frost.mp3"
+ },
+ {
+  "id": "sound:opening-bolt-open",
+  "kind": "sound",
+  "label": "Opens the bolt",
+  "group": "Sounds of the opening",
+  "src": "/twb/sounds/opening-bolt-open.mp3"
+ },
+ {
+  "id": "sound:opening-round-out",
+  "kind": "sound",
+  "label": "Takes a round out of the canvas",
+  "group": "Sounds of the opening",
+  "src": "/twb/sounds/opening-round-out.mp3"
+ },
+ {
+  "id": "sound:opening-round-in",
+  "kind": "sound",
+  "label": "Pushes the round in",
+  "group": "Sounds of the opening",
+  "src": "/twb/sounds/opening-round-in.mp3"
+ },
+ {
+  "id": "sound:opening-bolt-shut",
+  "kind": "sound",
+  "label": "Shuts the bolt",
+  "group": "Sounds of the opening",
+  "src": "/twb/sounds/opening-bolt-shut.mp3"
+ },
+ {
+  "id": "voice:ruth-opening-01",
+  "kind": "voice",
+  "label": "You always smoke one before you shoot.",
+  "group": "Ruth, opening",
+  "src": "/twb/voice/ruth-opening-01.mp3",
+  "transcript": "You always smoke one before you shoot."
+ },
+ {
+  "id": "voice:ruth-opening-02",
+  "kind": "voice",
+  "label": "Martin Garrow smokes one before he waves.",
+  "group": "Ruth, opening",
+  "src": "/twb/voice/ruth-opening-02.mp3",
+  "transcript": "Martin Garrow smokes one before he waves."
+ },
+ {
+  "id": "voice:ruth-opening-03",
+  "kind": "voice",
+  "label": "He's the man you're here for.",
+  "group": "Ruth, opening",
+  "src": "/twb/voice/ruth-opening-03.mp3",
+  "transcript": "He's the man you're here for."
+ },
+ {
+  "id": "voice:ruth-opening-04",
+  "kind": "voice",
+  "label": "Two winters ago, the war cut this town off.",
+  "group": "Ruth, opening",
+  "src": "/twb/voice/ruth-opening-04.mp3",
+  "transcript": "Two winters ago, the war cut this town off."
+ },
+ {
+  "id": "voice:ruth-opening-05",
+  "kind": "voice",
+  "label": "Garrow told the families his cable car was …",
+  "group": "Ruth, opening",
+  "src": "/twb/voice/ruth-opening-05.mp3",
+  "transcript": "Garrow told the families his cable car was the safe way out."
+ },
+ {
+  "id": "voice:ruth-opening-06",
+  "kind": "voice",
+  "label": "When Garrow waves, the cable car starts.",
+  "group": "Ruth, opening",
+  "src": "/twb/voice/ruth-opening-06.mp3",
+  "transcript": "When Garrow waves, the cable car starts."
+ },
+ {
+  "id": "voice:ruth-opening-07",
+  "kind": "voice",
+  "label": "So he waved.",
+  "group": "Ruth, opening",
+  "src": "/twb/voice/ruth-opening-07.mp3",
+  "transcript": "So he waved."
+ },
+ {
+  "id": "voice:ruth-opening-08",
+  "kind": "voice",
+  "label": "Some of the families waved back.",
+  "group": "Ruth, opening",
+  "src": "/twb/voice/ruth-opening-08.mp3",
+  "transcript": "Some of the families waved back."
+ },
+ {
+  "id": "voice:ruth-opening-09",
+  "kind": "voice",
+  "label": "Just outside the station, he stopped it.",
+  "group": "Ruth, opening",
+  "src": "/twb/voice/ruth-opening-09.mp3",
+  "transcript": "Just outside the station, he stopped it."
+ },
+ {
+  "id": "voice:ruth-opening-10",
+  "kind": "voice",
+  "label": "His men were waiting in the rocks.",
+  "group": "Ruth, opening",
+  "src": "/twb/voice/ruth-opening-10.mp3",
+  "transcript": "His men were waiting in the rocks."
+ },
+ {
+  "id": "voice:ruth-opening-11",
+  "kind": "voice",
+  "label": "They shot everyone.",
+  "group": "Ruth, opening",
+  "src": "/twb/voice/ruth-opening-11.mp3",
+  "transcript": "They shot everyone."
+ },
+ {
+  "id": "voice:ruth-opening-12",
+  "kind": "voice",
+  "label": "You were in that car.",
+  "group": "Ruth, opening",
+  "src": "/twb/voice/ruth-opening-12.mp3",
+  "transcript": "You were in that car."
+ },
+ {
+  "id": "voice:ruth-opening-13",
+  "kind": "voice",
+  "label": "Thirty-four people.",
+  "group": "Ruth, opening",
+  "src": "/twb/voice/ruth-opening-13.mp3",
+  "transcript": "Thirty-four people."
+ },
+ {
+  "id": "voice:ruth-opening-14",
+  "kind": "voice",
+  "label": "In the hospital I asked you how many were …",
+  "group": "Ruth, opening",
+  "src": "/twb/voice/ruth-opening-14.mp3",
+  "transcript": "In the hospital I asked you how many were still alive."
+ },
+ {
+  "id": "voice:ruth-opening-15",
+  "kind": "voice",
+  "label": "I knew that leg.",
+  "group": "Ruth, opening",
+  "src": "/twb/voice/ruth-opening-15.mp3",
+  "transcript": "I knew that leg."
+ },
+ {
+  "id": "voice:ruth-opening-16",
+  "kind": "voice",
+  "label": "For eleven years we got families out of wars …",
+  "group": "Ruth, opening",
+  "src": "/twb/voice/ruth-opening-16.mp3",
+  "transcript": "For eleven years we got families out of wars together."
+ },
+ {
+  "id": "voice:ruth-opening-17",
+  "kind": "voice",
+  "label": "He broke it saving my life.",
+  "group": "Ruth, opening",
+  "src": "/twb/voice/ruth-opening-17.mp3",
+  "transcript": "He broke it saving my life."
+ },
+ {
+  "id": "voice:ruth-opening-18",
+  "kind": "voice",
+  "label": "You and I warned the town.",
+  "group": "Ruth, opening",
+  "src": "/twb/voice/ruth-opening-18.mp3",
+  "transcript": "You and I warned the town."
+ },
+ {
+  "id": "voice:ruth-opening-19",
+  "kind": "voice",
+  "label": "But Garrow told them enemy soldiers shot that …",
+  "group": "Ruth, opening",
+  "src": "/twb/voice/ruth-opening-19.mp3",
+  "transcript": "But Garrow told them enemy soldiers shot that car."
+ },
+ {
+  "id": "voice:ruth-opening-20",
+  "kind": "voice",
+  "label": "They believe him.",
+  "group": "Ruth, opening",
+  "src": "/twb/voice/ruth-opening-20.mp3",
+  "transcript": "They believe him."
+ },
+ {
+  "id": "voice:ruth-opening-21",
+  "kind": "voice",
+  "label": "On Friday, in two days, he fills the next …",
+  "group": "Ruth, opening",
+  "src": "/twb/voice/ruth-opening-21.mp3",
+  "transcript": "On Friday, in two days, he fills the next cable car with families."
+ },
+ {
+  "id": "voice:ruth-opening-22",
+  "kind": "voice",
+  "label": "Nobody else will stop him.",
+  "group": "Ruth, opening",
+  "src": "/twb/voice/ruth-opening-22.mp3",
+  "transcript": "Nobody else will stop him."
+ },
+ {
+  "id": "voice:ruth-opening-23",
+  "kind": "voice",
+  "label": "So I taught you to shoot.",
+  "group": "Ruth, opening",
+  "src": "/twb/voice/ruth-opening-23.mp3",
+  "transcript": "So I taught you to shoot."
+ },
+ {
+  "id": "voice:ruth-opening-24",
+  "kind": "voice",
+  "label": "Somewhere on that terrace is a man whose left …",
+  "group": "Ruth, opening",
+  "src": "/twb/voice/ruth-opening-24.mp3",
+  "transcript": "Somewhere on that terrace is a man whose left leg doesn't bend."
+ },
+ {
+  "id": "voice:ruth-opening-25",
+  "kind": "voice",
+  "label": "Find him.",
+  "group": "Ruth, opening",
+  "src": "/twb/voice/ruth-opening-25.mp3",
+  "transcript": "Find him."
+ },
+ {
+  "id": "voice:ruth-01",
+  "kind": "voice",
+  "label": "Before you look for him, try the rifle …",
+  "group": "Ruth, on the ledge",
+  "src": "/twb/voice/ruth-01.mp3",
+  "transcript": "Before you look for him, try the rifle. There's an old ski sign, left of the station. The ice on those cables cracks all morning. They'll think your shot is the ice."
+ },
+ {
+  "id": "voice:ruth-02",
+  "kind": "voice",
+  "label": "What's the flag doing?",
+  "group": "Ruth, on the ledge",
+  "src": "/twb/voice/ruth-02.mp3",
+  "transcript": "What's the flag doing?"
+ },
+ {
+  "id": "voice:ruth-03",
+  "kind": "voice",
+  "label": "Then use mark two.",
+  "group": "Ruth, on the ledge",
+  "src": "/twb/voice/ruth-03.mp3",
+  "transcript": "Then use mark two."
+ },
+ {
+  "id": "voice:ruth-04",
+  "kind": "voice",
+  "label": "Half flag, mark one. Once more.",
+  "group": "Ruth, on the ledge",
+  "src": "/twb/voice/ruth-04.mp3",
+  "transcript": "Half flag, mark one. Once more."
+ },
+ {
+  "id": "voice:ruth-05",
+  "kind": "voice",
+  "label": "Now see if he's outside. They all wear the …",
+  "group": "Ruth, on the ledge",
+  "src": "/twb/voice/ruth-05.mp3",
+  "transcript": "Now see if he's outside. They all wear the same coat, so watch the legs. Don't shoot anyone."
+ },
+ {
+  "id": "voice:ruth-06",
+  "kind": "voice",
+  "label": "It should be empty until Friday. Find the leg …",
+  "group": "Ruth, on the ledge",
+  "src": "/twb/voice/ruth-06.mp3",
+  "transcript": "It should be empty until Friday. Find the leg first."
+ },
+ {
+  "id": "voice:ruth-07",
+  "kind": "voice",
+  "label": "Then he's inside. He'll come out to smoke.",
+  "group": "Ruth, on the ledge",
+  "src": "/twb/voice/ruth-07.mp3",
+  "transcript": "Then he's inside. He'll come out to smoke."
+ },
+ {
+  "id": "voice:ruth-08",
+  "kind": "voice",
+  "label": "Then he'll see you. Shoot him when he steps …",
+  "group": "Ruth, on the ledge",
+  "src": "/twb/voice/ruth-08.mp3",
+  "transcript": "Then he'll see you. Shoot him when he steps back from the edge. The men below won't see him fall."
+ },
+ {
+  "id": "voice:ruth-09",
+  "kind": "voice",
+  "label": "Good. Now we wait for Garrow.",
+  "group": "Ruth, on the ledge",
+  "src": "/twb/voice/ruth-09.mp3",
+  "transcript": "Good. Now we wait for Garrow."
+ },
+ {
+  "id": "voice:ruth-10",
+  "kind": "voice",
+  "label": "With that leg he couldn't walk the mountains …",
+  "group": "Ruth, on the ledge",
+  "src": "/twb/voice/ruth-10.mp3",
+  "transcript": "With that leg he couldn't walk the mountains any more. So I sent him away."
+ },
+ {
+  "id": "voice:ruth-11",
+  "kind": "voice",
+  "label": "Then another man offered him money. A man who …",
+  "group": "Ruth, on the ledge",
+  "src": "/twb/voice/ruth-11.mp3",
+  "transcript": "Then another man offered him money. A man who gets rich from this war."
+ },
+ {
+  "id": "voice:ruth-12",
+  "kind": "voice",
+  "label": "When families die, the town blames the enemy …",
+  "group": "Ruth, on the ledge",
+  "src": "/twb/voice/ruth-12.mp3",
+  "transcript": "When families die, the town blames the enemy, and the war goes on."
+ },
+ {
+  "id": "voice:ruth-13",
+  "kind": "voice",
+  "label": "That's what Garrow gets paid for.",
+  "group": "Ruth, on the ledge",
+  "src": "/twb/voice/ruth-13.mp3",
+  "transcript": "That's what Garrow gets paid for."
+ },
+ {
+  "id": "voice:ruth-14",
+  "kind": "voice",
+  "label": "Then he isn't waiting for Friday. He's doing …",
+  "group": "Ruth, on the ledge",
+  "src": "/twb/voice/ruth-14.mp3",
+  "transcript": "Then he isn't waiting for Friday. He's doing it today. When he waves, that car leaves. Shoot him before he waves."
+ },
+ {
+  "id": "voice:ruth-15",
+  "kind": "voice",
+  "label": "That's him.",
+  "group": "Ruth, on the ledge",
+  "src": "/twb/voice/ruth-15.mp3",
+  "transcript": "That's him."
+ },
+ {
+  "id": "voice:ruth-16",
+  "kind": "voice",
+  "label": "Not while he's walking. He'll stop at the …",
+  "group": "Ruth, on the ledge",
+  "src": "/twb/voice/ruth-16.mp3",
+  "transcript": "Not while he's walking. He'll stop at the flag to smoke. Then he'll stand still."
+ },
+ {
+  "id": "voice:ruth-17",
+  "kind": "voice",
+  "label": "Go on, Martin.",
+  "group": "Ruth, on the ledge",
+  "src": "/twb/voice/ruth-17.mp3",
+  "transcript": "Go on, Martin."
+ },
+ {
+  "id": "voice:ruth-18",
+  "kind": "voice",
+  "label": "Don't let him wave.",
+  "group": "Ruth, on the ledge",
+  "src": "/twb/voice/ruth-18.mp3",
+  "transcript": "Don't let him wave."
+ },
+ {
+  "id": "voice:ruth-19",
+  "kind": "voice",
+  "label": "Stop him before he gets away.",
+  "group": "Ruth, on the ledge",
+  "src": "/twb/voice/ruth-19.mp3",
+  "transcript": "Stop him before he gets away."
+ },
+ {
+  "id": "voice:ruth-20",
+  "kind": "voice",
+  "label": "Right.",
+  "group": "Ruth, on the ledge",
+  "src": "/twb/voice/ruth-20.mp3",
+  "transcript": "Right."
+ },
+ {
+  "id": "voice:ruth-21",
+  "kind": "voice",
+  "label": "Let the truck go. The others want to hide …",
+  "group": "Ruth, on the ledge",
+  "src": "/twb/voice/ruth-21.mp3",
+  "transcript": "Let the truck go. The others want to hide behind those families. Stop them."
+ },
+ {
+  "id": "voice:ruth-24",
+  "kind": "voice",
+  "label": "Count them for me.",
+  "group": "Ruth, on the ledge",
+  "src": "/twb/voice/ruth-24.mp3",
+  "transcript": "Count them for me."
+ },
+ {
+  "id": "voice:ruth-22",
+  "kind": "voice",
+  "label": "How many?",
+  "group": "Ruth, on the ledge",
+  "src": "/twb/voice/ruth-22.mp3",
+  "transcript": "How many?"
+ },
+ {
+  "id": "voice:ruth-23",
+  "kind": "voice",
+  "label": "Last time you said one.",
+  "group": "Ruth, on the ledge",
+  "src": "/twb/voice/ruth-23.mp3",
+  "transcript": "Last time you said one."
+ },
+ {
+  "id": "voice:you-opening-01",
+  "kind": "voice",
+  "label": "One.",
+  "group": "You",
+  "src": "/twb/voice/you-opening-01.mp3",
+  "transcript": "One."
+ },
+ {
+  "id": "voice:you-opening-02",
+  "kind": "voice",
+  "label": "Just me.",
+  "group": "You",
+  "src": "/twb/voice/you-opening-02.mp3",
+  "transcript": "Just me."
+ },
+ {
+  "id": "voice:you-opening-03",
+  "kind": "voice",
+  "label": "The man who waved had a bad leg.",
+  "group": "You",
+  "src": "/twb/voice/you-opening-03.mp3",
+  "transcript": "The man who waved had a bad leg."
+ },
+ {
+  "id": "voice:you-opening-04",
+  "kind": "voice",
+  "label": "The left one doesn't bend.",
+  "group": "You",
+  "src": "/twb/voice/you-opening-04.mp3",
+  "transcript": "The left one doesn't bend."
+ },
+ {
+  "id": "voice:you-01",
+  "kind": "voice",
+  "label": "Wind took it right.",
+  "group": "You",
+  "src": "/twb/voice/you-01.mp3",
+  "transcript": "Wind took it right."
+ },
+ {
+  "id": "voice:you-02",
+  "kind": "voice",
+  "label": "Straight out.",
+  "group": "You",
+  "src": "/twb/voice/you-02.mp3",
+  "transcript": "Straight out."
+ },
+ {
+  "id": "voice:you-03",
+  "kind": "voice",
+  "label": "Hit. Flag's dropping.",
+  "group": "You",
+  "src": "/twb/voice/you-03.mp3",
+  "transcript": "Hit. Flag's dropping."
+ },
+ {
+  "id": "voice:you-04",
+  "kind": "voice",
+  "label": "The next cable car is standing there. Frozen …",
+  "group": "You",
+  "src": "/twb/voice/you-04.mp3",
+  "transcript": "The next cable car is standing there. Frozen windows. One of them's taking soup to it."
+ },
+ {
+  "id": "voice:you-05",
+  "kind": "voice",
+  "label": "That's all of them. One slipped, but he's not …",
+  "group": "You",
+  "src": "/twb/voice/you-05.mp3",
+  "transcript": "That's all of them. One slipped, but he's not here."
+ },
+ {
+  "id": "voice:you-22",
+  "kind": "voice",
+  "label": "Guard on the roof, with field glasses.",
+  "group": "You",
+  "src": "/twb/voice/you-22.mp3",
+  "transcript": "Guard on the roof, with field glasses."
+ },
+ {
+  "id": "voice:you-23",
+  "kind": "voice",
+  "label": "And the sun's coming down on me.",
+  "group": "You",
+  "src": "/twb/voice/you-23.mp3",
+  "transcript": "And the sun's coming down on me."
+ },
+ {
+  "id": "voice:you-07",
+  "kind": "voice",
+  "label": "Flag's out. Mark two.",
+  "group": "You",
+  "src": "/twb/voice/you-07.mp3",
+  "transcript": "Flag's out. Mark two."
+ },
+ {
+  "id": "voice:you-08",
+  "kind": "voice",
+  "label": "Roof's clear.",
+  "group": "You",
+  "src": "/twb/voice/you-08.mp3",
+  "transcript": "Roof's clear."
+ },
+ {
+  "id": "voice:you-09",
+  "kind": "voice",
+  "label": "You never told me why he changed.",
+  "group": "You",
+  "src": "/twb/voice/you-09.mp3",
+  "transcript": "You never told me why he changed."
+ },
+ {
+  "id": "voice:you-10",
+  "kind": "voice",
+  "label": "Ruth. There are people in the cable car.",
+  "group": "You",
+  "src": "/twb/voice/you-10.mp3",
+  "transcript": "Ruth. There are people in the cable car."
+ },
+ {
+  "id": "voice:you-11",
+  "kind": "voice",
+  "label": "Left leg.",
+  "group": "You",
+  "src": "/twb/voice/you-11.mp3",
+  "transcript": "Left leg."
+ },
+ {
+  "id": "voice:you-12",
+  "kind": "voice",
+  "label": "Lighter won't catch.",
+  "group": "You",
+  "src": "/twb/voice/you-12.mp3",
+  "transcript": "Lighter won't catch."
+ },
+ {
+  "id": "voice:you-13",
+  "kind": "voice",
+  "label": "Half flag. Mark one.",
+  "group": "You",
+  "src": "/twb/voice/you-13.mp3",
+  "transcript": "Half flag. Mark one."
+ },
+ {
+  "id": "voice:you-14",
+  "kind": "voice",
+  "label": "Missed. He's running.",
+  "group": "You",
+  "src": "/twb/voice/you-14.mp3",
+  "transcript": "Missed. He's running."
+ },
+ {
+  "id": "voice:you-15",
+  "kind": "voice",
+  "label": "Down.",
+  "group": "You",
+  "src": "/twb/voice/you-15.mp3",
+  "transcript": "Down."
+ },
+ {
+  "id": "voice:you-16",
+  "kind": "voice",
+  "label": "Five to the truck. Five to the cable car.",
+  "group": "You",
+  "src": "/twb/voice/you-16.mp3",
+  "transcript": "Five to the truck. Five to the cable car."
+ },
+ {
+  "id": "voice:you-17",
+  "kind": "voice",
+  "label": "Nobody left near the cable car.",
+  "group": "You",
+  "src": "/twb/voice/you-17.mp3",
+  "transcript": "Nobody left near the cable car."
+ },
+ {
+  "id": "voice:you-21",
+  "kind": "voice",
+  "label": "The doors are opening.",
+  "group": "You",
+  "src": "/twb/voice/you-21.mp3",
+  "transcript": "The doors are opening."
+ },
+ {
+  "id": "voice:you-20",
+  "kind": "voice",
+  "label": "Thirty-one. All alive.",
+  "group": "You",
+  "src": "/twb/voice/you-20.mp3",
+  "transcript": "Thirty-one. All alive."
+ },
+ {
+  "id": "voice:count",
+  "kind": "voice",
+  "label": "He counts the people, one to thirty-one",
+  "group": "Count",
+  "src": "/twb/voice/count.mp3",
+  "transcript": "One. Two. Three. Four. Five. Six. Seven. Eight. Nine. Ten. Eleven. Twelve. Thirteen. Fourteen. Fifteen. Sixteen. Seventeen. Eighteen. Nineteen. Twenty. Twenty-one. Twenty-two. Twenty-three. Twenty-four. Twenty-five. Twenty-six. Twenty-seven. Twenty-eight. Twenty-nine. Thirty. Thirty-one."
+ }
+]

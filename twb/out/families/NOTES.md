@@ -32,7 +32,7 @@ Everything is a function of the time, so any second can be shown in any order. (
 | File | Size |
 | --- | --- |
 | window.glb | 1.6 MB |
-| families.glb | 1.8 MB |
+| families.glb | 1.5 MB |
 | loads.glb | 0.05 MB |
 
 ## Build
@@ -52,7 +52,14 @@ With a browser (`sh tools/heavy.sh node ...`): `build/pics.mjs out.jpg "1,3,6.5"
 - What was changed: `credits.json`.
 
 ## Measured
-MEASURED
+In software (WebGL, swiftshader), not on a real graphics card:
+- All 31 with loads: 135,691 triangles in 12 draw calls (goal was 120,000); each person 3,900 to 4,800.
+- Moving all 31: 0.4 ms a picture (median), 0.9 ms (95 of 100), 5.2 ms at most. Nothing of them is drawn before the part `families`, only the crate.
+- Everybody passes the sill within 0.13 s of his number, most within 0.03 s. No jumps.
+- Built in 165 pieces while the player waits. Longest: 64 ms, once (piece 26 of the window, probably the first program for the faces), then 33 ms and less; the people 21 ms and less.
 
 ## Weak
-WEAK
+- Triangles are 13 % over the goal; one piece of building is over 30 ms.
+- Hands of neighbours cross faces while they wave, loads touch coats here and there, and at the very end they stand a little like a class photo.
+- Faces are good from the distance of the scope, not closer.
+- See MISSION.md for the rest of the mission.

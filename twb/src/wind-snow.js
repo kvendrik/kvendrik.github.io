@@ -3,13 +3,13 @@
 // src/ledge.js calls windSnow() once and update(t,cam) for every picture. assets/place/wind.bin + wind.json come from out/place/wind/flow.py, drift.webp from out/place/wind/drift.py
 import * as THREE from 'three/webgpu';
 import {Fn,attribute,cameraPosition,cameraViewMatrix,float,fract,length,max,mix,positionLocal,positionWorld,sin,step,texture,uniform,uv,varying,vec2,vec3,vec4} from 'three/tsl';import {smoothstep} from './safe.js';
-import {table,N,LOOP,GO,TURN,base,phase,gustAt,LEE} from './wind.js';import {windNodes} from './wind-tsl.js';
+import {table,N,LOOP,GO,TURN,base,phase,gustAt,LEE,BLOW} from './wind.js';import {windNodes} from './wind-tsl.js';
 const CX=Math.cos(TURN),CZ=Math.sin(TURN),SLOW=.72;       // snow close to the ground is slower than the wind
 // how far snow has come: the mean way is a uniform, what the gusts add or take is a table over their phase (so it races where the front is and dawdles in a lull)
-const G=(()=>{const a=new Float32Array(N);let m=0;for(const g of table.gust)m+=.74+.78*g;m/=N;let s=0,q=0;for(let i=0;i<N;i++){s+=(.74+.78*table.gust[i]-m)*LOOP/N;a[i]=s;q+=s/N}return{mean:m,way:a.map(x=>x-q)}})();
+const G=(()=>{const a=new Float32Array(N);let m=0;for(const g of table.gust)m+=.74+.78*g*BLOW.gusts;m/=N;let s=0,q=0;for(let i=0;i<N;i++){s+=(.74+.78*table.gust[i]*BLOW.gusts-m)*LOOP/N;a[i]=s;q+=s/N}return{mean:m,way:a.map(x=>x-q)}})();
 const wayAt=tau=>{let x=(tau/LOOP*N)%N;if(x<0)x+=N;const i=Math.floor(x),f=x-i;return G.way[i]*(1-f)+G.way[(i+1)%N]*f};
 export async function windSnow({root,J,V,drift,pt}){
-  const W=windNodes(),u={run:uniform(0),t:uniform(0),far:uniform(1)},T=new THREE.DataTexture(new Uint16Array(G.way.length*4).map((_,i)=>i%4?0:THREE.DataUtils.toHalfFloat(G.way[i>>2])),N,1,THREE.RGBAFormat,THREE.HalfFloatType);T.wrapS=THREE.RepeatWrapping;T.minFilter=T.magFilter=THREE.LinearFilter;T.needsUpdate=true;
+  const W=windNodes(),u={run:uniform(0),t:uniform(0),far:uniform(1),fine:uniform(0)},T=new THREE.DataTexture(new Uint16Array(G.way.length*4).map((_,i)=>i%4?0:THREE.DataUtils.toHalfFloat(G.way[i>>2])),N,1,THREE.RGBAFormat,THREE.HalfFloatType);T.wrapS=THREE.RepeatWrapping;T.minFilter=T.magFilter=THREE.LinearFilter;T.needsUpdate=true;
   const way=P=>u.run.add(texture(T,vec2(W.u.t.add(W.late(P)).div(LOOP).add(.5/N),.5)).level(0).r.mul(W.u.base).mul(SLOW)),S=P=>P.x.mul(CX).add(P.z.mul(CZ)),C=P=>P.z.mul(CX).sub(P.x.mul(CZ)),dir=vec3(CX,0,CZ);
   // the front itself: 0..1 in the strip just behind the line where the gust arrives
   const edge=P=>W.gust(P).sub(W.gust(P.add(dir.mul(7)))).max(0);
@@ -19,17 +19,19 @@ export async function windSnow({root,J,V,drift,pt}){
   const F=new THREE.DataTexture(half,M.w,M.h,THREE.RGBAFormat,THREE.HalfFloatType);F.minFilter=F.magFilter=THREE.LinearFilter;F.needsUpdate=true;
   const flow=P=>texture(F,vec2(P.x.sub(M.x0).div(M.sx),P.z.sub(M.z0).div(M.sz))).level(0);
   // ---- one skin of blown snow. k = strength, layer 0..1, kind (0 over the ground, 1 in the air behind an edge), height over the ground / 3 m
-  const skin=({map,along,across,col,shade,alpha,near=0,blur=0})=>{const m=new THREE.MeshBasicNodeMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,fog:false}),K=attribute('k','vec4'),P0=positionLocal,P=positionWorld;
+  const skin=({map,along,across,col,shade,alpha,near=0,blur=float(0),dust=0})=>{const m=new THREE.MeshBasicNodeMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,fog:false}),K=attribute('k','vec4'),P0=positionLocal,P=positionWorld;
     m.positionNode=P0.add(vec3(0,K.w.mul(3).mul(W.eddy(P0,1).mul(.34).add(W.eddy(P0,2).mul(.2))).mul(K.z),0));
     const v=varying(vec4(W.speed(P0).mul(K.z.mul(.22).add(1)),edge(P0),way(P0),W.eddy(P0,1)));
     m.colorNode=Fn(()=>{const f=map?mix(flow(P),vec4(0,0,1,1),K.z).toVar():vec4(0,0,mix(K.w,float(1),K.z),0).toVar(),a=S(P).add(f.x).sub(v.z).toVar(),brow=step(.9,K.y).mul(K.z),c=C(P).add(f.y).add(K.y.mul(1.7)).mul(brow.oneMinus()).add(P.y.mul(brow).mul(map?1.1:.8)).toVar(),open=smoothstep(.06,.62,f.z),
-        air=K.z,soft=air.mul(K.w.mul(4).add(2)).add(brow).add(K.y.mul(.7)).add(.9+blur),   // in the air the threads dissolve into veils
-        snake=texture(drift,vec2(a.div(along),c.div(across))).bias(soft).g,two=texture(drift,mix(vec2(a.add(v.z.mul(.13)).div(along*.61),c.div(across*.57).add(.37)),vec2(a.add(v.z.mul(.05)).div(along*1.15),c.div(across*.62).add(K.y.mul(.31))),air)).bias(air.mul(K.w.mul(3).add(.9)).add(.8+blur)).toVar(),cloud=texture(drift,vec2(a.add(v.z.mul(.07)).div(along*2.9),c.div(across*2.7).add(K.y.mul(.3)))).b.toVar(),
+        air=K.z,soft=air.mul(K.w.mul(4).add(2)).add(brow).add(K.y.mul(.7)).add(.9).add(blur).add(dust),   // in the air the threads dissolve into veils
+        snake=texture(drift,vec2(a.div(along),c.div(across))).bias(soft).g,two=texture(drift,mix(vec2(a.add(v.z.mul(.13)).div(along*.61),c.div(across*.57).add(.37)),vec2(a.add(v.z.mul(.05)).div(along*1.15),c.div(across*.62).add(K.y.mul(.31))),air)).bias(air.mul(K.w.mul(3).add(.9)).add(.8).add(blur)).toVar(),cloud=texture(drift,vec2(a.add(v.z.mul(.07)).div(along*2.9),c.div(across*2.7).add(K.y.mul(.3)))).b.toVar(),
         // how much is under way: nothing below 5 metres a second, all at 13; fr = the front itself, a wall of it
         much=smoothstep(5,13,v.x).toVar(),fr=v.y.toVar(),all=much.add(fr.mul(.8)).toVar();
-      const body=smoothstep(float(.66).sub(all.mul(.95)),float(1.12).sub(all.mul(.72)),cloud).toVar(),snakes=smoothstep(.0,.56,snake).mul(two.r.mul(.60).add(.55)).mul(mix(smoothstep(.22,.74,two.b).mul(.85).add(.15),float(1),air)).toVar();
+      const body=smoothstep(float(.66).sub(all.mul(.95)),float(1.12).sub(all.mul(.72)),cloud).toVar(),snakes=smoothstep(.0,.66,snake).mul(two.r.mul(.34).add(.70)).mul(mix(smoothstep(.22,.74,two.b).mul(.85).add(.15),float(1),air)).toVar();
       const ground=snakes.mul(much.mul(1.35).add(fr.mul(.3)).add(.03)).add(cloud.mul(.7).add(.3).mul(much.mul(much).mul(.56).add(fr.mul(.72)))).mul(body),veil=smoothstep(.34,.92,two.b.add(snake.mul(.22))).mul(snakes.mul(.35).add(.65)).mul(much.mul(.75).add(fr.mul(.6))).mul(body.mul(.7).add(.3));
       const d=mix(ground,veil,air).toVar();
+      // powder, not threads. One sees the ground at a flat angle, so round puffs have to be long in depth: z counts a sixth of x. Both sizes travel with the snow
+      if(dust){const q=vec2(P.x.sub(v.z.mul(CX)),P.z.sub(v.z.mul(CZ)).div(6)).toVar(),g1=texture(drift,q.div(5.5).add(vec2(0,K.y.mul(.4)))).b,g2=texture(drift,q.sub(vec2(v.z.mul(.06*CX),0)).div(1.9)).b;d.mulAssign(mix(smoothstep(.15,.85,g1.mul(.62).add(g2.mul(.38))).mul(1.05).add(.16),float(1),air.mul(.55)))}
       // in the lee of things it falls out of the air and turns about slowly
       const curl=texture(drift,vec2(c.div(across*.86).add(u.t.mul(.045)),S(P).div(along*.47).sub(u.t.mul(.06)))).b.sub(.42).max(0).mul(much).mul(.9);
       d.assign(mix(mix(curl,d.mul(.25),.35),d,open));
@@ -37,8 +39,8 @@ export async function windSnow({root,J,V,drift,pt}){
     m.opacityNode=m.colorNode.a;m.forceSinglePass=true;m.userData.contact=float(0);return m};
   const net=(P,K,I,m,name,order)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('k',K);g.setIndex(new THREE.BufferAttribute(I,1));g.computeBoundingSphere();const o=new THREE.Mesh(g,m);o.name=name;o.renderOrder=order;root.add(o);return o};
   const made=(q,m,name,order)=>{const p=new Uint16Array(V,q.p[0],q.p[1]),P=new Float32Array(q.n*3);for(let i=0;i<q.n;i++)for(let k=0;k<3;k++)P[i*3+k]=q.min[k]+p[i*4+k]/65535*(q.max[k]-q.min[k]);return net(P,new THREE.BufferAttribute(new Uint8Array(V,q.k[0],q.k[1]).slice(),4,true),new Uint16Array(V,q.i[0],q.i[1]).slice(),m,name,order)};
-  const far=made(J.far,skin({map:true,along:13,across:8.5,col:vec3(1.16,1.03,.92),shade:vec3(.33,.41,.57),alpha:.85}),'drift_far',1);
-  const nearSkin=made(J.near,skin({map:false,along:4.4,across:2.7,col:vec3(.50,.58,.72),shade:vec3(.50,.58,.72),alpha:.74,near:.9,blur:1.5}),'drift_near',4);
+  const far=made(J.far,skin({map:true,along:13,across:8.5,col:vec3(1.16,1.03,.92),shade:vec3(.33,.41,.57),alpha:.85,blur:u.fine.add(1),dust:3.2}),'drift_far',1);
+  const nearSkin=made(J.near,skin({map:false,along:4.4,across:2.7,col:vec3(.50,.58,.72),shade:vec3(.50,.58,.72),alpha:.74,near:.9,blur:float(1.5)}),'drift_near',4);
   // ---- banners of snow that stream off the ridges of the painted mountains, kilometres away: huge and slow. Each: first direction and step (degrees to the right), length of the plume, degrees a second, share, colour, height of the skyline (degrees, out/place/wind/ridges.py)
   {const p=[],q=[],c=[],ix=[],R=2900,d=Math.PI/180,RID=[[-40.5,0.5,5.0,0.42,0.85,[0.86,0.68,0.64],[12.72,12.72,12.8,12.8,12.8,12.92,13.04,13.04,13.04,12.98,12.76,12.58,12.32,12.16,11.92,11.6,11.2,10.82,10.42,10.14,9.46,8.54,8.3,7.64,7.0,7.0,7.0,6.96,6.96,6.58,6.3,6.2,5.78]],[-27.6,0.4,3.2,0.42,0.7,[0.72,0.6,0.6],[6.8,6.98,6.98,6.98,6.58,6.48,6.3,6.04,5.58,4.62,4.18,3.86,3.18,2.84,2.44,2.26,2.06,1.96,1.96,1.7]],[10.2,0.3,2.2,0.09,1.0,[1.0,0.76,0.58],[1.88,1.98,2.06,2.26,2.28,2.28,2.28,2.2,2.2,2.2,2.22,2.26,2.26,2.26,2.2,2.16,1.98,1.72,1.6,1.58,1.52,1.28,1.08,1.0,1.0,0.98,1.0,0.96,0.9]],[33.0,0.4,3.4,0.4,0.6,[0.44,0.5,0.62],[10.42,10.42,10.42,10.34,10.14,10.02,9.9,9.64,9.64,9.6,9.42,9.18,9.18,9.18,9.52,9.98,10.12,10.22,10.32,10.32,10.32]]];
     RID.forEach(([a0,st,L,w,k,col,sky],n)=>{const N=sky.length,M=9,src=sky.map((h,i)=>Math.max(0,h-(sky[i-2]??h-.1)*.5-(sky[i+2]??h-.1)*.5+.32)*Math.min(1,i/3)*(.6+.4*Math.sin(i*1.7+n*2))*Math.min(1,Math.max(.04,1-(Math.max(...sky.slice(Math.max(0,i-Math.round(L/st)),i+1))-h)/(L*.16))));
@@ -66,4 +68,4 @@ export async function windSnow({root,J,V,drift,pt}){
     const show=step(Z.y.mul(.55).add(Z.x.mul(.45)),crowd),flash=sin(u.t.mul(Z.w.mul(5).add(3)).add(Z.x.mul(90))).max(0).pow(36).mul(step(.62,Z.z)),b=uv().sub(.5).mul(2),e=smoothstep(1,.15,b.length());
     m.colorNode=mix(vec3(.55,.61,.72),vec3(2.0,1.9,1.8),varying(flash));m.opacityNode=e.mul(varying(show.mul(smoothstep(.35,.9,d)).mul(smoothstep(5.5,3.5,d)).mul(mix(size.div(long).pow(.38).mul(.95),float(1),flash))));m.userData.contact=float(0);const M=new THREE.Mesh(I,m);M.name='flakes';M.frustumCulled=false;M.renderOrder=6;root.add(M)}
   let last=null,run=0;
-  return{far,near:nearSkin,uniforms:u,update(t,cam){if(cam&&plume)plume(t,cam);const b=base(t)*SLOW*G.mean;if(last===null||t<last||t-last>.6)run=t*b;else run+=(t-last)*b;last=t;u.run.value=run%28800;u.t.value=t;{const g=gustAt(0,0,t),B=base(t);air.value=(run/SLOW+B*wayAt(phase(0,0,t)))*.62%7200;pace.value=B*(.74+.78*g)*.62;crowd.value=.16+.84*Math.min(1,g*1.1)*Math.min(1,B/9)}if(cam){u.far.value=cam.fov<14?1:.45;far.visible=cam.fov<14;nearSkin.visible=cam.fov>9}}}}
+  return{far,near:nearSkin,uniforms:u,update(t,cam){if(cam&&plume)plume(t,cam);const b=base(t)*SLOW*G.mean;if(last===null||t<last||t-last>.6)run=t*b;else run+=(t-last)*b;last=t;u.run.value=run%28800;u.t.value=t;{const g=gustAt(0,0,t),B=base(t);air.value=(run/SLOW+B*wayAt(phase(0,0,t)))*.62%7200;pace.value=B*(.74+.78*g)*.62;crowd.value=.16+.84*Math.min(1,g*1.1)*Math.min(1,B/9)}if(cam){u.far.value=cam.fov<14?1:.45;u.fine.value=Math.min(2.2,Math.max(0,Math.log2(5/cam.fov)));/* the closer the scope looks, the softer: blown snow has no sharp threads */far.visible=cam.fov<14;nearSkin.visible=cam.fov>9}}}}

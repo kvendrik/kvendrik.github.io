@@ -7,6 +7,7 @@
 //   M.update(t,dt);                                        // every picture
 //   M.add({kind:'guardHood',seed:3,path:[[-10,-262],[-4,-268,6,'lookAround'],[2,-262]],face:[0,0],carbine:false});
 // More, all options and what was measured: out/motion/NOTES.md
+import {tuned} from './men-tune.js';
 import * as THREE from 'three/webgpu';
 import {attribute,vec2,vec3,vec4,uv,positionLocal,cameraViewMatrix,cameraPosition,positionWorld,output,mix,float,sin,uniform,length} from 'three/tsl';import {smoothstep} from './safe.js';
 import {gltf} from './look.js';import {effects} from './men-fx.js';import {doorOf,doorLight,acts,FLASH} from './men-acts.js';import {truckOf} from './men-truck.js';import {stubOf} from './men-stub.js';import {weigh,clothe,clothOf} from './men-cloth.js';import {table as WT,phase,wind as windAt,base as windBase,LOOP as WL} from './wind.js';
@@ -39,7 +40,7 @@ export function readClips(buf){
     for(const h of A.channels){const v=acc(A.samplers[h.sampler].output),nm=N[h.target.node].name,p=h.target.path;
       if(nm==='root'){if(p==='translation')c.root=v}else if(nm==='pelvis'&&p==='translation'){for(let i=0;i<m;i++){const r=qrot(ROOT,[v[i*3],v[i*3+1],v[i*3+2]]);c.pel.set(r,i*3)}}else if(IX[nm]!=null){const b=IX[nm];for(let i=0;i<m;i++)for(let k=0;k<4;k++)c.q[(i*NB+b)*4+k]=v[i*4+k]}else{const q=c.props[nm]??={};q[p==='rotation'?'q':'p']=v}}
     C[A.name]=c}
-  const M={sk,clips:C};M.body=bodyOf(restT);for(const k in C)C[k].feet=feetOf(M,C[k]);return M}
+  const M={sk,clips:C};M.body=bodyOf(restT);for(const k in C)C[k].feet=feetOf(M,C[k]);return tuned(M)}
 function bodyOf(T){const l=i=>len(T[i]);return{T,l1:l(15),l2:l(16),a1:l(8),a2:l(9),leg:l(15)+l(16)}}
 
 // ---- a pose: turns of the 22 bones against their parents, place of the pelvis in the man (x left, y up, z ahead), things held (in the space of spine_03)
@@ -81,7 +82,7 @@ class Plan{
   // ---- standing and working
   stay(q){const total=q.until!=null?q.until-this.t:q.for;let list=q.stay==null?(this.hold?[HOLD[this.hold]==='putDown'?'putDown':HOLD[this.hold]]:this.idles):Array.isArray(q.stay)?q.stay:[q.stay];
     if(total!=null&&total<=.02)return;const single=q.stay!=null&&!Array.isArray(q.stay),end=total!=null?this.t+total:null;let n=0,first=true;
-    while(n<400){let nm=list[single?0:first?0:floor(this.R()*list.length)];if(this.garrow&&nm==='wave')nm='limpWave';const c=this.M.clips[nm];if(!c){console.warn('men: no clip',nm);return}const e=c.ex,rate=(q.rate||1)*(e.gait?1:.95+this.R()*.1),left=end!=null?end-this.t:null;let tt,c0=0,D=c.dur/rate,runs=0;
+    while(n<400){let nm=list[single?0:first?0:floor(this.R()*list.length)];if(this.garrow&&nm==='wave')nm='limpWave';const c=this.M.clips[nm];if(!c){console.warn('men: no clip',nm);return}const e=c.ex,rate=(q.rate||1)*(c.pace||1)*(e.gait?1:.95+this.R()*.1),left=end!=null?end-this.t:null;let tt,c0=0,D=c.dur/rate,runs=0;
       if(this.hold==='pot'&&nm==='putDown'&&q.stay==null){D=0}                                      // just standing with the pot: first picture of putDown
       else if(e.loopIn!=null&&(left!=null||q.runs)){const L=(e.loopOut-e.loopIn)/rate;runs=q.runs??max(0,Math.round((left-D)/L));D+=runs*L}
       else if(e.loop&&single){runs=-1;c0=q.from??(first?this.R()*c.dur*.6:0);D=left??c.dur/rate}
@@ -113,7 +114,7 @@ class Plan{
     let tau0=E(i0).off-pre,nEnd,k=1,tauE,enter=q.enter?this.M.clips[q.enter]:null;const L0=w.L;
     if(enter){let best=1e9;for(let i=0;i<N;i++){const a=E(i).off-pre;for(let c=1;c<9;c++){const D=c*T-a,s=V*(D-.08-Ru/2);if(D>2.2&&abs(s-L0)<best){best=abs(s-L0);tau0=a;i0=i;tauE=c*T}}}}
     else{let best=1e9;const Dd=this.dur?.8:0;for(let i=i0+1;i<i0+4000;i++){const e=E(i);if(e.on<tau0+.5)continue;const te=e.on+.10,D=te-tau0,s=V*(D-.08-Ru/2-Rd/2-.02);if(s<=0||(stE&&e.s!==0))continue;const kk=L0/s,c=abs(Math.log(kk/(q.stride||1)));if(c<best){best=c;k=kk;tauE=te;nEnd=i}else if(kk<.5)break}}
-    const r=this.tempo*(enter?1/this.tempo:clamp(k,.6,1.4)**.35)*(q.pace||1),a=enter?1:k,D=tauE-tau0,vmax=V*a;
+    const r=this.tempo*(enter?1/this.tempo:clamp(k,.6,1.4)**.35)*(q.pace||1)*(clip.pace||1),a=enter?1:k,D=tauE-tau0,vmax=V*a;
     const I=u=>u<=0?0:u>=1?u-.5:u*u*u-u*u*u*u/2,sOf=tau=>{const x=tau-tau0-.08;let s=Ru*I(x/Ru);if(!enter){const y=tau-(tauE-.02-Rd);if(y>0)s-=Rd*I(min(y/Rd,1)+0)+(y>Rd?y-Rd:0)}return vmax*max(0,s)},L=sOf(tauE);
     const back=q.face?clamp(wrap((typeof q.face==='number'?q.face:atan2(q.face[0]-w.at(L0)[0],q.face[1]-w.at(L0)[1]))-w.yaw(L0)),-(into?125:50)*DEG,(into?125:50)*DEG):0,ro=into?1.25:.75,ri=min(q.quick?1.0+.9*min(1,abs(d0)/(110*DEG)):.9,L*.45),ry=q.quick?s=>sqrt(max(0,s)/ri):s=>s/ri,yaw=s=>w.yaw(s)+yS*(1-soft(ry(s)))+back*soft((s-(L-ro))/ro);
     const place=(s,x,z,y=yaw(clamp(s,0,L)))=>{const c=w.at(s);return[c[0]+C_(y)*x*S+S_(y)*z*S,c[1]-S_(y)*x*S+C_(y)*z*S,y]},F=[[],[]],st=this.stance;
@@ -407,7 +408,7 @@ export async function men({scene,P,camera,sun,model='out/men/men.glb',clips='out
     if(s.clip==='lighter'){for(const x of e.sparks||[]){const d=ct-x;if(d>=0&&d<.16)man.fire.spark=max(man.fire.spark,1-d/.16);if(d>.04&&d<.42)man.fire.flame=max(man.fire.flame,.42*(1-d/.42))}if(ct>=e.flame&&ct<e.flameOut)man.fire.flame=soft((ct-e.flame)/.12)*soft((e.flameOut-ct)/.25)*(.88+.12*S_(t*23)+.07*S_(t*41+1))}
     if(man.fire.wick&&man.fire.flame+man.fire.spark>.01){const w=man.fire.wick;FIRE.value.set(w.x,w.y+.026,w.z,.034*(man.fire.flame+.4*man.fire.spark));[[9,1],[13,-1]].forEach(([b,sd],i)=>{const p=world(add(A[b],qrot(Q[b],[.034*sd,.082,.022])));FISTS[i].value.set(p[0],p[1],p[2],.044)});FIRE.who=man}else if(FIRE.who===man||!FIRE.who)FIRE.value.w=0;
     if(man.auto!==false&&man.parts.face){const b=man.bare??=(()=>{const q=plan.seg.find(x=>x.clip?.name==='unmask'),e=q?.clip.ex;return q?{g:q.t0+e.goggles/q.rate,m:q.t0+e.mask/q.rate}:man.lit?.q?{g:t0.a+1.2,m:t0.a+1.2}:plan.seg.some(x=>x.clip?.name==='smoke')?{g:-1e9,m:-1e9}:null})()||{g:1e9,m:1e9};man.face(t>=b.m,t>=b.g);if(b.g>1e8)man.bare=undefined;
-      const f=man.fire,pull=(e.pull||[]).some(L=>ct>L[0]&&ct<L[1])?1:0;faceDim.value=!P.points?.terrace?1:man.fallen?.3:clamp(.26+.85*f.flame+.35*f.spark+(f.glow?.05+.16*pull:0),0,1.1)}}
+      const f=man.fire,pull=(e.pull||[]).some(L=>ct>L[0]&&ct<L[1])?1:0;faceDim.value=!P.points?.terrace?P.face??1:man.fallen?.3:clamp(.26+.85*f.flame+.35*f.spark+(f.glow?.05+.16*pull:0),0,1.1)}}
 
   // ---- breath, steam, smoke, shade and prints on the snow: src/men-fx.js
   const E=fx?effects({root,P,M,camera,list,lights,far:c=>{const k=smoothstep(30,240,positionWorld.sub(cameraPosition).length());return mix(c,c.mul(.88).add(FAR),k)}}):{update(){},flameLight:new THREE.PointLight(0xffa050,0)},flameLight=E.flameLight,X=acts({root,P,M,camera,list,door,fx});

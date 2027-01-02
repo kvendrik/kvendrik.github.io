@@ -1,0 +1,156 @@
+/* Fit the game picker to its current title instead of its longest option. */
+header .picker { display:block; min-height:44px; font-size:16px }
+header .picker::before { content:attr(data-label); display:block; white-space:nowrap; visibility:hidden; padding-inline:6px 31px }
+header #project { position:absolute; inset:0; width:100%; min-width:0; font:inherit }
+#aboutProject {
+  width:44px; flex:none; margin-inline-start:-14px; border-radius:50%;
+  position:relative; color:var(--muted);
+}
+#aboutProject[aria-expanded=true] { color:var(--ink) }
+#aboutProject svg { width:19px; height:19px }
+#aboutProject::before {
+  content:""; position:absolute; inset:5px; background:currentColor; border-radius:50%;
+  opacity:0; transition:opacity .15s;
+}
+#aboutProject:hover { background:none }
+#aboutProject:hover::before { opacity:.09 }
+#aboutProject:active::before { opacity:.16 }
+#aboutProject:focus-visible { outline-offset:-4px }
+
+@media (min-width:901px) and (min-height:541px), (min-width:1025px) {
+  body:not(.focus) #shell { grid-template-columns:clamp(324px,26vw,376px) minmax(0,1fr) }
+}
+#projectIntro {
+  --p-link:#b7e5cd;
+  display:grid; grid-template-rows:1fr; flex:none;
+  transition:grid-template-rows .32s var(--ease-drawer),opacity .24s var(--ease-out);
+  background:var(--paper); color:var(--ink);
+}
+#projectIntro.folded { grid-template-rows:0fr; opacity:0; pointer-events:none; transition-duration:.24s,.13s }
+.project-inner { min-height:0; overflow:hidden; position:relative }
+.project-inner::after { content:""; position:absolute; inset:auto 0 0; height:1px; background:var(--rule) }
+.project-art {
+  position:relative; isolation:isolate; overflow:hidden;
+  height:clamp(108px,16.75dvh,157px);
+  display:flex; align-items:flex-end; background:linear-gradient(to bottom,#27251f,var(--paper));
+}
+#projectCover {
+  width:100%; height:100%; position:absolute; inset:0; z-index:-2; object-fit:cover; object-position:50% 24%;
+  opacity:0; transform:scale(1.035); transition:opacity .25s ease, transform .72s var(--ease-out);
+}
+#projectCover.loaded { opacity:1; transform:none }
+.project-art::after {
+  content:""; position:absolute; z-index:-1; inset:0;
+  background:linear-gradient(180deg,transparent 23%,#0f0e0d19 42%,#0f0e0d9e 72%,var(--paper) 100%);
+}
+.project-heading { display:flex; flex-direction:column; padding:0 20px; min-width:0 }
+#projectTitle { font:400 40px/1 Instrument,serif; letter-spacing:-.02em; margin:0; text-wrap:balance; overflow-wrap:anywhere; text-shadow:0 2px 8px #000b }
+#projectGenre { display:block; font:11px/1.45 var(--mono); letter-spacing:.075em; text-transform:uppercase; color:#c2beb6; margin-bottom:8px }
+.project-copy { padding:10px 20px 11px }
+#projectDescription {
+  font:400 15px/1.45 Allo,system-ui,sans-serif; text-wrap:pretty; letter-spacing:-.008em;
+  color:var(--soft); margin:0;
+}
+.live-row { display:flex; align-items:center; gap:4px; justify-content:space-between; margin:0 -11px 0 0 }
+#projectIntro #game {
+  display:flex; text-decoration:none; min-width:0; justify-content:flex-start; gap:5px;
+  color:var(--p-link); font:550 15px/1.3 Allo,system-ui,sans-serif; letter-spacing:-.012em;
+  overflow-wrap:anywhere;
+}
+#projectIntro #game svg { width:16px; height:16px; transition:transform .19s var(--ease-out) }
+#copyGame { width:44px; height:44px; flex:none; border-radius:12px; color:var(--muted) }
+#copyGame svg { width:18px; height:18px }
+#copyGame[data-done] { color:var(--p-link) }
+.project-details {
+  display:flex; flex-wrap:wrap; align-items:baseline; gap:0 7px; color:var(--muted);
+  font:400 13px/1.35 Allo,system-ui,sans-serif; margin-top:6px; letter-spacing:-.005em;
+}
+.project-details span { white-space:nowrap }
+#projectDevices { display:none }
+#projectDevices::before { content:"·"; margin-right:7px }
+@media(hover:hover) {
+  #projectIntro #game:hover { background:transparent; color:#d5ffe8 }
+  #projectIntro #game:hover svg { transform:translate(1.5px,-1.5px) }
+  #copyGame:hover { background:#ffffff0b; color:var(--ink) }
+}
+@media (min-height:501px) and (max-height:810px) {
+  #library .project-art { height:clamp(96px,16.75dvh,134px) }
+  #projectTitle { font-size:34px }
+  #projectGenre { margin-bottom:5px }
+  .project-copy { padding-block:6px }
+  .live-row { margin-top:1px }
+  #library nav button { height:61px }
+  #library h2.tag { margin-top:16px }
+}
+@media (min-width:901px) and (max-height:689px), (max-height:500px) {
+  #library .project-art { height:82px }
+  #library #projectTitle { font-size:30px }
+  #library #projectDescription { font-size:14px; line-height:1.35 }
+  #library nav button { height:54px }
+  #library #searchbar { margin-top:9px }
+  #library footer { height:38px }
+}
+@media (max-width:900px),(max-width:1024px) and (max-height:540px) {
+  #aboutProject { margin-inline-start:-9px }
+  #aboutProject svg { width:20px; height:20px }
+  #library #projectIntro, :is(.browse,.focus,.keyboard) #projectIntro, .keyboard #aboutProject { display:none }
+  .browse #aboutProject { visibility:hidden }
+  #projectIntro.compact { position:relative }
+  .compact .project-inner { display:flex; align-items:stretch; gap:15px; padding-inline:16px }
+  .compact .project-art { display:block; flex:none; width:clamp(76px,24vw,136px); height:auto; border-radius:12px; margin-block:12px 14px }
+  .compact .project-heading, .compact .project-art::after { display:none }
+  .compact .project-copy { flex:1; min-width:0; padding:12px 0 9px }
+  .compact #projectDescription { font-size:15px; line-height:1.35 }
+  .compact #projectGenre { margin-bottom:4px; font-size:10.5px; letter-spacing:.06em }
+  .compact .project-details { font-size:12px; margin-top:4px }
+  .compact .live-row { margin-block:0 -6px }
+  .compact #game { font-size:14px }
+  .compact #projectCover { object-position:center }
+}
+@media(max-width:640px) and (min-height:501px) {
+  header .picker { font-size:17px; font-weight:550; max-width:50vw }
+  header .picker::before { padding-inline:6px 26px }
+  header #aboutProject { margin-left:-9px }
+  #library .library-head { flex:none }
+}
+@media (max-width:640px) and (min-height:501px), (pointer:coarse) and (min-height:501px) {
+  .desktop-game #projectDevices { display:inline }
+}
+@media(max-height:670px) and (max-width:900px) {
+  .compact .project-copy { padding-block:9px 5px }
+  .compact #projectDescription { font-size:14px }
+}
+@media(max-height:500px) {
+  #projectIntro.compact .project-inner { align-items:center }
+  .compact .project-art { display:none }
+  .compact .project-copy { display:flex; align-items:center; gap:12px; padding:0 }
+  .compact .live-row { margin:0 -8px 0 auto; flex:none }
+  .compact #projectDescription { font-size:13px }
+  .compact .project-summary { padding-block:5px; display:flex; align-items:baseline; flex-wrap:wrap; column-gap:10px }
+  .compact #projectGenre, .compact .project-details { margin:0 }
+  .compact #projectDescription { order:1; flex-basis:100% }
+  #library nav button { height:46px; gap:1px; font-size:12px }
+  #library nav button svg { width:16px; height:16px }
+  #library footer { display:none }
+}
+@media(max-height:500px) and (max-width:610px) {
+  .compact #projectDescription { display:none }
+  .compact .project-summary { flex-direction:column }
+  .compact .live-row { flex:0 0 auto }
+  header .brand, header .slash { display:none }
+}
+@media(max-width:350px), (max-height:590px) {
+  .compact .project-art { display:none }
+  header #aboutProject { margin-left:-6px }
+}
+@media(max-width:370px) {
+  .compact .project-art { display:none }
+}
+@media(max-width:480px) and (max-height:500px) {
+  .compact .project-copy { flex-wrap:wrap; gap:0 }
+  .compact .project-summary { flex:1 0 100%; flex-direction:row; padding-bottom:0 }
+  .compact .live-row { flex:1 }
+}
+@media(prefers-reduced-motion:reduce) {
+  #projectIntro, #projectCover, #projectIntro #game svg { transition:none }
+}

@@ -1,4 +1,4 @@
-// Rows of pictures of one moment: node out/shot/film.mjs out.jpg "from=sign" 480x270 columns "<script before>" "0,1/30*12,..." ; times: list of steps "n*dt" , env DEV=1 takes files of out/shot/dev instead of src/ and view/
+// Rows of pictures of one moment: node out/shot/film.mjs out.jpg "from=sign" 480x270 columns "<script before>" "0,1/30*12,..." ; times: list of steps "n*dt" 
 // size may be WxHxCWxCH(xCXxCY): draw WxH, keep only a piece of it (middle)
 // <script before> runs in the page (G, STEP, U = helpers: U.until(f,max) steps until f(), U.aim(name|[x,y,z],mark) steers there and stands still, U.hold)
 import {createRequire} from 'node:module';import {serve} from '../../../tools/serve.mjs';import fs from 'node:fs';import {execFileSync} from 'node:child_process';const {chromium}=createRequire(import.meta.url)('playwright');

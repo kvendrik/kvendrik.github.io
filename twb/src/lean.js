@@ -8,10 +8,11 @@
 //   fetch(url)                      works for every file of the game (.bin .glb .hdr .mp3), also packed
 //
 // Unpacked (while building) it loads the plain files: webp and glb, made smaller to ?tex=1024.
-// Packed (tools/pack.py) the page has window.PACK: for every file what stands for it on a phone (s) and on a computer (b). Pictures are XUASTC (Basis Universal): one small file becomes ASTC 6x6 on a phone, BC7 on a computer, plain RGBA on a card that has neither.
+// Packed (tools/pack.py) the page has window.PACK: for every file what stands for it on a phone (s) and on a computer (b). Pictures for phones are XUASTC (Basis Universal): one small file becomes ASTC 6x6 on a phone, BC7 on a computer, plain RGBA on a card that has neither. Pictures for computers are webp, a quarter of that size, and the graphics card itself presses them into BC7 (press.js).
 import * as THREE from 'three/webgpu';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import {Press} from './press.js';
 const q=new URLSearchParams(globalThis.location?.search||''),PACK=globalThis.PACK||null;
 export const PHONE=q.has('phone')?q.get('phone')!=='0':q.has('touch')||!!globalThis.matchMedia?.('(pointer:coarse)').matches;
 export const TEXMAX=q.has('tex')?+q.get('tex')||1e9:PHONE?2048:1e9;
@@ -20,7 +21,8 @@ const entry=u=>{const e=PACK?.files[name(u)];return e?e[PHONE?'s':'b']||e.b||e.s
 
 // ---- which pictures the card takes
 let R=null,HAS={astc:false,bc:false};
-export function card(r){R=r;const f=q.get('pic');HAS={astc:!!r.hasFeature?.('texture-compression-astc'),bc:!!r.hasFeature?.('texture-compression-bc')};if(f)HAS={astc:f==='astc',bc:f==='bc'};return HAS}
+export function card(r){R=r;const f=q.get('pic');HAS={astc:!!r.hasFeature?.('texture-compression-astc'),bc:!!r.hasFeature?.('texture-compression-bc')};if(f)HAS={astc:f==='astc',bc:f==='bc'};P=null;return HAS}
+let P=null;const press=()=>P??=HAS.bc||HAS.astc?new Press(R,HAS.bc?'bc':'astc'):{ready:async()=>false,drop(){}};
 export const loaded={files:0,bytes:0,pictures:0,card:0,ms:0}; // what has been loaded (tools/memory.mjs reads it)
 
 // ---- a packed file arrives: head (one line of json), then its bytes as text, 13 bits in two signs out of 91 (tools/pack.py). They are turned into bytes piece by piece, straight to where they are needed; nothing is ever there twice
@@ -44,7 +46,7 @@ const plainTo=(part,take)=>{const b=new Uint8Array(part.n);return{buffer:()=>b,e
 if(PACK&&globalThis.window){let sfx=null;window.GOT=0;window.TOTAL=PACK.total[PHONE?'s':'b'];
   window.fetch=async(u,o)=>{const n=name(typeof u==='string'?u:u.url||String(u)),m=n.match(/^sfx\/(.+)\.mp3$/),e=entry(n);
     if(m&&PACK.sfx){sfx??=web(new URL(PACK.sfx.f,ROOT).href).then(r=>r.arrayBuffer());const p=PACK.sfx.at[m[1]];return p?new Response((await sfx).slice(p[0],p[0]+p[1])):new Response('',{status:404})}
-    if(!e)return web(u,o);if(o?.method==='HEAD')return new Response('');let b=await whole(e);if(e.glb&&!e.pics)b=await plainGlb(b);return new Response(b,{status:200,headers:{'content-length':String(b.length)}})}}
+    if(!e||e.webp)return web(u,o);if(o?.method==='HEAD')return new Response('');let b=await whole(e);if(e.glb&&!e.pics)b=await plainGlb(b);return new Response(b,{status:200,headers:{'content-length':String(b.length)}})}}
 
 // ---- pictures: a small part of Basis Universal (tools/basis) turns them into what the card reads
 let basis=null,idle=0;const need=()=>{clearTimeout(idle);return basis??=(async()=>{let w;await unwrap(PACK.basis,p=>plainTo(p,b=>{w=b}));const z=()=>0,{instance:{exports:X}}=await WebAssembly.instantiate(w,{wasi_snapshot_preview1:{fd_close:z,fd_seek:z,fd_write:z}});X._initialize();X.init();return X})()},put=()=>{clearTimeout(idle);idle=setTimeout(()=>{basis=null},4000);idle.unref?.()}; // four seconds after the last picture the unpacker and its memory go too
@@ -54,16 +56,29 @@ function toCard(X,p,n,o){ // the packed picture lies in the memory of X at p
   const h=X.open_(p,n);if(!h)throw Error('picture '+(o.name||''));const I=k=>X.info(h,k),w=I(0),H=I(1),L=I(2),bl=I(3)+'x'+I(4),[f,format]=HAS.astc&&ASTC[bl]?ASTC[bl]:HAS.bc?[6,THREE.RGBA_BPTC_Format]:[13,THREE.RGBAFormat];
   const S=[],off=[];let sum=0;for(let l=0;l<L;l++){off.push(sum);S.push(X.size(h,l,f));sum+=S[l]+15&~15}const m=X.take(sum);for(let l=0;l<L;l++)if(!X.go(h,l,f,m+off[l],S[l],0,-1,-1))throw Error('picture '+(o.name||'')+' level '+l);X.close_(h);
   const view=(l,copy)=>{const v=new Uint8Array(X.memory.buffer,m+off[l],S[l]);return copy?v.slice():v},now=R&&!o.later,mips=S.map((_,l)=>({data:view(l,!now),width:Math.max(1,w>>l),height:Math.max(1,H>>l)}));
-  const t=f===13?new THREE.DataTexture(mips[0].data,w,H,format):new THREE.CompressedTexture(mips,w,H,format);if(f===13){if(L>1)t.mipmaps=mips}t.name=o.name||'';t.generateMipmaps=false;t.flipY=false;t.magFilter=THREE.LinearFilter;t.minFilter=L>1?THREE.LinearMipmapLinearFilter:THREE.LinearFilter;
-  t.colorSpace=o.srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=o.aniso??8;t.wrapS=o.wrapS??o.wrap??THREE.ClampToEdgeWrapping;t.wrapT=o.wrapT??o.wrap??t.wrapS;if(o.set)o.set(t);t.needsUpdate=true;t.userData.bytes=S.reduce((a,b)=>a+b,0);
-  if(now){R.initTexture(t);for(const x of mips)x.data=null;if(f===13)t.image={data:null,width:w,height:H}}
-  X.give(m);loaded.pictures++;loaded.card+=t.userData.bytes;return t}
+  const t=made(mips,w,H,format,f===13,o,S.reduce((a,b)=>a+b,0));X.give(m);return t}
+// how a picture is looked at; then it goes to the card and script memory lets go of it
+function set(t,o,small){t.name=o.name||'';t.generateMipmaps=false;t.flipY=false;t.magFilter=THREE.LinearFilter;t.minFilter=small?THREE.LinearMipmapLinearFilter:THREE.LinearFilter;
+  t.colorSpace=o.srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=o.aniso??8;t.wrapS=o.wrapS??o.wrap??THREE.ClampToEdgeWrapping;t.wrapT=o.wrapT??o.wrap??t.wrapS;if(o.set)o.set(t);t.needsUpdate=true}
+function made(mips,w,H,format,plain,o,bytes){const t=plain?new THREE.DataTexture(mips[0].data,w,H,format):new THREE.CompressedTexture(mips,w,H,format);if(plain&&mips.length>1)t.mipmaps=mips;set(t,o,mips.length>1);t.userData.bytes=bytes;
+  if(R&&!o.later){R.initTexture(t);for(const x of mips)x.data=null;if(plain)t.image={data:null,width:w,height:H}}
+  loaded.pictures++;loaded.card+=bytes;return t}
+// a picture that travelled as webp (press.js): decoded by the browser, pressed by the card. Cards that cannot do it get it plain, on a phone at most 512 points wide. Up to three at a time
+let going=0,resting=0;const gate=[];
+const imageTo=(part,o,take,fail,b=new Uint8Array(part.n))=>{return{buffer:()=>b,end:async()=>{if(going>=3)await new Promise(r=>gate.push(r));going++;const p=pressed(b,part,o).then(take,fail).finally(()=>{going--;gate.shift()?.();clearTimeout(resting);if(!going)resting=setTimeout(()=>{if(!going)P?.drop()},5000)});if(!fail)await p;await rest()}}};
+async function pressed(b,part,o){const t0=performance.now(),blob=new Blob([b],{type:'image/webp'}),opt={premultiplyAlpha:'none',colorSpaceConversion:'none',imageOrientation:part.flip?'flipY':'from-image'};const i=await createImageBitmap(blob,opt).catch(()=>createImageBitmap(blob,{imageOrientation:opt.imageOrientation}));
+  let t;const pair=!!part.pair;if(R&&!(part.alpha&&!HAS.bc)&&await press().ready()){const a=await P.go(i,{srgb:!!o.srgb,pair,levels:part.levels||0});i.close();t=made(a.mips,a.width,a.height,P.format,false,o,a.mips.reduce((s,m)=>s+m.data.length,0))}
+  else{const k=Math.min(1,(PHONE?512:1024)/i.height),w=Math.round(i.width*k/(pair?2:1)),h=Math.round(i.height*k),c=document.createElement('canvas');c.width=w*(pair?2:1);c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(i,0,0,c.width,h);i.close();const d=g.getImageData(0,0,c.width,h).data,u=pair?new Uint8Array(w*h*4):new Uint8Array(d.buffer);
+    if(pair)for(let y=0;y<h;y++)for(let x=0;x<w;x++){const q=(y*w*2+x)*4,a=d[q]/127.5-1,e=d[q+w*4]/127.5-1,z=Math.sqrt(Math.max(0,1-a*a-e*e)),j=(y*w+x)*4;u[j]=d[q];u[j+1]=d[q+w*4];u[j+2]=(z+1)*127.5;u[j+3]=255}
+    t=new THREE.DataTexture(u,w,h);set(t,o,true);t.generateMipmaps=true;t.userData.bytes=w*h*16/3;if(R&&!o.later){R.initTexture(t);t.image={data:null,width:w,height:h}}loaded.pictures++;loaded.card+=t.userData.bytes}
+  loaded.ms+=performance.now()-t0;return t}
 const pictureTo=(X,part,o,take)=>{const p=X.take(part.n);return{buffer:()=>new Uint8Array(X.memory.buffer,p,part.n),end:async()=>{const t0=performance.now();take(toCard(X,p,part.n,o));X.give(p);loaded.ms+=performance.now()-t0;put();await rest()}}};
 
 const once=new Map; // the same picture is on the card only once
 export function picture(url,o={}){const key=[name(url),o.srgb?1:0,o.wrap,o.wrapS,o.wrapT,o.key].join();if(!once.has(key)){const p=one(url,o);once.set(key,p);p.then(t=>t.addEventListener('dispose',()=>once.delete(key)),()=>once.delete(key))}return once.get(key)} // after dispose() ask for it again: its points are gone
 async function one(url,o){const e=entry(url);
-  if(e){const X=await need();let t;await unwrap(e.f,p=>pictureTo(X,p,{...o,name:name(url)},x=>{t=x}));return t}
+  if(e?.webp){await turn();try{const r=await web(new URL(e.f,ROOT).href);if(!r.ok)throw Error(e.f+' '+r.status);const b=new Uint8Array(await r.arrayBuffer());globalThis.GOT=(globalThis.GOT||0)+b.length;loaded.bytes+=b.length;loaded.files++;globalThis.onGot?.(globalThis.GOT);let t;await imageTo({...e.webp,n:0},{...o,name:name(url)},x=>{t=x},null,b).end();return t}finally{done()}}
+  if(e){let X=null,t;if(!e.img)X=await need();await unwrap(e.f,p=>p.k==='img'?imageTo(p,{...o,name:name(url)},x=>{t=x}):pictureTo(X,p,{...o,name:name(url)},x=>{t=x}));return t}
   await turn();try{const t=await new THREE.TextureLoader().loadAsync(url);t.colorSpace=o.srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.wrapS=o.wrapS??o.wrap??THREE.ClampToEdgeWrapping;t.wrapT=o.wrapT??o.wrap??t.wrapS;t.anisotropy=o.aniso??8;
     const i=t.image,k=Math.min(1,(o.max||TEXMAX)/Math.max(i.width,i.height));if(k<1&&globalThis.document){const c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(i,0,0,c.width,c.height);t.image=c;t.needsUpdate=true}
     return t}finally{done()}}
@@ -73,15 +88,15 @@ const loader=()=>{const l=new GLTFLoader();l.setMeshoptDecoder(MeshoptDecoder);r
 const bare=g=>{const p=g.parser;if(p){p.cache?.removeAll();for(const e of Object.values(p.extensions||{}))if(e?.body)e.body=null;p.associations?.clear();delete g.parser}return g}; // the loader itself keeps the whole file otherwise
 export async function model(url){const e=entry(url);
   if(!e){const g=await loader().loadAsync(url);await shrink(g.scene);return bare(g)}
-  return build(e.pics||0,place=>unwrap(e.f,place))}
-async function build(pics,feed){
-  const l=loader(),wait=new Map,X=pics?await need():null;for(let i=0;i<pics;i++){let ok,no;const p=new Promise((a,b)=>{ok=a;no=b});p.catch(()=>{});wait.set(i,{p,ok,no})}
+  return build(e.pics||0,place=>unwrap(e.f,place),e.ktx??e.pics)}
+async function build(pics,feed,ktx=pics){
+  const l=loader(),wait=new Map,need_=ktx?need():null,X=ktx?await need_:null;for(let i=0;i<pics;i++){let ok,no;const p=new Promise((a,b)=>{ok=a;no=b});p.catch(()=>{});wait.set(i,{p,ok,no})}
   l.register(parser=>({name:'LEAN_picture',loadTexture:i=>{const d=parser.json.textures[i];if(d.extras?.lean==null)return null;return wait.get(d.extras.lean).p.then(t=>{parser.associations.set(t,{textures:i});return t})}}));
-  let g=null,k=0;try{await feed(part=>part.k==='net'?plainTo(part,b=>{g=l.parseAsync(b.buffer,'');g.catch(()=>{})}):(i=>pictureTo(X,part,{name:part.name,srgb:part.srgb,wrapS:WRAP[part.wrap?.[0]]??THREE.RepeatWrapping,wrapT:WRAP[part.wrap?.[1]]??THREE.RepeatWrapping,later:part.later},t=>wait.get(i).ok(t)))(k++))}catch(x){for(const w of wait.values())w.no(x);throw x}
+  let g=null,k=0;try{await feed(part=>part.k==='net'?plainTo(part,b=>{g=l.parseAsync(b.buffer,'');g.catch(()=>{})}):(i=>{const o={name:part.name,srgb:part.srgb,wrapS:WRAP[part.wrap?.[0]]??THREE.RepeatWrapping,wrapT:WRAP[part.wrap?.[1]]??THREE.RepeatWrapping,later:part.later},ok=t=>wait.get(i).ok(t);return part.k==='img'?imageTo(part,o,ok,x=>wait.get(i).no(x)):pictureTo(X,part,o,ok)})(k++))}catch(x){for(const w of wait.values())w.no(x);throw x}
   const G=await g;await shrink(G.scene);return bare(G)}
 // a file that was fetched as raw bytes, plain .glb or packed with its pictures ('LEAN', length, table, parts one after the other)
 async function parse(buf,path=''){const b=new Uint8Array(buf),d=new DataView(buf);if(d.getUint32(0,true)!==LEAN)return bare(await loader().parseAsync(buf,path));const n=d.getUint32(4,true),head=JSON.parse(new TextDecoder().decode(b.subarray(8,8+n)));let at=8+n;
-  return build(head.parts.length-1,async place=>{for(const p of head.parts){const to=place(p);to.buffer().set(b.subarray(at,at+=p.n));await to.end()}})}
+  return build(head.parts.length-1,async place=>{for(const p of head.parts){const to=place(p);to.buffer().set(b.subarray(at,at+=p.n));await to.end()}},head.parts.some(p=>p.k==='pic'))}
 export const gltf=()=>({loadAsync:model,parseAsync:parse});
 // a packed .glb as the plain one, for a reader that goes through the bytes itself (men.js: clips)
 async function plainGlb(b){const d=new DataView(b.buffer,b.byteOffset),n=d.getUint32(12,true),J=JSON.parse(new TextDecoder().decode(b.subarray(20,20+n))),B=b.subarray(28+n),K='EXT_meshopt_compression';if(!J.extensionsUsed?.includes(K))return b;await MeshoptDecoder.ready;

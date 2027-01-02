@@ -1,6 +1,6 @@
 #!/bin/sh
 # close pictures of a hand from his own eye: sh out/canvas/close.sh name "L:28.4 L:29.5 R:18.25" [fov] [cols]
-O=/tmp/twb; cd $O; sh out/canvas/dev.sh
+O=/tmp/twb; cd $O; mkdir -p out/canvas/tmp; sh out/canvas/dev.sh
 python3 - "$2" "${3:-17}" > out/canvas/tmp/$1.json <<'P'
 import sys,json
 out=[]

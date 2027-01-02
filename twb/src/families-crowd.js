@@ -31,12 +31,14 @@ export const WHO=[
   {k:'p4',s:.87,c:['dark','dark','dark','wool','grey','moss'],q:22,at:[-.50,5.05]},{k:'p6',s:1.0,c:['slate','brown','brown','dark','wine'],r:'loadRoll',q:23,at:[-.06,5.16]},
   // the old man who stood at the door all the time and sent the others out; and the last one, for whom he waits on the planks. The two stay up there, hand in hand before the empty lit car, over the heads of the others
   {k:'p7',s:.98,c:['navy','dark','dark','brown','wine'],q:-1,at:[.84,2.40],lead:30,wave:.7},{k:'p5',s:.60,c:['yolk','slate','brown','red','cream'],q:-1,at:[.40,2.50],child:29,wave:.15}];
+// first a few lift a hand, then more and more of those who have one free (not who holds a blanket shut or leads a child)
+WHO.forEach((w,i)=>{if(w.wave==null&&w.k!=='p4'&&w.lead==null&&!(w.l&&w.r))w.wave=4.2+(i*3.7)%7.5});
 export const OUT=COUNT.map(c=>FIRST+c),LAST=OUT[OUT.length-1],OLD=29,TINY=30;
 // what happens before the first number, counted back from it, so that it fits whatever FIRST is
 const F0=FIRST;
 export const T={lamp:[.1,1.0],wipe:max(.2,F0-5.6),wiped:max(.2,F0-5.6)+1.7,door:[F0-3.6,F0-2.3],peek:[F0-2.8,F0-2.4,F0-1.55,F0-1.15],hands:[F0-1.65,F0-1.0],drop:[F0+5.4,F0+6.4],wave:FIRST+LONG+2.3,turn:LAST+.5};
 // the picture through the scope for the whole count: [second after families(T), u, y, d of its middle, picture angle]
-export const VIEW={x:.02,y:.74,d:1.6,fov:.98,keys:[[0,-.02,.98,1.6,.98],[F0,.06,.86,1.6,1.00],[F0+4.5,.50,.56,1.7,1.24],[F0+12,1.20,.02,2.3,1.50],[F0+20,1.80,-.22,2.8,1.74],[LAST,2.05,-.36,3.0,1.86],[LAST+4,2.25,-.46,3.2,1.88],[LAST+7,2.2,-.44,3.2,1.86],[LAST+15,1.55,-.02,3.0,1.46]]};
+export const VIEW={x:.02,y:.74,d:1.6,fov:.98,keys:[[0,-.02,.98,1.6,.98],[F0,.06,.86,1.6,1.00],[F0+4.5,.50,.56,1.7,1.24],[F0+12,1.20,.02,2.3,1.50],[F0+20,1.80,-.22,2.8,1.74],[LAST,2.05,-.36,3.0,1.86],[LAST+4,2.25,-.46,3.2,1.88],[LAST+6,2.2,-.42,3.2,1.84],[LAST+17,2.24,-.10,3.0,1.74]]};
 export function viewAt(P,t){const K=VIEW.keys,F=frameOf(P);let i=0;while(i<K.length-2&&t>=K[i+1][0])i++;const a=K[i],b=K[i+1],n=a.length,tan=(j,k)=>{const p=K[max(0,j-1)],q=K[min(K.length-1,j+1)];return j<=0||j>=K.length-1?0:(q[k]-p[k])/(q[0]-p[0])},h=b[0]-a[0],x=span(t,a[0],b[0]),v=[];for(let k=1;k<n;k++){const x2=x*x,x3=x2*x;v.push((2*x3-3*x2+1)*a[k]+(x3-2*x2+x)*h*tan(i,k)+(-2*x3+3*x2)*b[k]+(x3-x2)*h*tan(i+1,k))}const w=F.W(v[0],v[2]);return{x:w[0],y:F.o[1]+v[1],z:w[1],fov:v[3]}}
 
 // ---- the queue inside: places along the windows and back again, the first is the one at the door. Left and right are not quite the same, so that it does not look drilled
@@ -130,14 +132,14 @@ export function movers(K){
     // who has a blanket round the shoulders holds it shut from inside
     if(w.k==='p4'&&!sit)for(const s of['l','r'])if(!w[s]){const A=P[ARM[s]];reach(m,s,[sd(s)*.045,A[1]-(s==='l'?.17:.23),A[2]+.20],1,[sd(s)*.45,-1,.05])}
     // what is heavy hangs straight down
-    for(const s of['l','r'])if(w[s]&&w[s]!=='loadRoll'){const A=P[ARM[s]],sw=.05*S(t*5.2+i)*(s==='l'?1:-1);reach(m,s,[A[0]+sd(s)*.085,A[1]-.565,A[2]+.03+sw],1,[sd(s)*.3,0,-.5],[0,-1,.05])}else if(w[s]){const A=P[ARM[s]];reach(m,s,[A[0]+sd(s)*.05,A[1]-.34,A[2]+.17],1,[sd(s)*.5,0,-.6],[-sd(s)*.6,0,.6])}
+    for(const s of['l','r'])if(w[s]&&w[s]!=='loadRoll'){const A=P[ARM[s]],sw=.05*S(t*5.2+i)*(s==='l'?1:-1);reach(m,s,[A[0]+sd(s)*(w[s]==='loadCase'?.135:.11),A[1]-.560,A[2]+.03+sw],1,[sd(s)*.3,0,-.5],[0,-1,.05])}else if(w[s]){const A=P[ARM[s]];reach(m,s,[A[0]+sd(s)*.05,A[1]-.34,A[2]+.17],1,[sd(s)*.5,0,-.6],[-sd(s)*.6,0,.6])}
     if(i===0){const up=soft(span(t,...T.hands))*(1-soft(span(t,...T.drop)));for(const s of['l','r']){const A=P[ARM[s]],j=.02*wob(t,s==='l'?3:5,.8);reach(m,s,[A[0]+sd(s)*(.20+j),A[1]+.36+j,A[2]+.13],up,[sd(s)*.9,-.15,-.05],[sd(s)*.10,1,.05])}
       // his hand wipes a hole into the frost of the door's window
       const k=soft(span(t,T.wipe-.35,T.wipe))*(1-soft(span(t,T.wiped+.25,T.wiped+.8)));if(k>0){const[x,y]=wrist(clamp((t-T.wipe)/(T.wiped-T.wipe)));reach(m,'r',local(m,carP(PEEP[0]+x*.8,PEEP[1]+y*.8,1.56)),k,[-.5,-.6,0],[0,1,.1])}}
     // hands on the frozen glass while the door is still shut
     if(inside&&t<T.door[1]&&m.k>1.9&&K.place(i,t).d>.98){const s=w.l?'r':w.r?'l':i%2?'l':'r',k=soft(span(t,.2+(i%5)*.35,1.0+(i%5)*.35))*(1-soft(span(t,T.door[0]+.2,T.door[1])));if(i%3!==1){const q=K.place(i,t);reach(m,s,local(m,carP(q.u+(s==='l'?.15:-.15)+.03*wob(t,i,1.3),1.38+.10*(i%3)+.05*wob(t,i+3,1.6),1.55)),k,[sd(s)*.5,-.8,0],[0,1,.1])}}
     // waving: the arm goes up, the forearm swings
-    if(w.wave!=null&&t>wave+w.wave){const a=t-wave-w.wave,s=w.r?'l':w.l?'r':i%3===2?'l':'r',tiny=w.s<.85,dur=i===TINY||i===OLD?99:5+(i%4)*1.3,k=soft(a/.7)*(1-soft((a-dur)/.9)),f=tiny?1.75:1.25,b=S(a*2*PI*f+i),A=P[ARM[s]];reach(m,s,[A[0]+sd(s)*(.17+.15*b),A[1]+(tiny?.53:.49)-.04*b*b,A[2]+.09],k,[sd(s)*.9,-.2,0],[sd(s)*(.12+.45*b),1,.08])}
+    if(w.wave!=null&&t>wave+w.wave){const a=t-wave-w.wave,s=w.r?'l':w.l?'r':i%3===2?'l':'r',tiny=w.s<.85,p=8+(i*3.7)%4,x=i===TINY||i===OLD?a:a%p,dur=i===TINY||i===OLD?99:p*(tiny?.86:.62),k=soft(x/.7)*(1-soft((x-dur)/.9)),f=tiny?1.75:1.25,b=S(a*2*PI*f+i),A=P[ARM[s]];reach(m,s,[A[0]+sd(s)*(.17+.15*b),A[1]+(tiny?.53:.49)-.04*b*b,A[2]+.09],k,[sd(s)*.9,-.2,0],[sd(s)*(.12+.45*b),1,.08])}
     return m}
   // ---- what two do together
   const S3=[0,0,0];

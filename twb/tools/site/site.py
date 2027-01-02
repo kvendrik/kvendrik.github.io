@@ -2,12 +2,17 @@
 # What the website adds to the pack: a page for phones instead of the game (as /portals has), name and picture for links, icons, credits. The Studio models live in models/ and are not touched.
 import sys,os,re,shutil
 pack,site=sys.argv[1].rstrip('/'),sys.argv[2].rstrip('/'); W=os.path.dirname(os.path.abspath(__file__))+'/web/'; D=site+'/public/twb'; os.makedirs(D,exist_ok=True)
-MINE={'models','llms','llms.txt','index.html','credits.txt','phone.jpg','og.jpg','favicon.svg','favicon-32.png','apple-touch-icon.png'}
+PIECES={'moves.html','moment.html','sound.html','clips','voice','sounds'}; MINE={'models','llms','llms.txt','index.html','credits.txt','phone.jpg','phone.mp4','og.jpg','favicon.svg','favicon-32.png','apple-touch-icon.png'}
 for f in os.listdir(D):
-    if f not in MINE: (shutil.rmtree if os.path.isdir(D+'/'+f) else os.remove)(D+'/'+f)
+    if f not in MINE|PIECES: (shutil.rmtree if os.path.isdir(D+'/'+f) else os.remove)(D+'/'+f)
 for f in os.listdir(pack):
     if f!='index.html': (shutil.copytree if os.path.isdir(pack+'/'+f) else shutil.copyfile)(pack+'/'+f,D+'/'+f)
 for f in MINE-{'models','llms','llms.txt','index.html'}: shutil.copyfile(W+f,D+'/'+f)
+# the pack carries the licences as .html (an artifact takes no .txt); this site never commits .html there, so they go back to text
+import html
+for f in os.listdir(D+'/credits'):
+    if f.endswith('.html'):
+        t=open(D+'/credits/'+f).read(); t=re.sub(r'<(style|title)\b.*?</\1>','',t,flags=re.S); open(D+'/credits/'+f[:-5]+'.txt','w').write(html.unescape(re.sub(r'<(?:!doctype|!--.*?--|/?(?:html|head|meta|body|pre))\b[^>]*>','',t,flags=re.I|re.S)).strip()+'\n'); os.remove(D+'/credits/'+f)
 G=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../docs/'); shutil.rmtree(D+'/llms',ignore_errors=True); os.makedirs(D+'/llms'); shutil.copyfile(G+'llms.txt',D+'/llms.txt')   # the guide for the next agent
 for f in os.listdir(G):
     if f.endswith('.md') and f not in('README.md','AGENTS.md'): shutil.copyfile(G+f,D+'/llms/'+f)
@@ -41,25 +46,26 @@ i=h.index('</style>'); h=h[:i]+'''
 /* Phones and tablets without a mouse get this instead, and never load the game */
 #phone{position:fixed;inset:0;z-index:20;background:#000;color:#fff;overflow:hidden}
 #phone[hidden]{display:none}
-#phone img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;transform:scale(1.04);animation:ph-settle 2.4s cubic-bezier(.23,1,.32,1) forwards}
-#phone::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.4) 0%,rgba(0,0,0,0) 28%,rgba(0,0,0,0) 48%,rgba(0,0,0,.84) 74%,#000 100%)}
+#phone video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%;transform:scale(1.04);animation:ph-settle 2.4s cubic-bezier(.23,1,.32,1) forwards}
+#phone::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.4) 0%,rgba(0,0,0,0) 28%,rgba(0,0,0,0) 44%,rgba(0,0,0,.56) 58%,rgba(0,0,0,.88) 68%,#000 100%)}
 #phone .copy{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:0 max(7vw,24px,env(safe-area-inset-left,0px)) calc(max(28px,env(safe-area-inset-bottom,0px)) + 26px)}
-#phone h1{margin:0 0 12px;font-size:clamp(38px,11.5vw,56px);line-height:1;letter-spacing:-.025em;font-weight:800;color:rgba(255,255,255,.94);text-wrap:balance}
+#phone h1{margin:0 0 12px;font-size:clamp(28px,10vw,56px);white-space:nowrap;line-height:1;letter-spacing:-.025em;font-weight:800;color:rgba(255,255,255,.94)}
 #phone p{margin:0 0 26px;font-size:16px;line-height:1.45;color:rgba(255,255,255,.72);max-width:30ch;text-wrap:pretty}
 #phone button{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 22px;border-radius:999px;background:#fff;color:#000;font-size:15px;font-weight:600;cursor:pointer;transition:transform 160ms cubic-bezier(.23,1,.32,1)}
 #phone button:active{transform:scale(.97)}
 #phone button:focus-visible{outline:2px solid rgba(255,255,255,.5);outline-offset:3px}
 #phone button i{width:8px;height:8px;border-radius:50%;background:#d8351f}
+#phone .row{display:flex;flex-wrap:wrap;gap:10px}#phone #phone-sound{padding:0 20px 0 16px;background:rgba(255,255,255,.14);color:#fff}#phone-sound svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}#phone-sound .on,#phone-sound[aria-pressed=true] .off{display:none}#phone-sound[aria-pressed=true] .on{display:inline}#phone button[hidden]{display:none}
 #phone .f{opacity:0;animation:ph-in 1.4s cubic-bezier(.23,1,.32,1) forwards}
 #phone .f1{animation-delay:.35s}#phone .f2{animation-delay:.9s}
 @keyframes ph-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes ph-settle{to{transform:none}}
-@media (prefers-reduced-motion:reduce){#phone img,#phone .f{animation:none;opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#phone video,#phone .f{animation:none;opacity:1;transform:none}}
 '''+h[i:]
 h,n=re.subn(r'(<div id="go">.*?)(</div>)',r'\1<a id="credits" href="credits.txt" target="_blank" rel="noopener">credits</a>\2',h,count=1,flags=re.S); assert n
 once('<script type="importmap">','''<div id="phone" hidden>
-<img data-src="phone.jpg" alt="Gloved hands at a sniper rifle on a snowy ledge, high above a valley before sunrise.">
-<div class="copy"><h1 class="f">They Waved Back</h1><p class="f f1">A realistic sniping game in the snow. Open it on a big screen to play.</p><div class="f f2"><button type="button" id="phone-share"><i></i><span>Copy the link</span></button></div></div>
+<video muted loop playsinline disablepictureinpicture aria-label="He sits on a snowy ledge above the valley before sunrise, smoking slowly. He is waiting for you."></video>
+<div class="copy"><h1 class="f">They Waved Back</h1><p class="f f1">A realistic sniping game in the snow. Open it on a big screen to play.</p><div class="row f f2"><button type="button" id="phone-share"><i></i><span>Copy the link</span></button><button type="button" id="phone-sound" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg><span>Sound</span></button></div></div>
 </div>
 <script type="importmap">''')
 once('<script type="module">','<script type="text/plain" id="game">')
@@ -68,8 +74,12 @@ i=h.rindex('</html>'); h=h[:i]+'''<script>
 {
   const phone=matchMedia('(pointer: coarse)').matches&&!matchMedia('(any-pointer: fine)').matches&&!/[?&]play\\b/.test(location.search);
   if(phone){
-    const el=document.getElementById('phone'),btn=document.getElementById('phone-share'),label=btn.querySelector('span'),img=el.querySelector('img'),url=location.href.split(/[?#]/)[0];
-    document.getElementById('all').remove();img.src=img.dataset.src;el.hidden=false;
+    const el=document.getElementById('phone'),btn=document.getElementById('phone-share'),label=btn.querySelector('span'),film=el.querySelector('video'),url=location.href.split(/[?#]/)[0];
+    document.getElementById('all').remove();film.poster='phone.jpg';el.hidden=false;
+    // he smokes while he waits for you (made by twb/tools/site/waiting/film.mjs). Whoever wants little movement sees him sit still; a phone that saves power starts it at the first touch
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){film.src='phone.mp4';const play=()=>film.play().catch(()=>{}),ear=document.getElementById('phone-sound');play();el.addEventListener('pointerdown',play);document.addEventListener('visibilitychange',()=>document.hidden?film.pause():play());
+      // a page may only make a sound after a touch, so there is a button: wind, the ember, his breath
+      ear.hidden=false;ear.addEventListener('click',()=>{film.muted=!film.muted;ear.setAttribute('aria-pressed',String(!film.muted));play()})}
     btn.addEventListener('click',async()=>{
       try{if(navigator.share)return await navigator.share({title:'They Waved Back',text:'Play this on a big screen',url})}catch(e){if(e&&e.name==='AbortError')return}
       try{await navigator.clipboard.writeText(url);label.textContent='Link copied'}catch{label.textContent=url.replace(/^https?:\\/\\//,'')}
@@ -79,3 +89,4 @@ i=h.rindex('</html>'); h=h[:i]+'''<script>
 </script>
 '''+h[i:]
 open(D+'/index.html','w').write(h); n=sum(len(f) for _,_,f in os.walk(D)); print('public/twb:',n,'files',round(sum(os.path.getsize(os.path.join(a,x)) for a,_,f in os.walk(D) for x in f)/1e6),'MB')
+import subprocess; subprocess.run([sys.executable,os.path.dirname(os.path.abspath(__file__))+'/pieces.py',pack,D],check=True)   # pages of the single pieces for the Studio

@@ -16,7 +16,7 @@ for nm,x0,z0,s,W,H in(('near',-10,-10,.02,1000,700),('far',-60,-60,.1,1200,800))
     np.savez_compressed(O_+f'out/place/wind/ledge_{nm}.npz',g=g,a=a,x0=x0,z0=z0,s=s)
     lo,hi=np.nanpercentile(g,2),np.nanpercentile(g,98);print(nm,lo,hi)
     d=np.nan_to_num(np.clip((a-g)/.6,0,1));hh=np.nan_to_num(np.clip((g-lo)/(hi-lo),0,1))
-    Image.fromarray((np.stack([d,hh,hh*0],2)*255).astype(np.uint8)).save(O_+f'shots/place/w/ledge_{nm}.png')
+    Image.fromarray((np.stack([d,hh,hh*0],2)*255).astype(np.uint8)).save(O_+f'out/place/wind/see_ledge_{nm}.png')
     from scipy import ndimage as nd
     lab,n=nd.label(np.nan_to_num(a-g,nan=-1)>.12)
     sz=nd.sum(lab>0,lab,range(1,n+1))*s*s
