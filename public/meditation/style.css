@@ -61,6 +61,7 @@ button svg { width: 23px; height: 23px; stroke: currentColor; fill: none; stroke
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
+#surface, #action { touch-action: none }
 #surface { position: absolute; inset: 0; cursor: pointer }
 #orb {
   position: absolute;

@@ -2,7 +2,7 @@ import { configureGong } from './gong.js';
 import { configureHealth } from './health.js';
 import { configureSheet } from './sheets.js';
 import { Session, lengths, maxIndex, clamp, duration, clockText } from './clock.js';
-import { beginScrub, moveScrub, releaseMotion } from './scrub.js';
+import { scrubPosition, releaseMotion } from './scrub.js';
 import { makeReadout } from './digits.js';
 import { createHalo } from './halo.js';
 import { createAudio } from './sound.js';
@@ -192,6 +192,25 @@ document.addEventListener('visibilitychange',reconcile);
 window.addEventListener('pageshow',reconcile);
 window.addEventListener('pagehide',checkpoint);
 
+// A cached entry page can still point at an older set of asset URLs. Check
+// only on cached visits. Never replace a session, a drag or an open sheet.
+window.addEventListener('pageshow', async event => {
+  const build = document.documentElement.dataset.meditationBuild;
+  const idle = () => session.mode === 'ready' && !document.hidden &&
+    !gesture && !adjusting && !document.querySelector('dialog[open]');
+  const navigation = performance.getEntriesByType('navigation')[0];
+  if (!build || !idle() || (!event.persisted && navigation?.transferSize !== 0)) return;
+  try {
+    const response = await fetch('version.json?check=' + Date.now(), {cache:'no-store'});
+    if (!response.ok) return;
+    const {build:latest} = await response.json();
+    const url = new URL(location.href);
+    if (!idle() || !/^[0-9a-f]{12}$/.test(latest) || latest === build || latest === url.searchParams.get('v')) return;
+    url.searchParams.set('v',latest);
+    location.replace(url);
+  } catch { /* The cached timer still works offline. */ }
+});
+
 // Keep the full fractional position so a drag can interrupt a glide.
 let position = index;
 let gap = clamp(window.innerWidth*.04,14,20);
@@ -270,8 +289,12 @@ function commit(cancel = false) {
 }
 const stage = $('stage');
 function onControl(target) { return !!target.closest('button, a, input') }
+function canScrub(target) {
+  const control = target.closest('button, a, input');
+  return !control || control === $('action');
+}
 stage.addEventListener('pointerdown', event => {
-  if (event.button !== 0 || (onControl(event.target) && event.target !== $('action'))) return;
+  if (event.button !== 0 || !canScrub(event.target)) return;
   if (!event.isPrimary) { cancelGesture(); return }
   // A tap stops a flick without starting the timer. A drag can take over mid-roll.
   const interrupted = flicking;
@@ -286,9 +309,8 @@ stage.addEventListener('pointerdown', event => {
 });
 function track(event) {
   if (!gesture || event.pointerId !== gesture.id) return;
-  if (!gesture.axis && !beginScrub(gesture,event.clientX,event.clientY,session.mode === 'running')) return;
-  const point = gesture.axis === 'x' ? event.clientX : event.clientY;
-  adjust(moveScrub(gesture, point, event.timeStamp, gap), gesture.touch);
+  const position = scrubPosition(gesture,event.clientX,event.clientY,event.timeStamp,gap,session.mode === 'running');
+  if (position !== null) adjust(position, gesture.touch);
 }
 stage.addEventListener('pointermove', track);
 stage.addEventListener('pointerup', event => {
@@ -316,7 +338,7 @@ stage.addEventListener('pointercancel', cancelGesture);
 stage.addEventListener('lostpointercapture', cancelGesture);
 stage.addEventListener('contextmenu', event => event.preventDefault());
 stage.addEventListener('wheel', event => {
-  if (event.ctrlKey || gesture || onControl(event.target) || session.mode === 'running') return;
+  if (event.ctrlKey || gesture || !canScrub(event.target) || session.mode === 'running') return;
   event.preventDefault();
   const amount = Math.abs(event.deltaX)>Math.abs(event.deltaY) ? event.deltaX : -event.deltaY;
   if (!amount) return;

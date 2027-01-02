@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import matter from 'gray-matter';
+import { versionMeditation } from './meditation-assets.mjs';
 
 const HEAD_DEFAULTS = {
   title: 'Koen Vendrik - Product Engineer',
@@ -9,6 +10,9 @@ const HEAD_DEFAULTS = {
 };
 
 removeAllHtmlInDir('public');
+
+// Pages builds run in a disposable checkout. Don't dirty local source files.
+if (process.env.GITHUB_ACTIONS === 'true') versionMeditation('public/meditation');
 
 const indexSrc = fs.readFileSync('src/index.html', 'utf8');
 const files = fs.readdirSync('public/writing');

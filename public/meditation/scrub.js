@@ -1,5 +1,25 @@
 import { clamp, maxIndex } from './clock.js';
 
+// A thumb often moves sideways a few pixels before a vertical drag. Allow
+// the direction to settle until the first notch, then keep it for the drag.
+export function scrubPosition(g, x, y, now, gap, running) {
+  if (!g.axis) {
+    g.origin ??= {x:g.x, y:g.y, at:g.at};
+    if (!beginScrub(g,x,y,running)) return null;
+  } else if (!g.locked) {
+    const dx = Math.abs(x-g.origin.x), dy = Math.abs(y-g.origin.y);
+    if (g.axis === 'x' ? dy > dx*1.35 : dx > dy*1.35) {
+      // Rebase on pointer-down so neither the old velocity nor its tap
+      // tolerance is applied to the new direction.
+      const next = {...g.origin, touch:g.touch};
+      if (beginScrub(next,x,y,running)) Object.assign(g,next,{velocity:0});
+    }
+  }
+  const value = moveScrub(g, g.axis === 'x' ? x : y, now, gap);
+  if (Math.round(value) !== Math.round(g.base)) g.locked = true;
+  return value;
+}
+
 // Start at the edge of the tap tolerance. Counting that distance as a drag
 // would make the first frame jump, particularly while the timer is running.
 export function beginScrub(gesture, x, y, running) {
