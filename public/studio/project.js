@@ -11,10 +11,9 @@ export function projectPanel({ icon, copy, compact }) {
   const link = $('game');
   const copyButton = $('copyGame');
   let project, folded = false, reset;
-  // There is one live link. Keep it visible when the mobile Library is put away.
+  // Only the desktop sidebar contains project details. Mobile keeps them above the preview.
   function place() {
-    const drawer = document.body.classList.contains('browse');
-    const inLibrary = !compact.matches || drawer;
+    const inLibrary = !compact.matches;
     const slot = inLibrary ? $('library') : document.body;
     if (panel.parentNode !== slot) {
       if (inLibrary) slot.querySelector('nav').before(panel);

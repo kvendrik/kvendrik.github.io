@@ -93,11 +93,8 @@ header #project { position:absolute; inset:0; width:100%; min-width:0; font:inhe
 @media (max-width:900px),(max-width:1024px) and (max-height:540px) {
   #aboutProject { margin-inline-start:-9px }
   #aboutProject svg { width:20px; height:20px }
-  #library .project-art { height:clamp(96px,15dvh,142px) }
-  #library .project-copy { padding-bottom:12px }
-  #library .project-inner::after { display:none }
-  #library .project-art::before { content:""; position:absolute; z-index:-1; inset:0; background:linear-gradient(to bottom,#0f0e0d80,transparent 35%) }
-  .keyboard #projectIntro, .focus #projectIntro.compact, .keyboard #aboutProject { display:none }
+  :is(.browse,.focus,.keyboard) #projectIntro.compact, .keyboard #aboutProject { display:none }
+  .browse #aboutProject { visibility:hidden }
   #projectIntro.compact { position:relative }
   .compact .project-inner { display:flex; align-items:stretch; gap:15px; padding-inline:16px }
   .compact .project-art { display:block; flex:none; width:clamp(76px,24vw,136px); height:auto; border-radius:12px; margin-block:12px 14px }
@@ -114,21 +111,12 @@ header #project { position:absolute; inset:0; width:100%; min-width:0; font:inhe
   header .picker { font-size:17px; font-weight:550; max-width:50vw }
   header .picker::before { padding-inline:6px 26px }
   header #aboutProject { margin-left:-9px }
-  #library .project-art { height:clamp(94px,15dvh,144px) }
-  #library .project-copy { padding-inline:18px }
-  #library #projectTitle { font-size:34px }
-  #library .project-heading { padding-inline:18px }
   #library .library-head { flex:none }
-  #library .project-art { margin-top:3px }
-  #library .project-art::before { background:linear-gradient(to bottom,var(--paper),transparent 30%) }
 }
 @media (max-width:640px) and (min-height:501px), (pointer:coarse) and (min-height:501px) {
   .desktop-game #projectDevices { display:inline }
 }
 @media(max-height:670px) and (max-width:900px) {
-  #library .project-art { display:none }
-  #library .project-copy { padding-block:6px }
-  #library .live-row { margin-block:-2px }
   .compact .project-copy { padding-block:9px 5px }
   .compact #projectDescription { font-size:14px }
 }
@@ -141,7 +129,6 @@ header #project { position:absolute; inset:0; width:100%; min-width:0; font:inhe
   .compact .project-summary { padding-block:5px; display:flex; align-items:baseline; flex-wrap:wrap; column-gap:10px }
   .compact #projectGenre, .compact .project-details { margin:0 }
   .compact #projectDescription { order:1; flex-basis:100% }
-  #library .project-copy { padding-bottom:0 }
   #library nav button { height:46px; gap:1px; font-size:12px }
   #library nav button svg { width:16px; height:16px }
   #library footer { display:none }
@@ -155,11 +142,6 @@ header #project { position:absolute; inset:0; width:100%; min-width:0; font:inhe
 @media(max-width:350px), (max-height:590px) {
   .compact .project-art { display:none }
   header #aboutProject { margin-left:-6px }
-}
-@media(max-height:500px) and (max-width:1024px) {
-  #library .project-art { display:none }
-  #library #projectGenre { margin-bottom:1px }
-  #library .project-details { margin-top:1px; font-size:12px }
 }
 @media(max-width:370px) {
   .compact .project-art { display:none }

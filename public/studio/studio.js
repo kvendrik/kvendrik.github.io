@@ -1,4 +1,4 @@
-import { projectPanel } from './project.js?v=1';
+import { projectPanel } from './project.js?v=2';
 import { bottomBar, mountControls } from './mobile.js?v=2';
 import { createReview } from './review.js?v=4';
 import { connectTimeline } from './timeline.js?v=1';
@@ -65,7 +65,6 @@ function external(url, title) {
 function drawer(open) {
   const returning = !open && document.body.classList.contains('browse') && bottomBar.matches;
   document.body.classList.toggle('browse', open);
-  intro.place();
   $('browse').setAttribute('aria-expanded', open);
   $('browse').innerHTML = bottomBar.matches ? icon('library') + 'Library' : icon(open ? 'close' : 'menu');
   const modal = open && bottomBar.matches;
@@ -561,7 +560,10 @@ search.onkeydown = (e) => {
 };
 $('browse').onclick = () => drawer(!document.body.classList.contains('browse'));
 $('scrim').onclick = () => drawer(false);
-compact.onchange = () => drawer(false);
+compact.onchange = () => {
+  intro.place();
+  drawer(false);
+};
 
 // Mobile Safari pans the visual viewport when the keyboard appears. Keep the
 // editor or the matching search results inside the visible part of the page.

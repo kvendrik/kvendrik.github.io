@@ -4,7 +4,7 @@ Use /studio/ to hand off a game asset for review. Send a link to the specific as
 
 Select the game name in the header to switch games. Studio remembers the last asset opened in each game until reload. Add /studio/ to the Home Screen for a standalone window that resumes the last asset on launch. It needs a network connection. Explicit asset links take priority. Use a project-specific URL to start a new review.
 
-The game summary appears above the asset list and on phones above the preview. The info button beside the title toggles it. The address there opens the live project in a new tab. Its copy button copies the live address. Use Copy link in the header to share an individual asset.
+The game summary appears above the desktop asset list. On mobile, keep it above the preview and out of the Library drawer so there is room to browse and search. The info button beside the title toggles it. The address there opens the live project in a new tab. Its copy button copies the live address. Use Copy link in the header to share an individual asset.
 
 ## Asset locations
 
