@@ -2,7 +2,7 @@
 # What the website adds to the pack: a page for phones instead of the game (as /portals has), name and picture for links, icons, credits. The Studio models live in models/ and are not touched.
 import sys,os,re,shutil
 pack,site=sys.argv[1].rstrip('/'),sys.argv[2].rstrip('/'); W=os.path.dirname(os.path.abspath(__file__))+'/web/'; D=site+'/public/twb'; os.makedirs(D,exist_ok=True)
-PIECES={'moves.html','moment.html','sound.html','clips','voice','sounds'}; MINE={'models','llms','llms.txt','index.html','credits.txt','phone.jpg','phone.mp4','phone-wind.mp3','phone-hand.mp3','og.jpg','favicon.svg','favicon-32.png','apple-touch-icon.png'}
+PIECES={'moments.json','moves.html','moment.html','sound.html','clips','voice','sounds'}; MINE={'models','llms','llms.txt','index.html','credits.txt','phone.jpg','phone.mp4','phone-wind.mp3','phone-hand.mp3','stencil.woff2','digits.woff2','condensed.woff2','og.jpg','favicon.svg','favicon-32.png','apple-touch-icon.png'}
 for f in os.listdir(D):
     if f not in MINE|PIECES: (shutil.rmtree if os.path.isdir(D+'/'+f) else os.remove)(D+'/'+f)
 for f in os.listdir(pack):
@@ -61,11 +61,20 @@ i=h.index('</style>'); h=h[:i]+'''
 #phone .f1{animation-delay:.35s}#phone .f2{animation-delay:.9s}
 @keyframes ph-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes ph-settle{to{transform:none}}
+/* the field look: painted stencil letters, and what an instrument would show over the picture. To be seen at /twb/?field until it is chosen */
+@font-face{font-family:twb-stencil;src:url(stencil.woff2) format("woff2");font-display:block}@font-face{font-family:twb-digits;src:url(digits.woff2) format("woff2");font-display:block}@font-face{font-family:twb-condensed;src:url(condensed.woff2) format("woff2");font-display:block}
+#phone.field{color:#ebe7d8}#phone.field h1{font:400 clamp(34px,13.3vw,84px)/.88 twb-stencil,Impact,sans-serif;letter-spacing:.005em;text-transform:uppercase;color:#ebe7d8;margin-bottom:14px}
+#phone.field p{font:400 19px/1.3 twb-condensed,sans-serif;letter-spacing:.015em;color:#c9c5b2;max-width:31ch;margin-bottom:24px}
+#phone.field button{height:50px;padding:0 clamp(15px,5.6vw,24px);border-radius:0;background:#ebe7d8;color:#12140f;font:400 19px/1 twb-condensed,sans-serif;letter-spacing:.09em;text-transform:uppercase;clip-path:polygon(0 0,100% 0,100% calc(100% - 11px),calc(100% - 11px) 100%,0 100%)}
+#phone.field button i{display:none}#phone.field button:focus-visible{outline-offset:-5px;outline-color:#12140f}#phone.field #phone-sound{padding:0 clamp(15px,5.6vw,24px) 0 clamp(12px,4.4vw,18px);background:rgba(190,188,166,.2);color:#ebe7d8}#phone.field #phone-sound:focus-visible{outline-color:#ebe7d8}
+#phone-hud{display:none}#phone.field #phone-hud{display:flex;justify-content:space-between;position:absolute;z-index:1;left:max(7vw,24px,env(safe-area-inset-left,0px));right:max(7vw,24px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 20px);font:400 13px/1.5 twb-digits,ui-monospace,monospace;letter-spacing:.04em;color:rgba(240,237,224,.92);text-shadow:0 0 6px rgba(0,0,0,.55),0 1px 1px rgba(0,0,0,.5);white-space:pre}#phone-hud div+div{min-width:calc(14ch + .56em)}
+@media (max-width:350px){#phone.field .row{flex-wrap:nowrap;gap:8px}#phone.field button{padding:0 13px;font-size:17px}#phone.field #phone-sound{padding:0 13px 0 10px}}
 @media (prefers-reduced-motion:reduce){#phone video,#phone .f{animation:none;opacity:1;transform:none}}
 '''+h[i:]
 h,n=re.subn(r'(<div id="go">.*?)(</div>)',r'\1<a id="credits" href="credits.txt" target="_blank" rel="noopener">credits</a>\2',h,count=1,flags=re.S); assert n
 once('<script type="importmap">','''<div id="phone" hidden>
 <video muted loop playsinline disablepictureinpicture aria-label="He sits on a snowy ledge above the valley before sunrise, smoking slowly. He is waiting for you."></video>
+<div id="phone-hud" aria-hidden="true"><div><span></span><br><span></span><br><span></span></div><div><span></span><br><span></span></div></div>
 <div class="copy"><h1 class="f">They Waved Back</h1><p class="f f1">A realistic sniping game in the snow. Open it on a big screen to play.</p><div class="row f f2"><button type="button" id="phone-share"><i></i><span>Copy the link</span></button><button type="button" id="phone-sound" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg><span>Sound</span></button></div></div>
 </div>
 <script type="importmap">''')
@@ -77,12 +86,17 @@ i=h.rindex('</html>'); h=h[:i]+'''<script>
   if(phone){
     const el=document.getElementById('phone'),btn=document.getElementById('phone-share'),label=btn.querySelector('span'),film=el.querySelector('video'),url=location.href.split(/[?#]/)[0];
     document.getElementById('all').remove();film.poster='phone.jpg';el.hidden=false;
+    // the field look. The clock starts at the time on his watch (7:08:37), the wind is the one in the film (metres a second, twice a second, from src/wind.js), the coordinates tremble as those of a real receiver do. At first the lines are written letter by letter
+    if(/[?&]field\\b/.test(location.search)){el.classList.add('field');const L=[...document.querySelectorAll('#phone-hud span')],W=[61,57,56,56,51,50,47,87,81,71,75,73,63,57,57,57,53,59,66,61,55,58,50,47,45,49,64,64,63,59,50,47,49,48,50,49,51,72,68,73,62,55,53,55,49,40,45,43,45,47,83,79,89,81,66,65,67,57,56,50],from=performance.now(),two=n=>String(n).padStart(2,'0');
+      const write=()=>{const s=(performance.now()-from)/1e3,c=7*3600+8*60+37+Math.floor(s),k=Math.floor(s/2.7),n=(Math.abs(Math.sin(k*12.9)*43758)%1),e=(Math.abs(Math.sin(k*7.3+2)*24634)%1),w=W[Math.floor(film.currentTime*2)%W.length]/10;
+        [`${two(Math.floor(c/3600)%24)}:${two(Math.floor(c/60)%60)}:${two(c%60)}`,`46°32′51.${n<.25?6:n<.8?7:8}″N`,`07°58′44.${e<.25?1:e<.8?2:3}″E`,'ALT   2847 M',`WIND  ${w.toFixed(1).padStart(4)} M/S`].forEach((x,i)=>{const y=x.slice(0,Math.max(0,Math.floor((s-.5-i*.28)*26)));if(L[i].textContent!==y)L[i].textContent=y})};
+      write();const fast=setInterval(write,40);setTimeout(()=>{clearInterval(fast);setInterval(write,250)},3200)}
     // he smokes while he waits for you (made by twb/out/studio/waiting/film.mjs). Whoever wants little movement sees him sit still; a phone that saves power starts it at the first touch
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches){film.src='phone.mp4';const play=()=>film.play().catch(()=>{}),ear=document.getElementById('phone-sound');play();el.addEventListener('pointerdown',play);document.addEventListener('visibilitychange',()=>document.hidden?film.pause():play());
       // a page may only make a sound after a touch, so there is a button. Not the sound of a film: a phone leaves a gap in it each time the film goes round. The wind goes round by itself; the ember and his breath start with every round of the film
       // An iPhone interrupts the sound when he leaves the page (another app, another tab, a call) and often doesn't give it back, or says that it runs while it stands still. So: the button only says "on" while the clock of the sound really moves; on the way back the page tries three times; if that fails, the next touch anywhere opens a new loudspeaker (only a touch may do that)
       let ac,all,wind,hand,part,last=0,want=false,live=false,turn=0;const show=y=>ear.setAttribute('aria-pressed',String(y)),wait=ms=>new Promise(r=>setTimeout(r,ms)),get=(c,f)=>fetch(f).then(r=>r.arrayBuffer()).then(b=>new Promise((y,n)=>c.decodeAudioData(b,y,n)));
-      const draw=()=>{if(part){part.g.gain.setTargetAtTime(0,ac.currentTime,.03);part.s.stop(ac.currentTime+.2)}const s=ac.createBufferSource(),g=ac.createGain(),t=film.currentTime+.02;s.buffer=hand;s.connect(g).connect(all);g.gain.setValueAtTime(0,ac.currentTime);g.gain.linearRampToValueAtTime(1,ac.currentTime+.06);if(t<hand.duration)s.start(0,t);else s.start();part={s,g,at:ac.currentTime-t}};
+      const draw=()=>{if(part){part.g.gain.setTargetAtTime(0,ac.currentTime,.03);part.s.stop(ac.currentTime+.2)}const s=ac.createBufferSource(),g=ac.createGain(),t=film.currentTime+.02;s.buffer=hand;s.connect(g).connect(all);g.gain.setValueAtTime(0,ac.currentTime);g.gain.linearRampToValueAtTime(1,ac.currentTime+.06);s.start(0,Math.min(t,hand.duration-.01));part={s,g,at:ac.currentTime-t}};
       const open=async()=>{try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
         const old=ac,me=ac=new(window.AudioContext||window.webkitAudioContext)();part=null;try{old?.close()?.catch(()=>{})}catch{}
         const out=all=me.createGain();out.gain.value=0;out.connect(me.destination);me.resume().catch(()=>{});me.onstatechange=()=>{if(me===ac&&want&&live&&!document.hidden&&me.state!=='running'){live=false;show(false);hear(false)}};

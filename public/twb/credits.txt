@@ -28,6 +28,11 @@ and cloth   Dario Barresi, Jenelle van Heerden, Charlotte Baglioni,
             Prabhjinder Singh, colormass
             https://polyhaven.com
 
+Letters     Big Shoulders Stencil (c) 2019 The Big Shoulders Project Authors,
+            Barlow Condensed (c) 2017 The Barlow Project Authors, Share Tech
+            Mono (c) 2012 Carrois Type Design, Reserved Font Name ‘Share’.
+            All three: SIL Open Font License 1.1, https://openfontlicense.org
+
 Programs    three.js (MIT), Rapier (Apache 2.0), meshoptimizer (MIT),
             Basis Universal (Apache 2.0). Licence texts: credits/
 
