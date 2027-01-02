@@ -93,7 +93,7 @@ main,#list,#reviewBody { overscroll-behavior:contain }
   #play { border-radius:50%; background:var(--mint); color:var(--paper) }
   #loop { border-radius:12px }
   #play svg { width:20px; height:20px }
-  #seek { background-image:linear-gradient(to right,var(--mint) var(--pos),var(--down) var(--pos)) }
+  #seek { background-image:linear-gradient(to right,var(--mint) var(--pos),var(--down) var(--pos) var(--have,100%),var(--rule) 0) }
   #seek::-webkit-slider-thumb { border-radius:50%; background:var(--mint); width:17px; height:17px }
   #seek::-moz-range-thumb { border-radius:50%; background:var(--mint); width:17px; height:17px }
   #reviewBody .r-row input[type=range] { flex:1 1 36%; width:auto }

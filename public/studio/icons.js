@@ -24,6 +24,8 @@ const paths = {
   loop: 'M3 10V8a2 2 0 0 1 2-2h15l-3-3M20 6l-3 3M21 14v2a2 2 0 0 1-2 2H4l3 3M4 18l3-3',
   menu: 'M3 6h18M3 12h18M3 18h18',
   close: 'M5 5l14 14M19 5 5 19',
+  speaker: 'M4 9.5v5h4l5 4v-13l-5 4zM16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11',
+  orbit: 'M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM21 12c0 2.5-4 4.5-9 4.5S3 14.5 3 12s4-4.5 9-4.5M17 5l3 2.5-3 2.5',
   copy: 'M9 9h11v12H9zM5 15H3V3h11v2',
 };
 export function icon(name) {

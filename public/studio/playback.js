@@ -1,4 +1,4 @@
-import { icon } from './icons.js?v=3';
+import { icon } from './icons.js?v=4';
 import { afterDraw, clockOf } from './piece.js?v=1';
 
 const $ = (id) => document.getElementById(id);
@@ -30,7 +30,9 @@ export function transport({ viewer, audio, video, piece, win, wave, resolve, sig
     playing = false;
   function list() {
     tracks = viewer?.tracks ??
-      piece?.tracks?.map((t) => Object.create(own, Object.getOwnPropertyDescriptors({ ...t }))) ?? [own];
+      piece?.tracks?.map((t) => Object.create(own, Object.getOwnPropertyDescriptors({ ...t }))) ?? [];
+    // A page may still be working out its takes. It sends another event once it has them.
+    if (!tracks.length) tracks = [own];
     const groups = new Map();
     select.replaceChildren();
     tracks.forEach((t, i) => {
@@ -62,6 +64,7 @@ export function transport({ viewer, audio, video, piece, win, wave, resolve, sig
     seek.setAttribute('aria-valuetext', clock(time) + ' of ' + clock(current.duration));
     const progress = seek.value * 100 + '%';
     seek.style.setProperty('--pos', progress);
+    seek.style.setProperty('--have', (piece?.have ?? 1) * 100 + '%');
     wave?.style.setProperty('--pos', progress);
     if (drag) {
       $('scrubTime').textContent = viewer || piece
@@ -235,6 +238,7 @@ export function transport({ viewer, audio, video, piece, win, wave, resolve, sig
       // The frame of a piece may already be gone.
       try { toggle(false); } catch {}
       seek.disabled = false;
+      seek.style.removeProperty('--have');
       play.onclick = rate.onchange = select.onchange = seek.oninput = loop.onclick = null;
       $('transport').hidden = true;
     },

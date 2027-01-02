@@ -2,8 +2,8 @@ import { bottomBar, mountControls } from './mobile.js?v=2';
 import { connectPiece } from './piece.js?v=1';
 import { createReview } from './review.js?v=5';
 import { connectTimeline } from './timeline.js?v=1';
-import { icon } from './icons.js?v=3';
-import { transport, waveform } from './playback.js?v=5';
+import { icon } from './icons.js?v=4';
+import { transport, waveform } from './playback.js?v=7';
 import { createTune, dialEdits } from './tune.js?v=1';
 
 const $ = (id) => document.getElementById(id);
@@ -51,7 +51,7 @@ function button(name, title, action) {
   node.title = title;
   node.setAttribute('aria-label', title);
   node.innerHTML = icon(name);
-  node.onclick = action;
+  node.onclick = action ?? null;
   return node;
 }
 function external(url, title) {
@@ -360,7 +360,7 @@ async function showModel(a, signal, position) {
 }
 // Any game page that describes itself in window.studio (see piece.js and llms.txt).
 function showPiece(a, win, signal) {
-  let control, tune;
+  let control, tune, extras;
   connectPiece(win, signal, (piece, first) => {
     if (!first) {
       control.refresh();
@@ -377,6 +377,18 @@ function showPiece(a, win, signal) {
     $('meta').prepend(note);
     if (piece.camera?.reset)
       $('tools').prepend(button('reset', 'Reset camera', () => piece.camera.reset()));
+    extras?.forEach((b) => b.remove());
+    extras = (piece.tools ?? []).map((tool) => {
+      const control = tool.icon ? button(tool.icon, tool.label) : el('button', tool.label, 'mode');
+      const reflect = () => tool.on != null && control.setAttribute('aria-pressed', !!tool.on);
+      control.onclick = async () => {
+        await tool.run();
+        reflect();
+      };
+      reflect();
+      return control;
+    });
+    $('tools').prepend(...extras);
     tune = createTune({
       project, asset: a, piece, win, signal, notify,
       track: () => control?.track,

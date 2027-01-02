@@ -77,7 +77,9 @@ window.studio = {
   play(on) {}, seek(seconds) {}, rate(speed) {},
   canvas: document.querySelector('canvas'),
   camera: {get() {}, set(view) {}, reset() {}},
+  have: 1,
   note: 'One sentence about this take.',
+  tools: [{id: 'sound', label: 'Sound', icon: 'speaker', on: true, run() {}}],
   dials: {
     id: 'limp', title: 'Limp', file: 'vault/src/walk.js', note: 'Three men walk like this.',
     config: {speed: [1, 0.6, 1.5, 0.01], arms: {swing: [1, 0, 2, 0.01], _collapsed: true}},
@@ -85,7 +87,7 @@ window.studio = {
   }
 }
 
-Only duration, time, playing and play are required. Times are in seconds from the start of the take. The page owns the clock. Use getters for what changes. When playback reaches the end, stay there with time equal to duration. Studio loops or stops. Leave out seek when the page cannot jump, and the scrubber is off. Leave out tracks when there is one take. select may return a promise. Send the studio event again when the takes, the length, the dials or playing change without Studio asking for it. Link straight to a take with the page's own URL, for example /vault/preview/?take=reload. The canvas gives pictures for versions, Compare and neighboring poses. Draw in every animation frame so it is never empty.
+Only duration, time, playing and play are required. Times are in seconds from the start of the take. The page owns the clock. Use getters for what changes. When playback reaches the end, stay there with time equal to duration. Studio loops or stops. Leave out seek when the page cannot jump, and the scrubber is off. Leave out tracks when there is one take. select may return a promise. Send the studio event again when the takes, the length, the dials or playing change without Studio asking for it. Link straight to a take with the page's own URL, for example /vault/preview/?take=reload. The canvas gives pictures for versions, Compare and neighboring poses. Draw in every animation frame so it is never empty, or hand out a canvas that holds the last picture. have, from 0 to 1, says how much of the take seek can reach right away, for a simulation that first has to run. tools adds buttons to the toolbar. Use icon for a name from public/studio/icons.js and a getter on for a switch.
 
 dials belong to the current take. config uses DialKit's notation (https://www.dialkit.dev): a number is [value, min, max, step], a switch is true or false, a list is {type: 'select', options: []}, a nested object is a folder, {type: 'action'} is a button, and {type: 'monitor', read: () => value} draws a live graph. The values in config are the ones the game ships with. Name the keys exactly as in the game's source, where file points. set receives all current values and applies them at once. Takes that share file and id share their dials.
 
