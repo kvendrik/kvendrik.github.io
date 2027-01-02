@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Meditation">
+  <meta name="description" content="Set a length, tap to sit, and hear a soft gong at intervals or when time is up.">
+  <title>Meditation</title>
+  <link rel="canonical" href="https://kvendrik.com/meditation/">
+  <meta property="og:url" content="https://kvendrik.com/meditation/">
+  <meta property="og:site_name" content="Koen Vendrik">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Meditation">
+  <meta property="og:description" content="A quiet meditation timer with a soft gong at intervals or when time is up.">
+  <meta property="og:image" content="https://kvendrik.com/meditation/icon.png">
+  <meta property="og:image:alt" content="A white lotus on black">
+  <link rel="icon" href="lotus.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="manifest" href="app.webmanifest">
+  <link rel="preload" href="fonts/instrument-serif.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preload" href="gong.m4a" as="fetch" crossorigin>
+</head>
+<body data-mode="ready">
+  <audio id="media" preload="auto" playsinline hidden></audio>
+  <main id="stage" aria-label="Meditation">
+    <div id="surface" aria-hidden="true"></div>
+
+    <div id="orb">
+      <canvas id="halo" aria-hidden="true"></canvas>
+      <div id="readout">
+        <div id="time" role="timer" aria-label="10 minutes">
+          <svg id="digits" viewBox="-164 -159 656 424" aria-hidden="true"></svg>
+          <span class="sr-only" id="clock">10:00</span>
+        </div>
+        <button type="button" id="action">Tap to start</button>
+      </div>
+    </div>
+
+    <div id="foot">
+      <div id="session" class="idle" inert>
+        <button id="reset" type="button" aria-label="Reset" title="Reset">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 9a8 8 0 1 1 .6 7.3M4.5 4v5.3H10"/></svg><span>Reset</span>
+        </button>
+        <button id="audioButton" type="button" title="Gong and sound" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 11h18a9 8 0 0 1-18 0ZM8 20h8M6 4l11 6"/>
+            <circle cx="5" cy="3.7" r="1.75" fill="currentColor"/>
+            <path class="quiet" d="m3 3 18 18"/>
+          </svg>
+          <span>Gong</span>
+        </button>
+        <button id="healthButton" type="button" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.4C10.8 19.3 2.7 14.3 2.7 9a5.1 5.1 0 0 1 9.3-3 5.1 5.1 0 0 1 9.3 3c0 5.3-8.1 10.3-9.3 11.4Z"/></svg><span id="healthLabel">Apple Health</span>
+        </button>
+        <button type="button" hidden id="fullButton" title="Full screen" aria-label="Full screen">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="expand" d="M4 9V5.8Q4 4 5.8 4H9m6 0h3.2Q20 4 20 5.8V9m0 6v3.2Q20 20 18.2 20H15M9 20H5.8Q4 20 4 18.2V15"/>
+            <path class="shrink" d="M9 4V7.2Q9 9 7.2 9H4m11-5v3.2Q15 9 16.8 9H20m0 6h-3.2Q15 15 15 16.8V20M4 15h3.2Q9 15 9 16.8V20"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <span class="sr-only" role="status" id="status"></span>
+    <span role="status" id="feedback"></span>
+  </main>
+
+  <dialog id="sound" aria-labelledby="soundTitle">
+    <section>
+      <div class="top">
+        <h2 id="soundTitle">Gong &amp; sound</h2>
+        <form method="dialog"><button class="close" aria-label="Close sound settings"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></form>
+      </div>
+      <button type="button" id="preview">
+        <span class="listen">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path class="play" d="M5 4Q5 2 6.8 3L16 8.7Q18 10 16 11.3L6.8 17Q5 18 5 16Z"/>
+            <rect class="stop" x="4" y="4" width="12" height="12" rx="2"/>
+          </svg>
+        </span>
+        <span id="listenLabel">Test gong</span>
+        <svg id="wave" viewBox="0 0 172 40" preserveAspectRatio="none" aria-hidden="true">
+          <defs><path id="envelope" d="M2 2v36M6 8v24M10 9v22M14 10v20M18 10v20M22 11v18M26 11v18M30 12v16M34 12v16M38 12v16M42 12v16M46 13v14M50 13v14M54 13v14M58 13v14M62 13v14M66 14v12M70 14v12M74 14v12M78 14v12M82 14v12M86 14v12M90 15v10M94 15v10M98 15v10M102 15v10M106 15v10M110 16v8M114 16v8M118 16v8M122 16v8M126 16v8M130 16v8M134 17v6M138 17v6M142 17v6M146 17v6M150 18v4M154 18v4M158 18v4M162 19v2M166 19v2M170 19v2"/></defs>
+          <use href="#envelope"/><clipPath id="progress"><rect width="172" height="40"/></clipPath>
+          <use href="#envelope" clip-path="url(#progress)"/>
+        </svg>
+      </button>
+      <p id="audioError" role="alert" hidden>Sound couldn’t play here. Open this page in your browser and try again.</p>
+      <fieldset id="gongModes">
+        <legend>Play gong</legend>
+        <div class="segments">
+          <label><input type="radio" name="gong" value="end" checked><span>End only</span></label>
+          <label><input type="radio" name="gong" value="interval"><span>Intervals</span></label>
+          <label><input type="radio" name="gong" value="off"><span>Off</span></label>
+        </div>
+      </fieldset>
+      <div id="repeat" hidden>
+        <label for="frequency">Every</label>
+        <div class="stepper">
+          <button type="button" id="less" aria-label="Shorter interval"><svg viewBox="0 0 20 20"><path d="M4 10h12"/></svg></button>
+          <span class="choice"><select id="frequency" aria-label="Gong interval"></select></span>
+          <button type="button" id="more" aria-label="Longer interval"><svg viewBox="0 0 20 20"><path d="M4 10h12M10 4v12"/></svg></button>
+        </div>
+      </div>
+      <p id="ringPlan" aria-live="polite"></p>
+      <div class="option">
+        <label for="tick">Scrub sound</label>
+        <input id="tick" type="checkbox" switch role="switch" checked>
+      </div>
+      <p class="note">Use your media volume for the gong. Keep this tab open and avoid playing other audio while the timer runs.</p>
+    </section>
+  </dialog>
+  <dialog id="health" aria-labelledby="healthTitle">
+    <section>
+      <div class="top">
+        <button type="button" id="healthBack" class="close" aria-label="Back" hidden><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+        <h2 id="healthTitle" tabindex="-1">Apple Health</h2>
+        <form method="dialog" id="healthClose"><button class="close" aria-label="Close Apple Health"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></form>
+      </div>
+      <div id="summary" hidden>
+        <strong id="activeTime"></strong>
+        <p id="timeNote"></p>
+        <dl><div><dt>Start</dt><dd id="fromTime"></dd></div><div><dt>End</dt><dd id="toTime"></dd></div></dl>
+      </div>
+      <div id="healthContent">
+        <div id="healthIntro" hidden>
+          <h3>Why use a shortcut?</h3>
+          <p>Track your <b>Mindful Minutes</b> in Health without entering each session by hand.</p>
+          <p>Your browser can’t access Health. When you log a session, the timer sends only the start and end times to Shortcuts on your iPhone. With your permission, the shortcut saves them in Health.</p>
+          <p class="note" id="pausedIntro" hidden>Your session stays here during setup.</p>
+          <div class="setupIntro" id="phoneSetup">
+            <small class="step step1">Step 1 of 3 · One-time setup</small>
+            <p>Copy the instructions to create <b>Log Meditation</b> with Apple Intelligence on iOS 27.</p>
+            <textarea id="instructions" hidden readonly rows="5" aria-label="Shortcut description">Create a shortcut called Log Meditation. Take Shortcut Input as text containing two ISO 8601 UTC timestamps on separate lines. Split the text by new lines. Get Dates from Input from the split text. If there are exactly two dates, get the first and last items from Dates. If the first is before the last, use Log Health Sample to save Mindful Minutes with the first date as Start Date and the last as End Date. Otherwise stop without logging anything. Do not send data anywhere else.</textarea>
+            <p class="note" id="privacy" hidden>Use Copy on the selected text, then continue.</p>
+            <button type="button" id="copySetup" class="primary">Copy setup instructions</button>
+            <button type="button" id="buildManually" class="plain">Set up without Apple Intelligence</button>
+          </div>
+          <div class="setupIntro" id="otherSetup" hidden>
+            <h3>Set up once on your iPhone</h3>
+            <p>Open this timer in Safari on your iPhone and tap <b>Apple Health</b>. We’ll guide you through creating <b>Log Meditation</b> in Shortcuts.</p>
+            <button type="button" id="viewSteps" class="primary">View iPhone setup steps</button>
+          </div>
+          <button type="button" id="already" class="plain">I already have “Log Meditation”</button>
+        </div>
+        <div id="buildStep" hidden>
+          <small id="buildStatus" class="step step2">Step 2 of 3</small>
+          <h3>Create your shortcut</h3>
+          <ol id="withAI">
+            <li>Open <b>Shortcuts</b> and tap <b>+</b>.</li>
+            <li>Paste the instructions into <b>Describe a Shortcut</b> and tap the send arrow.</li>
+            <li>Check that <b>Log Meditation</b> saves <b>Mindful Minutes</b> using the two dates. Save it and return here.</li>
+          </ol>
+          <div id="copyRow" hidden>
+            <span id="copyStatus" role="status">Instructions copied</span>
+            <button type="button" id="copyAgain">Copy again</button>
+          </div>
+          <ol id="withoutAI" hidden>
+            <li>In <b>Shortcuts</b><span id="manualPlus"> on your iPhone</span>, tap <b>+</b>. Name it <b>Log Meditation</b>.</li>
+            <li>Add <b>Split Text</b>. Choose <b>Shortcut Input</b> and split by <b>New Lines</b>.</li>
+            <li>Add <b>Get Dates from Input</b> for the split text.</li>
+            <li>Add <b>Get Item from List</b> twice using <b>Dates</b>. Choose <b>First Item</b> for one and <b>Last Item</b> for the other.</li>
+            <li>Add <b>Log Health Sample</b> for <b>Mindful Minutes</b>. Use the first item for Start Date and the last for End Date. Save and return here.</li>
+          </ol>
+          <p id="desktopFinish" class="note" hidden>Then open this timer on your iPhone. Tap <b>Apple Health</b> and choose <b>I already have “Log Meditation”</b>.</p>
+          <div id="launchActions">
+            <a id="createShortcut" class="primary" href="shortcuts://">Open Shortcuts <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
+            <button type="button" id="created" class="plain">I saved the shortcut</button>
+          </div>
+          <button type="button" id="returnHelp" aria-expanded="false" aria-controls="openHelp">Need help with setup?<svg aria-hidden="true" viewBox="0 0 16 16"><path d="m3.5 6 4.5 4.5L12.5 6"/></svg></button>
+          <div id="openHelp" class="handoffHelp" hidden>
+            <p role="status">If the app didn’t open, press and hold <b>Shortcuts</b> on your Home Screen and choose <b>Create Shortcut</b>. You can also tap <b>Open</b> in the App Store.</p>
+            <div class="helpLinks">
+              <a id="openEditor" href="shortcuts://create-shortcut">Open editor ↗</a>
+              <a id="getShortcuts" href="https://apps.apple.com/app/id915249334" target="_blank" rel="noopener noreferrer">App Store ↗</a>
+            </div>
+            <button type="button" class="plain" id="switchSetup">No description field? Set up manually</button>
+          </div>
+        </div>
+        <div id="reviewStep" hidden>
+          <small id="lastStep" class="step step3">Step 3 of 3</small>
+          <h3 id="reviewTitle"></h3>
+          <p id="delivery"></p>
+          <p id="localHint" class="note" hidden>Setup is remembered in this browser.</p>
+          <a class="plain" id="editShortcut" href="shortcuts://open-shortcut?name=Log%20Meditation" hidden>Review shortcut ↗</a>
+          <button class="primary" id="send" type="button" hidden>Run Log Meditation ↗</button>
+          <button type="submit" form="healthClose" id="readyDone" class="primary" hidden>Done</button>
+        </div>
+        <div id="verifyStep" hidden>
+          <h3>Check your entry</h3>
+          <p class="handoffHelp" id="logHelp" role="status" hidden>If Shortcuts didn’t open, you can enter the times above by hand. For your next session, open this timer in Safari.</p>
+          <p><a class="openHealth" href="x-apple-health://">Open Health ↗</a> and find <b>Mindful Minutes</b> under Browse or Search. Tap <b>Show All Data</b> and look for the times above.</p>
+          <p class="note">To avoid a duplicate, check Health before trying again or entering the times by hand.</p>
+          <button type="button" id="confirmLog" class="primary">I see my entry</button>
+          <button type="button" id="retry" class="plain">My entry is missing</button>
+        </div>
+        <div id="manualStep" hidden>
+          <h3 id="manualTitle">Add Mindful Minutes</h3>
+          <p id="afterSit">Pause the timer and tap <b>Apple Health</b> to see your start and end times. Then follow these steps.</p>
+          <ol>
+            <li><a id="manualLink" class="openHealth" href="x-apple-health://">Open Health ↗</a><span id="manualPhone">Open <b>Health</b> on your iPhone</span>. Find <b>Mindful Minutes</b> under Browse or Search.</li>
+            <li>Tap <b>Add Data</b> in the top corner.</li>
+            <li>Enter the times from this timer, then tap <b>Done</b>.</li>
+          </ol>
+          <button type="button" id="manualConfirm" class="primary">I added it</button>
+          <p id="desktopHint" class="note">For shortcut logging, open this timer on your iPhone and tap Apple Health before starting.</p>
+        </div>
+        <div id="confirmedStep" hidden>
+          <h3>Entry confirmed</h3>
+          <p id="confirmText">If you resume, only additional time will be offered next time.</p>
+          <button id="remainingLog" type="button" class="primary" hidden>Review extra time</button>
+          <button type="submit" form="healthClose" id="finish" class="primary">Done</button>
+        </div>
+        <div id="quickOption" hidden>
+          <div class="option">
+            <label for="quickLog">One-tap logging</label>
+            <input id="quickLog" type="checkbox" switch role="switch" aria-describedby="quickHint">
+          </div>
+          <p id="quickHint" class="note">On future pauses, tap Log to Health to run the shortcut without reviewing the times first.</p>
+        </div>
+        <button type="button" id="enterManually" class="plain">Enter in Health instead</button>
+        <button type="button" id="configureAgain" class="plain">Reset shortcut setup</button>
+      </div>
+    </section>
+  </dialog>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
