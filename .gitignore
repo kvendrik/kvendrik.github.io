@@ -16,6 +16,8 @@ public/**/*.html
 !public/skills/index.html
 !public/studio/index.html
 public/studio/viewer.js
+public/studio/dials.js
+public/studio/dials.css
 public/studio/catalog.json
 !public/portals/index.html
 !public/portals/workshop/index.html
@@ -23,6 +25,9 @@ public/studio/catalog.json
 !public/xp/index.html
 !public/collage/index.html
 !public/twb/index.html
+!public/twb/moves.html
+!public/twb/moment.html
+!public/twb/sound.html
 !public/piping-hot/index.html
 !public/piping-hot/effect.html
 __pycache__/

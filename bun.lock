@@ -9,6 +9,7 @@
         "@types/node": "^22.10.0",
         "chokidar-cli": "^3.0.0",
         "concurrently": "^9.1.2",
+        "dialkit": "3.0.2",
         "gray-matter": "^4.0.3",
         "live-server": "^1.2.2",
         "three": "0.187.0",
@@ -128,6 +129,8 @@
     "define-property": ["define-property@2.0.2", "", { "dependencies": { "is-descriptor": "^1.0.2", "isobject": "^3.0.1" } }, "sha512-jwK2UV4cnPpbcG7+VRARKTZPUWowwXA8bzH5NP6ud0oeAxyYPuGZUAC7hMugpCdz4BeSZl2Dl9k66CHJ/46ZYQ=="],
 
     "depd": ["depd@2.0.0", "", {}, "sha512-g7nH6P6dyDioJogAAGprGpCtVImJhpPk/roCzdb3fIh61/s/nPsfR6onyMwkCAR/OlC3yBC0lESvUoQEAssIrw=="],
+
+    "dialkit": ["dialkit@3.0.2", "", { "peerDependencies": { "lit": ">=3.0.0", "react": ">=18.0.0", "react-dom": ">=18.0.0", "solid-js": ">=1.6.0", "svelte": ">=5.8.0", "vite": "^5.4.12 || >=6.0.9", "vue": ">=3.3.0" }, "optionalPeers": ["lit", "react", "react-dom", "solid-js", "svelte", "vite", "vue"], "bin": { "dialkit": "dist/writer/cli.js" } }, "sha512-ysJ7obMTaaMGT8e4k07JOtWlNt4qO7S0F6vwrjhkU7juaMeecljGZJWRMuaACnwag4yoE68dMuQyJGoFb1L3Bg=="],
 
     "duplexer": ["duplexer@0.1.2", "", {}, "sha512-jtD6YG370ZCIi/9GTaJKQxWTZD045+4R4hTk/x1UyoqadyJ9x9CgSi1RlVDQF8U2sxLLSnFkCaMihqljHIWgMg=="],
 

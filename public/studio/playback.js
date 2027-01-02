@@ -1,4 +1,5 @@
 import { icon } from './icons.js?v=3';
+import { afterDraw, clockOf } from './piece.js?v=1';
 
 const $ = (id) => document.getElementById(id);
 const clock = (s) => {
@@ -8,37 +9,62 @@ const clock = (s) => {
 
 // Audio uses the media clock. Animation playback uses elapsed wall time and re-cues
 // attached audio on each start, seek or loop, including after a backgrounded tab.
-export function transport({ viewer, audio, wave, resolve, signal, notify }) {
+// A film and a page of a game (piece.js) keep their own clock, as audio does.
+export function transport({ viewer, audio, video, piece, win, wave, resolve, signal, notify, chosen, edits }) {
   const seek = $('seek'),
     play = $('play'),
     loop = $('loop'),
     rate = $('rate'),
     select = $('track');
-  const tracks = viewer?.tracks ?? [{ duration: audio.duration }];
-  let current = tracks[0],
-    media = audio,
+  const clockwork = audio ?? video ?? (piece && clockOf(piece));
+  const own = {
+    get duration() {
+      return clockwork.duration;
+    },
+  };
+  const autoplay = piece?.playing;
+  let tracks, current, media = clockwork,
     time = 0,
     last,
     frame,
     playing = false;
-  select.replaceChildren(...tracks.map((t, i) => new Option(t.label, i)));
-  select.hidden = !viewer;
-  select.disabled = tracks.length === 1;
+  function list() {
+    tracks = viewer?.tracks ??
+      piece?.tracks?.map((t) => Object.create(own, Object.getOwnPropertyDescriptors({ ...t }))) ?? [own];
+    const groups = new Map();
+    select.replaceChildren();
+    tracks.forEach((t, i) => {
+      if (!t.group) return select.append(new Option(t.label ?? '', i));
+      if (!groups.has(t.group)) {
+        const group = document.createElement('optgroup');
+        group.label = t.group;
+        groups.set(t.group, group);
+        select.append(group);
+      }
+      groups.get(t.group).append(new Option(t.label, i));
+    });
+    select.hidden = !viewer && tracks.length < 2;
+    select.disabled = tracks.length === 1;
+    current = tracks.find((t) => piece && t.id === piece.track) ?? tracks[0];
+    select.value = tracks.indexOf(current);
+  }
+  list();
   rate.value = '1';
   loop.innerHTML = icon('loop');
-  loop.setAttribute('aria-pressed', String(!!viewer));
+  loop.setAttribute('aria-pressed', String(!audio));
   loop.onclick = () => loop.setAttribute('aria-pressed', String(!looping()));
   const looping = () => loop.getAttribute('aria-pressed') === 'true';
   let drag;
   function paint() {
-    seek.value = time / current.duration;
+    seek.value = current.duration ? time / current.duration : 0;
     $('elapsed').textContent = clock(time);
+    if (piece) $('duration').textContent = clock(current.duration);
     seek.setAttribute('aria-valuetext', clock(time) + ' of ' + clock(current.duration));
     const progress = seek.value * 100 + '%';
     seek.style.setProperty('--pos', progress);
     wave?.style.setProperty('--pos', progress);
     if (drag) {
-      $('scrubTime').textContent = viewer
+      $('scrubTime').textContent = viewer || piece
         ? 'F' + Math.round(time * 60) + ' · ' + time.toFixed(3) + 's'
         : time.toFixed(3) + 's';
     }
@@ -64,14 +90,14 @@ export function transport({ viewer, audio, wave, resolve, signal, notify }) {
       media.play().catch((error) => {
         if (error.name === 'AbortError' || signal.aborted) return;
         notify('Unable to play this sound');
-        if (audio) toggle(false);
+        if (clockwork) toggle(false);
       });
     }
   }
   function tick(now) {
-    time = audio ? audio.currentTime : time + (Math.max(0, now - last) * Number(rate.value)) / 1000;
+    time = clockwork ? clockwork.currentTime : time + (Math.max(0, now - last) * Number(rate.value)) / 1000;
     last = now;
-    if (time >= current.duration || audio?.ended) {
+    if (time >= current.duration || clockwork?.ended) {
       time = looping() ? 0 : current.duration;
       if (looping()) sync();
       else toggle(false);
@@ -79,15 +105,22 @@ export function transport({ viewer, audio, wave, resolve, signal, notify }) {
     paint();
     if (playing) frame = requestAnimationFrame(tick);
   }
-  select.onchange = () => {
+  select.onchange = async () => {
+    const resume = piece && playing;
     toggle(false);
-    current = tracks[select.selectedIndex];
-    media = audio ?? (current.sound ? new Audio(resolve(current.sound).src) : null);
+    const next = (current = tracks[Number(select.value) || 0]);
+    if (piece?.select && next.id !== piece.track) await piece.select(next.id);
+    if (signal.aborted || current !== next) return;
+    media = clockwork ?? (current.sound ? new Audio(resolve(current.sound).src) : null);
     $('duration').textContent = clock(current.duration);
     time = 0;
+    if (piece) piece.seek?.(0);
+    chosen?.();
     paint();
+    if (resume) toggle(true);
   };
-  if (viewer && tracks.length > 1) select.selectedIndex = 1;
+  if (viewer && tracks.length > 1) select.value = 1;
+  seek.disabled = !!piece && !piece.seek;
   select.onchange();
   play.onclick = () => toggle(!playing);
   rate.onchange = () => {
@@ -150,10 +183,35 @@ export function transport({ viewer, audio, wave, resolve, signal, notify }) {
   }
   $('transport').hidden = false;
   const control = {
-    viewer, audio,
+    viewer, audio, edits,
+    // What notes remember and Compare restores: the camera of a model or of a game page.
+    eye: viewer ?? (piece?.camera && {
+      viewpoint: () => piece.camera.get(),
+      restore: (view) => view && piece.camera.set(view),
+      lock() {},
+    }),
+    get canvas() { return video ?? piece?.canvas; },
+    render: video
+      ? (at, capture) => new Promise((resolve, reject) => {
+        video.addEventListener('seeked', () => {
+          try { resolve(capture()); } catch (error) { reject(error); }
+        }, { once: true });
+        control.seek(at);
+      })
+      : piece && ((at, capture) => {
+        control.seek(at);
+        return afterDraw(win, capture);
+      }),
+    // The page changed its takes, its length or its place by itself.
+    refresh() {
+      list();
+      if (!playing && piece.playing) toggle(true);
+      time = piece.time;
+      paint();
+    },
     get duration() { return current.duration; },
     get track() { return current.label ?? ''; },
-    get time() { return audio?.currentTime ?? time; },
+    get time() { return clockwork?.currentTime ?? time; },
     get playing() { return playing; },
     play: toggle,
     seek(value) {
@@ -164,16 +222,19 @@ export function transport({ viewer, audio, wave, resolve, signal, notify }) {
     select(label) {
       const index = tracks.findIndex((t) => t.label === label);
       if (index >= 0 && current !== tracks[index]) {
-        select.selectedIndex = index;
-        select.onchange();
+        select.value = index;
+        return select.onchange();
       }
     },
   };
+  if (autoplay) toggle(true);
   signal.addEventListener(
     'abort',
     () => {
       bar.classList.remove('scrubbing');
-      toggle(false);
+      // The frame of a piece may already be gone.
+      try { toggle(false); } catch {}
+      seek.disabled = false;
       play.onclick = rate.onchange = select.onchange = seek.oninput = loop.onclick = null;
       $('transport').hidden = true;
     },

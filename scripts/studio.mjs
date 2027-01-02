@@ -36,6 +36,7 @@ for (const project of projects) {
       fail('invalid asset');
     if (a.kind === 'voice' && typeof a.transcript !== 'string') fail('missing transcript');
     if (a.kind === 'clip' && !a.frame) fail('missing clip frame');
+    if (a.film && !a.frame) fail('a film needs the page it was recorded from');
     if (a.kind === 'voice' && !a.src) fail('missing voice recording');
     if (!a.src && !a.frame) fail('missing media');
     for (const path of [
@@ -45,6 +46,8 @@ for (const project of projects) {
       a.src,
       a.thumb,
       a.frame,
+      a.film,
+      a.poster,
       a.workshop,
     ]) {
       if (path != null && !local(path)) fail('expected a site path for ' + path);
@@ -63,13 +66,17 @@ for (const project of projects) {
   indexProject(project);
 }
 
-const result = await Bun.build({
-  entrypoints: ['studio/viewer.js'],
-  outdir: 'public/studio',
-  target: 'browser',
-  minify: true,
-  banner: '/*!\n' + readFileSync('node_modules/three/LICENSE', 'utf8') + '\n*/',
-});
-if (!result.success) throw new AggregateError(result.logs, 'Studio viewer build failed');
+// Both load on demand. Each carries the licence of the library inside it.
+for (const [name, library] of [['viewer', 'three'], ['dials', 'dialkit']]) {
+  const result = await Bun.build({
+    entrypoints: ['studio/' + name + '.js'],
+    outdir: 'public/studio',
+    target: 'browser',
+    minify: true,
+    banner: '/*!\n' + readFileSync('node_modules/' + library + '/LICENSE', 'utf8') + '\n*/',
+  });
+  if (!result.success) throw new AggregateError(result.logs, 'Studio ' + name + ' build failed');
+}
+writeFileSync('public/studio/dials.css', readFileSync('node_modules/dialkit/dist/styles.css'));
 writeFileSync('public/studio/catalog.json', JSON.stringify(projects));
 console.log('Studio built for', projects.map((p) => p.label).join(', '));

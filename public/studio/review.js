@@ -110,7 +110,7 @@ export function createReview({ choose, copy, notify }) {
           track: track(),
           rev: asset.revision,
           layer: media.layer?.(),
-          camera: media.viewer?.viewpoint(),
+          camera: media.eye?.viewpoint(),
           mesh: !!(media.viewer && asset.frame),
         }
       : { rev: asset.revision };
@@ -211,9 +211,16 @@ export function createReview({ choose, copy, notify }) {
   function jump(at) {
     if (!media || at.t == null) return;
     media.play(false);
-    if (at.track) media.select?.(at.track);
-    if (at.camera) media.viewer?.restore(at.camera);
-    media.seek(Math.max(0, Math.min(media.duration, Number(at.t) || 0)));
+    const player = media;
+    const go = () => {
+      if (player !== media) return;
+      if (at.camera) media.eye?.restore(at.camera);
+      media.seek(Math.max(0, Math.min(media.duration, Number(at.t) || 0)));
+    };
+    // A page of a game can need a moment to bring up another take.
+    const ready = at.track && media.select?.(at.track);
+    if (ready?.then) ready.then(go);
+    else go();
     if (at.rev && at.rev !== asset.revision) notify('This note is from an earlier revision.');
   }
 
@@ -874,7 +881,7 @@ export function createReview({ choose, copy, notify }) {
       if (ghosts && !ghosts.busy && !playing && !sheet.open) {
         const key = [
           frame(t),
-          media.viewer?.viewpoint(),
+          media.eye?.viewpoint(),
           media.canvas?.width,
           media.canvas?.height,
         ].join();
@@ -890,7 +897,7 @@ export function createReview({ choose, copy, notify }) {
 
   function clearOverlay() {
     if (ghosts?.busy && media && !media.playing) media.seek(ghosts.at);
-    if (comparison && media?.viewer) media.viewer.lock(false);
+    if (comparison) media?.eye?.lock(false);
     comparison?.image.remove();
     ghosts?.layer.remove();
     comparison = ghosts = previousPose = null;
@@ -936,8 +943,8 @@ export function createReview({ choose, copy, notify }) {
       (image.style.clipPath = 'inset(0 ' + (100 - Number(slider.value)) + '% 0 0)');
     slider.oninput();
     control('A / B').prepend(slider);
-    media.viewer?.restore(ref.camera);
-    media.viewer?.lock(true);
+    media.eye?.restore(ref.camera);
+    media.eye?.lock(true);
     paintReference();
     sheet.close();
     monitor();
@@ -1105,7 +1112,7 @@ export function createReview({ choose, copy, notify }) {
           revision,
           duration: player.duration,
           created: Date.now(),
-          camera: player.viewer?.viewpoint(),
+          camera: player.eye?.viewpoint(),
         };
         if (player.audio) {
           const result = await fetch(asset.src, { signal: task.signal });

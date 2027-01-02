@@ -60,12 +60,39 @@ Add one file such as studio/projects/vault.json. Use stable IDs within the proje
   ]
 }
 
-The required project fields are id, label and assets. Each asset needs id, kind, label and a media path. Voice also needs the transcript. Use a frame for a playable interaction, procedural model or synthesized sound. Sound cues attached to a model action need a recording with a src. The same-origin page must work in an iframe and handle its own controls and audio. No game code is executed from a URL parameter.
+The required project fields are id, label and assets. Each asset needs id, kind, label and a media path. Voice also needs the transcript. Use a frame for a playable interaction, procedural model or synthesized sound. Sound cues attached to a model action need a recording with a src. The same-origin page must work in an iframe. Let it describe itself, as the next section explains, so that Studio can supply the controls. A page that says nothing handles its own controls and audio. No game code is executed from a URL parameter.
+
+An asset with a frame can also have a film, a recording of that page as an MP4 on this site, with an optional poster. Phones start with the film. The button Live runs the page. On larger screens the page comes first and the button reads Film. Notes, slow motion, loops and Compare work on both.
 
 A model src accepts standard glTF 2.0 or GLB with uncompressed geometry. Keep linked textures and buffers beside the model, with the paths the glTF uses. Studio discovers embedded animations. An optional action names a clip exactly and starts one recording with it. For layered or timed sound cues, use a clip frame running the game's own sequence. Optional view is [yaw, pitch] in degrees. Rotation is the optional rotation field in XYZ radians. Add related IDs for shortcuts. Use a credit string for attribution and a project credits path for full credits.
 
+## Pieces run by the game's own code
+
+Prefer this over controls inside a page. It works for every game. A page shows one part of the game, such as a character that walks, a reload, or a layered sound, with the same code the game runs. It says what it has in window.studio and then sends dispatchEvent(new Event('studio')) on its own window. Studio adds the list of takes, the play bar with scrubbing, speed and loop, frame-exact notes, Compare, and the Tune panel. The page itself needs no buttons.
+
+window.studio = {
+  tracks: [{id: 'limp', label: 'Limp', group: 'In the mission'}],
+  track: 'limp', select(id) {},
+  duration: 6.5, time: 0, playing: true,
+  play(on) {}, seek(seconds) {}, rate(speed) {},
+  canvas: document.querySelector('canvas'),
+  camera: {get() {}, set(view) {}, reset() {}},
+  note: 'One sentence about this take.',
+  dials: {
+    id: 'limp', title: 'Limp', file: 'vault/src/walk.js', note: 'Three men walk like this.',
+    config: {speed: [1, 0.6, 1.5, 0.01], arms: {swing: [1, 0, 2, 0.01], _collapsed: true}},
+    set(values) {}, action(name) {}
+  }
+}
+
+Only duration, time, playing and play are required. Times are in seconds from the start of the take. The page owns the clock. Use getters for what changes. When playback reaches the end, stay there with time equal to duration. Studio loops or stops. Leave out seek when the page cannot jump, and the scrubber is off. Leave out tracks when there is one take. select may return a promise. Send the studio event again when the takes, the length, the dials or playing change without Studio asking for it. Link straight to a take with the page's own URL, for example /vault/preview/?take=reload. The canvas gives pictures for versions, Compare and neighboring poses. Draw in every animation frame so it is never empty.
+
+dials belong to the current take. config uses DialKit's notation (https://www.dialkit.dev): a number is [value, min, max, step], a switch is true or false, a list is {type: 'select', options: []}, a nested object is a folder, {type: 'action'} is a button, and {type: 'monitor', read: () => value} draws a live graph. The values in config are the ones the game ships with. Name the keys exactly as in the game's source, where file points. set receives all current values and applies them at once. Takes that share file and id share their dials.
+
+What is changed in Tune stays in this browser. The panel keeps versions side by side, each with a picture. Copy edits in the header returns every change in the project under settings: the file, the id, the revision, and for each value what it was (from) and what it should become (to). Copy feedback includes the same for the current take. To apply it, check that from still matches the source, then write to. The source decides what the game does. Nothing here changes the game by itself.
+
 ## Verify and hand off
 
-Run bun install and bun run build at the repo root. Run bun test studio. Serve public/ with bun dev, open the exact review link at http://localhost:8000 and check the framing, playback, audio and transcript. Do not edit the generated catalog.json or viewer.js. The viewer source lives in studio/viewer.js.
+Run bun install and bun run build at the repo root. Run bun test studio. Serve public/ with bun dev, open the exact review link at http://localhost:8000 and check the framing, playback, audio and transcript. Do not edit the generated catalog.json, viewer.js, dials.js or dials.css. The sources are studio/viewer.js and studio/dials.js. public/studio/piece.js connects a game page, public/studio/tune.js holds the Tune panel and its edits.
 
 For voice assets, Copy text returns a single edited line. Copy edits returns JSON for every changed line in the selected project, including its id, file, original and revised transcript. Drafts are local to the browser and keyed by the original wording. Before applying pasted edits, compare the original with the current source, flag conflicts and update the game source. Text edits alone leave the recording unchanged. If a new performance is requested, replace the audio and review duration, word timings, captions and cues together.

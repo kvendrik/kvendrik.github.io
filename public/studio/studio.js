@@ -1,8 +1,10 @@
 import { bottomBar, mountControls } from './mobile.js?v=2';
-import { createReview } from './review.js?v=4';
+import { connectPiece } from './piece.js?v=1';
+import { createReview } from './review.js?v=5';
 import { connectTimeline } from './timeline.js?v=1';
 import { icon } from './icons.js?v=3';
-import { transport, waveform } from './playback.js?v=4';
+import { transport, waveform } from './playback.js?v=5';
+import { createTune, dialEdits } from './tune.js?v=1';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, text, cls) => {
@@ -180,10 +182,12 @@ function markRows(reveal) {
 }
 function updateEdits() {
   const edits = project.assets.filter((a) => a.kind === 'voice' && drafts.has(key(a)));
-  $('edits').hidden = !edits.length;
-  const title = 'Copy edits (' + edits.length + ')';
+  const settings = Object.values(dialEdits(project.id));
+  const total = edits.length + settings.length;
+  $('edits').hidden = !total;
+  const title = 'Copy edits (' + total + ')';
   $('edits').setAttribute('aria-label', title);
-  $('edits').replaceChildren(el('span', title), el('span', 'Copy ' + edits.length));
+  $('edits').replaceChildren(el('span', title), el('span', 'Copy ' + total));
   $('edits').onclick = () =>
     copy(
       JSON.stringify(
@@ -195,6 +199,7 @@ function updateEdits() {
             original: a.transcript,
             transcript: draft(a),
           })),
+          settings: settings.length ? settings : undefined,
         },
         null,
         2,
@@ -353,6 +358,73 @@ async function showModel(a, signal, position) {
     $('status').append(button('reset', 'Retry', () => show(a, { position })));
   }
 }
+// Any game page that describes itself in window.studio (see piece.js and llms.txt).
+function showPiece(a, win, signal) {
+  let control, tune;
+  connectPiece(win, signal, (piece, first) => {
+    if (!first) {
+      control.refresh();
+      tune.refresh();
+      return;
+    }
+    finishedLoading();
+    control = tune = undefined;
+    $('tune')?.remove();
+    $('tuneToggle')?.remove();
+    const note = el('span');
+    const describe = () => (note.textContent = piece.note ?? '');
+    describe();
+    $('meta').prepend(note);
+    if (piece.camera?.reset)
+      $('tools').prepend(button('reset', 'Reset camera', () => piece.camera.reset()));
+    tune = createTune({
+      project, asset: a, piece, win, signal, notify,
+      track: () => control?.track,
+      changed: updateEdits,
+    });
+    control = transport({
+      piece, win, signal, notify,
+      edits: () => tune.edits,
+      chosen() {
+        describe();
+        tune.refresh();
+      },
+    });
+    review.attach(control);
+  });
+  // Space works wherever the focus is. The page keeps keys it handles itself.
+  win.addEventListener('keydown', (e) => {
+    if (!win.studio || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.code !== 'Space' || e.target.closest?.('button,a,input,select,textarea')) return;
+    e.preventDefault();
+    $('play').click();
+  }, { signal });
+}
+// A recording of a page, for devices that are too small or too slow to run it.
+function showFilm(a, signal) {
+  const film = el('video');
+  film.playsInline = true;
+  film.preload = 'auto';
+  film.poster = a.poster ?? a.thumb ?? '';
+  film.setAttribute('aria-label', a.label);
+  film.onloadedmetadata = () => {
+    if (signal.aborted) return;
+    finishedLoading();
+    review.attach(transport({ video: film, signal, notify }));
+  };
+  film.onerror = () => {
+    if (!signal.aborted) finishedLoading('This film could not be played.');
+  };
+  film.onclick = () => $('play').click();
+  signal.addEventListener('abort', () => {
+    film.onloadedmetadata = film.onerror = null;
+    film.pause();
+    film.removeAttribute('src');
+    film.load();
+  }, { once: true });
+  film.src = a.film;
+  preview.append(film);
+}
 function connectModels(frame, signal) {
   const win = frame.contentWindow;
   // The workshop replaces its own hash without emitting hashchange. Read its
@@ -372,7 +444,9 @@ function connectModels(frame, signal) {
 function show(a, { position = null, modelFrame } = {}) {
   const canInspectMesh = a.kind === 'model' && a.src && a.frame;
   const mesh = canInspectMesh && position?.mesh === '1';
-  const frameSrc = modelFrame ? a.workshop : a.frame;
+  // A phone starts with the recording. Elsewhere the page itself comes first.
+  const film = a.film && a.frame && (position?.mode ? position.mode === 'film' : compact.matches);
+  const frameSrc = modelFrame ? a.workshop : film ? null : a.frame;
   session?.abort();
   session = new AbortController();
   const { signal } = session;
@@ -393,7 +467,7 @@ function show(a, { position = null, modelFrame } = {}) {
   $('eyebrow').textContent = a.kind + '  /  ' + (a.group ?? project.label);
   document.querySelector('h1').textContent = a.label;
   document.title = a.label + ' · ' + project.label + ' · Studio';
-  $('stage').className = frameSrc && !mesh ? 'embedded' : a.kind;
+  $('stage').className = (frameSrc || film) && !mesh ? 'embedded' : a.kind;
   const expand = button('expand', 'Focus preview', () =>
     focusStage(!document.body.classList.contains('focus')),
   );
@@ -409,7 +483,14 @@ function show(a, { position = null, modelFrame } = {}) {
       choose(a, { keepSearch: true, push: false, position: mesh ? null : { mesh: '1' } });
     $('tools').prepend(mode);
   }
-  if (frameSrc && !mesh) {
+  if (a.film && a.frame) {
+    const mode = el('button', film ? 'Live' : 'Film', 'mode');
+    mode.onclick = () =>
+      choose(a, { keepSearch: true, push: false, position: { mode: film ? 'live' : 'film' } });
+    $('tools').prepend(mode);
+  }
+  if (film) showFilm(a, signal);
+  else if (frameSrc && !mesh) {
     $('tools').prepend(external(frameSrc, 'Open'));
     const frame = modelFrame ?? el('iframe');
     frame.title = a.label;
@@ -438,6 +519,9 @@ function show(a, { position = null, modelFrame } = {}) {
           containModelGestures(doc, connection.signal, '.mv-canvas');
           connectModels(frame, connection.signal);
         }
+      } else if (doc) {
+        connection = new AbortController();
+        showPiece(a, doc.defaultView, connection.signal);
       }
     }
     frame.onload = connect;
@@ -466,7 +550,7 @@ function choose(next, { keepSearch = false, push = true, position = null, modelF
   url.hash = '';
   url.search = new URLSearchParams({ project: project.id, asset: next.id });
   if (position) {
-    for (const field of ['t', 'rev', 'track', 'mesh']) {
+    for (const field of ['t', 'rev', 'track', 'mesh', 'mode']) {
       if (position[field] != null) url.searchParams.set(field, position[field]);
     }
   }

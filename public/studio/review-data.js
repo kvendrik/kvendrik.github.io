@@ -97,9 +97,11 @@ export function capture(media, time, size = 640) {
   function copy() {
     const source = media.viewer?.canvas ?? media.canvas;
     const c = document.createElement('canvas');
-    const scale = Math.min(1, size / Math.max(source.width, source.height));
-    c.width = Math.max(1, Math.round(source.width * scale));
-    c.height = Math.max(1, Math.round(source.height * scale));
+    const width = source.videoWidth ?? source.width,
+      height = source.videoHeight ?? source.height;
+    const scale = Math.min(1, size / Math.max(width, height));
+    c.width = Math.max(1, Math.round(width * scale));
+    c.height = Math.max(1, Math.round(height * scale));
     c.getContext('2d').drawImage(source, 0, 0, c.width, c.height);
     return c;
   }
@@ -121,7 +123,7 @@ export async function saveFrames(media, signal, progress) {
       await new Promise((resolve) => requestAnimationFrame(resolve));
     }
   } finally {
-    if (media.viewer?.canvas.isConnected || media.doc?.defaultView) media.seek(start);
+    if (media.viewer?.canvas.isConnected || media.doc?.defaultView || media.render) media.seek(start);
   }
   return frames;
 }
