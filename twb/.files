@@ -805,6 +805,7 @@ sfx/voice/you20.mp3
 sfx/voice/you21.mp3
 sfx/voice/you22.mp3
 sfx/voice/you23.mp3
+src/behind.js
 src/bot.js
 src/contact.js
 src/count.js
@@ -1068,6 +1069,7 @@ tools/site/thumbs.mjs
 tools/site/tree.mjs
 tools/site/try.sh
 tools/site/uses.mjs
+tools/site/waiting/back.mjs
 tools/site/waiting/film.mjs
 tools/site/waiting/join.py
 tools/site/waiting/see.mjs

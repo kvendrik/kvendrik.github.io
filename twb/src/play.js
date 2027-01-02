@@ -7,12 +7,12 @@
 import * as THREE from 'three/webgpu';
 import {mission} from './mission.js';
 import {LEAD,FIRST} from './count.js';
-import {marksman,FEEL} from './marksman.js'; import {gust,eddy} from './wind.js';
+import {seen} from './behind.js'; import {marksman,FEEL} from './marksman.js'; import {gust,eddy} from './wind.js';
 import {terraceMorning,garrowComesOut,garrowFlees,alarm,places} from './men.js';
 
 export const UNIT=.0025,FLY=.35,ROUNDS=5,SLOW=.45;
 // the work after the shot, seconds after it begins: .55 s after the shot, or when the trigger is let go, at the latest after 1.5 s. Up, back, then he listens: the sound of the hit comes back after 1.14 s, and only then he closes (1.34 s after the shot at the earliest). 'end' = he can shoot again
-export const STAY=.55,STAYMAX=1.5,bolt=(late=FEEL.boltPause)=>{const f=Math.max(.48,1.34-late);return[[0,'up'],[.17,'back'],[f,'forward'],[f+.26,'down'],[f+.51,'end']]},LAST=[[0,'up'],[.17,'back'],[.80,'out'],[1.30,'grab'],[2.10,'in'],[2.43,'tap'],[2.84,'forward'],[3.10,'down'],[3.45,'end']],CHANGE=[[.05,'out'],[.55,'grab'],[1.40,'in'],[1.72,'tap'],[2.15,'end']];
+export const REACH=.18,WATCH=1.9,STAY=.55,STAYMAX=1.5,bolt=(late=FEEL.boltPause)=>{const f=Math.max(.48,1.34-late);return[[0,'up'],[.17,'back'],[f,'forward'],[f+.26,'down'],[f+.51,'end']]},LAST=[[0,'up'],[.17,'back'],[.80,'out'],[1.30,'grab'],[2.10,'in'],[2.43,'tap'],[2.84,'forward'],[3.10,'down'],[3.45,'end']],CHANGE=[[.05,'out'],[.55,'grab'],[1.40,'in'],[1.72,'tap'],[2.15,'end']];
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),lerp=(a,b,k)=>a+(b-a)*k,soft=k=>{k=clamp(k,0,1);return k*k*(3-2*k)},UP=V(0,1,0);
 const wob=(t,s,f=1)=>Math.sin(t*f*1.7+s*12.9)*.5+Math.sin(t*f*2.9+s*4.7+1.3)*.3+Math.sin(t*f*5.3+s*7.1+.4)*.2;
 export const dirOf=(yaw,pitch,o=V())=>o.set(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
@@ -49,11 +49,11 @@ export function play({P,M,F=null,I=null,X=null,eye,t=118,from='sign',view=null,t
     // back to the last place that was kept: the men as they were there
     clear(T,to){held=false;landed=-1e9;pend=null;wipe();M.potHold=0;X?.clear(now,to);up=sunUp=null;api.glare=0;morning(to==='search'||to==='sign'?now+1.5:now-40);if(!/sign|search|roof/.test(to)){const m=man('roof');if(m)M.remove(m)}
       if(to==='alarm'){R=garrowComesOut(M,P,now-70);M.update?.(now,1/60);const g=R.garrow,h=down(g,{bone:'spine_03',point:stand(g,1.3).toArray(),dir:[.1,-.25,-1]});if(h)F.seek?.(h,4)}
-      seenFor=new Map;gun.rounds=ROUNDS;gun.ready=now+.5;gun.work=null;gun.reloading=0;stress=0;mind.calm();slow.on=false;slow.k=1;slow.t=9;scope.fx=[];scope.trace=null;bullets.length=0;incoming.length=0;W.wind(to==='alarm'?1:2,0)}};
+      seenFor=new Map;gun.rounds=ROUNDS;gun.ready=now+.5;gun.work=null;gun.seen=null;gun.reloading=0;stress=0;mind.calm();slow.on=false;slow.k=1;slow.t=9;scope.fx=[];scope.trace=null;bullets.length=0;incoming.length=0;W.wind(to==='alarm'?1:2,0)}};
   const G=mission(W,{touch});
 
   // ---- rifle, breath and hand: the scope never stands quite still
-  const gun={rounds:ROUNDS,ready:0,shots:0,reloading:0,finger:false,work:null},bullets=[],incoming=[],HERE={x:0,y:0,z:0};const own={x:0,y:0,z:1,q:0};let shake=0,stress=0,quick=0,want=-1,gone=0;
+  const gun={rounds:ROUNDS,ready:0,shots:0,reloading:0,finger:false,work:null,seen:null},bullets=[],incoming=[],HERE={x:0,y:0,z:0};const own={x:0,y:0,z:1,q:0};let shake=0,stress=0,quick=0,want=-1,gone=0;
   const mind=marksman({seed,tell:(n,k=1)=>{if(n!=='in'&&n!=='out')sound(n,0,0,k)}}),lungs={get air(){return mind.air},get out(){return mind.out},get hold(){return mind.hold}},scope={fx:[],trace:null,look:mind.look,t:0,wind:1};
   const aimDir=(o=V())=>dirOf(look.yaw+mind.x,look.pitch+mind.y,o);
   // ---- a bullet flies: first thing on the line, men or walls
@@ -84,20 +84,20 @@ export function play({P,M,F=null,I=null,X=null,eye,t=118,from='sign',view=null,t
   const depth=m=>{const o=pt.origin,h=m.where(now),c=Math.cos(42*Math.PI/180),s=Math.sin(42*Math.PI/180);return-(s*(h.x-o.x)+c*(h.z-o.z))};
 
   // ---- the work at the bolt, step by step
-  const start=(steps,at)=>{gun.work={steps,at,i:0};gun.ready=at+steps.at(-1)[0]/FEEL.boltSpeed},SOUND={up:'bolt1',back:'bolt2',forward:'bolt3',down:'bolt4',out:'magout',in:'magin',tap:'tap'};
+  const start=(steps,at)=>{gun.work={steps,at,i:0};gun.seen={t0:gun.seen?.begin===at?gun.seen.t0:at,begin:at,steps,speed:FEEL.boltSpeed};gun.ready=at+steps.at(-1)[0]/FEEL.boltSpeed},SOUND={up:'bolt1',back:'bolt2',forward:'bolt3',down:'bolt4',out:'magout',in:'magin',tap:'tap'};
   const slow={on:false,k:1,t:9};
-  function works(){const w=gun.work;if(!w)return;if(w.at===null){if(now>=w.t0+FEEL.boltPause&&(!gun.finger||now>=w.t0+STAYMAX))start(w.steps||bolt(now-w.t0),now);else return}
+  function works(){const w=gun.work;if(!w)return;if(w.at===null){if(w.off===null&&(!gun.finger||now>=w.t0+STAYMAX)){w.off=now;w.begin=Math.max(w.t0+w.wait,now+REACH);gun.seen={t0:w.t0,begin:w.begin,steps:w.steps||bolt(w.begin-w.t0),speed:FEEL.boltSpeed}}if(w.off!==null&&now>=w.begin)start(gun.seen.steps,w.begin);else return}
     while(gun.work){const g=gun.work;if(g.i>=g.steps.length||now<g.at+g.steps[g.i][0]/FEEL.boltSpeed)break;const n=g.steps[g.i++][1];mind.bolt(n);if(SOUND[n])sound(SOUND[n]);if(n==='in')gun.rounds=ROUNDS;if(n==='end'){gun.reloading=0;gun.rounds=gun.rounds||ROUNDS;gun.work=null;break}}}
   // the shot at Garrow: from the click to the hit time runs slower, for everything
   const his=dir=>{const g=R?.garrow;if(!g||g.fallen||G.state.beat!=='out')return false;const h=g.where(now+FLY),p=V(h.x,M.ground(h.x,h.z)+1.1,h.z).sub(eyeP),d=drift(dir,level()),D=p.length();return p.divideScalar(D).angleTo(d)*D<1.3};
 
-  const api={M,get roofY(){return roofY()},state:G.state,mission:G,stand,man,gun,lungs,mind,scope,dt:0,took(){const d=gone;gone=0;return d},look,trace,aimDir,target,level,depth,W,FOV,get t(){return now},get garrow(){return R},get alarm(){return A},view:{p:eyeP,to:V(),fov:look.fov,scoped:true},glare:0,last:null,
+  const api={M,get roofY(){return roofY()},state:G.state,mission:G,stand,man,gun,lungs,mind,scope,dt:0,took(){const d=gone;gone=0;return d},look,trace,aimDir,target,level,depth,W,FOV,get t(){return now},get garrow(){return R},get behind(){return api.view.scoped&&!api.still?seen(now,gun.seen):null},get alarm(){return A},view:{p:eyeP,to:V(),fov:look.fov,scoped:true},glare:0,last:null,
     get locked(){return!!move||held||!!up||!!G.state.fail||G.state.done},
     trigger(on){if(on&&!gun.finger){gun.finger=true;if(!api.pull()&&!api.locked)want=now+.18}else if(!on)gun.finger=false}, // pressed a moment too early (up to .18 s): the shot breaks as soon as the bolt is closed
     fire(){return api.pull()},
     pull(){if(api.locked||pend||G.state.locked||now<gun.ready||gun.work)return false;if(!gun.rounds){sound('click');return false}want=-1;gun.rounds--;gun.shots++;const dir=aimDir(),l=level(),d=drift(dir,l),his_=his(dir);bullets.push({t:now+FLY,dir,level:l,slow:his_,walls:S.length?walls(eyeP,d):null,done:0});mind.shot();
       sound('shot',0,0,1,{wind:l,rounds:gun.rounds,last:!gun.rounds,garrow:his_});if(his_){slow.on=true;sound('slowon')}scope.fx=scope.fx.filter(f=>now-f.t<4);scope.fx.push({k:'shot',t:now,seed:gun.shots});scope.trace={t:now,dir,level:l,n:gun.shots};
-      gun.work={steps:gun.rounds?null:LAST,at:null,t0:now,i:0};gun.ready=now+FEEL.boltPause+(gun.rounds?bolt():LAST).at(-1)[0]/FEEL.boltSpeed;if(!gun.rounds)gun.reloading=gun.ready;return true},
+      gun.seen=null;{const wait=his_?WATCH:FEEL.boltPause;gun.work={steps:gun.rounds?null:LAST,at:null,t0:now,i:0,off:null,wait};gun.ready=now+wait+(gun.rounds?bolt():LAST).at(-1)[0]/FEEL.boltSpeed;if(!gun.rounds)gun.reloading=gun.ready}return true},
     // a new magazine: by itself when the last round is gone (the bolt stays open), or by hand with rounds left (then the bolt stays shut and it goes quicker)
     reload(){if(gun.reloading||gun.work||gun.rounds===ROUNDS||now<gun.ready)return;start(CHANGE,now);gun.reloading=gun.ready},
     again(){if(!G.state.fail)return;G.again()},

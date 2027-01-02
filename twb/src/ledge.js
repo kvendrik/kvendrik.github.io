@@ -137,11 +137,14 @@ export async function ledge(scene,{r,station=true,front:frontRock=false}={}){
   const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
   // where he can lie down: the first place on the way to the station from which, 28 cm above the snow, the whole terrace is in sight
   if(points.terrace){const T=points.terrace,d=Math.hypot(T.x,T.z);for(let r=0;r<6;r+=.05){const x=T.x/d*r,z=T.z/d*r,y=height(x,z)+.28;let ok=true;for(let q=r+.4;q<14&&ok;q+=.05)ok=height(T.x/d*q,T.z/d*q)+.03<y+(T.y-1-y)*(q-r)/(d-r);if(ok){points.prone=new THREE.Vector3(x,y,z);break}}}
-  return {root,points,contact,sign,nextcar,key,height,wind,gust,air:AIR,front,update(t,cam){uT.value=t;tickWind(t);const fk=root.getObjectByName('flakes');if(fk&&cam)fk.visible=cam.fov>18;/* close flakes would be big blurs in a scope */
+  // what an eye with this picture angle sees of the ledge and the station. update() calls it; behind.js too, for the short look beside the scope
+  const eye=fov=>{
     // a scope set to 250 m shows the snow a metre before it as a blur wider than its whole picture: below 9 degrees the ledge itself is left out
-if(cam&&(cam.fov<9)!==scoped){scoped=cam.fov<9;uScope.value=scoped?1:0;for(const o of root.children)if(/^(snow|stones_|wall_|veil_crest)/.test(o.name)){if(scoped){o.userData.was=o.visible;o.visible=false}else o.visible=o.userData.was??true}}
+    if((fov<9)!==scoped){scoped=fov<9;uScope.value=scoped?1:0;for(const o of root.children)if(/^(snow|stones_|wall_|veil_crest)/.test(o.name)){if(scoped){o.userData.was=o.visible;o.visible=false}else o.visible=o.userData.was??true}}
     // the naked eye sees the station as a palm-sized thing far below: one small net with one small picture is enough
-    if(cam&&(cam.fov>14)!==bare){bare=cam.fov>14;uFar.value=bare?1:0;for(const o of nearSt)o.visible=!bare;for(const o of farSt)o.visible=bare}
+    if((fov>14)!==bare){bare=fov>14;uFar.value=bare?1:0;for(const o of nearSt)o.visible=!bare;for(const o of farSt)o.visible=bare}};
+  return {root,points,contact,sign,nextcar,key,height,wind,gust,air:AIR,front,eye,update(t,cam){uT.value=t;tickWind(t);const fk=root.getObjectByName('flakes');if(fk&&cam)fk.visible=cam.fov>18;/* close flakes would be big blurs in a scope */
+    if(cam)eye(cam.fov);
     // the numbers of snow, stones and mountains leave script memory once they are on the card (the station keeps them: men stand on it, shots meet it)
     if(++frames%90===0&&frames<2000)for(const o of root.children)if(/^(snow|stones_|backdrop_)/.test(o.name))letGo(o);
     for(const f of ticks)f(t,cam)}};

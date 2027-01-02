@@ -85,6 +85,8 @@ export function finish(r,scene,camera,{aoRadius=.05,aoScope=.5,grain=.035,vignet
     for(let i=1;i<n;i++){const t=texture(G[i-1].texture);qG.push([G[i],Q('glow, small '+i,four(u=>t.sample(u).rgb,gpx[i-1],[-3,-1,1,3],9))])}
     const wide=[1,1,2.2],part=[.78,.86,1.36];qG.push([H,Q('glow, together',Fn(()=>{const u=uv(),s=vec3(0).toVar();for(let i=0;i<n;i++){const t=texture(G[i].texture);let W=0;const o=[];for(const x of [-1,0,1])for(const y of [-1,0,1]){const w=(x?1:2)*(y?1:2);W+=w;o.push([x,y,w])}for(const[x,y,w]of o)s.addAssign(t.sample(u.add(gpx[i].mul(vec2(x,y).mul(wide[i])))).rgb.mul(w/W*part[i]*(n===2&&i?1.8:1)))}return vec4(s.mul(glow),1)})())]);G.push(H)}
 
+  // ---- what he sees round the scope while he works the bolt (behind.js): drawn before the scene into the same big picture, then kept small and a little out of focus
+  const N=T('behind'),nAsp=uniform(16/9),nBlur=uniform(.002),nAmt=uniform(0),nHole=uniform(.93),LOW=.72,nIn=o=>{const y=o.y.sub(.5).mul(LOW).add(.5),e=px.y;return vec2(o.x,y.clamp(e.add(.5-LOW/2),e.negate().add(.5+LOW/2)))},qN=Q('behind the rifle',Fn(()=>{const u=uv(),s=clean(col.sample(nIn(u)).rgb).toVar();for(let i=1;i<14;i++){const a=i*2.39996,q=Math.sqrt(i/13.5);s.addAssign(clean(col.sample(nIn(u.add(vec2(float(Math.cos(a)*q).div(nAsp),Math.sin(a)*q).mul(nBlur)))).rgb).min(6))}return vec4(s.div(14),1)})());
   // ---- 4 the last step
   const post=new THREE.RenderPipeline(r),sharp=uniform(0),wide=uniform(1);post.outputColorTransform=false;
   const lit=Fn(()=>{const u=vec2(uv().x.sub(.5).mul(wide).add(.5),uv().y).toVar(),light=vec3(0).toVar();If(u.x.sub(.5).abs().lessThan(.5),()=>{const m=col.sample(u).toVar(),c=clean(m.rgb).toVar();
@@ -98,7 +100,8 @@ export function finish(r,scene,camera,{aoRadius=.05,aoScope=.5,grain=.035,vignet
     if(shade){const raw=mix(float(1),texture(B.texture).sample(u).r,float(1).sub(m.a).clamp(0,1).mul(amount)).toVar();
       // light goes on bouncing between pale things: their contact shadow is lighter and keeps their colour (after Jimenez et al. 2016), so snow turns blue instead of black
       const q=c.mul(1.7).clamp(.04,.92),w=raw.mul(q.mul(2.0404).sub(.3324)).add(q.mul(-4.7951).add(.6417)).mul(raw).add(q.mul(2.7552).add(.6903)).mul(raw);c.assign(c.mul(max(vec3(raw),w).min(1)))}
-    if(glows)c.addAssign(texture(G.at(-1).texture).sample(u).rgb);light.assign(c)});return vec4(light,1)})();
+    if(glows)c.addAssign(texture(G.at(-1).texture).sample(u).rgb);light.assign(c)});
+    If(nAmt.greaterThan(0),()=>{const o=uv().sub(.5).mul(2).mul(vec2(nAsp,1)).length();light.addAssign(texture(N.texture).sample(uv()).rgb.mul(nAmt).mul(o.sub(nHole.mul(.985)).div(nHole.mul(.035)).clamp(0,1)))});return vec4(light,1)})();
   const film=x=>{const l=luminance(x),y=mix(vec3(l),x,FILM.saturation).max(0).min(1);return mix(y,y.mul(y).mul(float(3).sub(y.mul(2))),FILM.contrast)};
   if(plain)post.outputNode=has('tone')?renderOutput(vec4(col.rgb,1)):vec4(col.rgb,1);else{const out=renderOutput(lit).toVar(),d=screenUV.sub(.5).length(),n=rand(screenUV.add(time.fract())).sub(.5).mul(grain);post.outputNode=vec4(film(out.rgb).mul(float(1).sub(d.mul(d).mul(vignette))).add(n.mul(float(1).sub(luminance(out.rgb)))),1)}
 
@@ -110,13 +113,15 @@ export function finish(r,scene,camera,{aoRadius=.05,aoScope=.5,grain=.035,vignet
     if(glows)G.forEach((t,i)=>{const k=i===G.length-1?4:4**(i+1),a=Math.max(4,Math.round(size.x*part/k)),b=Math.max(3,Math.round(size.y/k));t.setSize(a,b);if(i<G.length-1)gpx[i].value.set(1/a,1/b)})};
   const camera_=()=>{const n=camera.near,f=camera.far;if(r.reversedDepthBuffer)lin.value.set(n*f/(f-n),-n/(f-n));else lin.value.set(-n*f/(f-n),f/(f-n));tan.value.y=Math.tan(camera.fov*Math.PI/360)/(camera.zoom||1);tan.value.x=tan.value.y*camera.aspect/wide.value};
   const into=(t,q)=>{r.setRenderTarget(t);q.render(r)};
+  const round=scoped=>{const b=scene.userData.behind,on=!!b&&scoped&&(b.on||(b.warm=(b.warm??2)-1)>=0);nAmt.value=on&&b.on?b.amount:0;if(!on)return;const c=b.camera,h=Math.max(8,Math.min(720,Math.round(size.y*share*.75)));N.setSize(Math.round(h*camera.aspect),h);nAsp.value=camera.aspect;nBlur.value=b.blur;nHole.value=b.hole;c.aspect=camera.aspect;c.updateProjectionMatrix();c.updateMatrixWorld();
+    const old=r.getRenderTarget(),tm=r.toneMapping;b.before();if(sun){const m=still.moved();if(m){still.kept();sun.shadow.needsUpdate=true}}/* only the middle 72 % of the height: what lies beside the scope is soft anyway, and a shot must not cost pictures a second */const vh=Math.ceil(H*LOW),vy=(H-vh)/2;main.viewport.set(0,vy,W,vh);main.scissor.set(0,vy,W,vh);main.scissorTest=true;r.setRenderTarget(main);r.render(scene,c);main.scissorTest=false;main.viewport.set(0,0,W,H);main.scissor.set(0,0,W,H);b.after();r.toneMapping=THREE.NoToneMapping;into(N,qN);r.toneMapping=tm;r.setRenderTarget(old)};
   post.render=()=>{const scoped=camera.fov<SCOPE;if(scoped&&!tube?.parent)tube=scene.getObjectByName('scopeLines');part=scoped&&tube?.visible?Math.min(1,.972/camera.aspect):1;fit();R.value=scoped?aoScope:aoRadius; /* through a scope things are metres big, not hand-sized: contact shadow reaches half a metre there */
     // on phones shadow and contact picture (contact.js) take turns while things move: one of the two is new in every picture, the other one picture old
     const turn=scene.userData.turn=(scene.userData.turn||0)+1;if(sun){const m=warm>0?2:scoped?0:still.moved();if(m===2||m&&(!SMALL||turn&1)){still.kept();sun.shadow.needsUpdate=true}}if(warm)warm--;
-    const old=r.getRenderTarget();r.setRenderTarget(main);if(part<1){const f=W*wide.value;camera.setViewOffset(f,H,(f-W)/2,0,W,H);r.render(scene,camera);camera.clearViewOffset()}else r.render(scene,camera);
+    round(scoped);const old=r.getRenderTarget();r.setRenderTarget(main);if(part<1){const f=W*wide.value;camera.setViewOffset(f,H,(f-W)/2,0,W,H);r.render(scene,camera);camera.clearViewOffset()}else r.render(scene,camera);
     const tm=r.toneMapping;r.toneMapping=THREE.NoToneMapping;camera_();const on=shade&&(scoped?K.scopeShade:K.shade)>0;amount.value=on?1:0;if(on){into(A,qA);into(B,qB)}
     for(const[t,q]of qG)into(t,q);r.toneMapping=tm;r.setRenderTarget(old);last()};
-  Object.defineProperty(post,'share',{get:()=>share,set:v=>{share=v}});post.size=()=>[W,H];post.redraw=()=>{warm=Math.max(warm,2)};post.targets=()=>[main,A,B,...G].filter(Boolean);
+  Object.defineProperty(post,'share',{get:()=>share,set:v=>{share=v}});post.size=()=>[W,H];post.redraw=()=>{warm=Math.max(warm,2)};post.targets=()=>[main,A,B,N,...G].filter(Boolean);
   // builds every program before it is needed, also of what is hidden now (or only of `root`, something that has just been loaded). onStep(0..1)
   post.prepare=async(root=scene,onStep=null)=>{fit();const hid=[],cull=[];root.traverse(o=>{if(!o.visible){hid.push(o);o.visible=true}if(o.frustumCulled){cull.push(o);o.frustumCulled=false}});const old=r.getRenderTarget();r.setRenderTarget(main);let p;
     try{p=r.compileAsync(root,camera,root===scene?null:scene,e=>onStep?.(e.loaded/Math.max(1,e.total)))}finally{r.setRenderTarget(old);for(const o of hid)o.visible=false;for(const o of cull)o.frustumCulled=true}await p};

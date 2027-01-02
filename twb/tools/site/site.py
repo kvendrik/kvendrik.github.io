@@ -1,8 +1,8 @@
-# The packed game as the folder public/twb of kvendrik.com. python3 out/studio/site.py <pack folder> <site repository>
+# The packed game as the folder public/twb of kvendrik.com. python3 tools/site/site.py <pack folder> <site repository>
 # What the website adds to the pack: a page for phones instead of the game (as /portals has), name and picture for links, icons, credits. The Studio models live in models/ and are not touched.
 import sys,os,re,shutil
 pack,site=sys.argv[1].rstrip('/'),sys.argv[2].rstrip('/'); W=os.path.dirname(os.path.abspath(__file__))+'/web/'; D=site+'/public/twb'; os.makedirs(D,exist_ok=True)
-PIECES={'moments.json','moves.html','moment.html','sound.html','clips','voice','sounds'}; MINE={'models','llms','llms.txt','index.html','credits.txt','phone.jpg','phone.mp4','phone-wind.mp3','phone-hand.mp3','stencil.woff2','digits.woff2','condensed.woff2','og.jpg','favicon.svg','favicon-32.png','apple-touch-icon.png'}
+PIECES={'moments.json','moves.html','moment.html','sound.html','clips','voice','sounds'}; MINE={'models','llms','llms.txt','index.html','credits.txt','phone.jpg','phone.mp4','phone-wind.mp3','phone-hand.mp3','og.jpg','favicon.svg','favicon-32.png','apple-touch-icon.png'}
 for f in os.listdir(D):
     if f not in MINE|PIECES: (shutil.rmtree if os.path.isdir(D+'/'+f) else os.remove)(D+'/'+f)
 for f in os.listdir(pack):
@@ -48,34 +48,28 @@ i=h.index('</style>'); h=h[:i]+'''
 #phone[hidden]{display:none}
 /* the film lies at the top and fades into the dark under the title, there where the cigarette goes to his lips */
 #phone video{position:absolute;left:0;top:0;width:100%;height:min(100%,max(162vw,74%));object-fit:cover;object-position:50% 40%;-webkit-mask-image:linear-gradient(#000 70%,transparent 98%);mask-image:linear-gradient(#000 70%,transparent 98%);transform-origin:50% 0;transform:scale(1.04);animation:ph-settle 2.4s cubic-bezier(.23,1,.32,1) forwards}
-#phone::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.4) 0%,rgba(0,0,0,0) 28%,rgba(0,0,0,0) 44%,rgba(0,0,0,.56) 58%,rgba(0,0,0,.88) 68%,#000 100%)}
+#phone::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.4) 0%,rgba(0,0,0,0) 28%,rgba(0,0,0,0) 48%,rgba(0,0,0,.42) 68%,rgba(0,0,0,.74) 80%,rgba(0,0,0,.92) 100%)}
 #phone .copy{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:0 max(7vw,24px,env(safe-area-inset-left,0px)) calc(max(28px,env(safe-area-inset-bottom,0px)) + 26px)}
-#phone h1{margin:0 0 12px;font-size:clamp(28px,10vw,56px);white-space:nowrap;line-height:1;letter-spacing:-.025em;font-weight:800;color:rgba(255,255,255,.94)}
-#phone p{margin:0 0 26px;font-size:16px;line-height:1.45;color:rgba(255,255,255,.72);max-width:30ch;text-wrap:pretty}
-#phone button{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 22px;border-radius:999px;background:#fff;color:#000;font-size:15px;font-weight:600;cursor:pointer;transition:transform 160ms cubic-bezier(.23,1,.32,1)}
-#phone button:active{transform:scale(.97)}
-#phone button:focus-visible{outline:2px solid rgba(255,255,255,.5);outline-offset:3px}
-#phone button i{width:8px;height:8px;border-radius:50%;background:#d8351f}
-#phone .row{display:flex;flex-wrap:wrap;gap:10px}#phone #phone-sound{padding:0 20px 0 16px;background:rgba(255,255,255,.14);color:#fff}#phone-sound svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}#phone-sound .on,#phone-sound[aria-pressed=true] .off{display:none}#phone-sound[aria-pressed=true] .on{display:inline}#phone button[hidden]{display:none}
+#phone h1{margin:0 0 14px;font:400 clamp(34px,13.7vw,86px)/.9 stencil,Impact,sans-serif;white-space:nowrap;letter-spacing:.012em;text-transform:uppercase;color:#ebe7d8}
+#phone p,#phone button,#phone-hud{font:400 clamp(12px,3.4vw,15px)/1.55 mono,ui-monospace,Menlo,monospace;letter-spacing:.04em;text-transform:uppercase}
+#phone p{margin:0 0 22px;color:#ebe7d8d9;text-wrap:balance}
+#phone button{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:9px;height:44px;padding:0 16px;border:1px solid #ebe7d866;background:#0002;color:#ebe7d8;font:400 clamp(12px,3.4vw,15px)/1 mono,ui-monospace,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:background 160ms,border-color 160ms}
+#phone button:active,#phone-sound[aria-pressed=true]{background:#ebe7d81f;border-color:#ebe7d8b3}
+#phone button:focus-visible{outline:1px solid #ebe7d8;outline-offset:3px}
+#phone .row{display:flex;flex-wrap:wrap;gap:10px}#phone-sound svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.5}#phone-sound .on,#phone-sound[aria-pressed=true] .off{display:none}#phone-sound[aria-pressed=true] .on{display:inline}#phone button[hidden]{display:none}
+/* what an instrument shows over the picture: clock, place, height, wind */
+#phone-hud{display:flex;justify-content:space-between;position:absolute;z-index:1;left:max(7vw,24px,env(safe-area-inset-left,0px));right:max(7vw,24px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 20px);color:#ebe7d8f0;text-shadow:0 0 6px #0008,0 1px 1px #0008;white-space:pre}#phone-hud div+div{min-width:calc(14ch + .56em)}
 #phone .f{opacity:0;animation:ph-in 1.4s cubic-bezier(.23,1,.32,1) forwards}
 #phone .f1{animation-delay:.35s}#phone .f2{animation-delay:.9s}
 @keyframes ph-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes ph-settle{to{transform:none}}
-/* the field look: painted stencil letters, and what an instrument would show over the picture. To be seen at /twb/?field until it is chosen */
-@font-face{font-family:twb-stencil;src:url(stencil.woff2) format("woff2");font-display:block}@font-face{font-family:twb-digits;src:url(digits.woff2) format("woff2");font-display:block}@font-face{font-family:twb-condensed;src:url(condensed.woff2) format("woff2");font-display:block}
-#phone.field{color:#ebe7d8}#phone.field h1{font:400 clamp(34px,13.3vw,84px)/.88 twb-stencil,Impact,sans-serif;letter-spacing:.005em;text-transform:uppercase;color:#ebe7d8;margin-bottom:14px}
-#phone.field p{font:400 19px/1.3 twb-condensed,sans-serif;letter-spacing:.015em;color:#c9c5b2;max-width:31ch;margin-bottom:24px}
-#phone.field button{height:50px;padding:0 clamp(15px,5.6vw,24px);border-radius:0;background:#ebe7d8;color:#12140f;font:400 19px/1 twb-condensed,sans-serif;letter-spacing:.09em;text-transform:uppercase;clip-path:polygon(0 0,100% 0,100% calc(100% - 11px),calc(100% - 11px) 100%,0 100%)}
-#phone.field button i{display:none}#phone.field button:focus-visible{outline-offset:-5px;outline-color:#12140f}#phone.field #phone-sound{padding:0 clamp(15px,5.6vw,24px) 0 clamp(12px,4.4vw,18px);background:rgba(190,188,166,.2);color:#ebe7d8}#phone.field #phone-sound:focus-visible{outline-color:#ebe7d8}
-#phone-hud{display:none}#phone.field #phone-hud{display:flex;justify-content:space-between;position:absolute;z-index:1;left:max(7vw,24px,env(safe-area-inset-left,0px));right:max(7vw,24px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 20px);font:400 13px/1.5 twb-digits,ui-monospace,monospace;letter-spacing:.04em;color:rgba(240,237,224,.92);text-shadow:0 0 6px rgba(0,0,0,.55),0 1px 1px rgba(0,0,0,.5);white-space:pre}#phone-hud div+div{min-width:calc(14ch + .56em)}
-@media (max-width:350px){#phone.field .row{flex-wrap:nowrap;gap:8px}#phone.field button{padding:0 13px;font-size:17px}#phone.field #phone-sound{padding:0 13px 0 10px}}
 @media (prefers-reduced-motion:reduce){#phone video,#phone .f{animation:none;opacity:1;transform:none}}
 '''+h[i:]
 h,n=re.subn(r'(<div id="go">.*?)(</div>)',r'\1<a id="credits" href="credits.txt" target="_blank" rel="noopener">credits</a>\2',h,count=1,flags=re.S); assert n
 once('<script type="importmap">','''<div id="phone" hidden>
 <video muted loop playsinline disablepictureinpicture aria-label="He sits on a snowy ledge above the valley before sunrise, smoking slowly. He is waiting for you."></video>
 <div id="phone-hud" aria-hidden="true"><div><span></span><br><span></span><br><span></span></div><div><span></span><br><span></span></div></div>
-<div class="copy"><h1 class="f">They Waved Back</h1><p class="f f1">A realistic sniping game in the snow. Open it on a big screen to play.</p><div class="row f f2"><button type="button" id="phone-share"><i></i><span>Copy the link</span></button><button type="button" id="phone-sound" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg><span>Sound</span></button></div></div>
+<div class="copy"><h1 class="f">They Waved Back</h1><p class="f f1">A realistic sniping game in the snow. Open it on a big screen to play.</p><div class="row f f2"><button type="button" id="phone-share"><span>Copy the link</span></button><button type="button" id="phone-sound" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg><span>Sound</span></button></div></div>
 </div>
 <script type="importmap">''')
 once('<script type="module">','<script type="text/plain" id="game">')
@@ -86,12 +80,12 @@ i=h.rindex('</html>'); h=h[:i]+'''<script>
   if(phone){
     const el=document.getElementById('phone'),btn=document.getElementById('phone-share'),label=btn.querySelector('span'),film=el.querySelector('video'),url=location.href.split(/[?#]/)[0];
     document.getElementById('all').remove();film.poster='phone.jpg';el.hidden=false;
-    // the field look. The clock starts at the time on his watch (7:08:37), the wind is the one in the film (metres a second, twice a second, from src/wind.js), the coordinates tremble as those of a real receiver do. At first the lines are written letter by letter
-    if(/[?&]field\\b/.test(location.search)){el.classList.add('field');const L=[...document.querySelectorAll('#phone-hud span')],W=[61,57,56,56,51,50,47,87,81,71,75,73,63,57,57,57,53,59,66,61,55,58,50,47,45,49,64,64,63,59,50,47,49,48,50,49,51,72,68,73,62,55,53,55,49,40,45,43,45,47,83,79,89,81,66,65,67,57,56,50],from=performance.now(),two=n=>String(n).padStart(2,'0');
+    // what an instrument shows over the picture. The clock starts at the time on his watch (7:08:37), the wind is the one in the film (metres a second, twice a second, from src/wind.js), the coordinates tremble as those of a real receiver do. At first the lines are written letter by letter
+    {const L=[...document.querySelectorAll('#phone-hud span')],W=[61,57,56,56,51,50,47,87,81,71,75,73,63,57,57,57,53,59,66,61,55,58,50,47,45,49,64,64,63,59,50,47,49,48,50,49,51,72,68,73,62,55,53,55,49,40,45,43,45,47,83,79,89,81,66,65,67,57,56,50],from=performance.now(),two=n=>String(n).padStart(2,'0');
       const write=()=>{const s=(performance.now()-from)/1e3,c=7*3600+8*60+37+Math.floor(s),k=Math.floor(s/2.7),n=(Math.abs(Math.sin(k*12.9)*43758)%1),e=(Math.abs(Math.sin(k*7.3+2)*24634)%1),w=W[Math.floor(film.currentTime*2)%W.length]/10;
         [`${two(Math.floor(c/3600)%24)}:${two(Math.floor(c/60)%60)}:${two(c%60)}`,`46°32′51.${n<.25?6:n<.8?7:8}″N`,`07°58′44.${e<.25?1:e<.8?2:3}″E`,'ALT   2847 M',`WIND  ${w.toFixed(1).padStart(4)} M/S`].forEach((x,i)=>{const y=x.slice(0,Math.max(0,Math.floor((s-.5-i*.28)*26)));if(L[i].textContent!==y)L[i].textContent=y})};
       write();const fast=setInterval(write,40);setTimeout(()=>{clearInterval(fast);setInterval(write,250)},3200)}
-    // he smokes while he waits for you (made by twb/out/studio/waiting/film.mjs). Whoever wants little movement sees him sit still; a phone that saves power starts it at the first touch
+    // he smokes while he waits for you (made by twb/tools/site/waiting/film.mjs). Whoever wants little movement sees him sit still; a phone that saves power starts it at the first touch
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches){film.src='phone.mp4';const play=()=>film.play().catch(()=>{}),ear=document.getElementById('phone-sound');play();el.addEventListener('pointerdown',play);document.addEventListener('visibilitychange',()=>document.hidden?film.pause():play());
       // a page may only make a sound after a touch, so there is a button. Not the sound of a film: a phone leaves a gap in it each time the film goes round. The wind goes round by itself; the ember and his breath start with every round of the film
       // An iPhone interrupts the sound when he leaves the page (another app, another tab, a call) and often doesn't give it back, or says that it runs while it stands still. So: the button only says "on" while the clock of the sound really moves; on the way back the page tries three times; if that fails, the next touch anywhere opens a new loudspeaker (only a touch may do that)

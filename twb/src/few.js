@@ -75,7 +75,7 @@ export function thin({root,camera}){const done=new WeakSet;root.userData.thin=tr
 //   const near=belt({root,camera});   near.update() before every picture, when the camera has its place
 // On a phone it also puts things of the station that are smaller than a point for the naked eye on layer 8: only a scope or the glasses draw them.
 const SPECK=/^(mug_on_wall|sheet_loose|st_signiron|st_things_stub_(things|snow)|st_lamp)$/;
-export function belt({root,camera}){const B=[],F=new THREE.Frustum,V=new THREE.Matrix4,box=new THREE.Box3;root.updateMatrixWorld(true);
+export function belt({root,camera}){const camera0=camera,B=[],F=new THREE.Frustum,V=new THREE.Matrix4,box=new THREE.Box3;root.updateMatrixWorld(true);
   for(const n of ['snow','stones_rocks']){const g=root.getObjectByName(n),K=new Map;if(!g)continue;for(const o of g.children)if(o.isMesh&&o.geometry.index&&o.geometry.boundingBox&&!o.children.length){const k=o.material.uuid+o.renderOrder;if(!K.has(k))K.set(k,[]);K.get(k).push(o)}
     for(const L of K.values()){const A=L[0].geometry.attributes;if(L.length<2||L.some(o=>o.geometry.attributes.position!==A.position))continue;const at=o=>{const c=o.geometry.boundingBox.getCenter(new THREE.Vector3);return Math.atan2(c.x,-c.z)},S=L.map(o=>({o,a:at(o)})).sort((p,q)=>p.a-q.a);
       let cut=0,gap=-1;S.forEach((p,i)=>{const q=S[(i+1)%S.length],d=(q.a-p.a+Math.PI*2)%(Math.PI*2);if(d>gap){gap=d;cut=(i+1)%S.length}});const T=[...S.slice(cut),...S.slice(0,cut)].map(s=>s.o),N=T.reduce((s,o)=>s+o.geometry.index.count,0),ix=new(T.some(o=>o.geometry.index.array instanceof Uint32Array)?Uint32Array:Uint16Array)(N),R=[];let k=0;
@@ -83,5 +83,5 @@ export function belt({root,camera}){const B=[],F=new THREE.Frustum,V=new THREE.M
       const G=new THREE.BufferGeometry;for(const a in A)G.setAttribute(a,A[a]);G.setIndex(new THREE.BufferAttribute(ix,1));G.boundingBox=R.reduce((b,r)=>b.union(r.box),new THREE.Box3);G.boundingSphere=G.boundingBox.getBoundingSphere(new THREE.Sphere);
       const m=new THREE.Mesh(G,L[0].material);m.name=n;m.receiveShadow=L[0].receiveShadow;m.castShadow=L[0].castShadow;m.renderOrder=L[0].renderOrder;if(m.material.transparent)m.material.forceSinglePass=true;for(const o of L)g.remove(o);g.add(m);m.updateMatrixWorld();B.push({m,R})}}
   if(SMALL)root.traverse(o=>{for(let p=o;p&&p!==root;p=p.parent)if(SPECK.test(p.name)){if(o.layers.isEnabled(0)){o.layers.disable(0);o.layers.enable(FINE)}break}});
-  return{nets:B,update(){camera.updateMatrixWorld();F.setFromProjectionMatrix(V.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth);
+  return{nets:B,update(camera=camera0){camera.updateMatrixWorld();F.setFromProjectionMatrix(V.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth);
     for(const b of B){let lo=-1,hi=0;for(const r of b.R)if(F.intersectsBox(box.copy(r.box).applyMatrix4(b.m.matrixWorld))){if(lo<0)lo=r.from;hi=r.to}b.m.visible=lo>=0;if(lo>=0)b.m.geometry.setDrawRange(lo,hi-lo)}}}}

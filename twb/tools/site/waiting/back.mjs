@@ -1,7 +1,7 @@
 // Does the sound come back after he has left the phone page? An iPhone is imitated: on leaving, the loudspeaker is "interrupted".   ROOT=<site>/public node back.mjs
 //   kind: good = it comes back when asked; stuck = it refuses for ever (only a new one after a touch works); frozen = it says "running" but its clock stands still
 import {createRequire} from 'node:module';import http from 'node:http';import fs from 'node:fs';import path from 'node:path';
-const{chromium,devices}=createRequire('/')('playwright'),root=process.env.ROOT,M={html:'text/html',js:'text/javascript',mp4:'video/mp4',jpg:'image/jpeg',mp3:'audio/mpeg',woff2:'font/woff2'};
+const{chromium,devices}=createRequire(import.meta.url)('playwright'),root=process.env.ROOT,M={html:'text/html',js:'text/javascript',mp4:'video/mp4',jpg:'image/jpeg',mp3:'audio/mpeg',woff2:'font/woff2'};
 const s=http.createServer((q,r)=>{let f=root+decodeURIComponent(q.url.split('?')[0]);if(f.endsWith('/'))f+='index.html';if(!fs.existsSync(f)){r.writeHead(404);return r.end()}const b=fs.readFileSync(f),g=/bytes=(\d+)-(\d*)/.exec(q.headers.range||''),h={'content-type':M[path.extname(f).slice(1)]||'application/octet-stream','accept-ranges':'bytes'};if(g){const a=+g[1],e=g[2]?+g[2]:b.length-1;r.writeHead(206,{...h,'content-range':`bytes ${a}-${e}/${b.length}`});return r.end(b.subarray(a,e+1))}r.writeHead(200,h);r.end(b)}).listen(0);await new Promise(r=>s.once('listening',r));
 const b=await chromium.launch({args:['--autoplay-policy=user-gesture-required']});
 await Promise.all(['good','stuck','frozen'].map(async kind=>{const c=await b.newContext({...devices['iPhone 15 Pro']}),p=await c.newPage(),err=[],say=[];p.on('pageerror',e=>err.push(e.message));

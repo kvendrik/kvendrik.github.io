@@ -106,5 +106,83 @@
   "fps": 24,
   "sound": 1,
   "made": "2027-01-02"
+ },
+ "hands-smoke": {
+  "n": 144,
+  "fps": 24,
+  "sound": 1,
+  "made": "2027-01-02"
+ },
+ "hands-press": {
+  "n": 144,
+  "fps": 24,
+  "sound": 1,
+  "made": "2027-01-02"
+ },
+ "hands-roll": {
+  "n": 130,
+  "fps": 24,
+  "sound": 1,
+  "made": "2027-01-02"
+ },
+ "hands-glasses": {
+  "n": 125,
+  "fps": 24,
+  "sound": 1,
+  "made": "2027-01-02"
+ },
+ "hands-bipod": {
+  "n": 144,
+  "fps": 24,
+  "sound": 1,
+  "made": "2027-01-02"
+ },
+ "hands-down": {
+  "n": 130,
+  "fps": 24,
+  "sound": 1,
+  "made": "2027-01-02"
+ },
+ "hands-lens": {
+  "n": 154,
+  "fps": 24,
+  "sound": 1,
+  "made": "2027-01-02"
+ },
+ "hands-scope": {
+  "n": 149,
+  "fps": 24,
+  "sound": 1,
+  "made": "2027-01-02"
+ },
+ "flag-wind": {
+  "n": 192,
+  "fps": 24,
+  "sound": 1,
+  "made": "2027-01-02"
+ },
+ "garrow-out": {
+  "n": 216,
+  "fps": 24,
+  "sound": 1,
+  "made": "2027-01-02"
+ },
+ "garrow-light": {
+  "n": 168,
+  "fps": 24,
+  "sound": 1,
+  "made": "2027-01-02"
+ },
+ "families-count": {
+  "n": 144,
+  "fps": 24,
+  "sound": 1,
+  "made": "2027-01-02"
+ },
+ "the-end": {
+  "n": 144,
+  "fps": 24,
+  "sound": 1,
+  "made": "2027-01-02"
  }
 }
